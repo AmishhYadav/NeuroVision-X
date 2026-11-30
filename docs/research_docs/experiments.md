@@ -3968,3 +3968,11 @@ evidence about the setup, and forgetting it means repeating it.
     re-split failures is now exact: three are ET at alpha 0.05, the fourth is
     `baseline_unet3d` tumour core at alpha 0.10 under RCPS (0.124 against
     0.121; note 69, `results/conformal_v2/resplits.csv`).
+
+    **Verification (2026-12-01).** The byte-level transcription in
+    `results/recipe_audit/loss_configs.json` was confirmed by loading two
+    checkpoints in Python (`torch.load`, stored `config_yaml` parsed):
+    `outputs/checkpoints/baseline_unet3d/best.pt` (epoch 79) has
+    `training.loss.name = dice_ce`, deep supervision disabled;
+    `outputs/neurovision/checkpoints/best.pt` (epoch 69) has
+    `training.loss.name = multitask`, deep supervision enabled. Note 76 stands.
