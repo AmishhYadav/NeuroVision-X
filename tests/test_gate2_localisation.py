@@ -58,9 +58,7 @@ def test_paired_bootstrap_is_paired_not_independent() -> None:
     """
     a = np.linspace(0.2, 0.95, 60)
     b = a - 0.05
-    _, lo, hi, _ = _paired_bootstrap(
-        a, b, generator=np.random.default_rng(1), n_boot=2000, ci=0.95
-    )
+    _, lo, hi, _ = _paired_bootstrap(a, b, generator=np.random.default_rng(1), n_boot=2000, ci=0.95)
     assert hi - lo < 0.01
     assert lo > 0.0
 

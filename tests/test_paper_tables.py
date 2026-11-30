@@ -6,6 +6,7 @@ import math
 
 import pandas as pd
 import pytest
+from omegaconf import OmegaConf
 
 from tests.script_loader import load_script
 
@@ -89,3 +90,84 @@ def test_nan_cell_prints_dashes():
     df.loc[0, ["mean_miss_rate", "ci_lo", "ci_hi"]] = float("nan")
     text = mod.build_indist_table(df, ["m1"], ["WT"], ALPHA, {}, "c", "l")
     assert "-- [--, --]" in text and "n/a / holds" in text
+
+
+def test_simple_table_layout_and_cell_count():
+    text = mod.build_simple_table("@{}lr@{}", ["A", "$n$"], [["x", "3"]], "cap", "tab:y", ["src"])
+    assert "% src\n\\begin{table}[t]\n" in text and text.endswith("\\end{table}\n")
+    assert r"\caption{cap}" in text and r"\label{tab:y}" in text
+    assert "A & $n$ \\\\\n\\midrule\nx & 3 \\\\\n\\bottomrule" in text
+    with pytest.raises(ValueError, match="2 cells"):
+        mod.build_simple_table("@{}lr@{}", ["A", "B"], [["x"]], "c", "l")
+
+
+def _split_file(tmp_path, content):
+    path = tmp_path / "splits.yaml"
+    OmegaConf.save(OmegaConf.create(content), path)
+    return str(path)
+
+
+def test_cohort_rows_count_cases_and_fill_seed(tmp_path):
+    split = _split_file(tmp_path, {"train": ["a", "b", "c"], "val": [], "meta": {"seed": 7}})
+    row = dict(name="N", split_file=split, split="train", role="R", notes="seed {seed}")
+    assert mod.cohort_rows([row]) == [["N", "3", "R", "seed 7"]]
+    for bad in ("val", "test"):  # empty list, missing key
+        with pytest.raises(ValueError, match="missing or empty"):
+            mod.cohort_rows([{**row, "split": bad}])
+
+
+def _summary():
+    base = dict(
+        median_ncr_share=0.0881, median_ed_share=0.00006, median_et_share=0.216,
+        median_tc_wt=0.99994, frac_ed_share_below_low_ed_share=0.7475,
+    )  # fmt: skip
+    return pd.DataFrame(
+        [
+            dict(kind="reference", name="c1", n=99, **base),
+            # a prediction row of the same name must be ignored
+            dict(kind="prediction", name="c1", n=5, **base),
+        ]
+    )
+
+
+def test_composition_rows_format_and_errors():
+    assert mod.composition_rows(_summary(), {"c1": "One"}) == [
+        ["One", "99", "0.09", "0.00", "0.22", "1.00", "75\\%"]
+    ]
+    with pytest.raises(ValueError, match="one reference row"):
+        mod.composition_rows(_summary(), {"c2": "Two"})
+    broken = _summary().assign(median_et_share=math.nan)
+    with pytest.raises(ValueError, match="missing value"):
+        mod.composition_rows(broken, {"c1": "One"})
+
+
+def test_corruption_rows_values_order_and_errors():
+    kinds = {"a_b": [1, 2], "z": [0.05, 0.1]}
+    spec = {
+        "z": {"parameter": "deg {degree}, {line_pct} pct", "fmt": ".2f"},
+        "a_b": {"parameter": "$x$", "fmt": "d"},
+    }
+    rows = mod.corruption_rows(kinds, spec)
+    # row order follows the table config; degree and line share come from corruptions.py
+    assert rows == [
+        [r"\texttt{z}", "deg 3, 40 pct", "0.05", "0.10"],
+        [r"\texttt{a\_b}", "$x$", "1", "2"],
+    ]
+    with pytest.raises(ValueError, match="would round"):
+        mod.corruption_rows(kinds, {**spec, "z": {"parameter": "p", "fmt": ".1f"}})
+    with pytest.raises(ValueError, match="kinds differ"):
+        mod.corruption_rows(kinds, {"z": spec["z"]})
+
+
+def test_run_cohorts_is_byte_deterministic(tmp_path):
+    split = _split_file(tmp_path, {"test": ["a"], "meta": {"seed": 1}})
+    row = dict(name="N", split_file=split, split="test", role="R", notes="x")
+    cfg = OmegaConf.create(
+        {
+            "out_dir": str(tmp_path / "out"),
+            "cohorts": {"stem": "t", "label": "tab:t", "caption": "c", "rows": [row]},
+        }
+    )
+    first = mod.run_cohorts(cfg)[0].read_bytes()
+    assert first == mod.run_cohorts(cfg)[0].read_bytes()
+    assert b"N & 1 & R & x" in first and b"sha256=" in first

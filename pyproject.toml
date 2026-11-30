@@ -14,6 +14,8 @@ where = ["src"]
 [tool.black]
 line-length = 100
 target-version = ["py311"]
+# A regex, added on top of black's default excludes (see the ruff note below).
+extend-exclude = 'docs/research_docs/semester_report/figures/report_diagrams'
 
 [tool.ruff]
 line-length = 100
@@ -25,7 +27,10 @@ src = ["src", "tests", "scripts"]
 # else applies and nothing can auto-fix. The rule that matters -- no training
 # logic in a notebook cell -- is architectural, not a lint. Library code
 # (src/, scripts/, tests/, app/) stays fully linted.
-extend-exclude = ["*.ipynb"]
+#
+# report_diagrams/ holds the frozen scripts that drew the submitted semester
+# report's diagrams; they are kept as the record of those figures, not edited.
+extend-exclude = ["*.ipynb", "docs/research_docs/semester_report/figures/report_diagrams"]
 
 [tool.ruff.lint]
 # E/F  = pycodestyle + pyflakes (the baseline)

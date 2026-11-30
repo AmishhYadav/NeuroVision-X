@@ -40,22 +40,7 @@ which promises $P\big(R(\hat\tau_{\mathrm{RCPS}})>\alpha\big)\le\delta$ over cal
 \label{sec:ladder}
 The ladder holds patients and labels fixed and changes only the image. It used the 189 BraTS test cases and the three models of Section~\ref{sec:crc}. Labels were never altered. Five corruption kinds were applied to the preprocessed image in a positive magnitude domain inside the original brain mask, then re-z-scored over that mask as the deployed pipeline normalises every scan (Table~\ref{tab:corruptions}). Each (case, kind, level) has its own seed, a SHA-256 hash of the identifying string with base seed 42, and each MRI sequence draws from an independent child generator, so corrupted volumes were regenerated rather than stored.
 
-\begin{table}[t]
-\centering\small
-\caption{Corruption kinds and registered levels. Level 1 was registered but dropped before the main run (Amendment~3); level 0 is the clean image.}
-\label{tab:corruptions}
-\begin{tabular}{@{}llcccc@{}}
-\toprule
-Kind & Parameter & 1 & 2 & 3 & 4 \\
-\midrule
-\texttt{thick\_slice} & slice thickness (mm) & 2 & 3 & 5 & 7 \\
-\texttt{rician} & noise $\sigma$ / brain SD & 0.05 & 0.10 & 0.20 & 0.30 \\
-\texttt{bias} & Legendre bound, degree 3 & 0.1 & 0.2 & 0.3 & 0.5 \\
-\texttt{gamma} & $|\log\gamma|$ & 0.1 & 0.2 & 0.4 & 0.7 \\
-\texttt{motion} & shift (mm), 40\% of lines & 1 & 2 & 4 & 8 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{tables/tab_corruptions}
 
 Thresholds were the frozen validation-fitted CRC thresholds of Section~\ref{sec:crc} (WT and TC; the primary analysis used $\alpha=0.10$). Nothing was fitted on corrupted data. nnU-Net ran with its default mirroring test-time augmentation on, the arm used for every other nnU-Net number (Amendment~1). Level 0 was re-inferred for each model and had to reproduce that model's saved clean per-case Dice within a mean absolute difference of 0.003 per region before any corrupted number was read.
 

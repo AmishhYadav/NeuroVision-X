@@ -1,10 +1,14 @@
 # @package _global_
-# scripts/paper_tables.py -- paper tables generated from results/, never typed (MasterPlan W5.3).
+# scripts/paper_tables.py -- paper tables generated from tracked files (results/, configs/), never
+# typed (MasterPlan W5.3).
 # Primary config of that script (config_name=analysis/paper_tables); keys are top-level.
 
 # Which tables to build. Names are keys of TABLES in the script.
 tables:
   - indist
+  - cohorts
+  - composition
+  - corruptions
 
 # Repo-relative (resolved against the repo root) or absolute.
 out_dir: paper/tables
@@ -34,3 +38,61 @@ indist:
   # VIOLATED iff ci_lo > alpha, else inconclusive), never read from the CSV's `verdict`
   # column: for the test cohort the script applied a different rule (claims C34).
   caption: 'Frozen application to BraTS test at $\alpha=0.10$, $n=189$. Realised miss rate with 95\% bootstrap interval, verdict, and median Dice of the conformal mask, for CRC and RCPS. Rows taken from \texttt{results/conformal\_v2/realised.csv} (dual encoder, matched U-Net) and \texttt{results/conformal\_v2\_nnunet/realised.csv} (nnU-Net), with cohort \texttt{test}, $\alpha=0.1$, grid \texttt{extended}, empty convention \texttt{exclude} for WT and TC and \texttt{zero} for ET. Values rounded to three decimals. Verdict is CRC / RCPS.'
+
+# n is counted from each frozen split file; {seed} is that file's meta.seed. Role and notes are prose.
+cohorts:
+  stem: tab_cohorts
+  label: tab:cohorts
+  caption: 'Cohorts and their roles. The validation split also selected checkpoints.'
+  rows:
+    - name: BraTS 2021 train
+      split_file: configs/data/splits.yaml
+      split: train
+      role: Training
+      notes: 'Random split, seed {seed}, frozen'
+    - name: BraTS 2021 validation
+      split_file: configs/data/splits.yaml
+      split: val
+      role: Fitting of thresholds and gates
+      notes: Same distribution as training
+    - name: BraTS 2021 test
+      split_file: configs/data/splits.yaml
+      split: test
+      role: In-distribution evaluation; severity ladder
+      notes: Not the hidden BraTS test set
+    - name: BraTS-Africa (SSA)
+      split_file: configs/data/splits_ssa.yaml
+      split: test
+      role: External, adult
+      notes: Evaluation only; nothing fitted
+    - name: BraTS-PEDs (PED)
+      split_file: configs/data/splits_ped.yaml
+      split: test
+      role: External, paediatric
+      notes: Evaluation only; nothing fitted
+
+# Reference rows of scripts/label_composition.py's summary (experiments note 58).
+composition:
+  stem: tab_composition
+  label: tab:composition
+  caption: 'Reference-mask composition: median share of whole-tumour voxels. NCR/NET is the necrotic and non-enhancing label (for PED, the non-enhancing component of the 2023 release). Computed from the label voxel counts of the preprocessed cases.'
+  source: results/label_composition/summary.csv
+  analysis_config: configs/analysis/default.yaml   # label_composition.low_ed_share
+  cohorts:                                         # CSV `name` -> printed name, in row order
+    brats: BraTS 2021
+    ssa: SSA
+    ped: PED
+
+# Severities come from the registered ladder (severity_ladder.kinds); only the wording and the
+# number of decimals are set here. {degree} and {line_pct} are read from corruptions.py.
+corruptions:
+  stem: tab_corruptions
+  label: tab:corruptions
+  caption: 'Corruption kinds and registered levels. Level 1 was registered but dropped before the main run (Amendment~3); level 0 is the clean image.'
+  analysis_config: configs/analysis/default.yaml
+  rows:                                            # row order of the table
+    thick_slice: {parameter: 'slice thickness (mm)', fmt: d}
+    rician: {parameter: 'noise $\sigma$ / brain SD', fmt: .2f}
+    bias: {parameter: 'Legendre bound, degree {degree}', fmt: .1f}
+    gamma: {parameter: '$|\log\gamma|$', fmt: .1f}
+    motion: {parameter: 'shift (mm), {line_pct}\% of lines', fmt: d}

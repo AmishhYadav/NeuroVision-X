@@ -16,44 +16,16 @@ On the 189 BraTS test cases, nnU-Net reached an enhancing-tumour (ET) Dice of 0.
 The in-distribution data are the 1,251 cases of the BraTS 2021 Task~1 training set \cite{baid2021brats}, split once at random with seed 42 into 875 training, 187 validation and 189 test cases (Table~\ref{tab:cohorts}). The split is frozen in configuration: adding cases raises an error instead of reshuffling. Because these are random splits of the public training set, absolute scores are not comparable with leaderboard results on the hidden BraTS test set. The two external cohorts come from BraTS 2023: 60 adult glioma cases from Sub-Saharan Africa (SSA), whose images are reported to be of lower contrast and resolution than the training population \cite{adewole2026noa} and which follow the adult label protocol \cite{adewole2023braTSafrica}, and 99 paediatric cases (PED), whose tumour types, appearance and anatomy differ from adult glioma \cite{kazerooni2023bratspeds}. With $n=60$ the SSA intervals are wide, and an inconclusive SSA cell is never read as a hold.
 % claims/sources: C20 and note 47 (cohort sizes 189/60/99); Methods sec:crc (val 187, test 189); related_work.md 4.5/4.6 (lower contrast and resolution: fetch-tool summary, verify); rev4: line 75 (reused with edits, SSA quality sentence now hedged to "reported to be"; last sentence new)
 
-\begin{table}[t]
-\centering\small
-\caption{Cohorts and their roles. The validation split also selected checkpoints.}
-\label{tab:cohorts}
-\begin{tabular}{@{}lrll@{}}
-\toprule
-Cohort & $n$ & Role & Notes \\
-\midrule
-BraTS 2021 train & 875 & Training & Random split, seed 42, frozen \\
-BraTS 2021 validation & 187 & Fitting of thresholds and gates & Same distribution as training \\
-BraTS 2021 test & 189 & In-distribution evaluation; severity ladder & Not the hidden BraTS test set \\
-BraTS-Africa (SSA) & 60 & External, adult & Evaluation only; nothing fitted \\
-BraTS-PEDs (PED) & 99 & External, paediatric & Evaluation only; nothing fitted \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{tables/tab_cohorts}
 % claims/sources: Methods sec:crc (nothing fitted on external cohorts; val also selects checkpoints; ladder on 189 test cases); Methods sec:detect and sec:gates (SegQC trained on validation; quantiles on validation n = 187); rev4: lines 41-74 (Table I, reused and cut to the five cohorts used here; the DICOM and UPenn rows moved to the text)
 
 Labels follow one convention across cohorts. Each case is reoriented from its own affine, which is a genuine flip for the RAS-oriented BraTS 2023 cohorts. Labels are remapped from $\{0,1,2,4\}$ to $\{0,1,2,3\}$ and converted to three nested binary regions, ET $=\{3\}$, TC $=\{1,3\}$ and WT $=\{1,2,3\}$. Whole tumour is the only region whose definition is comparable across all three cohorts.
 % claims/sources: Methods sec:crc (regions ET/TC/WT); C14 addendum; rev4: line 74 and line 78 (reused, shortened) and line 75 last-but-one sentence (reused)
 
-PED shares the label values but not the adult tumour-core definition. Table~\ref{tab:composition} gives the median share of whole-tumour voxels in the reference masks. In the BraTS 2021 reference, oedema is about two thirds of the whole tumour and tumour core about a third. In PED, the non-enhancing, necrotic and cystic label carries a median 0.84 of the whole tumour, oedema is 0.00, and tumour core is the whole tumour (median TC/WT 1.00). In 75\% of PED cases oedema is under 5\% of the tumour, against none of the BraTS 2021 cases. The paediatric reference therefore counts the non-enhancing, T2-bright tumour as core, where the adult convention calls the same tissue oedema. An adult-trained model has been taught to leave that tissue out of tumour core. This is a measured description of the reference masks. It is not a decomposition of the models' errors, which has not been done (Section~\ref{sec:res-label}).
+PED shares the label values but not the adult tumour-core definition. Table~\ref{tab:composition} gives the median share of whole-tumour voxels in the reference masks. In the BraTS 2021 reference, oedema is about two thirds of the whole tumour and tumour core about a third. In PED, the non-enhancing, necrotic and cystic label carries a median 0.84 of the whole tumour, oedema is 0.00, and tumour core is the whole tumour (median TC/WT 1.00). In 75\% of PED cases oedema is under 5\% of the tumour, against 4 of 1{,}251 BraTS 2021 cases (0.3\%). The paediatric reference therefore counts the non-enhancing, T2-bright tumour as core, where the adult convention calls the same tissue oedema. An adult-trained model has been taught to leave that tissue out of tumour core. This is a measured description of the reference masks. It is not a decomposition of the models' errors, which has not been done (Section~\ref{sec:res-label}).
 % claims/sources: C14 label addendum, C27 (post-hoc composition), experiments.md note 58 table (lines 2663-2685; medians from meta.json label_voxel_counts); related_work.md 4.7 orchestrator check; rev4: line 75 sentences 5-7 (rewritten from the measurement; rev4's "paediatric TC contains tissue with no adult counterpart" is replaced by the measured shares)
 
-\begin{table}[t]
-\centering\small
-\caption{Reference-mask composition: median share of whole-tumour voxels. NCR/NET is the necrotic and non-enhancing label (for PED, the non-enhancing component of the 2023 release). Computed from the label voxel counts of the preprocessed cases.}
-\label{tab:composition}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Cohort & $n$ & NCR/NET & Oedema & ET & TC/WT & Oedema $<5\%$ of cases \\
-\midrule
-BraTS 2021 & 1251 & 0.09 & 0.65 & 0.22 & 0.35 & 0\% \\
-SSA & 60 & 0.05 & 0.66 & 0.23 & 0.34 & 0\% \\
-PED & 99 & 0.84 & 0.00 & 0.11 & 1.00 & 75\% \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{tables/tab_composition}
 % claims/sources: experiments.md note 58 (post-hoc mechanism table; values copied, not recomputed); C27
 
 The PED cohort contains one exact duplicate pair in the upstream release, so its 99 cases are 98 distinct studies. Where we checked, in the cross-fitted fine-tuning family, dropping both cases changed no verdict.
@@ -79,7 +51,7 @@ The three cohorts are not points on one scale of shift. SSA changes acquisition 
 \toprule
 Kind & Realised by & What stays fixed & Results \\
 \midrule
-Acquisition & Synthetic corruption of BraTS test images (five kinds, four levels); real DICOM through the front end & Patients and labels & Sections~\ref{sec:res-ladder}, \ref{sec:res-dicom} \\
+Acquisition & Synthetic corruption of BraTS test images (five kinds; three corrupted levels beside the clean image); real DICOM through the front end & Patients and labels & Sections~\ref{sec:res-ladder}, \ref{sec:res-dicom} \\
 Population & SSA (adult glioma, other sites and scanners); PED whole tumour (other disease, other anatomy) & Label protocol (SSA); whole-tumour definition (PED) & Section~\ref{sec:res-cohorts} \\
 Label definition & PED tumour core (which also carries the PED population change) & None; PED whole tumour is the comparison region & Section~\ref{sec:res-label} \\
 \bottomrule
@@ -87,7 +59,7 @@ Label definition & PED tumour core (which also carries the PED population change
 \end{table}
 % claims/sources: outline.md 3.3 (the three kinds); C36 (ladder: synthetic corruptions of preprocessed volumes, a controlled axis only, does not order SSA/PED); C25 (real DICOM, same patients); Methods sec:ladder and sec:dicom; rev4: no counterpart (new)
 
-\emph{Acquisition} change was realised in two ways. In the severity ladder the patients and labels were held fixed and only the image was degraded, so the effect of a single image change on the frozen bound can be read at four levels (Section~\ref{sec:ladder}). These are synthetic corruptions applied to preprocessed volumes, which restores a graded reading on a controlled axis and nowhere else. In the real-DICOM study the same test-split patients went through the clinical front end, so what changed was the route from scanner files to a segmentation input.
+\emph{Acquisition} change was realised in two ways. In the severity ladder the patients and labels were held fixed and only the image was degraded, so the effect of a single image change on the frozen bound can be read at the clean image and three corrupted levels (Section~\ref{sec:ladder}). These are synthetic corruptions applied to preprocessed volumes, which restores a graded reading on a controlled axis and nowhere else. In the real-DICOM study the same test-split patients went through the clinical front end, so what changed was the route from scanner files to a segmentation input.
 % claims/sources: C36 ("restores a graded claim on a controlled axis only"), C25; Methods sec:ladder, sec:dicom; rev4: new
 
 \emph{Population} change is SSA, and, for whole tumour, PED. SSA changes the scanners, sites and patients under the adult label protocol \cite{adewole2023braTSafrica}. It also changes acquisition, because its images are reported to be of lower contrast and resolution \cite{adewole2026noa}, so the two cannot be separated with these data. Whole tumour is defined alike in every cohort, so the PED whole-tumour result is the cleanest read of the change of disease and anatomy.

@@ -44,7 +44,7 @@
 #   pipeline    localisation -> burden -> report, for one segmentation LOCAL
 #   phase5      report agreement + population anatomy                 LOCAL
 #   figures     regenerate every paper figure and table               LOCAL
-#   paper       paper figures + tables from results/, then the PDF    LOCAL
+#   paper       paper + report figures, tables, then the PDF          LOCAL
 #
 # The last three are the interpretable pipeline. They consume saved
 # predictions, run entirely on CPU, and cost zero GPU hours.
@@ -206,8 +206,8 @@ EOF
 # on resume). The Mac is a correctness harness for logic, not for device
 # placement.
 step_verify() {
-  step_banner "verify (LOCAL, ~15 s total)"
-  bold "pytest — expect 819 passed in ~10 s"
+  step_banner "verify (LOCAL)"
+  bold "pytest — expect no failures"
   "$PY" -m pytest
   bold "smoke test — real pipeline on 2 synthetic cases, expect SMOKE TEST PASSED in ~4 s"
   "$PY" scripts/smoke_test.py
@@ -532,16 +532,29 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
-# 14. paper — figures and tables from results/, then the PDF
+# 14. paper — figures and tables from tracked files, then the PDF
 # ---------------------------------------------------------------------------
-# Reads only tracked files under results/, so it runs in a clean clone. The figure that
-# needs local volumes (failure_montage) skips itself with a warning when data/ and
+# Reads only tracked files (results/, configs/), so it runs in a clean clone. The figure
+# that needs local volumes (failure_montage) skips itself with a warning when data/ and
 # outputs/ are absent; the committed copy is kept. The PDF step needs latexmk or tectonic
 # on PATH (paper/Makefile); without either it is skipped, not failed.
+#
+# Semester-report figures: the script's defaults read outputs/, which a clean clone does
+# not have, so the two inputs are pointed at their tracked copies under results/. The
+# example-segmentation figure reads volumes and is always switched off here (running it
+# would also rewrite the command line recorded in its .txt sidecar).
 step_paper() {
   step_banner "paper (LOCAL, CPU)"
   "$PY" scripts/plot_paper_figures.py
   "$PY" scripts/paper_tables.py
+  "$PY" scripts/plot_semester_figures.py \
+      analysis.semester_figures.local_recalibration_summary=results/local_recalibration/summary.csv \
+      analysis.semester_figures.conformal_dir=results/conformal/neurovision \
+      analysis.semester_figures.examples.enabled=false
+  echo "Report figure skipped: fig_examples_deployed needs volumes in data/ and logits in outputs/."
+  echo "  With both present: $PY scripts/plot_semester_figures.py analysis.semester_figures.only=examples"
+  echo "Report figures not regenerated: fig_dice_vs_baselines and fig_error_budget (no producer"
+  echo "  script in the repository) and report_diagrams/ (frozen scripts). Committed copies are kept."
   if command -v latexmk >/dev/null 2>&1 || command -v tectonic >/dev/null 2>&1; then
     make -C paper pdf
   else
