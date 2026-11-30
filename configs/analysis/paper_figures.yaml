@@ -9,6 +9,7 @@ figures:
   - realised_vs_nominal
   - risk_gate_outcomes
   - recalibration_cost
+  - severity_dose_response
 
 # Repo-relative (resolved against the repo root) or absolute output directory.
 out_dir: paper/figures
@@ -82,3 +83,27 @@ recalibration_cost:
     - {cohort: ssa, region: TC}
     - {cohort: ped, region: WT}
     - {cohort: ped, region: TC}
+
+severity_dose_response:
+  stem: fig_severity_dose_response
+  descriptive: results/severity_ladder_analysis/descriptive.csv
+  kind_verdicts: results/severity_ladder_analysis/kind_verdicts.csv
+  # What scripts/severity_ladder_analysis.py plots: v1 conformal risk control at its
+  # primary alpha (configs/analysis/default.yaml severity_ladder.primary_alpha = 0.10).
+  alpha: 0.10
+  method: crc_v1
+  models: [neurovision, baseline_unet3d, nnunet_gatea]
+  model_labels:
+    neurovision: Dual encoder
+    baseline_unet3d: Matched U-Net
+    nnunet_gatea: nnU-Net
+  kinds: [thick_slice, rician, bias, gamma, motion]
+  kind_labels:
+    thick_slice: Thick slices
+    rician: Rician noise
+    bias: Bias field
+    gamma: Gamma
+    motion: Motion
+  regions: [WT, TC]
+  # Not drawn: a WT volume-ratio row. descriptive.csv holds no volume-ratio quantity
+  # (only realised_risk, dice, usable/refusal/silent-failure/ood rates).

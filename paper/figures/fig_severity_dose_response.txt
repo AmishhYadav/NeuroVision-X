@@ -1,0 +1,10 @@
+command: python scripts/plot_paper_figures.py
+sources:
+  results/severity_ladder_analysis/descriptive.csv  sha256=0e0240e247cb586fcb06cce8b85a53acfc2ed78807a435ac65f5e4bf68903c6c
+  results/severity_ladder_analysis/kind_verdicts.csv  sha256=0856c28949fe8abb913f33f865ce040fce64b5f49cc01fe351ade3311d0f558b
+filter: quantity=realised_risk; method=crc_v1; alpha=0.1
+n cases per cell: [189]
+levels: [0, 2, 3, 4] (no level 1)
+
+draft caption:
+Realised miss rate of the frozen BraTS-val threshold (v1 conformal risk control, nominal alpha = 0.1, dashed line) on the test cases corrupted at increasing severity, by corruption kind (columns) and region (rows). Level 0 is the clean data; the ladder has levels 0, 2, 3 and 4. Error bars: 95% intervals as given in the source CSV. Colour: model. The label in each panel is the registered verdict of the severity-ladder analysis (GRADED: the miss rate rises with severity in that region for every measured model). The matched U-Net was not run for bias and gamma (cut by Amendment 3), so those panels show two models by design. Thick slices are not graded: the models over-segment under that corruption, which the miss-rate bound cannot see. Source: results/severity_ladder_analysis/descriptive.csv; results/severity_ladder_analysis/kind_verdicts.csv.

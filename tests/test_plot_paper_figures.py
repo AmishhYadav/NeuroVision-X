@@ -237,3 +237,71 @@ def test_recalibration_plot_values_and_annotation(tmp_path):
     )
     paths = mod.save_figure(fig, tmp_path / "o", "f3", 50, "x")
     assert all(p.exists() for p in paths)
+
+
+def test_save_is_byte_identical_across_runs(tmp_path):
+    df = mod.load_realised([_write(tmp_path, _frame())], EMPTY, "extended")
+    fig = mod.plot_realised_vs_nominal(df, MODELS)
+    first = mod.save_figure(fig, tmp_path / "a", "f", 50, "x")
+    second = mod.save_figure(fig, tmp_path / "b", "f", 50, "x")
+    assert first[0].read_bytes() == second[0].read_bytes()  # PDF
+    assert first[1].read_bytes() == second[1].read_bytes()  # PNG
+
+
+def _severity_frames(tmp_path):
+    rows = []
+    for model in ("m1", "m2"):
+        rows.append(("none", 0, model, "WT", 0.08))
+        for kind in ("bias", "motion"):
+            if model == "m2" and kind == "bias":
+                continue  # a model cut for a kind: no rows
+            for lvl in (2, 3, 4):
+                rows.append((kind, lvl, model, "WT", 0.08 + 0.02 * lvl))
+    desc = pd.DataFrame(
+        [
+            dict(model=m, kind=k, level_index=lv, quantity="realised_risk", region=rg,
+                 alpha=0.10, method="crc_v1", n=189, value=v, ci_lo=v - 0.01, ci_hi=v + 0.01)
+            for k, lv, m, rg, v in rows
+        ]
+        + [  # a row the loader must ignore: other quantity
+            dict(model="m1", kind="bias", level_index=2, quantity="dice", region="WT",
+                 alpha=float("nan"), method=float("nan"), n=189, value=0.9, ci_lo=0, ci_hi=1)
+        ]
+    )  # fmt: skip
+    ver = pd.DataFrame(
+        [
+            dict(kind="bias", models_measured=1, graded_regions="WT", verdict="GRADED"),
+            dict(kind="motion", models_measured=2, graded_regions="", verdict="NOT GRADED"),
+        ]
+    )
+    a, b = tmp_path / "d.csv", tmp_path / "v.csv"
+    desc.to_csv(a, index=False)
+    ver.to_csv(b, index=False)
+    return a, b
+
+
+def test_severity_loader_copies_clean_level_and_checks_duplicates(tmp_path):
+    a, b = _severity_frames(tmp_path)
+    risk, _ = mod.load_severity(a, b, 0.10, "crc_v1")
+    bias_m1 = risk[(risk["kind"] == "bias") & (risk["model"] == "m1")]
+    assert sorted(bias_m1["level_index"]) == [0, 2, 3, 4]  # clean level 0 prepended
+    assert not (risk["quantity"] != "realised_risk").any()
+    d = pd.read_csv(a)
+    pd.concat([d, d.iloc[[0]]]).to_csv(a, index=False)
+    with pytest.raises(ValueError, match="duplicate"):
+        mod.load_severity(a, b, 0.10, "crc_v1")
+
+
+def test_severity_plot_verdicts_and_values(tmp_path):
+    a, b = _severity_frames(tmp_path)
+    risk, ver = mod.load_severity(a, b, 0.10, "crc_v1")
+    fig = mod.plot_severity_dose_response(risk, ver, ["m1", "m2"], ["bias", "motion"], ["WT"], 0.10)
+    assert len(fig.axes) == 2
+    assert [t.get_text() for t in fig.axes[0].texts] == ["GRADED"]
+    assert [t.get_text() for t in fig.axes[1].texts] == ["NOT GRADED"]
+    # bias panel: only m1 has a line (m2 was cut); its level-4 point is 0.08 + 0.02*4
+    lines = [ln for ln in fig.axes[0].lines if len(ln.get_xdata()) == 4 and ln.get_marker() == "o"]
+    assert len(lines) == 1
+    assert lines[0].get_ydata()[-1] == pytest.approx(0.16)
+    paths = mod.save_figure(fig, tmp_path / "o", "f4", 50, "x")
+    assert all(p.exists() for p in paths)

@@ -250,8 +250,10 @@ def save_figure(
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     paths = [out / f"{stem}.pdf", out / f"{stem}.png"]
-    fig.savefig(paths[0], format="pdf")
-    fig.savefig(paths[1], format="png", dpi=dpi)
+    # Byte-identical regeneration: matplotlib stamps a CreationDate into the PDF and its
+    # version into both files unless told to leave them out.
+    fig.savefig(paths[0], format="pdf", metadata={"CreationDate": None, "Producer": None})
+    fig.savefig(paths[1], format="png", dpi=dpi, metadata={"Software": None})
     txt = out / f"{stem}.txt"
     txt.write_text(sidecar_text)
     return [*paths, txt]
@@ -715,11 +717,205 @@ def run_recalibration_cost(cfg: DictConfig) -> list[Path]:
     return paths
 
 
+# --------------------------------------------------------------------------- #
+# Figure 4 -- severity dose-response
+# --------------------------------------------------------------------------- #
+_CLEAN_KIND = "none"  # descriptive.csv stores the clean (level 0) shard under this kind
+_SEV_COLUMNS: tuple[str, ...] = (
+    "model", "kind", "level_index", "quantity", "region", "alpha", "method", "n",
+    "value", "ci_lo", "ci_hi",
+)  # fmt: skip
+_VERDICT_COLUMNS: tuple[str, ...] = ("kind", "graded_regions", "verdict")
+_SEV_KEY = ["model", "kind", "level_index", "region"]
+
+
+def load_severity(
+    descriptive_path: str | Path,
+    kind_verdicts_path: str | Path,
+    alpha: float,
+    method: str,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Loads the severity-ladder realised risk per (model, kind, level, region).
+
+    Keeps `quantity == realised_risk` rows of the given conformal `method` at `alpha`
+    (the same selection `scripts/severity_ladder_analysis.py` plots). The clean level-0
+    shard is stored once per model under kind `none`; it is copied onto every corruption
+    kind so each kind's ladder starts at level 0.
+
+    Args:
+        descriptive_path: `descriptive.csv`.
+        kind_verdicts_path: `kind_verdicts.csv`.
+        alpha: Nominal alpha (the analysis' primary alpha).
+        method: Conformal method label, e.g. `crc_v1`.
+
+    Returns:
+        `(risk, verdicts)`: risk has one row per (model, kind, level_index, region).
+
+    Raises:
+        ValueError: A required column is missing, no rows survive, or a cell is duplicated.
+    """
+    desc = pd.read_csv(descriptive_path)
+    verdicts = pd.read_csv(kind_verdicts_path)
+    for name, frame, cols in (
+        ("descriptive", desc, _SEV_COLUMNS),
+        ("kind_verdicts", verdicts, _VERDICT_COLUMNS),
+    ):
+        missing = [c for c in cols if c not in frame.columns]
+        if missing:
+            raise ValueError(f"{name}: missing required columns {missing}")
+    risk = desc[
+        (desc["quantity"] == "realised_risk")
+        & (desc["method"] == method)
+        & ((desc["alpha"] - alpha).abs() < 1e-9)
+    ]
+    clean = risk[risk["kind"] == _CLEAN_KIND]
+    kinds = sorted(set(risk["kind"]) - {_CLEAN_KIND})
+    if not kinds or clean.empty:
+        raise ValueError(f"no realised_risk rows for method={method!r}, alpha={alpha}")
+    risk = pd.concat(
+        [risk[risk["kind"] != _CLEAN_KIND], *[clean.assign(kind=k) for k in kinds]],
+        ignore_index=True,
+    )
+    dup = risk.duplicated(_SEV_KEY, keep=False)
+    if dup.any():
+        raise ValueError(f"duplicate cells:\n{risk.loc[dup, _SEV_KEY]}")
+    return risk, verdicts
+
+
+def plot_severity_dose_response(
+    risk: pd.DataFrame,
+    verdicts: pd.DataFrame,
+    models: Sequence[str],
+    kinds: Sequence[str],
+    regions: Sequence[str],
+    alpha: float,
+    model_labels: Mapping[str, str] | None = None,
+    kind_labels: Mapping[str, str] | None = None,
+) -> Figure:
+    """Draws frozen-threshold miss rate vs severity level: rows = region, columns = kind.
+
+    One line per model with its 95% CI. The x positions are the ladder levels that exist
+    (0 = clean, then 2, 3, 4), evenly spaced. Each panel is labelled with the registered
+    verdict for that kind and region: GRADED when the region is in the kind's
+    `graded_regions`, otherwise NOT GRADED. A model with no rows for a kind (the baseline
+    for bias and gamma) simply has no line.
+
+    Args:
+        risk: From `load_severity`.
+        verdicts: Kind verdicts from `load_severity`.
+        models: Models, in legend order.
+        kinds: Column order.
+        regions: Row order.
+        alpha: Nominal alpha (horizontal dashed line).
+        model_labels: Optional model key -> legend text.
+        kind_labels: Optional kind key -> column title.
+
+    Returns:
+        The Figure (len(regions) x len(kinds) axes).
+    """
+    m_labels = dict(model_labels or {})
+    k_labels = dict(kind_labels or {})
+    levels = sorted(risk["level_index"].unique())
+    pos = {lvl: i for i, lvl in enumerate(levels)}
+    vrow = verdicts.set_index("kind")
+    with plt.rc_context(paper_rc(8.0)):
+        fig, axes = plt.subplots(
+            len(regions), len(kinds), figsize=(7.2, 3.9), sharex=True, sharey="row", squeeze=False
+        )
+        for r, region in enumerate(regions):
+            for c, kind in enumerate(kinds):
+                ax = axes[r][c]
+                ax.axhline(alpha, ls="--", color="0.3", lw=1.0, zorder=1)
+                sub = risk[(risk["kind"] == kind) & (risk["region"] == region)]
+                for m, model in enumerate(models):
+                    cell = sub[sub["model"] == model].sort_values("level_index")
+                    if cell.empty:
+                        continue
+                    x = [
+                        pos[lvl] + (m - (len(models) - 1) / 2) * 0.06 for lvl in cell["level_index"]
+                    ]
+                    y = cell["value"].to_numpy(float)
+                    err = [y - cell["ci_lo"].to_numpy(float), cell["ci_hi"].to_numpy(float) - y]
+                    ax.errorbar(
+                        x, y, yerr=err, color=MODEL_COLOR_CYCLE[m % len(MODEL_COLOR_CYCLE)],
+                        marker=_MODEL_MARKERS[m % len(_MODEL_MARKERS)], ms=3.5, capsize=1.5,
+                        elinewidth=0.8, lw=1.1, zorder=3,
+                    )  # fmt: skip
+                graded = region in str(vrow.loc[kind, "graded_regions"]).split(",")
+                verdict = "GRADED" if graded else "NOT GRADED"
+                ax.text(
+                    0.04, 0.96, verdict, transform=ax.transAxes, ha="left", va="top",
+                    fontsize=6, fontweight="bold" if graded else "normal",
+                    color="0.1" if graded else "0.45",
+                )  # fmt: skip
+                if r == 0:
+                    ax.set_title(k_labels.get(kind, kind))
+                if c == 0:
+                    ax.set_ylabel(f"{region}\nmiss rate")
+                if r == len(regions) - 1:
+                    ax.set_xlabel("level")
+        axes[0][0].set_xticks(list(pos.values()))
+        axes[0][0].set_xticklabels([str(lvl) for lvl in levels])
+        axes[0][0].set_ylim(bottom=0.0)
+        handles = [
+            Line2D([], [], color=MODEL_COLOR_CYCLE[m % len(MODEL_COLOR_CYCLE)],
+                   marker=_MODEL_MARKERS[m % len(_MODEL_MARKERS)], ms=4,
+                   label=m_labels.get(model, model))
+            for m, model in enumerate(models)
+        ]  # fmt: skip
+        handles.append(Line2D([], [], ls="--", color="0.3", label="target $\\alpha$"))
+        fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.01))
+        fig.tight_layout(rect=(0, 0.07, 1, 1))
+    return fig
+
+
+def run_severity_dose_response(cfg: DictConfig) -> list[Path]:
+    """Loads the severity-ladder CSVs, draws Figure 4 and saves it with its sidecar."""
+    fc = cfg.severity_dose_response
+    sources = [fc.descriptive, fc.kind_verdicts]
+    alpha = float(fc.alpha)
+    risk, verdicts = load_severity(
+        _resolve(fc.descriptive), _resolve(fc.kind_verdicts), alpha, fc.method
+    )
+    models = list(fc.models)
+    kinds = list(fc.kinds)
+    regions = list(fc.regions)
+    fig = plot_severity_dose_response(
+        risk, verdicts, models, kinds, regions, alpha,
+        OmegaConf.to_container(fc.get("model_labels", {})),
+        OmegaConf.to_container(fc.get("kind_labels", {})),
+    )  # fmt: skip
+    lines = _sidecar_header(_command_line(), sources)
+    lines.append(f"filter: quantity=realised_risk; method={fc.method}; alpha={alpha}")
+    lines.append(f"n cases per cell: {sorted(risk['n'].unique().tolist())}")
+    lines.append(f"levels: {sorted(risk['level_index'].unique().tolist())} (no level 1)")
+    lines += [
+        "",
+        "draft caption:",
+        f"Realised miss rate of the frozen BraTS-val threshold (v1 conformal risk control, nominal "
+        f"alpha = {alpha}, dashed line) on the test cases corrupted at increasing severity, by "
+        "corruption kind (columns) and region (rows). Level 0 is the clean data; the ladder has "
+        "levels 0, 2, 3 and 4. Error bars: 95% intervals as given in the source CSV. "
+        "Colour: model. "
+        "The label in each panel is the registered verdict of the severity-ladder analysis "
+        "(GRADED: the miss rate rises with severity in that region for every measured model). "
+        "The matched U-Net was not run for bias and gamma (cut by Amendment 3), so those panels "
+        "show two models by design. Thick slices are not graded: the models over-segment under "
+        "that corruption, which the miss-rate bound cannot see. Source: "
+        + "; ".join(sources)
+        + ".",
+    ]
+    paths = save_figure(fig, _resolve(cfg.out_dir), fc.stem, int(cfg.dpi), "\n".join(lines) + "\n")
+    plt.close(fig)
+    return paths
+
+
 # Later figures plug in here: name -> function(cfg) returning the written paths.
 FIGURES: dict[str, Callable[[DictConfig], list[Path]]] = {
     "realised_vs_nominal": run_realised_vs_nominal,
     "risk_gate_outcomes": run_risk_gate_outcomes,
     "recalibration_cost": run_recalibration_cost,
+    "severity_dose_response": run_severity_dose_response,
 }
 
 
