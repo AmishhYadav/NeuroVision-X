@@ -1,0 +1,4 @@
+# Number registry for paper/sections/04_methods.tex
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/sections/04_methods.tex --registry paper/number_registry/04_methods.yaml
+# Only protocol constants, plus the carry-repeat spread whose source is JSONL (see untraceable.md).
+numbers: []

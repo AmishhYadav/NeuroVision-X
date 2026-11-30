@@ -1,0 +1,4 @@
+# Number registry for paper/sections/02_related_work.tex
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/sections/02_related_work.tex --registry paper/number_registry/02_related_work.yaml
+# No result numbers of this project; figures quoted from cited literature are not registered.
+numbers: []

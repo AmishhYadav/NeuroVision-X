@@ -1,0 +1,1011 @@
+# Number registry for paper/tables/tab_indist.tex
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/tables/tab_indist.tex --registry paper/number_registry/tables_tab_indist.yaml
+numbers:
+- id: tab_neurovision_WT_crc_mean_miss_rate
+  text: 0.083 [0.072, 0.095] & 0.068 [0.057, 0.079] & holds / holds & 0.954 & 0.956 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_neurovision_WT_crc_ci_lo
+  text: 0.072, 0.095] & 0.068 [0.057, 0.079] & holds / holds & 0.954 & 0.956 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_neurovision_WT_crc_ci_hi
+  text: 0.095] & 0.068 [0.057, 0.079] & holds / holds & 0.954 & 0.956 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_neurovision_WT_rcps_mean_miss_rate
+  text: 0.068 [0.057, 0.079] & holds / holds & 0.954 & 0.956 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_neurovision_WT_rcps_ci_lo
+  text: 0.057, 0.079] & holds / holds & 0.954 & 0.956 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_neurovision_WT_rcps_ci_hi
+  text: 0.079] & holds / holds & 0.954 & 0.956 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_neurovision_WT_crc_dice_median
+  text: 0.954 & 0.956 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_neurovision_WT_rcps_dice_median
+  text: 0.956 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_neurovision_TC_crc_mean_miss_rate
+  text: 0.091 [0.072, 0.112] & 0.069 [0.051, 0.090] & inconclusive / holds & 0.962 & 0.961 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_neurovision_TC_crc_ci_lo
+  text: 0.072, 0.112] & 0.069 [0.051, 0.090] & inconclusive / holds & 0.962 & 0.961 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_neurovision_TC_crc_ci_hi
+  text: 0.112] & 0.069 [0.051, 0.090] & inconclusive / holds & 0.962 & 0.961 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_neurovision_TC_rcps_mean_miss_rate
+  text: 0.069 [0.051, 0.090] & inconclusive / holds & 0.962 & 0.961 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_neurovision_TC_rcps_ci_lo
+  text: 0.051, 0.090] & inconclusive / holds & 0.962 & 0.961 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_neurovision_TC_rcps_ci_hi
+  text: 0.090] & inconclusive / holds & 0.962 & 0.961 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_neurovision_TC_crc_dice_median
+  text: 0.962 & 0.961 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_neurovision_TC_rcps_dice_median
+  text: 0.961 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_neurovision_ET_crc_mean_miss_rate
+  text: 0.075 [0.057, 0.096] & 0.044 [0.031, 0.061] & holds / holds & 0.908 & 0.851 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: mean_miss_rate
+- id: tab_neurovision_ET_crc_ci_lo
+  text: 0.057, 0.096] & 0.044 [0.031, 0.061] & holds / holds & 0.908 & 0.851 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: ci_lo
+- id: tab_neurovision_ET_crc_ci_hi
+  text: 0.096] & 0.044 [0.031, 0.061] & holds / holds & 0.908 & 0.851 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: ci_hi
+- id: tab_neurovision_ET_rcps_mean_miss_rate
+  text: 0.044 [0.031, 0.061] & holds / holds & 0.908 & 0.851 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: mean_miss_rate
+- id: tab_neurovision_ET_rcps_ci_lo
+  text: 0.031, 0.061] & holds / holds & 0.908 & 0.851 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: ci_lo
+- id: tab_neurovision_ET_rcps_ci_hi
+  text: 0.061] & holds / holds & 0.908 & 0.851 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: ci_hi
+- id: tab_neurovision_ET_crc_dice_median
+  text: 0.908 & 0.851 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: dice_median
+- id: tab_neurovision_ET_rcps_dice_median
+  text: 0.851 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: dice_median
+- id: tab_baseline_unet3d_WT_crc_mean_miss_rate
+  text: 0.080 [0.069, 0.093] & 0.062 [0.052, 0.073] & holds / holds & 0.951 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_baseline_unet3d_WT_crc_ci_lo
+  text: 0.069, 0.093] & 0.062 [0.052, 0.073] & holds / holds & 0.951 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_baseline_unet3d_WT_crc_ci_hi
+  text: 0.093] & 0.062 [0.052, 0.073] & holds / holds & 0.951 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_baseline_unet3d_WT_rcps_mean_miss_rate
+  text: 0.062 [0.052, 0.073] & holds / holds & 0.951 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_baseline_unet3d_WT_rcps_ci_lo
+  text: 0.052, 0.073] & holds / holds & 0.951 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_baseline_unet3d_WT_rcps_ci_hi
+  text: 0.073] & holds / holds & 0.951 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_baseline_unet3d_WT_crc_dice_median
+  text: 0.951 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_baseline_unet3d_WT_rcps_dice_median
+  text: 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_baseline_unet3d_TC_crc_mean_miss_rate
+  text: 0.096 [0.076, 0.118] & 0.070 [0.052, 0.090] & inconclusive / holds & 0.959 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_baseline_unet3d_TC_crc_ci_lo
+  text: 0.076, 0.118] & 0.070 [0.052, 0.090] & inconclusive / holds & 0.959 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_baseline_unet3d_TC_crc_ci_hi
+  text: 0.118] & 0.070 [0.052, 0.090] & inconclusive / holds & 0.959 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_baseline_unet3d_TC_rcps_mean_miss_rate
+  text: 0.070 [0.052, 0.090] & inconclusive / holds & 0.959 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_baseline_unet3d_TC_rcps_ci_lo
+  text: 0.052, 0.090] & inconclusive / holds & 0.959 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_baseline_unet3d_TC_rcps_ci_hi
+  text: 0.090] & inconclusive / holds & 0.959 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_baseline_unet3d_TC_crc_dice_median
+  text: 0.959 & 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_baseline_unet3d_TC_rcps_dice_median
+  text: 0.953 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_baseline_unet3d_ET_crc_mean_miss_rate
+  text: 0.078 [0.062, 0.096] & 0.058 [0.044, 0.076] & holds / holds & 0.902 & 0.881 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: mean_miss_rate
+- id: tab_baseline_unet3d_ET_crc_ci_lo
+  text: 0.062, 0.096] & 0.058 [0.044, 0.076] & holds / holds & 0.902 & 0.881 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: ci_lo
+- id: tab_baseline_unet3d_ET_crc_ci_hi
+  text: 0.096] & 0.058 [0.044, 0.076] & holds / holds & 0.902 & 0.881 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: ci_hi
+- id: tab_baseline_unet3d_ET_rcps_mean_miss_rate
+  text: 0.058 [0.044, 0.076] & holds / holds & 0.902 & 0.881 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: mean_miss_rate
+- id: tab_baseline_unet3d_ET_rcps_ci_lo
+  text: 0.044, 0.076] & holds / holds & 0.902 & 0.881 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: ci_lo
+- id: tab_baseline_unet3d_ET_rcps_ci_hi
+  text: 0.076] & holds / holds & 0.902 & 0.881 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: ci_hi
+- id: tab_baseline_unet3d_ET_crc_dice_median
+  text: 0.902 & 0.881 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: dice_median
+- id: tab_baseline_unet3d_ET_rcps_dice_median
+  text: 0.881 \\
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: dice_median
+- id: tab_nnunet_gatea_WT_crc_mean_miss_rate
+  text: 0.075 [0.064, 0.087] & 0.057 [0.048, 0.068] & holds / holds & 0.961 & 0.964 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_nnunet_gatea_WT_crc_ci_lo
+  text: 0.064, 0.087] & 0.057 [0.048, 0.068] & holds / holds & 0.961 & 0.964 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_nnunet_gatea_WT_crc_ci_hi
+  text: 0.087] & 0.057 [0.048, 0.068] & holds / holds & 0.961 & 0.964 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_nnunet_gatea_WT_rcps_mean_miss_rate
+  text: 0.057 [0.048, 0.068] & holds / holds & 0.961 & 0.964 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_nnunet_gatea_WT_rcps_ci_lo
+  text: 0.048, 0.068] & holds / holds & 0.961 & 0.964 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_nnunet_gatea_WT_rcps_ci_hi
+  text: 0.068] & holds / holds & 0.961 & 0.964 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_nnunet_gatea_WT_crc_dice_median
+  text: 0.961 & 0.964 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_nnunet_gatea_WT_rcps_dice_median
+  text: 0.964 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_nnunet_gatea_TC_crc_mean_miss_rate
+  text: 0.094 [0.076, 0.115] & 0.067 [0.051, 0.087] & inconclusive / holds & 0.965 & 0.967 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_nnunet_gatea_TC_crc_ci_lo
+  text: 0.076, 0.115] & 0.067 [0.051, 0.087] & inconclusive / holds & 0.965 & 0.967 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_nnunet_gatea_TC_crc_ci_hi
+  text: 0.115] & 0.067 [0.051, 0.087] & inconclusive / holds & 0.965 & 0.967 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_nnunet_gatea_TC_rcps_mean_miss_rate
+  text: 0.067 [0.051, 0.087] & inconclusive / holds & 0.965 & 0.967 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: tab_nnunet_gatea_TC_rcps_ci_lo
+  text: 0.051, 0.087] & inconclusive / holds & 0.965 & 0.967 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: tab_nnunet_gatea_TC_rcps_ci_hi
+  text: 0.087] & inconclusive / holds & 0.965 & 0.967 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: tab_nnunet_gatea_TC_crc_dice_median
+  text: 0.965 & 0.967 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_nnunet_gatea_TC_rcps_dice_median
+  text: 0.967 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: tab_nnunet_gatea_ET_crc_mean_miss_rate
+  text: 0.081 [0.064, 0.101] & 0.050 [0.037, 0.065] & inconclusive / holds & 0.931 & 0.895 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: mean_miss_rate
+- id: tab_nnunet_gatea_ET_crc_ci_lo
+  text: 0.064, 0.101] & 0.050 [0.037, 0.065] & inconclusive / holds & 0.931 & 0.895 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: ci_lo
+- id: tab_nnunet_gatea_ET_crc_ci_hi
+  text: 0.101] & 0.050 [0.037, 0.065] & inconclusive / holds & 0.931 & 0.895 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: ci_hi
+- id: tab_nnunet_gatea_ET_rcps_mean_miss_rate
+  text: 0.050 [0.037, 0.065] & inconclusive / holds & 0.931 & 0.895 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: mean_miss_rate
+- id: tab_nnunet_gatea_ET_rcps_ci_lo
+  text: 0.037, 0.065] & inconclusive / holds & 0.931 & 0.895 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: ci_lo
+- id: tab_nnunet_gatea_ET_rcps_ci_hi
+  text: 0.065] & inconclusive / holds & 0.931 & 0.895 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: ci_hi
+- id: tab_nnunet_gatea_ET_crc_dice_median
+  text: 0.931 & 0.895 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: dice_median
+- id: tab_nnunet_gatea_ET_rcps_dice_median
+  text: 0.895 \\
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: dice_median

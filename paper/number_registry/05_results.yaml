@@ -1,0 +1,2348 @@
+# Number registry for paper/sections/05_results.tex
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/sections/05_results.tex --registry paper/number_registry/05_results.yaml
+numbers:
+- id: c13_ratio_min
+  text: 0.64 to 0.96 times
+  claim: C13
+  file: results/conformal/baseline_unet3d/realised_risk.csv
+  decimals: 2
+  where:
+    apply_dir: outputs/eval_test_baseline_unet3d
+    region: WT
+    alpha: 0.05
+  column: mean_miss_rate
+  scale: 20.0
+- id: c13_ratio_max
+  text: 0.96 times nominal
+  claim: C13
+  file: results/conformal/baseline_unet3d/realised_risk.csv
+  decimals: 2
+  where:
+    apply_dir: outputs/eval_test_baseline_unet3d
+    region: TC
+    alpha: 0.1
+  column: mean_miss_rate
+  scale: 10.0
+- id: resplit_pexceed
+  text: 0.124 against
+  claim: C34
+  file: results/conformal_v2/resplits.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    empty: exclude
+  column: p_exceed
+- id: dice_wttc_min
+  text: 0.951 to 0.967
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: dice_wttc_max
+  text: 0.967 for WT and TC
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: dice_median
+- id: dice_et_min
+  text: 0.851 to 0.931
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+    grid: extended
+    empty: zero
+  column: dice_median
+- id: dice_et_max
+  text: 0.931 for ET
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: zero
+  column: dice_median
+- id: c15_wt05
+  text: 1.10 for WT
+  claim: C15
+  file: results/conformal/neurovision/inflation.csv
+  decimals: 2
+  where:
+    apply_dir: outputs/neurovision/eval_test
+    region: WT
+    alpha: 0.05
+  column: mean_inflation
+- id: c15_tc05
+  text: 1.18 for TC
+  claim: C15
+  file: results/conformal/neurovision/inflation.csv
+  decimals: 2
+  where:
+    apply_dir: outputs/neurovision/eval_test
+    region: TC
+    alpha: 0.05
+  column: mean_inflation
+- id: c15_loose_min
+  text: 0.88 to 0.96
+  claim: C15
+  file: results/conformal/neurovision/inflation.csv
+  decimals: 2
+  where:
+    apply_dir: outputs/neurovision/eval_test
+    region: WT
+    alpha: 0.2
+  column: mean_inflation
+- id: c15_loose_max
+  text: to 0.96, that is
+  claim: C15
+  file: results/conformal/neurovision/inflation.csv
+  decimals: 2
+  where:
+    apply_dir: outputs/neurovision/eval_test
+    region: TC
+    alpha: 0.1
+  column: mean_inflation
+- id: bias_min
+  text: 0.115 to 0.149
+  claim: C36
+  file: results/severity_ladder_analysis/primary.csv
+  decimals: 3
+  where:
+    kind: bias
+    model: nnunet_gatea
+    region: TC
+  column: diff
+- id: bias_max
+  text: 0.149 across
+  claim: C36
+  file: results/severity_ladder_analysis/primary.csv
+  decimals: 3
+  where:
+    kind: bias
+    model: neurovision
+    region: TC
+  column: diff
+- id: gamma_min
+  text: 0.015 to 0.028
+  claim: C36
+  file: results/severity_ladder_analysis/primary.csv
+  decimals: 3
+  where:
+    kind: gamma
+    model: nnunet_gatea
+    region: TC
+  column: diff
+- id: gamma_max
+  text: 0.028 for gamma
+  claim: C36
+  file: results/severity_ladder_analysis/primary.csv
+  decimals: 3
+  where:
+    kind: gamma
+    model: neurovision
+    region: WT
+  column: diff
+- id: motion_tc_nv_p
+  text: $p=0.256$
+  claim: C36
+  file: results/severity_ladder_analysis/primary.csv
+  decimals: 3
+  where:
+    kind: motion
+    model: neurovision
+    region: TC
+  column: p_holm
+- id: bias_silent_l0
+  text: from 4\% to 38\%
+  claim: C36
+  file: results/severity_ladder_analysis/descriptive.csv
+  decimals: 0
+  where:
+    model: neurovision
+    kind: none
+    level_index: 0
+    quantity: silent_failure_rate
+  column: value
+  scale: 100.0
+- id: bias_silent_l4
+  text: 38\% while
+  claim: C36
+  file: results/severity_ladder_analysis/descriptive.csv
+  decimals: 0
+  where:
+    model: neurovision
+    kind: bias
+    level_index: 4
+    quantity: silent_failure_rate
+  column: value
+  scale: 100.0
+- id: bias_refuse_l0
+  text: from 4\% to 12\%
+  claim: C36
+  file: results/severity_ladder_analysis/descriptive.csv
+  decimals: 0
+  where:
+    model: neurovision
+    kind: none
+    level_index: 0
+    quantity: refusal_rate
+  column: value
+  scale: 100.0
+- id: bias_refuse_l4
+  text: 12\%.
+  claim: C36
+  file: results/severity_ladder_analysis/descriptive.csv
+  decimals: 0
+  where:
+    model: neurovision
+    kind: bias
+    level_index: 4
+    quantity: refusal_rate
+  column: value
+  scale: 100.0
+- id: thick_nv
+  text: $-0.018$ dual
+  claim: C36
+  file: results/severity_ladder_analysis/primary.csv
+  decimals: 3
+  where:
+    kind: thick_slice
+    model: neurovision
+    region: WT
+  column: diff
+- id: thick_base
+  text: $-0.019$ matched
+  claim: C36
+  file: results/severity_ladder_analysis/primary.csv
+  decimals: 3
+  where:
+    kind: thick_slice
+    model: baseline_unet3d
+    region: WT
+  column: diff
+- id: thick_nn
+  text: $-0.008$ nnU-Net
+  claim: C36
+  file: results/severity_ladder_analysis/primary.csv
+  decimals: 3
+  where:
+    kind: thick_slice
+    model: nnunet_gatea
+    region: WT
+  column: diff
+- id: ssa_wt_nv
+  text: 0.107 [0.080, 0.146]
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: ssa_wt_nv_lo
+  text: 0.080, 0.146]
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: ssa_wt_nv_hi
+  text: 0.146] for the dual
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: ped_wt_nv
+  text: 0.139 [0.108, 0.176]
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: ped_wt_nv_lo
+  text: 0.108, 0.176]
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_lo
+- id: ped_wt_nv_hi
+  text: 0.176], \textsc
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: ci_hi
+- id: ssa_tc_nv
+  text: 0.171, 0.181 and 0.182
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: ssa_tc_base
+  text: 0.181 and 0.182
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: ssa_tc_nn
+  text: 0.182 (dual encoder
+  claim: C30
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: ped_tc_nv
+  text: 0.651, 0.624 and 0.624
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: ped_tc_base
+  text: 0.624 and 0.624
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: ped_tc_nn
+  text: 0.624, all
+  claim: C30
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: pedtc_crc_min
+  text: 0.533 to 0.734
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: TC
+    alpha: 0.05
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: pedtc_crc_max
+  text: 0.734 across
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    alpha: 0.2
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: pedtc_rcps_min
+  text: 0.472 to 0.708
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: TC
+    alpha: 0.05
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: pedtc_rcps_max
+  text: 0.708)
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    alpha: 0.2
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: label_ncr
+  text: median 0.84
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_ncr_share
+- id: label_ed_frac
+  text: 75\% of cases
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 0
+  where:
+    kind: reference
+    name: ped
+  column: frac_ed_share_below_low_ed_share
+  scale: 100.0
+- id: ratio_frozen
+  text: ratio was 0.27
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: prediction
+    name: ped_frozen
+  column: median_tc_wt
+- id: ratio_ft
+  text: 0.95 after fine-tuning
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: prediction
+    name: ped_finetuned
+  column: median_tc_wt
+- id: d2_ped
+  text: $+0.2231$
+  claim: C31
+  file: results/compare_family/d2_pooled/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: improvement
+  sign: true
+- id: d2_ped_lo
+  text: 0.1471, 0.3045]
+  claim: C31
+  file: results/compare_family/d2_pooled/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: ci_lo
+- id: d2_ped_hi
+  text: 0.3045], $n=49$
+  claim: C31
+  file: results/compare_family/d2_pooled/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: ci_hi
+- id: d2_ssa
+  text: $-0.0046$
+  claim: C31
+  file: results/compare_family/d2_pooled/family.csv
+  decimals: 4
+  where:
+    cohort: ssa
+    metric: dice_TC
+  column: improvement
+- id: d2_ssa_lo
+  text: $-0.0360$
+  claim: C31
+  file: results/compare_family/d2_pooled/family.csv
+  decimals: 4
+  where:
+    cohort: ssa
+    metric: dice_TC
+  column: ci_lo
+- id: d2_ssa_hi
+  text: $0.0206$
+  claim: C31
+  file: results/compare_family/d2_pooled/family.csv
+  decimals: 4
+  where:
+    cohort: ssa
+    metric: dice_TC
+  column: ci_hi
+- id: d2_test_absmax
+  text: 0.0042$
+  claim: C31
+  file: results/compare_family/d2_pooled/family.csv
+  decimals: 4
+  where:
+    cohort: test
+    metric: dice_TC
+  column: improvement
+  scale: -1.0
+- id: d2_frozen_lo
+  text: (0.25 to 0.51)
+  claim: C31
+  file: results/conformal/neurovision_pooled_d2/realised_risk.csv
+  decimals: 2
+  where:
+    apply_dir: outputs/eval_d2_heldout_ped
+    region: TC
+    alpha: 0.05
+  column: mean_miss_rate
+- id: d2_frozen_hi
+  text: 0.51). PED
+  claim: C31
+  file: results/conformal/neurovision_pooled_d2/realised_risk.csv
+  decimals: 2
+  where:
+    apply_dir: outputs/eval_d2_heldout_ped
+    region: TC
+    alpha: 0.2
+  column: mean_miss_rate
+- id: k_wt_20
+  text: about 5, 15
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: k_wt_05_lo
+  text: 25 to 50 labelled
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: k_wt_05_hi
+  text: to 50 labelled cases
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: k_sstc_max
+  text: needed up to 50
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: hours_min
+  text: 5 to 50 annotator-hours
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: annotation_hours_manual
+- id: hours_max
+  text: 50 annotator-hours
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.05
+    method: crc
+  column: annotation_hours_manual
+- id: r6_feas39
+  text: (44 to 46\%
+  claim: C24
+  file: results/local_recalibration_r6/summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.05
+    k: 39
+  column: feasible_rate
+  scale: 100.0
+- id: r6_feas45
+  text: 46\% of splits
+  claim: C24
+  file: results/local_recalibration_r6/summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.05
+    k: 45
+  column: feasible_rate
+  scale: 100.0
+- id: r6_risk39
+  text: risk 0.058 and
+  claim: C24
+  file: results/local_recalibration_r6/summary.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.05
+    k: 39
+  column: mean_realised_risk
+- id: r6_risk45
+  text: 0.065)
+  claim: C24
+  file: results/local_recalibration_r6/summary.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.05
+    k: 45
+  column: mean_realised_risk
+- id: d3_ssa
+  text: $+0.0433$
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ssa
+    metric: dice_TC
+  column: improvement
+  sign: true
+- id: d3_ssa_lo
+  text: 0.0094, 0.0785]
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ssa
+    metric: dice_TC
+  column: ci_lo
+- id: d3_ssa_hi
+  text: 0.0785] (0.7846
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ssa
+    metric: dice_TC
+  column: ci_hi
+- id: d3_ssa_from
+  text: 0.7846 to 0.8279
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ssa
+    metric: dice_TC
+  column: mean_neurovision
+- id: d3_ssa_to
+  text: 0.8279, $n=60$
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ssa
+    metric: dice_TC
+  column: mean_neurovision_ft_crossfit
+- id: d3_ped
+  text: $+0.3676$
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: improvement
+  sign: true
+- id: d3_ped_lo
+  text: 0.2952, 0.4375]
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: ci_lo
+- id: d3_ped_hi
+  text: 0.4375] (0.4394
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: ci_hi
+- id: d3_ped_from
+  text: 0.4394 to 0.8070
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: mean_neurovision
+- id: d3_ped_to
+  text: 0.8070, $n=99$
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: mean_neurovision_ft_crossfit
+- id: ft_mink_0.1
+  text: 18, floor 9
+  claim: C27
+  file: results/local_recalibration_ft_ped/floors.csv
+  decimals: 0
+  where: &id001
+    model: neurovision_ft_ped
+    cohort: ped
+    region: TC
+    alpha: 0.1
+  column: min_feasible_k
+- id: ft_floor_0.1
+  text: floor 9)
+  claim: C27
+  file: results/local_recalibration_ft_ped/floors.csv
+  decimals: 0
+  where: *id001
+  column: structural_floor
+- id: ft_mink_0.2
+  text: 6, floor 4
+  claim: C27
+  file: results/local_recalibration_ft_ped/floors.csv
+  decimals: 0
+  where: &id002
+    model: neurovision_ft_ped
+    cohort: ped
+    region: TC
+    alpha: 0.2
+  column: min_feasible_k
+- id: ft_floor_0.2
+  text: floor 4)
+  claim: C27
+  file: results/local_recalibration_ft_ped/floors.csv
+  decimals: 0
+  where: *id002
+  column: structural_floor
+- id: ft_feas05
+  text: 15.9\%
+  claim: C27
+  file: results/local_recalibration_ft_ped/summary.csv
+  decimals: 1
+  where:
+    cohort: ped
+    region: TC
+    alpha: 0.05
+    k: 30
+  column: feasible_rate
+  scale: 100.0
+- id: fd_test
+  text: (0.957)
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    cohort: test
+    target: T-Dice
+    signal: ENS-PD
+  column: auroc
+- id: fd_ssa
+  text: (0.922)
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    cohort: ssa
+    target: T-Dice
+    signal: ENT
+  column: auroc
+- id: fd_ped
+  text: (0.833)
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: QC
+  column: auroc
+- id: fd_ped_ent
+  text: (0.589)
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: ENT
+  column: auroc
+- id: fd_test_enspd
+  text: (+0.051
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: test
+    target: T-Dice
+    signal: ENS-PD
+  column: delta
+  sign: true
+- id: fd_test_enspd_lo
+  text: $-0.004$, 0.108]
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: test
+    target: T-Dice
+    signal: ENS-PD
+  column: lo
+- id: fd_test_enspd_hi
+  text: 0.108]) was
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: test
+    target: T-Dice
+    signal: ENS-PD
+  column: hi
+- id: fd_ped_qc
+  text: ($+0.244$
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: QC
+  column: delta
+  sign: true
+- id: fd_ped_qc_lo
+  text: 0.124, 0.371]
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: QC
+  column: lo
+- id: fd_ped_qc_hi
+  text: 0.371]) and
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: QC
+  column: hi
+- id: fd_ped_enspd
+  text: ($+0.199$
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: ENS-PD
+  column: delta
+  sign: true
+- id: fd_ped_enspd_lo
+  text: 0.099, 0.306]
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: ENS-PD
+  column: lo
+- id: fd_ped_enspd_hi
+  text: 0.306]) beat
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: ENS-PD
+  column: hi
+- id: fd_ped_ensent
+  text: ($+0.090$
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: ENS-ENT
+  column: delta
+  sign: true
+- id: fd_ped_ensent_lo
+  text: 0.035, 0.149]
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: ENS-ENT
+  column: lo
+- id: fd_ped_ensent_hi
+  text: 0.149], $p
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: ENS-ENT
+  column: hi
+- id: fd_ped_ensent_p
+  text: =0.034$
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: ENS-ENT
+  column: p_holm
+- id: fd_ssa_qc_p
+  text: 0.12 and 0.11
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 2
+  where:
+    cohort: ssa
+    target: T-Dice
+    signal: QC
+  column: p_holm
+- id: fd_ssa_ens_p
+  text: 0.11)
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 2
+  where:
+    cohort: ssa
+    target: T-Dice
+    signal: ENS-PD
+  column: p_holm
+- id: fd_ssa_gap
+  text: about 0.20
+  claim: C35
+  file: results/failure_detection/family.csv
+  decimals: 2
+  where:
+    cohort: ssa
+    target: T-Dice
+    signal: QC
+  column: delta
+  scale: -1.0
+- id: nn_ssa_ent
+  text: (AUROC 0.89)
+  claim: C38
+  file: results/failure_detection_nnunet_exploratory/auroc.csv
+  decimals: 2
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+  column: auroc_ENT
+- id: nn_ped_ent
+  text: (0.52)
+  claim: C38
+  file: results/failure_detection_nnunet_exploratory/auroc.csv
+  decimals: 2
+  where:
+    model: nnunet_gatea
+    cohort: ped
+  column: auroc_ENT
+- id: nn_ssa_qc
+  text: (0.51)
+  claim: C38
+  file: results/failure_detection_nnunet_exploratory/auroc.csv
+  decimals: 2
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+  column: auroc_QC
+- id: nn_ped_qc
+  text: (0.79;
+  claim: C38
+  file: results/failure_detection_nnunet_exploratory/auroc.csv
+  decimals: 2
+  where:
+    model: nnunet_gatea
+    cohort: ped
+  column: auroc_QC
+- id: nn_ped_diff
+  text: $+0.27$
+  claim: C38
+  file: results/failure_detection_nnunet_exploratory/auroc.csv
+  decimals: 2
+  where:
+    model: nnunet_gatea
+    cohort: ped
+  column: QC_minus_ENT
+  sign: true
+- id: nn_ped_lo
+  text: 0.10, 0.42]
+  claim: C38
+  file: results/failure_detection_nnunet_exploratory/auroc.csv
+  decimals: 2
+  where:
+    model: nnunet_gatea
+    cohort: ped
+  column: ci_lo
+- id: nn_ped_hi
+  text: 0.42]
+  claim: C38
+  file: results/failure_detection_nnunet_exploratory/auroc.csv
+  decimals: 2
+  where:
+    model: nnunet_gatea
+    cohort: ped
+  column: ci_hi
+- id: nn_test_nunus
+  text: 7 unusable
+  claim: C38
+  file: results/failure_detection_nnunet_exploratory/auroc.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: test
+  column: n_unusable
+- id: g_test_over
+  text: 16 usable studies
+  claim: C21
+  file: results/error_budget/summary.csv
+  decimals: 0
+  where:
+    cohort: test
+    bar: 0.7
+  column: n_over_refusal
+- id: g_test_cr
+  text: 4 unusable ones
+  claim: C21
+  file: results/error_budget/summary.csv
+  decimals: 0
+  where:
+    cohort: test
+    bar: 0.7
+  column: n_correct_refusal
+- id: g_ssa_silent
+  text: 11 of the 12
+  claim: C21
+  file: results/error_budget/summary.csv
+  decimals: 0
+  where:
+    cohort: ssa
+    bar: 0.7
+  column: n_silent_failure
+- id: g_ped_cr
+  text: 23 of its 26
+  claim: C21
+  file: results/error_budget/summary.csv
+  decimals: 0
+  where:
+    cohort: ped
+    bar: 0.7
+  column: n_correct_refusal
+- id: rg_ped_min
+  text: 0.55 to 0.69
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 2
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.05
+    cohort: ped
+  column: selective_risk
+- id: rg_ped_max
+  text: 0.69 whatever
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 2
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: ped
+  column: selective_risk
+- id: rg_new_ent
+  text: (0.055 and
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: test
+  column: selective_risk
+- id: rg_new_enspd
+  text: 0.049 against
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: test
+  column: selective_risk
+- id: rg_dep_vs
+  text: against 0.047)
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: test
+  column: selective_risk
+- id: rg_dep_test
+  text: 0.047 on test
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: test
+  column: selective_risk
+- id: rg_dep_ssa
+  text: 0.190 [
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: ssa
+  column: selective_risk
+- id: rg_dep_ssa_lo
+  text: 0.099, 0.314]
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: ssa
+  column: cp_lo
+- id: rg_dep_ssa_hi
+  text: 0.314] on SSA
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: ssa
+  column: cp_hi
+- id: rg_dep_ped
+  text: 0.671 on PED
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: ped
+  column: selective_risk
+- id: dc_done
+  text: completed 52
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: 'completion: done'
+    column: atlas
+  column: value
+  scale: 90.0
+- id: dc_ref_n
+  text: refused 35 (39
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: n_thick
+- id: dc_ref_pct
+  text: 39\%) at input
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: 'completion: refused (input_qc (pre-preprocessing))'
+    column: atlas
+  column: value
+  scale: 100.0
+- id: dc_gate
+  text: refused 3 at the gate
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: 'completion: refused (gatekeeper)'
+    column: atlas
+  column: value
+  scale: 90.0
+- id: dc_aniso
+  text: all 35 had
+  claim: C25
+  file: results/real_dicom_v2/diagnostics/spacing_extremes.json
+  decimals: 0
+  key: n_with_anisotropy_ratio_at_least_6
+- id: e1_excl
+  text: excluded 18 of
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 0
+  key: n_excluded_carry_qc
+- id: e1_n
+  text: leaving 37
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 0
+  key: n_population
+- id: e1_wt
+  text: $-0.034$ [
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.2.median_diff
+- id: e1_wt_lo
+  text: $-0.056$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.2.median_diff_lo
+- id: e1_wt_hi
+  text: $-0.025$]. The interval
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.2.median_diff_hi
+- id: e1_tc
+  text: $-0.028$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.1.median_diff
+- id: e1_tc_lo
+  text: $-0.047$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.1.median_diff_lo
+- id: e1_tc_hi
+  text: $-0.022$]
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.1.median_diff_hi
+- id: e1_et
+  text: $-0.058$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.0.median_diff
+- id: e1_et_lo
+  text: $-0.074$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.0.median_diff_lo
+- id: e1_et_hi
+  text: $-0.046$]
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.0.median_diff_hi
+- id: e1_mean_wt
+  text: $-0.065$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.2.mean_diff
+- id: e1_mean_tc
+  text: $-0.078$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.1.mean_diff
+- id: e1_mean_et
+  text: $-0.108$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.0.mean_diff
+- id: e2_excl
+  text: excluded 15, and
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: n_excluded
+- id: e2_k
+  text: 18 of the remaining 20
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: carried.k
+- id: e2_frac
+  text: (0.90, Clopper
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 2
+  key: carried.fraction
+- id: e2_lo
+  text: '[0.68, 0.99]'
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 2
+  key: carried.ci_lo
+- id: e2_hi
+  text: 0.99]), so
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 2
+  key: carried.ci_hi
+- id: e2_atlas_k
+  text: 11 of the 35
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: atlas_descriptive.k
+- id: sp_scored
+  text: 6.5\,mm
+  claim: C25
+  file: results/real_dicom_v2/diagnostics/spacing_extremes.json
+  decimals: 1
+  key: scored_in_e2_n20.max_slice_spacing_mm.value
+- id: sp_aniso
+  text: up to 19.2
+  claim: C25
+  file: results/real_dicom_v2/diagnostics/spacing_extremes.json
+  decimals: 1
+  key: scored_in_e2_n20.max_anisotropy_ratio.value
+- id: sp_all
+  text: 7.5\,mm
+  claim: C25
+  file: results/real_dicom_v2/diagnostics/spacing_extremes.json
+  decimals: 1
+  key: all_refusals.max_slice_spacing_mm.value
+- id: e3_atlas_p_accepted_and_usable
+  text: 0.23 [0.14, 0.32]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: atlas
+  column: value
+- id: e3_atlas_p_accepted_and_usable_lo
+  text: 0.14, 0.32]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: atlas
+  column: ci_lo
+- id: e3_atlas_p_accepted_and_usable_hi
+  text: 0.32], 0.40
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: atlas
+  column: ci_hi
+- id: e3_atlas_p_usable_given_accepted
+  text: 0.40 [0.27, 0.54]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_usable_given_accepted
+    column: atlas
+  column: value
+- id: e3_atlas_p_usable_given_accepted_lo
+  text: 0.27, 0.54]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_usable_given_accepted
+    column: atlas
+  column: ci_lo
+- id: e3_atlas_p_usable_given_accepted_hi
+  text: 0.54] and 0.34
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_usable_given_accepted
+    column: atlas
+  column: ci_hi
+- id: e3_atlas_p_silent_failure
+  text: 0.34 [0.24, 0.44]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: atlas
+  column: value
+- id: e3_atlas_p_silent_failure_lo
+  text: 0.24, 0.44]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: atlas
+  column: ci_lo
+- id: e3_atlas_p_silent_failure_hi
+  text: 0.44], and
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: atlas
+  column: ci_hi
+- id: e3_carried_p_accepted_and_usable
+  text: 0.40 [0.29, 0.51]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: carried
+  column: value
+- id: e3_carried_p_accepted_and_usable_lo
+  text: 0.29, 0.51]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: carried
+  column: ci_lo
+- id: e3_carried_p_accepted_and_usable_hi
+  text: 0.51], 0.83
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: carried
+  column: ci_hi
+- id: e3_carried_p_usable_given_accepted
+  text: 0.83 [0.69, 0.94]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_usable_given_accepted
+    column: carried
+  column: value
+- id: e3_carried_p_usable_given_accepted_lo
+  text: 0.69, 0.94]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_usable_given_accepted
+    column: carried
+  column: ci_lo
+- id: e3_carried_p_usable_given_accepted_hi
+  text: 0.94] and 0.08
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_usable_given_accepted
+    column: carried
+  column: ci_hi
+- id: e3_carried_p_silent_failure
+  text: 0.08 [0.03, 0.15]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: carried
+  column: value
+- id: e3_carried_p_silent_failure_lo
+  text: 0.03, 0.15]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: carried
+  column: ci_lo
+- id: e3_carried_p_silent_failure_hi
+  text: 0.15], with
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: carried
+  column: ci_hi
+- id: e3_over_p_accepted_and_usable
+  text: 0.79 [0.68, 0.89]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: overridden
+  column: value
+- id: e3_over_p_accepted_and_usable_lo
+  text: 0.68, 0.89]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: overridden
+  column: ci_lo
+- id: e3_over_p_accepted_and_usable_hi
+  text: 0.89], 0.88
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: overridden
+  column: ci_hi
+- id: e3_over_p_usable_given_accepted
+  text: 0.88 [0.78, 0.96]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_usable_given_accepted
+    column: overridden
+  column: value
+- id: e3_over_p_usable_given_accepted_lo
+  text: 0.78, 0.96]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_usable_given_accepted
+    column: overridden
+  column: ci_lo
+- id: e3_over_p_usable_given_accepted_hi
+  text: 0.96] and 0.11
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_usable_given_accepted
+    column: overridden
+  column: ci_hi
+- id: e3_over_p_silent_failure
+  text: 0.11 [0.04, 0.19]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: overridden
+  column: value
+- id: e3_over_p_silent_failure_lo
+  text: 0.04, 0.19]
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: overridden
+  column: ci_lo
+- id: e3_over_p_silent_failure_hi
+  text: 0.19], with
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: overridden
+  column: ci_hi
+- id: e3_cost_atlas
+  text: $-0.239$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 3
+  where:
+    row: front_end_cost_median_WT
+    column: atlas
+  column: value
+- id: e3_cost_atlas_lo
+  text: $-0.331$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 3
+  where:
+    row: front_end_cost_median_WT
+    column: atlas
+  column: ci_lo
+- id: e3_cost_atlas_hi
+  text: $-0.179$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 3
+  where:
+    row: front_end_cost_median_WT
+    column: atlas
+  column: ci_hi
+- id: e3_cost_atlas_n
+  text: 55 studies. Against
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: front_end_cost_median_WT
+    column: atlas
+  column: n
+- id: e3_cost_over
+  text: $-0.030$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 3
+  where:
+    row: front_end_cost_median_WT
+    column: overridden
+  column: value
+- id: e3_cost_over_lo
+  text: $-0.048$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 3
+  where:
+    row: front_end_cost_median_WT
+    column: overridden
+  column: ci_lo
+- id: e3_cost_over_hi
+  text: $-0.025$]; that
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 3
+  where:
+    row: front_end_cost_median_WT
+    column: overridden
+  column: ci_hi
+- id: e3_excl_c
+  text: removed 0, 18 and 33
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: carry_qc_excluded
+    column: atlas
+  column: value
+- id: e3_excl_o
+  text: 33 studies
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: carry_qc_excluded
+    column: overridden
+  column: value
+- id: e4_acc
+  text: 31 of the 35
+  claim: C25
+  file: results/real_dicom_v2/e4.json
+  decimals: 0
+  key: n_thick_slice_accepted
+- id: br_n
+  text: 22 masks
+  claim: C40
+  file: results/real_dicom_v2/bridge.json
+  decimals: 0
+  key: n
+- id: br_min
+  text: range 0.742
+  claim: C40
+  file: results/real_dicom_v2/bridge.json
+  decimals: 3
+  key: per_study.BraTS2021_00638
+- id: br_max
+  text: 0.984)
+  claim: C40
+  file: results/real_dicom_v2/bridge.json
+  decimals: 3
+  key: per_study.BraTS2021_00579
+- id: br_bar
+  text: WT Dice 0.99
+  claim: C40
+  file: results/real_dicom_v2/bridge.json
+  decimals: 2
+  key: min_dice
+- id: eb_test_use
+  text: 85.2\% [
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: test
+  column: accepted_usable_dice
+  scale: 100.0
+- id: eb_test_use_lo
+  text: 79.9, 90.0]
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: test
+  column: accepted_usable_dice_lo
+  scale: 100.0
+- id: eb_test_use_hi
+  text: 90.0] of BraTS
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: test
+  column: accepted_usable_dice_hi
+  scale: 100.0
+- id: eb_test_sil
+  text: 4.2\% [1.6, 7.4]
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: test
+  column: silent_dice
+  scale: 100.0
+- id: eb_test_sil_lo
+  text: 1.6, 7.4]
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: test
+  column: silent_dice_lo
+  scale: 100.0
+- id: eb_test_sil_hi
+  text: 7.4], 18.3
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: test
+  column: silent_dice_hi
+  scale: 100.0
+- id: eb_ssa_use
+  text: 78.3\% [
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ssa
+  column: accepted_usable_dice
+  scale: 100.0
+- id: eb_ssa_use_lo
+  text: 66.7, 88.3]
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ssa
+  column: accepted_usable_dice_lo
+  scale: 100.0
+- id: eb_ssa_use_hi
+  text: 88.3] of SSA
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ssa
+  column: accepted_usable_dice_hi
+  scale: 100.0
+- id: eb_ssa_sil
+  text: 18.3\% [8.3, 28.3]
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ssa
+  column: silent_dice
+  scale: 100.0
+- id: eb_ssa_sil_lo
+  text: 8.3, 28.3]
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ssa
+  column: silent_dice_lo
+  scale: 100.0
+- id: eb_ssa_sil_hi
+  text: 28.3] and 49.5
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ssa
+  column: silent_dice_hi
+  scale: 100.0
+- id: eb_ped_use
+  text: 24.2\% [
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: accepted_usable_dice
+  scale: 100.0
+- id: eb_ped_use_lo
+  text: 16.2, 33.3]
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: accepted_usable_dice_lo
+  scale: 100.0
+- id: eb_ped_use_hi
+  text: 33.3] of PED
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: accepted_usable_dice_hi
+  scale: 100.0
+- id: eb_ped_sil
+  text: 49.5\% [39.4, 59.6]
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: silent_dice
+  scale: 100.0
+- id: eb_ped_sil_lo
+  text: 39.4, 59.6]
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: silent_dice_lo
+  scale: 100.0
+- id: eb_ped_sil_hi
+  text: 59.6]. The two
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: silent_dice_hi
+  scale: 100.0
+- id: split_test_tc
+  text: 8 of 8 on test
+  claim: C20
+  file: results/error_budget/silent_failure_by_region/silent_failure_by_region.csv
+  decimals: 0
+  where:
+    cohort: test
+  column: only_TC
+- id: split_test_n
+  text: 8 on test
+  claim: C20
+  file: results/error_budget/silent_failure_by_region/silent_failure_by_region.csv
+  decimals: 0
+  where:
+    cohort: test
+  column: n_silent
+- id: split_test_wtrate
+  text: 0\%, 3.3
+  claim: C20
+  file: results/error_budget/silent_failure_by_region/silent_failure_by_region.csv
+  decimals: 0
+  where:
+    cohort: test
+  column: silent_rate_if_WT_only
+  scale: 100.0
+- id: split_ssa_tc
+  text: 9 of 11
+  claim: C20
+  file: results/error_budget/silent_failure_by_region/silent_failure_by_region.csv
+  decimals: 0
+  where:
+    cohort: ssa
+  column: only_TC
+- id: split_ssa_n
+  text: 11 on SSA
+  claim: C20
+  file: results/error_budget/silent_failure_by_region/silent_failure_by_region.csv
+  decimals: 0
+  where:
+    cohort: ssa
+  column: n_silent
+- id: split_ssa_wtrate
+  text: 3.3\% and
+  claim: C20
+  file: results/error_budget/silent_failure_by_region/silent_failure_by_region.csv
+  decimals: 1
+  where:
+    cohort: ssa
+  column: silent_rate_if_WT_only
+  scale: 100.0
+- id: split_ped_tc
+  text: 44 of 49
+  claim: C20
+  file: results/error_budget/silent_failure_by_region/silent_failure_by_region.csv
+  decimals: 0
+  where:
+    cohort: ped
+  column: only_TC
+- id: split_ped_n
+  text: 49 on PED
+  claim: C20
+  file: results/error_budget/silent_failure_by_region/silent_failure_by_region.csv
+  decimals: 0
+  where:
+    cohort: ped
+  column: n_silent
+- id: split_ped_wtrate
+  text: 5.1\%
+  claim: C20
+  file: results/error_budget/silent_failure_by_region/silent_failure_by_region.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: silent_rate_if_WT_only
+  scale: 100.0
+- id: nnb_test_use
+  text: 88.9\%, 86.7
+  claim: C33
+  file: results/error_budget_nnunet/summary.csv
+  decimals: 1
+  where:
+    cohort: test
+    bar: 0.7
+  column: p_accepted_and_usable
+  scale: 100.0
+- id: nnb_test_sil
+  text: 2.6\%, 11.7
+  claim: C33
+  file: results/error_budget_nnunet/taxonomy.csv
+  decimals: 1
+  where:
+    cohort: test
+    cell: silent_failure
+  column: frac_of_cohort
+  scale: 100.0
+- id: nnb_ssa_use
+  text: 86.7\% and 29.3
+  claim: C33
+  file: results/error_budget_nnunet/summary.csv
+  decimals: 1
+  where:
+    cohort: ssa
+    bar: 0.7
+  column: p_accepted_and_usable
+  scale: 100.0
+- id: nnb_ssa_sil
+  text: 11.7\% and 40.4
+  claim: C33
+  file: results/error_budget_nnunet/taxonomy.csv
+  decimals: 1
+  where:
+    cohort: ssa
+    cell: silent_failure
+  column: frac_of_cohort
+  scale: 100.0
+- id: nnb_ped_use
+  text: 29.3\%
+  claim: C33
+  file: results/error_budget_nnunet/summary.csv
+  decimals: 1
+  where:
+    cohort: ped
+    bar: 0.7
+  column: p_accepted_and_usable
+  scale: 100.0
+- id: nnb_ped_sil
+  text: 40.4\% on
+  claim: C33
+  file: results/error_budget_nnunet/taxonomy.csv
+  decimals: 1
+  where:
+    cohort: ped
+    cell: silent_failure
+  column: frac_of_cohort
+  scale: 100.0
+- id: vol_test
+  text: 0.804 [
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: &id003
+    name: neurovision_test
+  column: p_usable_volume
+- id: vol_test_lo
+  text: 0.746, 0.862]
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: *id003
+  column: p_usable_volume_lo
+- id: vol_test_hi
+  text: 0.862] on test
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: *id003
+  column: p_usable_volume_hi
+- id: vol_ssa
+  text: 0.533 [
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: &id004
+    name: neurovision_ssa
+  column: p_usable_volume
+- id: vol_ssa_lo
+  text: 0.400, 0.667]
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: *id004
+  column: p_usable_volume_lo
+- id: vol_ssa_hi
+  text: 0.667] on SSA
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: *id004
+  column: p_usable_volume_hi
+- id: vol_ped
+  text: 0.414 [
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: &id005
+    name: neurovision_ped
+  column: p_usable_volume
+- id: vol_ped_lo
+  text: 0.323, 0.515]
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: *id005
+  column: p_usable_volume_lo
+- id: vol_ped_hi
+  text: 0.515] on PED
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: *id005
+  column: p_usable_volume_hi
+- id: vol_test_dice
+  text: 0.937, 0.800
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: &id006
+    name: neurovision_test
+  column: p_usable_dice
+- id: vol_test_agree
+  text: 84\%, 60
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 0
+  where: *id006
+  column: agreement_rate
+  scale: 100.0
+- id: vol_ssa_dice
+  text: 0.800 and 0.273
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: &id007
+    name: neurovision_ssa
+  column: p_usable_dice
+- id: vol_ssa_agree
+  text: 60\% and 64
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 0
+  where: *id007
+  column: agreement_rate
+  scale: 100.0
+- id: vol_ped_dice
+  text: 0.273 under
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: &id008
+    name: neurovision_ped
+  column: p_usable_dice
+- id: vol_ped_agree
+  text: 64\% of cases
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 0
+  where: *id008
+  column: agreement_rate
+  scale: 100.0
+- id: e2e_test_use
+  text: 72.0\%, 51.7
+  claim: C32
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: test
+  column: accepted_usable_volume
+  scale: 100.0
+- id: e2e_test_sil
+  text: 17.5\%, 45.0
+  claim: C32
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: test
+  column: silent_volume
+  scale: 100.0
+- id: e2e_ssa_use
+  text: 51.7\% and 35.4
+  claim: C32
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ssa
+  column: accepted_usable_volume
+  scale: 100.0
+- id: e2e_ssa_sil
+  text: 45.0\% and 38.4
+  claim: C32
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ssa
+  column: silent_volume
+  scale: 100.0
+- id: e2e_ped_use
+  text: 35.4\% and silent
+  claim: C32
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: accepted_usable_volume
+  scale: 100.0
+- id: e2e_ped_sil
+  text: 38.4\%
+  claim: C32
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: silent_volume
+  scale: 100.0
+- id: x_e3_n_atlas
+  text: $n=90$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: p_accepted_and_usable
+    column: atlas
+  column: n
+- id: x_e3_n_carried
+  text: $n=72$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: p_accepted_and_usable
+    column: carried
+  column: n
+- id: x_e3_n_over
+  text: $n=57$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: p_accepted_and_usable
+    column: overridden
+  column: n
+- id: x_e3_acc_carried
+  text: 35 accepted studies unusable
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: p_usable_given_accepted
+    column: carried
+  column: n
+- id: x_e1_55
+  text: 55 studies with a mask
+  claim: C25
+  file: results/real_dicom_v2/run_meta.json
+  decimals: 0
+  key: counts.n_deployed_with_mask
+- id: x_e2_nthick
+  text: the 35 thick-slice refusals were
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: n_thick
+- id: x_sil_from
+  text: from 0.08 to 0.11
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: carried
+  column: value
+- id: x_sil_to
+  text: 0.11 came from
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_silent_failure
+    column: overridden
+  column: value

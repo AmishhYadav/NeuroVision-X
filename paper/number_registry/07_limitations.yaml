@@ -1,0 +1,119 @@
+# Number registry for paper/sections/07_limitations.tex
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/sections/07_limitations.tex --registry paper/number_registry/07_limitations.yaml
+numbers:
+- id: l_vol_test
+  text: 0.804, 0.533
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: &id001
+    name: neurovision_test
+  column: p_usable_volume
+- id: l_dice_test
+  text: 0.937, 0.800
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: *id001
+  column: p_usable_dice
+- id: l_agree_test
+  text: 84\%, 60
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 0
+  where: *id001
+  column: agreement_rate
+  scale: 100.0
+- id: l_vol_ssa
+  text: 0.533 and 0.414
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: &id002
+    name: neurovision_ssa
+  column: p_usable_volume
+- id: l_dice_ssa
+  text: 0.800 and 0.273
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: *id002
+  column: p_usable_dice
+- id: l_agree_ssa
+  text: 60\% and 64
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 0
+  where: *id002
+  column: agreement_rate
+  scale: 100.0
+- id: l_vol_ped
+  text: 0.414 on test
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: &id003
+    name: neurovision_ped
+  column: p_usable_volume
+- id: l_dice_ped
+  text: 0.273, and
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where: *id003
+  column: p_usable_dice
+- id: l_agree_ped
+  text: 64\% of cases
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 0
+  where: *id003
+  column: agreement_rate
+  scale: 100.0
+- id: l_ped_sil
+  text: 49.5\% is largely
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: silent_dice
+  scale: 100.0
+- id: l_ped_tc
+  text: 44 of 49
+  claim: C20
+  file: results/error_budget/silent_failure_by_region/silent_failure_by_region.csv
+  decimals: 0
+  where:
+    cohort: ped
+  column: only_TC
+- id: l_e1_n
+  text: ran on 37 and 20
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 0
+  key: n_population
+- id: l_e2_n
+  text: 20 studies against
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: carried.n
+- id: l_sp
+  text: 6.5\,mm
+  claim: C25
+  file: results/real_dicom_v2/diagnostics/spacing_extremes.json
+  decimals: 1
+  key: scored_in_e2_n20.max_slice_spacing_mm.value
+- id: l_aniso
+  text: ratio of 19.2
+  claim: C25
+  file: results/real_dicom_v2/diagnostics/spacing_extremes.json
+  decimals: 1
+  key: scored_in_e2_n20.max_anisotropy_ratio.value
+- id: x_l_e2_excl
+  text: 15 excluded studies
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: n_excluded

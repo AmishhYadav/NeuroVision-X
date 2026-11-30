@@ -1,0 +1,427 @@
+# Number registry for paper/sections/06_discussion.tex
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/sections/06_discussion.tex --registry paper/number_registry/06_discussion.yaml
+numbers:
+- id: nn_et_nn
+  text: 0.8879 against
+  claim: C29
+  file: results/compare_family/gatea/family.csv
+  decimals: 4
+  where:
+    cohort: test_nv_minus_nnunet
+    metric: dice_ET
+  column: mean_B
+- id: nn_et_nv
+  text: 0.8709)
+  claim: C29
+  file: results/compare_family/gatea/family.csv
+  decimals: 4
+  where:
+    cohort: test_nv_minus_nnunet
+    metric: dice_ET
+  column: mean_A
+- id: d_ssatc_min
+  text: 0.171 to 0.182
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: d_ssatc_max
+  text: 0.182 across
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: d_pedtc_crc_min
+  text: 0.533 to 0.734
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: TC
+    alpha: 0.05
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: d_pedtc_crc_max
+  text: 0.734, RCPS
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    alpha: 0.2
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: d_pedtc_rcps_min
+  text: 0.472 to 0.708
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: TC
+    alpha: 0.05
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: d_pedtc_rcps_max
+  text: 0.708; C30
+  claim: C34
+  file: results/conformal_v2/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    alpha: 0.2
+    guarantee: rcps
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate
+- id: d_ratio_frozen
+  text: ratio was 0.27
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: prediction
+    name: ped_frozen
+  column: median_tc_wt
+- id: d_ratio_ft
+  text: ratio to 0.95
+  claim: C27
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: prediction
+    name: ped_finetuned
+  column: median_tc_wt
+- id: d_d3_ped
+  text: $+0.3676$
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: improvement
+  sign: true
+- id: d_d2_ped
+  text: $+0.2231$
+  claim: C31
+  file: results/compare_family/d2_pooled/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: improvement
+  sign: true
+- id: d_nn_ped_sil
+  text: 40.4\% of studies
+  claim: C33
+  file: results/error_budget_nnunet/taxonomy.csv
+  decimals: 1
+  where:
+    cohort: ped
+    cell: silent_failure
+  column: frac_of_cohort
+  scale: 100.0
+- id: d_nv_ped_sil
+  text: 49.5\% for the deployed
+  claim: C20
+  file: results/volume_endpoint/end_to_end_gate.csv
+  decimals: 1
+  where:
+    cohort: ped
+  column: silent_dice
+  scale: 100.0
+- id: d_e2_k
+  text: 18 of the 20
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: carried.k
+- id: d_fd_test
+  text: AUROC 0.957
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    cohort: test
+    target: T-Dice
+    signal: ENS-PD
+  column: auroc
+- id: d_fd_ssa
+  text: (0.922)
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    cohort: ssa
+    target: T-Dice
+    signal: ENT
+  column: auroc
+- id: d_fd_ped
+  text: (0.833)
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: QC
+  column: auroc
+- id: d_fd_ped_ent
+  text: (0.589)
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    cohort: ped
+    target: T-Dice
+    signal: ENT
+  column: auroc
+- id: d_g_cr
+  text: 23 of its 26
+  claim: C21
+  file: results/error_budget/summary.csv
+  decimals: 0
+  where:
+    cohort: ped
+    bar: 0.7
+  column: n_correct_refusal
+- id: d_g_ssa
+  text: 11 of 12 unusable
+  claim: C21
+  file: results/error_budget/summary.csv
+  decimals: 0
+  where:
+    cohort: ssa
+    bar: 0.7
+  column: n_silent_failure
+- id: d_c22_all
+  text: 0.651 on all
+  claim: C22
+  file: results/error_budget/summary.csv
+  decimals: 3
+  where:
+    cohort: ped
+    bar: 0.7
+  column: realised_risk_TC_all
+- id: d_c22_acc
+  text: 0.573 on accepted
+  claim: C22
+  file: results/error_budget/summary.csv
+  decimals: 3
+  where:
+    cohort: ped
+    bar: 0.7
+  column: realised_risk_TC_accepted
+- id: d_ood_ssa
+  text: (60\% of SSA
+  claim: C26
+  file: results/ood/flag_rates.csv
+  decimals: 0
+  where:
+    cohort: ssa
+  column: caution_or_worse
+  scale: 100.0
+- id: d_ood_test
+  text: 9.5\% of test
+  claim: C26
+  file: results/ood/flag_rates.csv
+  decimals: 1
+  where:
+    cohort: test
+  column: caution_or_worse
+  scale: 100.0
+- id: d_ood_auc_min
+  text: 0.56 to 0.60
+  claim: C26
+  file: results/ood/auroc.csv
+  decimals: 2
+  where:
+    cohort: test
+  column: auroc
+- id: d_ood_auc_max
+  text: 0.60), and
+  claim: C26
+  file: results/ood/auroc.csv
+  decimals: 2
+  where:
+    cohort: ped
+  column: auroc
+- id: d_k_wt_20
+  text: about 5, 15
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: d_k_wt_05_lo
+  text: 25 to 50 for
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: d_k_wt_05_hi
+  text: to 50 for $\alpha$
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: d_k_sstc
+  text: up to 50 for SSA
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: d_hours_min
+  text: 5 to 50 annotator-hours
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: annotation_hours_manual
+- id: d_hours_max
+  text: 50 annotator-hours
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.05
+    method: crc
+  column: annotation_hours_manual
+- id: d_cost_wt
+  text: was 0.034 [
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.2.median_diff
+  scale: -1.0
+- id: d_cost_wt_lo
+  text: 0.025, 0.056]
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.2.median_diff_hi
+  scale: -1.0
+- id: d_cost_wt_hi
+  text: 0.056], which
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.2.median_diff_lo
+  scale: -1.0
+- id: d_cost_atlas
+  text: median of 0.239
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 3
+  where:
+    row: front_end_cost_median_WT
+    column: atlas
+  column: value
+  scale: -1.0
+- id: d_ref_pct
+  text: 39\% of studies
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: 'completion: refused (input_qc (pre-preprocessing))'
+    column: atlas
+  column: value
+  scale: 100.0
+- id: x_d_e1_n
+  text: 37 studies was
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 0
+  key: n_population
+- id: x_d_atlas_n
+  text: 55 studies, a wider
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: front_end_cost_median_WT
+    column: atlas
+  column: n
+- id: x_d_acc_n
+  text: 35 accepted studies scored
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: p_usable_given_accepted
+    column: carried
+  column: n
+- id: x_d_e2_n
+  text: 20 that could be
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: carried.n
+- id: x_d_e2_excl
+  text: 15 further studies
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: n_excluded

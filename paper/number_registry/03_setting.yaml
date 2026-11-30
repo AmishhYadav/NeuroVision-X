@@ -1,0 +1,78 @@
+# Number registry for paper/sections/03_setting.tex
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/sections/03_setting.tex --registry paper/number_registry/03_setting.yaml
+numbers:
+- id: s_nn_et
+  text: 0.8879 against
+  claim: C29
+  file: results/compare_family/gatea/family.csv
+  decimals: 4
+  where:
+    cohort: test_nv_minus_nnunet
+    metric: dice_ET
+  column: mean_B
+- id: s_nv_et
+  text: 0.8709 for
+  claim: C29
+  file: results/compare_family/gatea/family.csv
+  decimals: 4
+  where:
+    cohort: test_nv_minus_nnunet
+    metric: dice_ET
+  column: mean_A
+- id: s_c1
+  text: $+0.0267$
+  claim: C1
+  file: results/compare_family/c1_headline/family.csv
+  decimals: 4
+  where:
+    cohort: test
+    metric: dice_ET
+  column: improvement
+  sign: true
+- id: s_ped_ncr
+  text: median 0.84
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_ncr_share
+- id: s_ped_ed
+  text: oedema is 0.00
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_ed_share
+- id: s_ped_tcwt
+  text: TC/WT 1.00
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_tc_wt
+- id: s_ped_frac
+  text: 75\% of PED
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 0
+  where:
+    kind: reference
+    name: ped
+  column: frac_ed_share_below_low_ed_share
+  scale: 100.0
+- id: x_s_brats_ed
+  text: 0.3\%)
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 1
+  where:
+    kind: reference
+    name: brats
+  column: frac_ed_share_below_low_ed_share
+  scale: 100.0

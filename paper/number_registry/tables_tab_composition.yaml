@@ -1,0 +1,141 @@
+# Number registry for paper/tables/tab_composition.tex
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/tables/tab_composition.tex --registry paper/number_registry/tables_tab_composition.yaml
+numbers:
+- id: comp_brats_median_ncr_share
+  text: 0.09 & 0.65 & 0.22 & 0.35 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: brats
+  column: median_ncr_share
+- id: comp_brats_median_ed_share
+  text: 0.65 & 0.22 & 0.35 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: brats
+  column: median_ed_share
+- id: comp_brats_median_et_share
+  text: 0.22 & 0.35 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: brats
+  column: median_et_share
+- id: comp_brats_median_tc_wt
+  text: 0.35 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: brats
+  column: median_tc_wt
+- id: comp_brats_frac_ed_share_below_low_ed_share
+  text: 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 0
+  where:
+    kind: reference
+    name: brats
+  column: frac_ed_share_below_low_ed_share
+  scale: 100.0
+- id: comp_ssa_median_ncr_share
+  text: 0.05 & 0.66 & 0.23 & 0.34 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ssa
+  column: median_ncr_share
+- id: comp_ssa_median_ed_share
+  text: 0.66 & 0.23 & 0.34 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ssa
+  column: median_ed_share
+- id: comp_ssa_median_et_share
+  text: 0.23 & 0.34 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ssa
+  column: median_et_share
+- id: comp_ssa_median_tc_wt
+  text: 0.34 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ssa
+  column: median_tc_wt
+- id: comp_ssa_frac_ed_share_below_low_ed_share
+  text: 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 0
+  where:
+    kind: reference
+    name: ssa
+  column: frac_ed_share_below_low_ed_share
+  scale: 100.0
+- id: comp_ped_median_ncr_share
+  text: 0.84 & 0.00 & 0.11 & 1.00 & 75\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_ncr_share
+- id: comp_ped_median_ed_share
+  text: 0.00 & 0.11 & 1.00 & 75\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_ed_share
+- id: comp_ped_median_et_share
+  text: 0.11 & 1.00 & 75\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_et_share
+- id: comp_ped_median_tc_wt
+  text: 1.00 & 75\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_tc_wt
+- id: comp_ped_frac_ed_share_below_low_ed_share
+  text: 75\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 0
+  where:
+    kind: reference
+    name: ped
+  column: frac_ed_share_below_low_ed_share
+  scale: 100.0
