@@ -117,3 +117,20 @@ No. & Protocol & Written & Commit & Deposit & Written against its own results & 
 \item A first run was discarded because of a threshold-grid configuration error and a join that ignored the grid; both were fixed and the analysis was re-run in full.
 % claims: C39; src: protocols/recalibration_cost_protocol.md; experiments.md note 74
 \end{enumerate}
+
+\subsection{Real-DICOM study: E3 detail and the registration-seed defect}
+\label{sec:app-dicom-detail}
+Moved from Section~\ref{sec:res-dicom}; the protocol is row 11 of Table~\ref{tab:protocols}.
+
+E3 is descriptive. In atlas space ($n=90$), $P(\text{accepted}\wedge\text{usable})$, $P(\text{usable}\mid\text{accepted})$ and the silent-failure rate were 0.23 [0.14, 0.32], 0.40 [0.27, 0.54] and 0.34 [0.24, 0.44], and the median WT front-end cost was $-0.239$ [$-0.331$, $-0.179$] over 55 studies. Against the carried reference ($n=72$) the three rates were 0.40 [0.29, 0.51], 0.83 [0.69, 0.94] and 0.08 [0.03, 0.15], with 6 of 35 accepted studies unusable. With the overridden refusals added ($n=57$) they were 0.79 [0.68, 0.89], 0.88 [0.78, 0.96] and 0.11 [0.04, 0.19], with a median WT cost of $-0.030$ [$-0.048$, $-0.025$]; that population includes input-QC refusals and is not E1's. Carry QC removed 0, 18 and 33 studies from the three columns, so they are not paired contrasts.
+% claims: C25; files: results/real_dicom_v2/e3_table.csv
+
+The run also exposed a defect. Its masks were compared with the 22 masks stored from the first 40-study run, against a registered bar of WT Dice 0.99. The median was 0.962 (range 0.742 to 0.984) and no study reached the bar; the new masks were used, as registered. The cause was an unseeded, multithreaded front-end atlas registration. After it was seeded and restricted to one thread, the three studies with the largest differences were each run twice and gave voxel-identical atlas-space masks, atlas-space T1CE images and brain masks. This check was not registered and used one machine, so reproducibility across machines is untested. Every figure of the real-DICOM study (Section~\ref{sec:res-dicom} and this appendix) comes from the run made before the fix and is therefore one draw of the registration; how far E1 and E2 would move across draws was not measured.
+% claims: C40; files: results/real_dicom_v2/bridge.json, results/real_dicom_v2/diagnostics/determinism.json
+
+\subsection{Failure detection on nnU-Net masks (exploratory)}
+\label{sec:app-detect-nnunet}
+Moved from Section~\ref{sec:res-gates}.
+
+On nnU-Net's masks the pattern was reproduced, as an exploratory and unregistered check computed after the dual-encoder result was known, without Holm correction. Entropy ranked unusable masks well on SSA (AUROC 0.89) and at chance on PED (0.52); the dual-encoder-trained SegQC, transferred and not retrained, was at chance on SSA (0.51) and beat entropy on PED (0.79; difference $+0.27$ [0.10, 0.42]). Test was unresolved, with 7 unusable cases. This is a replication of the pattern on a second model, not a confirmatory result.
+% claims: C38 (exploratory); files: results/failure_detection_nnunet_exploratory/auroc.csv
