@@ -1,0 +1,41 @@
+"""Diagnostic (not production): is the W3.4 carry registration repeatable?
+Carries the BraTS label twice per study exactly as scripts/real_dicom_v2.py does,
+and reports Dice between the two carried labels + the change in carried WT Dice."""
+import sys, json, time
+from pathlib import Path
+import numpy as np
+REPO = Path("/Users/amish/NeuroVision-X")
+sys.path.insert(0, str(REPO)); sys.path.insert(0, str(REPO / "src"))
+import scripts.real_dicom_v2 as d
+from neurovision.analysis.carried_reference import carry_label, brats_reference_on_grid, score_against_carried
+from neurovision.utils.io import read_json  # noqa
+gt_root = REPO / "data/preprocessed/brats"
+seeded = sys.argv[1] == "seeded"
+limit = int(sys.argv[2])
+out = []
+dirs = sorted(p for p in (REPO / "outputs/real_dicom_v2/cases").glob("*/*") if (p / "t1ce.nii.gz").exists())[:limit]
+for kept in dirs:
+    case = kept.parent.name
+    gt_dir = gt_root / case
+    meta = read_json(gt_dir / "meta.json")
+    aff = np.asarray(meta["affine"], dtype=np.float64); sp = tuple(float(s) for s in meta["spacing"])
+    t1 = d._load_nifti_on_reference(kept / d.KEPT_T1CE, aff, np.float32)
+    mask = d._load_nifti_on_reference(kept / d.KEPT_MASK, aff, np.uint8)
+    mv, lab = brats_reference_on_grid(gt_dir)
+    res = []
+    for _ in range(2):
+        t = time.time()
+        if seeded:
+            import ants
+            old = ants.config._random_seed; ants.config._random_seed = 42
+        try:
+            c = carry_label(mv, lab, t1, spacing=sp, seed=42)
+        finally:
+            if seeded: ants.config._random_seed = old
+        res.append((c, time.time() - t))
+    a, b = res[0][0], res[1][0]
+    inter = score_against_carried(a.carried_label, b.carried_label)["dice_WT"]
+    da = score_against_carried(mask, a.carried_label)["dice_WT"]; db = score_against_carried(mask, b.carried_label)["dice_WT"]
+    row = dict(case=case, variant=kept.name, carry_vs_carry_WT=inter, dWT=abs(da - db), wt_a=da, wt_b=db,
+               t_a=list(map(float, a.translation_mm)), t_b=list(map(float, b.translation_mm)), secs=res[0][1])
+    print(json.dumps(row), flush=True); out.append(row)

@@ -1,0 +1,30 @@
+{
+  "what": "Diagnostic, not a registered endpoint: extremes of slice spacing and voxel anisotropy among the 35 studies refused at input QC for thick slices (W3.4, note 75). Transcribed on 2026-11-30 from the input_qc_pre findings 'spacing_range' and 'anisotropy' of each deployed job.json.",
+  "source": "outputs/real_dicom_v2/cases/<case>/deployed/job.json (not tracked)",
+  "n_thick_slice_refusals": 35,
+  "n_with_anisotropy_ratio_at_least_6": 35,
+  "n_refused_on_anisotropy_only": 3,
+  "all_refusals": {
+    "max_slice_spacing_mm": {
+      "value": 7.500000964202816,
+      "case_id": "BraTS2021_00124",
+      "carry_qc_passed_on_override": false
+    },
+    "max_anisotropy_ratio": {
+      "value": 19.200001577870427,
+      "case_id": "BraTS2021_00795",
+      "series_role": "t2",
+      "carry_qc_passed_on_override": true
+    }
+  },
+  "scored_in_e2_n20": {
+    "max_slice_spacing_mm": {
+      "value": 6.500081162408792,
+      "case_id": "BraTS2021_00444"
+    },
+    "max_anisotropy_ratio": {
+      "value": 19.200001577870427,
+      "case_id": "BraTS2021_00795"
+    }
+  }
+}

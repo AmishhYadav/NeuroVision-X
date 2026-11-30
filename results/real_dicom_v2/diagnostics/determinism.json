@@ -1,0 +1,67 @@
+{
+  "what": "Diagnostic, not a registered run: three studies run twice through the clinical path after a5e41f5/a2908b3 (seeded, single-thread registration). Voxel arrays compared.",
+  "studies": {
+    "BraTS2021_00185/deployed": {
+      "atlas_space_mask.nii.gz": {
+        "identical": true,
+        "voxels_differing": 0,
+        "sha256_array_a": "b1e61312981a136f761fb83491d98c59fdc9a4cc70dd04112c7a879211ef33bc",
+        "sha256_array_b": "b1e61312981a136f761fb83491d98c59fdc9a4cc70dd04112c7a879211ef33bc"
+      },
+      "t1ce.nii.gz": {
+        "identical": true,
+        "voxels_differing": 0,
+        "sha256_array_a": "30a07caa41926407fdc3d5c0c9b2e045e43af54d6107d068f22659ebedd1cde8",
+        "sha256_array_b": "30a07caa41926407fdc3d5c0c9b2e045e43af54d6107d068f22659ebedd1cde8"
+      },
+      "brain_mask.nii.gz": {
+        "identical": true,
+        "voxels_differing": 0,
+        "sha256_array_a": "05665f4f29c91070677fd458777f67a42b5509ffda630ff77484d80edac4fea5",
+        "sha256_array_b": "05665f4f29c91070677fd458777f67a42b5509ffda630ff77484d80edac4fea5"
+      }
+    },
+    "BraTS2021_00638/deployed": {
+      "atlas_space_mask.nii.gz": {
+        "identical": true,
+        "voxels_differing": 0,
+        "sha256_array_a": "33d72bbad7c4262f5d7a39fdcde61185da65838cb35320a74ec1e76f54858115",
+        "sha256_array_b": "33d72bbad7c4262f5d7a39fdcde61185da65838cb35320a74ec1e76f54858115"
+      },
+      "t1ce.nii.gz": {
+        "identical": true,
+        "voxels_differing": 0,
+        "sha256_array_a": "9882722d119098d4bf7cd3ae7f60165968ba8c0a65cdb3753b61b801c1cb2a39",
+        "sha256_array_b": "9882722d119098d4bf7cd3ae7f60165968ba8c0a65cdb3753b61b801c1cb2a39"
+      },
+      "brain_mask.nii.gz": {
+        "identical": true,
+        "voxels_differing": 0,
+        "sha256_array_a": "479bbec277db24f392f9fe593faaf853c49703a0aff66afb36820b9a878e01c5",
+        "sha256_array_b": "479bbec277db24f392f9fe593faaf853c49703a0aff66afb36820b9a878e01c5"
+      }
+    },
+    "BraTS2021_00694/deployed": {
+      "atlas_space_mask.nii.gz": {
+        "identical": true,
+        "voxels_differing": 0,
+        "sha256_array_a": "94f077c746b81f6b511a792ef7326838e4a8c984554a24098874b820a0183aa8",
+        "sha256_array_b": "94f077c746b81f6b511a792ef7326838e4a8c984554a24098874b820a0183aa8"
+      },
+      "t1ce.nii.gz": {
+        "identical": true,
+        "voxels_differing": 0,
+        "sha256_array_a": "3a6355b4a84dab99cc7d9fb99ea75d18c3987389ff3fa686340fee65712f9c23",
+        "sha256_array_b": "3a6355b4a84dab99cc7d9fb99ea75d18c3987389ff3fa686340fee65712f9c23"
+      },
+      "brain_mask.nii.gz": {
+        "identical": true,
+        "voxels_differing": 0,
+        "sha256_array_a": "427abf69c92a2f57eeb3e47524284fa5a60b4ae350541fb26c63b28cfea89ceb",
+        "sha256_array_b": "427abf69c92a2f57eeb3e47524284fa5a60b4ae350541fb26c63b28cfea89ceb"
+      }
+    }
+  },
+  "run_meta_a": "02a14ed9ef67c71ab572d626638f9fd6d3881a01",
+  "run_meta_b": "02a14ed9ef67c71ab572d626638f9fd6d3881a01"
+}

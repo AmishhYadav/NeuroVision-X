@@ -192,3 +192,91 @@ transform model (ANTs `Rigid`, mutual information, fixed seed), the carry-QC rul
 every endpoint are unchanged. A divergence guard now records an implausible transform (translation
 > 50 mm, or an empty carried label) as a carry failure, which falls under the existing carry-QC
 exclusion. On that study the fixed carry gives translation (2.4, −9.6, −4.6) mm and carry-QC 0.961.
+
+---
+
+## Result (2026-11-30)
+
+Run 2026-11-25/26 (`scripts/real_dicom_v2.py` at `aa5fd0a`, then `e3e1ccf`; committed `57ec39a`),
+n = 90, 0 failed studies. Files: `results/real_dicom_v2/`. Full record: note 75; claims C25, C40.
+**Not external validation.**
+
+**Completion.** 52 done; 35 refused at input QC for thick slices (39%); 3 refused by the gate on
+predicted WT Dice. 55 deployed masks; carry QC (< 0.90) failed on 18 of them and on 15 of the 35
+overridden runs.
+
+### E1 (primary): INCONCLUSIVE
+
+Median paired Dice difference, carried reference − research path, n = 37, bootstrap 95% CI.
+
+| region | median [95% CI] | mean |
+|---|---|---|
+| **WT (primary)** | **−0.034 [−0.056, −0.025]** | −0.065 |
+| TC (descriptive) | −0.028 [−0.047, −0.022] | −0.078 |
+| ET (descriptive) | −0.058 [−0.074, −0.046] | −0.108 |
+
+The interval straddles −0.05, so neither `SMALL` nor `LARGE`.
+
+### E2 (primary): REFUSES USABLE STUDIES
+
+18 of 20 scored thick-slice refusals usable on the carried reference: 0.90, Clopper–Pearson 95%
+[0.683, 0.988]; lower bound > 0.5. 35 refused, 15 excluded by carry QC. Atlas space, descriptive:
+11 of 35. Scored studies reached 6.5 mm slice spacing and anisotropy ratio 19.2 (all refusals:
+7.5 mm and 19.2; `results/real_dicom_v2/diagnostics/spacing_extremes.json`).
+
+**Post-hoc sensitivity (not registered).** Counting all 15 excluded studies as unusable gives
+18 / 35 = 0.51, Clopper–Pearson [0.34, 0.69], which would read `INCONCLUSIVE`. The registered verdict
+therefore depends on the registered exclusion rule. The excluded studies do not differ much in atlas
+space (overridden median WT 0.67 vs 0.65; usable 5/15 vs 6/20) and score lower on the carried
+reference that the QC rejects (median WT 0.74 vs 0.89). The registered verdict stands.
+
+### E3: Table XV v2 (descriptive, bootstrap 95% CIs)
+
+| | atlas space | carried reference | overridden refusals added |
+|---|---|---|---|
+| denominator (carry-QC excluded) | 90 (0) | 72 (18) | 57 (33) |
+| done (of 90) | 0.58 [0.48, 0.68] | 0.58 [0.48, 0.68] | 0.92 [0.87, 0.98] |
+| refused, input QC (of 90) | 0.39 [0.29, 0.49] | 0.39 [0.29, 0.49] | — |
+| refused after override (of 90) | — | — | 0.04 [0.01, 0.09] |
+| refused, gate (of 90) | 0.03 [0.00, 0.08] | 0.03 [0.00, 0.08] | 0.03 [0.00, 0.08] |
+| P(accepted ∧ usable) | 0.23 [0.14, 0.32] | 0.40 [0.29, 0.51] | 0.79 [0.68, 0.89] |
+| P(usable \| accepted), accepted n | 0.40 [0.27, 0.54], 52 | 0.83 [0.69, 0.94], 35 | 0.88 [0.78, 0.96], 51 |
+| silent failure | 0.34 [0.24, 0.44] | 0.08 [0.03, 0.15] | 0.11 [0.04, 0.19] |
+| front-end cost, n | 55 | 37 | 57 |
+| — WT | −0.239 [−0.331, −0.179] | −0.034 [−0.056, −0.025] | −0.030 [−0.048, −0.025] |
+| — TC | −0.253 [−0.401, −0.236] | −0.028 [−0.047, −0.022] | −0.027 [−0.044, −0.022] |
+| — ET | −0.494 [−0.568, −0.383] | −0.058 [−0.074, −0.046] | −0.057 [−0.067, −0.045] |
+
+The columns have different denominators and are not paired contrasts. The overridden column's
+front-end cost includes input-QC refusals and so is not the E1 population.
+
+### E4: post-hoc variant (CAUTION instead of REFUSE for thick slices)
+
+Run because E2 read `REFUSES USABLE STUDIES`. 31 of 35 thick-slice studies accepted when overridden.
+On the carried reference, n = 57: P(accepted ∧ usable) 0.79 [0.68, 0.89], P(usable | accepted) 0.88
+[0.78, 0.96], silent failure 0.11 [0.04, 0.19]. 15 of the 31 accepted thick-slice studies have no
+carried score. The deployed rule has not been changed by this run; that is a separate commit (W6.3).
+
+### Predictions
+
+1. E1 reads `SMALL` — **not met** (`INCONCLUSIVE`).
+2. P(usable | accepted) ≥ 0.75 on the carried reference — met, 0.83.
+3. E2 reads `REFUSES USABLE STUDIES` — met.
+4. About 40% thick-slice refusals — met, 35 / 90 = 39%.
+
+Power as run: E1 n = 37 (planned ~54), E2 n = 20 (planned ~36).
+
+### Deviations
+
+1. **Unseeded registrations.** The carry was specified with a fixed seed but ran unseeded
+   (antspyx 0.6.3 ignores `random_seed=`; the ITK thread variable was set after `ants` was imported).
+   The front-end atlas registration was also unseeded and multithreaded. All 90 carries repeated twice
+   afterwards (`results/real_dicom_v2/diagnostics/carry_repeat.jsonl`): carried WT Dice differed by at
+   most 0.00062 between repeats (median 0.00008) and at most 0.0010 from the reported value.
+   Carry-QC Dice was not recorded in the repeats. Fixed in `3077ab2`.
+2. **Bridge to P1.2 failed.** The 22 re-run masks agree with the stored ones at WT Dice median 0.962
+   (range 0.742–0.984); none reached 0.99. The re-run masks are used, as registered. Cause: the
+   unseeded, multithreaded front-end registration. Fixed in `a5e41f5` and `a2908b3`. Diagnostic (not
+   registered), 2026-11-30: three studies with the largest drift run twice at `02a14ed` were
+   voxel-identical (`results/real_dicom_v2/diagnostics/determinism.json`); one machine only. How far
+   E1 and E2 would move across registration draws was not measured.

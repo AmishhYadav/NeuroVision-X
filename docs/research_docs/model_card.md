@@ -184,14 +184,25 @@ on SSA·TC by a margin that is inconclusive (−0.1951, p_holm 0.0504). Its bias
 also turns **more optimistic** under shift in all six external cells — it grows more confident exactly
 where the segmentation is least trustworthy.
 
-### Real DICOM (C25, note 55)
+### Real DICOM (C25, C40, note 75)
 
-On real DICOM of the same (test-split) patients, the clinical front end refuses 40% of studies for
-thick slices and, on the rest, costs a median 0.23 WT Dice against BraTS ground truth; the gate accepts
-22 of 24 and 14 of those are unusable (silent failure 0.35). n = 40, descriptive, **not external
-validation**. The loss is measured in atlas space, and a median 5.9 mm disagreement between two rigid
-registrations explains most of it, so it does not show our registration is worse. A W3.4 v2 result is
-pending a rewrite of this paragraph. TODO: no numbers are given here until that result exists.
+Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not external validation**.
+
+- **Refusals.** 35 of 90 studies (39%) are refused at input QC for thick slices.
+- **Front-end cost.** Scored against a BraTS reference carried into the pipeline's own atlas space, the
+  median WT Dice difference to the research path is −0.034 [−0.056, −0.025] (n = 37). Against the
+  registered 0.05 margin this is **inconclusive**.
+- **Was refusing right?** With the refusal overridden, 18 of the 20 thick-slice studies that could be
+  scored gave a usable mask (WT and TC Dice ≥ 0.7). Another 15 failed the carry check and are
+  excluded; counting all of them as unusable (post-hoc) gives 18/35 = 0.51 [0.34, 0.69], which would be
+  inconclusive. Scored studies reach 6.5 mm slice spacing. The deployed rule still refuses.
+- **Gate.** Against the carried reference, 6 of 35 accepted studies are unusable (silent failure 0.08 of
+  72 scored studies). In atlas space the same figure is 0.34 of 90, which counts disagreement with
+  BraTS's own registration as error.
+- **Reproducibility defect, fixed.** Until commits `a5e41f5` / `a2908b3` the front-end registration was
+  unseeded and multithreaded, so the same study could give a different mask on each run (WT Dice between
+  two runs: median 0.962, range 0.742–0.984, n = 22). After the fix three studies run twice were
+  voxel-identical, on one machine only. The figures above come from the run made before the fix.
 
 ## 8. Known limitations
 

@@ -23,7 +23,7 @@ from. Planning and operations docs stayed in `docs/` and `docs/research/` (liste
 |---|---|---|
 | `status_2026-11-15.md` | Short status at the 2026-11-15 replan | — (orientation) |
 | `project_history.md` | The whole project in time order: every build, GPU run, result, dead claim and major decision since 2026-07-31 | Introduction, Discussion (the story arc), Methods (why the schedule is what it is) |
-| `claims_and_evidence.md` | Claim table (C1…C25), each tied to an artifact | All — the gate |
+| `claims_and_evidence.md` | Claim table (C1…C40), each tied to an artifact | All — the gate |
 | `experiments.md` | Run log + numbered result notes | Results |
 | `contribution.md` | The original pre-registered claim, with a status update on what survived | Introduction, Discussion |
 | `related_work.md` | Nearest prior work to C14 and the refusal gate | Related work |

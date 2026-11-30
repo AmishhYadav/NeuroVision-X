@@ -3681,3 +3681,140 @@ evidence about the setup, and forgetting it means repeating it.
     label-definition change. Caveats: counterfactual Monte Carlo over
     within-cohort splits; SSA has 60 and PED 99 cases, so the k grid stops
     at 50; annotation hours are a literature rate.
+
+75. **W3.4 REAL-DICOM v2 (REGISTERED AMENDMENT, NOT EXTERNAL VALIDATION) --
+    AGAINST A REFERENCE CARRIED INTO OUR OWN ATLAS SPACE THE FRONT END COSTS
+    A MEDIAN 0.034 WT DICE (E1 INCONCLUSIVE AGAINST THE 0.05 MARGIN); THE
+    THICK-SLICE REFUSAL TURNS AWAY USABLE STUDIES (E2: 18/20); AND THE
+    DEPLOYED FRONT END WAS NOT RUN-TO-RUN REPRODUCIBLE (run 2026-11-25/26,
+    written up 2026-11-30, MasterPlan W3.4).** Protocol
+    `protocols/real_dicom_validation_protocol.md` Amendment 1 (registered:
+    release `w3.4-prereg`, Zenodo 10.5281/zenodo.24519277) + erratum +
+    implementation note, all before any valid carried-reference Dice existed.
+    BraTS 2021 test-split patients through their original RSNA-MICCAI DICOM:
+    a front-end measurement, never external validation.
+
+    **Run.** `scripts/real_dicom_v2.py` at `aa5fd0a`, then `e3e1ccf` after
+    the carry fix, 90 studies (40 P1.2 re-run + 50 new), the 35 thick-slice
+    refusals re-run with only the two thick-slice rules disabled. About 7 h
+    wall clock on the Mac in two segments (2026-11-25 08:05 to about 09:22
+    IST; 2026-11-26 00:23 to 06:07 IST, `results/real_dicom_v2.run.log`; the
+    protocol had estimated ~12.6 CPU-h). 0 failed studies. Before the
+    retained run, two result files for `BraTS2021_00032` (override) were
+    removed and re-run (a brainles atlas-fetch crash and the diverged carry,
+    `results/real_dicom_v2/crash_reruns.log`); the process was also restarted
+    once after a memory reap (run log). Outputs `results/real_dicom_v2/`
+    (`per_case.csv`, `e1.json`, `e2.json`, `e3_table.csv`, `e4.json`,
+    `bridge.json`, `summary.md`). Committed `57ec39a`. Outcomes: 52 done, 35
+    refused at input QC (all thick slices: anisotropy >= 6 in all 35, spacing
+    > 3 mm in 32 of them), 3 refused by the gate after a mask existed
+    (predicted Dice, WT). No scored deployed mask read mirrored; one
+    (`BraTS2021_00715`, excluded by carry QC) read lateralisation
+    "ambiguous".
+
+    **E1 (primary) -- INCONCLUSIVE.** n = 37 (55 studies with a mask, 18
+    excluded by carry QC < 0.90). Median paired WT Dice *carried - research*
+    -0.034 [-0.056, -0.025]; TC -0.028 [-0.047, -0.022]; ET -0.058 [-0.074,
+    -0.046] (TC, ET descriptive). The lower bound crosses the -0.05 margin, so
+    not SMALL; the upper bound is above it, so not LARGE. Means are larger in
+    magnitude (WT -0.065, TC -0.078, ET -0.108). In atlas space the median WT
+    difference over all 55 masked studies is -0.239 (E3; a wider population,
+    so not a paired comparison). This is consistent with note 57's reading
+    that much of note 55's loss was disagreement between two rigid
+    registrations.
+
+    **E2 (primary) -- REFUSES USABLE STUDIES.** Of 35 thick-slice refusals, 20
+    were scored on the carried reference after the override (15 excluded by
+    carry QC); 18/20 usable (WT and TC >= 0.7), 0.90, Clopper-Pearson [0.683,
+    0.988], lower bound > 0.5. The two unusable studies are `BraTS2021_00063`
+    (WT 0.39, TC 0.05) and `_00456` (WT 0.73, TC 0.06); the gate refused both
+    on the overridden run, and also refused two usable ones (`_00009`,
+    `_00668`). In atlas space, descriptive: 11/35.
+
+    **E2 sensitivity -- POST-HOC, not registered.** 15 of the 35 thick-slice
+    studies were excluded by carry QC. If all 15 were counted unusable, 18/35
+    = 0.51, Clopper-Pearson 95% [0.34, 0.69], which would read INCONCLUSIVE.
+    So the registered verdict depends on the registered exclusion rule. From
+    `per_case.csv`: in atlas space the excluded studies do not stand out
+    (overridden median WT 0.67 excluded vs 0.65 scored, TC 0.68 vs 0.59;
+    usable 5/15 vs 6/20). Their carried-reference Dice is lower (median WT
+    0.74 vs 0.89), but that is the score the carry QC declares untrustworthy.
+    The registered verdict stands; this caveat travels with it.
+
+    **Range covered.** The 20 scored studies had slice spacing up to 6.5 mm
+    and anisotropy ratio up to 19.2. Among all 35 refusals spacing went up to
+    7.5 mm (that study was excluded by carry QC) and anisotropy up to 19.2
+    (`results/real_dicom_v2/diagnostics/spacing_extremes.json`). Nothing is
+    known beyond that range.
+
+    **E3 (Table XV v2), descriptive.** P(accepted and usable) / P(usable |
+    accepted) / silent failure: atlas 0.23 / 0.40 / 0.34 (n 90, 52 accepted);
+    carried 0.40 / 0.83 / 0.08 (n 72, 35 accepted); overridden 0.79 / 0.88 /
+    0.11 (n 57, 51 accepted). The denominators differ because carry QC drops
+    18 and 33 studies, so the columns are not paired contrasts.
+
+    **E4, post-hoc variant (registered rule, fired on E2):** thick slices to
+    CAUTION instead of REFUSE -- 31 of 35 accepted when overridden; on the
+    carried reference (n 57) P(accepted and usable) 0.79 [0.68, 0.89], silent
+    failure 0.11 [0.04, 0.19]. The silent-failure count is 6 in both the
+    carried and the overridden column (all 16 additionally accepted, scored
+    thick studies were usable), so 0.08 to 0.11 is the smaller denominator.
+    15 of the 31 accepted thick studies have no carried score.
+
+    **Predictions** (directional): (1) E1 SMALL -- NOT met (inconclusive,
+    point estimate inside the margin); (2) P(usable | accepted) >= 0.75 on the
+    carried reference -- met, 0.83 (note 55: 0.36); (3) E2 REFUSES USABLE
+    STUDIES -- met; (4) ~40% thick-slice refusals -- met, 35/90 = 39%.
+
+    **Power, as run.** Carry QC excluded far more than the power line
+    assumed: E1 ran at n 37 (planned ~54), E2 at 20 (planned ~36). Carry-QC
+    Dice on the 55 deployed masked studies ranged 0.80-0.96; the 18 failures
+    lie between 0.80 and 0.90. No study tripped the divergence guard. Why
+    they fail (for example HD-BET against BraTS's own skull strip) was not
+    investigated: the bar was fixed before data.
+
+    **Deviation 1 -- the carry registration was unseeded (found 2026-11-30).**
+    The protocol says the carry uses ANTs Rigid "with a fixed seed"; the code
+    passed `random_seed=` to `ants.registration`, which antspyx 0.6.3
+    silently ignores (the only seed route is `ants.config._random_seed`), and
+    set the ITK thread variable after `ants` was imported, which ITK ignores.
+    The front-end registration was unseeded too (below). Measured effect on
+    the carry: all 90 carries (55 deployed + 35 overridden) were repeated
+    twice after the run, unseeded, as run
+    (`results/real_dicom_v2/diagnostics/carry_repeat.jsonl`). Between the two
+    repeats: carry-to-carry WT Dice >= 0.9949, change in carried WT Dice <=
+    0.00062 (median 0.00008). Against the reported value in `per_case.csv`:
+    <= 0.0010. That is at least 50 times below the 0.05 E1 margin, so it does
+    not move the E1 interval across the margin. The repeats did not record
+    carry-QC Dice, and two studies sit within 0.001 of the 0.90 bar
+    (`_00638` deployed 0.9006, `_00019` override 0.8991), so their inclusion
+    was not tested. Fixed in `3077ab2` (shared
+    `neurovision.utils.ants_determinism`).
+
+    **Deviation 2 / finding -- the bridge FAILS: the deployed front end was
+    not reproducible.** The re-run masks agreed with the 22 stored P1.2 masks
+    at WT Dice median 0.962, range 0.742-0.984; none reached the 0.99 bar. By
+    the protocol the re-run masks are used and the discrepancy reported.
+    Cause: the clinical front end's atlas registration (brainles
+    `ANTsRegistrator()`) was unseeded and multithreaded, so the same DICOM
+    could register differently on every run. After the fix (commits
+    `a5e41f5`, `a2908b3`, `3077ab2`) the three studies with the largest
+    bridge drift (`BraTS2021_00638`, `_00694`, `_00185`) were each run twice
+    at `02a14ed` on 2026-11-30; atlas-space mask, atlas-space T1CE and brain
+    mask were voxel-identical between the two runs
+    (`results/real_dicom_v2/diagnostics/determinism.json`). Diagnostic, not
+    registered, one machine only; reproducibility across machines is
+    untested. This also qualifies note 55 / C25: any single run of the
+    deployed tool on a study was one draw from a registration distribution.
+    How far E1 and E2 would move across such draws was not measured.
+
+    **Reading.** On the original DICOM of in-distribution patients the median
+    WT front-end cost against a carried reference is 0.034, 95% interval
+    0.025 to 0.056: not resolved against the 0.05 margin. The thick-slice
+    refusal turned away a usable mask in 18 of the 20 studies that could be
+    scored. E2's verdict triggers the registered change to CAUTION (W6.3, a
+    separate commit; the deployed rule is unchanged as of this note). For the
+    tool the larger defect is that, until the fix above, it could give a
+    different mask for the same study on different runs. Caveats: n 37 / 20
+    after carry QC; test-split patients from the training distribution; one
+    front end (brainles + HD-BET).

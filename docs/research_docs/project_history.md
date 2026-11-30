@@ -825,7 +825,8 @@ Full detail and restart commands: `status_2026-09-27.md`. In short:
   and pre-registration rules), `reproducibility.md`, the pre-registrations.
 - **Results:** §5 is the ordered list of what was tested; always take numbers from the notes.
 - **Discussion / limitations:** §3.6 (why reliability failed), §3.9 (information ≠ utility, the
-  P2 null), §3.14 and §3.16 (the gate cannot see cohort shift; real DICOM loses a lot),
+  P2 null), §3.14 and §3.16 (the gate cannot see cohort shift; real DICOM loses a lot in atlas
+  space, much less against the carried reference of note 75 / C25),
   `claims_and_evidence.md` §3.
 - **Things that must travel with every quote:** single-seed for most models; no transformer
   baseline on our split; voxel Dice on a random split of the training set is not comparable to
@@ -840,3 +841,4 @@ Full detail and restart commands: `status_2026-09-27.md`. In short:
 - 2026-11-25 — W2.4 risk-targeted gate (registered, LTT) run and read, note 72 / C37: holds on every BraTS test cell, VIOLATED on every PED cell (selective risk 0.55–0.69), SSA inconclusive; nnU-Net entropy infeasible at β 0.05; E3 keeps the deployed gate (neither new gate matches its test selective risk).
 - 2026-11-25 — W2.6 nnU-Net failure-detection row (exploratory), note 73 / C38: W2.3 pattern reproduces on nnU-Net — entropy wins on SSA, transferred SegQC on PED, test unresolved.
 - 2026-11-25 — W3.5 recalibration cost (descriptive), note 74 / C39: ~5/15/25–50 labelled cases for α 0.20/0.10/0.05 under CRC, ~2× under RCPS; low-α restored masks ~2× tumour volume; PED TC/ET unrestorable; 5–50 annotator-hours.
+- 2026-11-30 — W3.4 real-DICOM v2 (registered, run 11-25/26) written up, note 75 / C25 rewritten, C40: E1 inconclusive (carried-reference WT −0.034 [−0.056, −0.025], n 37); **E2 fired, REFUSES USABLE STUDIES** (18/20; post-hoc, excluded studies counted unusable: 18/35, inconclusive); **front end found not run-to-run reproducible** (re-run vs stored masks, WT Dice median 0.962) and fixed, verified on 3 studies on one machine; deployed thick-slice rule unchanged pending W6.3.
