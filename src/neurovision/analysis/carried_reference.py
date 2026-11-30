@@ -31,6 +31,7 @@ import torch
 
 from neurovision.analysis.real_dicom_scoring import region_masks, uncrop_to_full
 from neurovision.metrics import REGION_NAMES, dice_score
+from neurovision.utils.ants_determinism import ants_seed
 
 __all__ = [
     "CarryDivergedError",
@@ -46,8 +47,25 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 _THREAD_ENV = "ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS"
+_warned_threads = False
 # A real pose difference is a few mm; anything beyond this is a diverged optimiser.
 _MAX_TRANSLATION_MM = 50.0
+
+
+def _warn_if_multithreaded() -> None:
+    """Log once per process if ITK is not pinned to one thread.
+
+    ITK only honours the variable if it was set before `ants` was first
+    imported, so it cannot be set here; the launching script must export it.
+    """
+    global _warned_threads
+    if os.environ.get(_THREAD_ENV) != "1" and not _warned_threads:
+        _warned_threads = True
+        logger.warning(
+            "%s is not '1': carry registration is multithreaded and may not be "
+            "bit-reproducible. Export it before starting Python.",
+            _THREAD_ENV,
+        )
 
 
 class CarryDivergedError(RuntimeError):
@@ -220,40 +238,34 @@ def carry_label(
     label_img = to_ants(moving_label)
     brain_img = to_ants(moving_image != 0)
 
-    # One ITK thread makes the optimiser's floating-point order reproducible.
-    previous = os.environ.get(_THREAD_ENV)
-    os.environ[_THREAD_ENV] = "1"
-    try:
+    _warn_if_multithreaded()
+    # `ants.registration(random_seed=...)` is silently ignored (antspyx 0.6.3);
+    # `ants_seed` is the only working seed route.
+    with ants_seed(seed):
         reg = ants.registration(
             fixed=fixed_reg,
             moving=moving_reg,
             type_of_transform="Rigid",
             aff_metric="mattes",
-            random_seed=seed,
         )
-        transforms = reg["fwdtransforms"]
-        # Nearest neighbour: labels must stay integers copied from the input.
-        carried_label = ants.apply_transforms(
-            fixed=fixed,
-            moving=label_img,
-            transformlist=transforms,
-            interpolator="nearestNeighbor",
-        ).numpy()
-        carried_brain = ants.apply_transforms(
-            fixed=fixed,
-            moving=brain_img,
-            transformlist=transforms,
-            interpolator="nearestNeighbor",
-        ).numpy()
-        tx = ants.read_transform(transforms[0])
-        params = [float(p) for p in tx.parameters]
-        centre = [(n - 1) / 2.0 * s for n, s in zip(fixed_image.shape, spacing)]
-        mapped = tx.apply_to_point(tuple(centre))
-    finally:
-        if previous is None:
-            os.environ.pop(_THREAD_ENV, None)
-        else:
-            os.environ[_THREAD_ENV] = previous
+    transforms = reg["fwdtransforms"]
+    # Nearest neighbour: labels must stay integers copied from the input.
+    carried_label = ants.apply_transforms(
+        fixed=fixed,
+        moving=label_img,
+        transformlist=transforms,
+        interpolator="nearestNeighbor",
+    ).numpy()
+    carried_brain = ants.apply_transforms(
+        fixed=fixed,
+        moving=brain_img,
+        transformlist=transforms,
+        interpolator="nearestNeighbor",
+    ).numpy()
+    tx = ants.read_transform(transforms[0])
+    params = [float(p) for p in tx.parameters]
+    centre = [(n - 1) / 2.0 * s for n, s in zip(fixed_image.shape, spacing)]
+    mapped = tx.apply_to_point(tuple(centre))
 
     rotation = np.asarray(params[:9]).reshape(3, 3)
     # Angle of a rotation matrix: cos(theta) = (trace - 1) / 2.

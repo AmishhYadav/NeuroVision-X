@@ -64,15 +64,14 @@ dependency's GPU-shaped one.
 from __future__ import annotations
 
 import logging
-import os
 import sys
-from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from neurovision.data.dicom_ingest import ROLES
+from neurovision.utils.ants_determinism import ants_seed, itk_threads
 from neurovision.utils.device import get_device
 from neurovision.utils.io import ensure_dir
 
@@ -270,81 +269,6 @@ def resolve_use_gpu(cfg: Any) -> bool:
 
     device = get_device(cfg)
     return device.type == "cuda"
-
-
-@contextmanager
-def _ants_seed(seed: int | None) -> Iterator[None]:
-    """Seed ANTs registration for the body, then restore the previous state.
-
-    Rigid + mutual information samples voxels randomly, so without a seed the
-    same study registers differently on every run. In antspyx 0.6.3,
-    `ants.registration(..., **kwargs)` silently IGNORES unknown kwargs, so
-    `registration_params={"random_seed": ...}` is a no-op. The only seed route
-    is the module global `ants.config._random_seed`, read at call time. The
-    public `ants.config.set_ants_deterministic` sets it too, but also
-    permanently changes the thread env var and seeds numpy/random globally, so
-    we set the private attribute directly and restore it in a `finally`.
-
-    Imports `ants` inside the body (not at module scope, see module docstring).
-
-    Args:
-        seed: ANTs random seed, or `None` to leave ANTs unseeded.
-
-    Raises:
-        RuntimeError: If `ants.config` has no `_random_seed` attribute (an
-            antspyx upgrade moved it), so the seed can never be silently lost.
-    """
-    if seed is None:
-        yield
-        return
-    import ants.config as ants_config
-
-    if not hasattr(ants_config, "_random_seed"):
-        import ants
-
-        raise RuntimeError(
-            f"antspyx {getattr(ants, '__version__', '?')} has no ants.config._random_seed; "
-            "the seeding route this module relies on (verified on 0.6.3) has changed. "
-            "Registration would be unseeded."
-        )
-    previous = ants_config._random_seed
-    ants_config._random_seed = seed
-    try:
-        yield
-    finally:
-        ants_config._random_seed = previous
-
-
-@contextmanager
-def _itk_threads(threads: int | None) -> Iterator[None]:
-    """Set `ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS` for the body, then restore it.
-
-    Multithreaded metric reductions in ITK/ANTs are a second source of
-    run-to-run differences. `None` leaves the environment untouched. The
-    previous value (or its absence) is restored even if the body raises.
-
-    Measured on antspyx 0.6.3: ITK only honours this variable if it is set
-    BEFORE `ants` is first imported in the process (and still set while ANTs
-    runs). Setting it after `import ants` changes nothing. So this manager
-    must enter before any `import ants` (see `run_plan`), and has no effect
-    in a process that already imported ants.
-
-    Args:
-        threads: Thread count to set, or `None` to do nothing.
-    """
-    if threads is None:
-        yield
-        return
-    name = "ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS"
-    previous = os.environ.get(name)
-    os.environ[name] = str(threads)
-    try:
-        yield
-    finally:
-        if previous is None:
-            os.environ.pop(name, None)
-        else:
-            os.environ[name] = previous
 
 
 def _read_optional_int(preprocess_cfg: Any, key: str, *, minimum: int) -> int | None:
@@ -653,7 +577,7 @@ def run_plan(plan: PreprocessPlan) -> PreprocessResult:
         )
     # The thread variable must be set before brainles imports ants, so it wraps
     # the whole of `_run_plan`, not just `.run()`.
-    with _itk_threads(plan.registration_threads):
+    with itk_threads(plan.registration_threads):
         return _run_plan(plan)
 
 
@@ -740,7 +664,7 @@ def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
     run_kwargs: dict[str, Path] = {"log_file": plan.log_file}
     for stage, save_dir in plan.intermediate_dirs.items():
         run_kwargs[_SAVE_DIR_KWARG_BY_STAGE[stage]] = save_dir
-    with _ants_seed(plan.registration_seed):
+    with ants_seed(plan.registration_seed):
         preprocessor.run(**run_kwargs)
 
     expected_files = list(plan.outputs.values())
