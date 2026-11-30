@@ -10,6 +10,7 @@ figures:
   - risk_gate_outcomes
   - recalibration_cost
   - severity_dose_response
+  - real_dicom_three_column
 
 # Repo-relative (resolved against the repo root) or absolute output directory.
 out_dir: paper/figures
@@ -107,3 +108,22 @@ severity_dose_response:
   regions: [WT, TC]
   # Not drawn: a WT volume-ratio row. descriptive.csv holds no volume-ratio quantity
   # (only realised_risk, dice, usable/refusal/silent-failure/ood rates).
+
+real_dicom_three_column:
+  stem: fig_real_dicom_three_column
+  per_case: results/real_dicom_v2/per_case.csv
+  e1: results/real_dicom_v2/e1.json   # population size, exclusion list, medians (cross-checked)
+  e2: results/real_dicom_v2/e2.json   # usable bar, carry-QC threshold, thick-slice exclusions
+  e3: results/real_dicom_v2/e3_table.csv
+  region: WT
+  # Tick labels for panel (a); "\n" wraps them so neighbours do not collide.
+  group_labels:
+    research: "Research\npath"
+    atlas: "Front end,\natlas space"
+    carried: "Front end,\ncarried ref."
+    overridden: "Refused for thick\nslices, overridden"
+  # Tick labels for panel (b) (E3 columns).
+  e3_labels:
+    atlas: Atlas
+    carried: Carried
+    overridden: Overridden

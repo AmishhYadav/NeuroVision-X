@@ -1,0 +1,13 @@
+command: python scripts/plot_paper_figures.py
+sources:
+  results/real_dicom_v2/per_case.csv  sha256=5f5e15a7fc80cf9aa1be80eed9e00d7d99af3f956d26d675be0fbf5ff9a84b7f
+  results/real_dicom_v2/e1.json  sha256=c0a6aa1db5dc54d055b6362dbe209a89dc8f0ab2b1d06536a49507707f71508d
+  results/real_dicom_v2/e2.json  sha256=3e41bd38df3baf42d423b9a524700e6890fd8dbcf9e468aca7230cef62dbcfe4
+  results/real_dicom_v2/e3_table.csv  sha256=5dff1247cab6563a6343562a450f990f978a637612ad3ae52015af37b3a861bd
+region: WT; usable bar: 0.7
+n per group:
+  research / atlas / carried (same studies, paired): 37 (E1 population; 18 studies with a mask excluded for carry-QC Dice < 0.9; here the same 37 are shown in all three paired groups so the lines are paired, whereas in E3 carry QC drops studies from the carried column only)
+  overridden thick-slice: 20 of 35 thick-slice refusals (15 excluded: carry-QC Dice < 0.9 or unscored)
+
+draft caption:
+NOT external validation: BraTS 2021 test-split patients via their original RSNA DICOM. (a) WT Dice of the same model on each study: the research path (the BraTS-preprocessed input), our clinical front end scored in atlas space, and our front end scored against the carried reference; grey lines join one study. Studies are the 37 that produced a mask and passed carry QC. The right-hand group is the 20 thick-slice refusals run with the refusal overridden and scored on the carried reference (different studies, no joining lines). Black bars: medians; dashed line: the 0.7 usable bar. (b) E3: probability a study is accepted and usable, and probability of silent failure (accepted but unusable), with 95% intervals from e3_table.csv; the denominators differ by column (see n). Source: results/real_dicom_v2/per_case.csv; results/real_dicom_v2/e1.json; results/real_dicom_v2/e2.json; results/real_dicom_v2/e3_table.csv.

@@ -305,3 +305,77 @@ def test_severity_plot_verdicts_and_values(tmp_path):
     assert lines[0].get_ydata()[-1] == pytest.approx(0.16)
     paths = mod.save_figure(fig, tmp_path / "o", "f4", 50, "x")
     assert all(p.exists() for p in paths)
+
+
+# --------------------------------------------------------------------------- #
+# Figure 5
+# --------------------------------------------------------------------------- #
+def _dicom_files(tmp_path, bad_n=False):
+    import json
+
+    rows = []
+    # 6 studies with a mask (carry QC 0.95 x4, 0.80 x2 -> excluded); 4 thick-slice refusals
+    for i in range(6):
+        qc = 0.95 if i < 4 else 0.80
+        rows.append(
+            dict(case_id=f"c{i}", carry_qc_dice=qc, thick_slice_refusal=False,
+                 override_carry_qc_dice=float("nan"), research_dice_WT=0.95,
+                 atlas_dice_WT=0.6 + 0.05 * i, carried_dice_WT=0.90 + 0.01 * i,
+                 override_carried_dice_WT=float("nan"))
+        )  # fmt: skip
+    for i in range(4):
+        qc = 0.95 if i < 3 else 0.5
+        rows.append(
+            dict(case_id=f"t{i}", carry_qc_dice=float("nan"), thick_slice_refusal=True,
+                 override_carry_qc_dice=qc, research_dice_WT=float("nan"),
+                 atlas_dice_WT=float("nan"), carried_dice_WT=float("nan"),
+                 override_carried_dice_WT=0.8 + 0.01 * i)
+        )  # fmt: skip
+    pc = pd.DataFrame(rows)
+    pop = pc[pc["case_id"].isin([f"c{i}" for i in range(4)])]
+    diff = pop["carried_dice_WT"] - pop["research_dice_WT"]
+    e1 = dict(
+        carry_qc_threshold=0.9, n_population=5 if bad_n else 4,
+        n_excluded_carry_qc=2, excluded_carry_qc_case_ids=["c4", "c5"],
+        per_region=[dict(region="WT", n=4, median_diff=diff.median(), mean_diff=diff.mean())],
+    )  # fmt: skip
+    e2 = dict(
+        usable_threshold=0.7, carry_qc_threshold=0.9, n_thick=4, n_excluded=1,
+        excluded_case_ids=["t3"], carried=dict(n=3),
+    )  # fmt: skip
+    e3 = pd.DataFrame(
+        [
+            dict(row=r, column=c, value=0.3, ci_lo=0.2, ci_hi=0.4, n=10)
+            for r in ("p_accepted_and_usable", "p_silent_failure")
+            for c in ("atlas", "carried", "overridden")
+        ]
+    )
+    paths = [tmp_path / n for n in ("pc.csv", "e1.json", "e2.json", "e3.csv")]
+    pc.to_csv(paths[0], index=False)
+    paths[1].write_text(json.dumps(e1))
+    paths[2].write_text(json.dumps(e2))
+    e3.to_csv(paths[3], index=False)
+    return paths
+
+
+def test_real_dicom_loader_recomputes_populations(tmp_path):
+    paired, over, e3 = mod.load_real_dicom(*_dicom_files(tmp_path))
+    assert len(paired) == 4 and len(over) == 3 and len(e3) == 6
+    assert set(paired["case_id"]) == {"c0", "c1", "c2", "c3"}
+
+
+def test_real_dicom_loader_stops_when_e1_disagrees(tmp_path):
+    with pytest.raises(ValueError, match="E1 n"):
+        mod.load_real_dicom(*_dicom_files(tmp_path, bad_n=True))
+
+
+def test_real_dicom_plot_and_save(tmp_path):
+    paired, over, e3 = mod.load_real_dicom(*_dicom_files(tmp_path))
+    fig = mod.plot_real_dicom(paired, over, e3)
+    assert len(fig.axes) == 2
+    ax = fig.axes[0]
+    # usable bar present; 4 paired studies -> 4 grey joining lines (3 points each)
+    assert any(list(ln.get_ydata()) == [0.7, 0.7] for ln in ax.lines)
+    assert sum(len(ln.get_xdata()) == 3 and ln.get_marker() == "None" for ln in ax.lines) == 4
+    paths = mod.save_figure(fig, tmp_path / "o", "f5", 50, "x")
+    assert all(p.exists() for p in paths)

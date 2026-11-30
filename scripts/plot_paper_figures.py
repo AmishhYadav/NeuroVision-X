@@ -21,6 +21,7 @@ from pathlib import Path
 import hydra
 import matplotlib
 import matplotlib.patches
+import numpy as np
 import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
@@ -910,12 +911,243 @@ def run_severity_dose_response(cfg: DictConfig) -> list[Path]:
     return paths
 
 
+# --------------------------------------------------------------------------- #
+# Figure 5 -- real-DICOM front-end cost (W3.4)
+# --------------------------------------------------------------------------- #
+_DICOM_GROUPS: tuple[tuple[str, str], ...] = (
+    ("research", "#0072B2"),
+    ("atlas", "#E69F00"),
+    ("carried", "#009E73"),
+    ("overridden", "#D55E00"),
+)
+_E3_ROWS: tuple[tuple[str, str, str], ...] = (
+    ("p_accepted_and_usable", "accepted and usable", "#009E73"),
+    ("p_silent_failure", "silent failure", "#D55E00"),
+)
+_E3_COLUMNS: tuple[str, ...] = ("atlas", "carried", "overridden")
+_TOL_E1 = 1e-9
+
+
+def load_real_dicom(
+    per_case_path: str | Path,
+    e1_path: str | Path,
+    e2_path: str | Path,
+    e3_path: str | Path,
+    region: str = "WT",
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Builds the Figure 5 populations and checks them against the registered endpoints.
+
+    The paired population mirrors E1: studies the deployed run produced a mask for (they
+    have a carry-QC Dice) minus those whose carry-QC Dice is below the threshold. The
+    overridden population mirrors E2: thick-slice refusals run with the refusal overridden
+    whose carry-QC Dice passed. Both are recomputed here and compared with `e1.json` /
+    `e2.json` before anything is drawn.
+
+    Args:
+        per_case_path: `per_case.csv`.
+        e1_path: `e1.json` (population size, exclusion list, per-region median/mean diff).
+        e2_path: `e2.json` (carried n and the excluded case ids).
+        e3_path: `e3_table.csv`.
+        region: Region whose Dice is shown.
+
+    Returns:
+        `(paired, overridden, e3)`. `paired` has case_id, research, atlas, carried (one row
+        per study); `overridden` has case_id, value; `e3` is the two E3 rows per column.
+
+    Raises:
+        ValueError: A required column is missing, a case id repeats, or the recomputed n,
+            exclusion set or median/mean difference does not match e1.json / e2.json.
+    """
+    pc = pd.read_csv(per_case_path)
+    e1 = json.loads(Path(e1_path).read_text())
+    e2 = json.loads(Path(e2_path).read_text())
+    e3 = pd.read_csv(e3_path)
+    cols = [
+        "case_id", "carry_qc_dice", "thick_slice_refusal", "override_carry_qc_dice",
+        f"research_dice_{region}", f"atlas_dice_{region}", f"carried_dice_{region}",
+        f"override_carried_dice_{region}",
+    ]  # fmt: skip
+    missing = [c for c in cols if c not in pc.columns]
+    if missing:
+        raise ValueError(f"per_case: missing required columns {missing}")
+    if pc["case_id"].duplicated().any():
+        raise ValueError("per_case: duplicate case_id")
+
+    thr = float(e1["carry_qc_threshold"])
+    has_mask = pc[pc["carry_qc_dice"].notna()]
+    excluded = set(has_mask.loc[has_mask["carry_qc_dice"] < thr, "case_id"])
+    if excluded != set(e1["excluded_carry_qc_case_ids"]):
+        raise ValueError("carry-QC exclusion set differs from e1.json")
+    pop = has_mask[~has_mask["case_id"].isin(excluded)]
+    if len(pop) != e1["n_population"]:
+        raise ValueError(f"E1 n is {len(pop)}, e1.json says {e1['n_population']}")
+    paired = pd.DataFrame(
+        {
+            "case_id": pop["case_id"],
+            "research": pop[f"research_dice_{region}"],
+            "atlas": pop[f"atlas_dice_{region}"],
+            "carried": pop[f"carried_dice_{region}"],
+        }
+    ).reset_index(drop=True)
+    diff = paired["carried"] - paired["research"]
+    reg = next(r for r in e1["per_region"] if r["region"] == region)
+    if (
+        abs(diff.median() - reg["median_diff"]) > _TOL_E1
+        or abs(diff.mean() - reg["mean_diff"]) > _TOL_E1
+        or int(diff.notna().sum()) != reg["n"]
+    ):
+        raise ValueError(f"{region} carried-minus-research median/mean/n differs from e1.json")
+
+    thick = pc[pc["thick_slice_refusal"].astype(bool)]
+    passed = thick[thick["override_carry_qc_dice"] >= float(e2["carry_qc_threshold"])]
+    over = passed[passed[f"override_carried_dice_{region}"].notna()]
+    if len(over) != e2["carried"]["n"]:
+        raise ValueError(f"E2 n is {len(over)}, e2.json says {e2['carried']['n']}")
+    if set(thick["case_id"]) - set(over["case_id"]) != set(e2["excluded_case_ids"]):
+        raise ValueError("thick-slice exclusion set differs from e2.json")
+    overridden = pd.DataFrame(
+        {"case_id": over["case_id"], "value": over[f"override_carried_dice_{region}"]}
+    ).reset_index(drop=True)
+
+    rows = e3[e3["row"].isin([r for r, _, _ in _E3_ROWS]) & e3["column"].isin(_E3_COLUMNS)]
+    if rows.duplicated(["row", "column"]).any() or len(rows) != len(_E3_ROWS) * len(_E3_COLUMNS):
+        raise ValueError("e3_table: expected one row per (row, column)")
+    return paired, overridden, rows.reset_index(drop=True)
+
+
+def plot_real_dicom(
+    paired: pd.DataFrame,
+    overridden: pd.DataFrame,
+    e3: pd.DataFrame,
+    group_labels: Mapping[str, str] | None = None,
+    e3_labels: Mapping[str, str] | None = None,
+    usable_bar: float = 0.7,
+    region: str = "WT",
+) -> Figure:
+    """Draws (a) paired Dice per study in four groups and (b) the E3 outcome bars.
+
+    Panel (a): research, atlas and carried points of the same study are joined by thin
+    grey lines; the overridden thick-slice studies are different studies, so they have no
+    lines. Short horizontal bars are group medians; the dashed line is the usable bar.
+    Panel (b): P(accepted and usable) and P(silent failure) with the 95% CI of e3_table.csv.
+
+    Args:
+        paired: Paired population from `load_real_dicom`.
+        overridden: Overridden thick-slice population from `load_real_dicom`.
+        e3: E3 rows from `load_real_dicom`.
+        group_labels: Optional group key -> tick label for panel (a) (may contain newlines).
+        e3_labels: Optional column key -> tick label for panel (b).
+        usable_bar: Dice below which a mask is unusable.
+        region: Region name for the axis label.
+
+    Returns:
+        The Figure with two axes.
+    """
+    labels = dict(group_labels or {})
+    labels_b = dict(e3_labels or {})
+    with plt.rc_context(paper_rc(8.0)):
+        fig, (ax, bx) = plt.subplots(
+            1, 2, figsize=(7.2, 3.5), gridspec_kw={"width_ratios": [1.6, 1]}
+        )
+        ax.axhline(usable_bar, ls="--", color="0.3", lw=1.0, zorder=1)
+        trio = ("research", "atlas", "carried")
+        for _, row in paired.iterrows():
+            ax.plot(range(3), [row[g] for g in trio], color="0.75", lw=0.5, zorder=2)
+        values = {g: paired[g].to_numpy(float) for g in trio}
+        values["overridden"] = overridden["value"].to_numpy(float)
+        for i, (group, colour) in enumerate(_DICOM_GROUPS):
+            y = values[group]
+            x = np.full(len(y), float(i))
+            if group == "overridden":  # different studies, no joining lines: spread by rank
+                x = i + np.linspace(-0.15, 0.15, len(y))[np.argsort(np.argsort(y))]
+            ax.plot(x, y, "o", ms=3, color=colour, alpha=0.85, zorder=3)
+            ax.plot([i - 0.3, i + 0.3], [np.median(y)] * 2, color="black", lw=1.6, zorder=4)
+            ax.text(i + 0.33, np.median(y), f"{np.median(y):.2f}", fontsize=6, va="center")
+        ax.set_xticks(range(len(_DICOM_GROUPS)))
+        ax.set_xticklabels(
+            [f"{labels.get(g, g)}\n(n={len(values[g])})" for g, _ in _DICOM_GROUPS], fontsize=6.5
+        )
+        ax.set_xlim(-0.5, len(_DICOM_GROUPS) - 0.1)
+        ax.set_ylim(0, 1.02)
+        ax.set_ylabel(f"{region} Dice")
+        ax.set_title("(a) Dice per study", loc="left")
+        ax.grid(axis="x", visible=False)
+
+        width = 0.36
+        for j, (row_name, label, colour) in enumerate(_E3_ROWS):
+            sub = e3[e3["row"] == row_name].set_index("column").loc[list(_E3_COLUMNS)]
+            y = sub["value"].to_numpy(float)
+            err = [y - sub["ci_lo"].to_numpy(float), sub["ci_hi"].to_numpy(float) - y]
+            bx.bar(
+                np.arange(len(_E3_COLUMNS)) + (j - 0.5) * width, y, width, color=colour,
+                yerr=err, error_kw={"elinewidth": 0.8, "capsize": 1.5}, label=label,
+            )  # fmt: skip
+        n_by_col = e3.groupby("column")["n"].first()
+        bx.set_xticks(range(len(_E3_COLUMNS)))
+        bx.set_xticklabels(
+            [f"{labels_b.get(c, c)}\n(n={int(n_by_col[c])})" for c in _E3_COLUMNS], fontsize=6.5
+        )
+        bx.set_ylim(0, 1.0)
+        bx.set_ylabel("fraction of studies")
+        bx.set_title("(b) E3 outcomes", loc="left")
+        bx.grid(axis="x", visible=False)
+        bx.legend(loc="upper left", fontsize=6)
+        fig.tight_layout()
+    return fig
+
+
+def run_real_dicom_three_column(cfg: DictConfig) -> list[Path]:
+    """Loads the real-DICOM results, draws Figure 5 and saves it with its sidecar."""
+    fc = cfg.real_dicom_three_column
+    sources = [fc.per_case, fc.e1, fc.e2, fc.e3]
+    paired, overridden, e3 = load_real_dicom(*[_resolve(p) for p in sources], region=fc.region)
+    e1 = json.loads(_resolve(fc.e1).read_text())
+    e2 = json.loads(_resolve(fc.e2).read_text())
+    fig = plot_real_dicom(
+        paired, overridden, e3, OmegaConf.to_container(fc.get("group_labels", {})),
+        OmegaConf.to_container(fc.get("e3_labels", {})), float(e2["usable_threshold"]), fc.region,
+    )  # fmt: skip
+    lines = _sidecar_header(_command_line(), sources)
+    lines.append(f"region: {fc.region}; usable bar: {e2['usable_threshold']}")
+    lines.append("n per group:")
+    lines.append(
+        f"  research / atlas / carried (same studies, paired): {len(paired)} "
+        f"(E1 population; {e1['n_excluded_carry_qc']} studies with a mask excluded for carry-QC "
+        f"Dice < {e1['carry_qc_threshold']}; here the same 37 are shown in all three paired "
+        "groups so the lines are paired, whereas in E3 carry QC drops studies from the carried "
+        "column only)"
+    )
+    lines.append(
+        f"  overridden thick-slice: {len(overridden)} of {e2['n_thick']} thick-slice refusals "
+        f"({e2['n_excluded']} excluded: carry-QC Dice < {e2['carry_qc_threshold']} or unscored)"
+    )
+    lines += [
+        "",
+        "draft caption:",
+        "NOT external validation: BraTS 2021 test-split patients via their original RSNA DICOM. "
+        f"(a) {fc.region} Dice of the same model on each study: the research path (the "
+        "BraTS-preprocessed input), our clinical front end scored in atlas space, and our "
+        "front end scored against the carried reference; grey lines join one study. Studies "
+        f"are the {len(paired)} that produced a mask and passed carry QC. The right-hand group "
+        f"is the {len(overridden)} thick-slice refusals run with the refusal overridden and "
+        "scored on the carried reference (different studies, no joining lines). Black bars: "
+        f"medians; dashed line: the {e2['usable_threshold']} usable bar. (b) E3: probability a "
+        "study is accepted and usable, and probability of silent failure (accepted but "
+        "unusable), with 95% intervals from e3_table.csv; the denominators differ by column "
+        "(see n). Source: " + "; ".join(sources) + ".",
+    ]
+    paths = save_figure(fig, _resolve(cfg.out_dir), fc.stem, int(cfg.dpi), "\n".join(lines) + "\n")
+    plt.close(fig)
+    return paths
+
+
 # Later figures plug in here: name -> function(cfg) returning the written paths.
 FIGURES: dict[str, Callable[[DictConfig], list[Path]]] = {
     "realised_vs_nominal": run_realised_vs_nominal,
     "risk_gate_outcomes": run_risk_gate_outcomes,
     "recalibration_cost": run_recalibration_cost,
     "severity_dose_response": run_severity_dose_response,
+    "real_dicom_three_column": run_real_dicom_three_column,
 }
 
 
