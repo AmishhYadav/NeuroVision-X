@@ -371,7 +371,7 @@ gatekeeper:
   # predicted_dice refuse_below WT=0.7074 TC=0.4652; conformal_band
   # refuse_above WT=0.9793 TC=0.9943 (both <1 at this operating point,
   # consistent with the already-published C15 finding that alpha=0.10
-  # inflation runs 0.88x-0.96x in distribution -- not a bug).
+  # inflation runs 0.88x-0.99x in distribution -- not a bug; C15 corrected 2026-12-01).
   thresholds: outputs/gatekeeper/thresholds.json
 
   # Where the calibrated thresholds are written. Fixed, not ${output_dir}.

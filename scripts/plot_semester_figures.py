@@ -22,6 +22,15 @@ verbatim.
    This is the only figure that reads volumes; it needs no model and no GPU.
    Run it alone with `analysis.semester_figures.only=examples`.
 
+4. `fig_dice_vs_baselines.png` -- mean test Dice per region for the U-Net, the
+   deployed NeuroVision-X model and nnU-Net v2, from two tracked
+   `scripts/compare_family.py` tables under `results/compare_family/`.
+5. `fig_error_budget.png` -- per-cohort outcome of the frozen refusal gate, from
+   `results/error_budget/summary.csv` (note 47). Figures 4 and 5 read ONLY
+   tracked `results/` files and raise a clear error if one is missing.
+   Run either alone with `analysis.semester_figures.only=dice_vs_baselines`
+   or `only=error_budget`.
+
 Style and the `save_figure` idiom (PNG, `out_dir` created on demand) are
 reused from `neurovision.visualization.figures` rather than reinvented here.
 
@@ -703,6 +712,325 @@ def run_examples_figure(cfg: DictConfig) -> list[Path]:
 
 
 # --------------------------------------------------------------------------- #
+# Figures 4 and 5 -- Dice vs baselines, and the end-to-end error budget
+# --------------------------------------------------------------------------- #
+_DICE_REGIONS: tuple[str, ...] = ("ET", "TC", "WT")
+_DICE_REGION_LABELS: dict[str, str] = {
+    "ET": "Enhancing tumour (ET)",
+    "TC": "Tumour core (TC)",
+    "WT": "Whole tumour (WT)",
+}
+# Bar order and colours: grey baseline, blue ours, orange nnU-Net (Okabe-Ito).
+_DICE_BAR_COLORS: tuple[str, str, str] = ("#9CA5B0", "#0072B2", "#E69F00")
+# The bars are drawn on a truncated axis (starts at 0.80) so differences of
+# 0.01 are visible at all; the footnote says so, which is why it is a constant.
+_DICE_AXIS_FLOOR = 0.80
+# `compare_family.py` row names: the cohort label of each table's test row.
+_UNET_VS_NV_COHORT = "test"
+_NV_VS_NNUNET_COHORT = "test_nv_minus_nnunet"
+
+# Gate outcome categories, in stacking order, with the summary.csv count column
+# each one reads. "Refused, was usable" = over-refusal; "refused, was not
+# usable" = correct refusal; "accepted, NOT usable" = silent failure.
+_OUTCOMES: tuple[tuple[str, str, str], ...] = (
+    ("n_correct_accept", "Accepted, usable", "#009E73"),
+    ("n_silent_failure", "Accepted, NOT usable (silent failure)", "#D55E00"),
+    ("n_over_refusal", "Refused, was usable", "#9CA5B0"),
+    ("n_correct_refusal", "Refused, was not usable", "#56B4E9"),
+)
+_COHORT_ROWS: tuple[tuple[str, str], ...] = (
+    ("test", "BraTS test\n(in distribution)"),
+    ("ssa", "BraTS-Africa\n(SSA)"),
+    ("ped", "Paediatric\n(PED)"),
+)
+# Segments narrower than this (percent of studies) get no in-bar label.
+_MIN_LABELLED_PERCENT = 4.0
+
+
+def _read_required_csv(path: str | Path, what: str) -> pd.DataFrame:
+    """Reads a tracked results CSV, failing loudly if it is not there.
+
+    Args:
+        path: Location from config (a file under `results/`).
+        what: Plain-English description for the error message.
+
+    Returns:
+        The table.
+
+    Raises:
+        FileNotFoundError: `path` does not exist.
+    """
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"plot_semester_figures: {what} not found at {path}. This figure reads only tracked "
+            "results/ files; run `git checkout -- results/` or scripts/sync_results.py."
+        )
+    return pd.read_csv(path)
+
+
+def _family_row(df: pd.DataFrame, cohort: str, metric: str, what: str) -> pd.Series:
+    """Returns the single row of a `family.csv` for (cohort, metric)."""
+    rows = df[(df["cohort"] == cohort) & (df["metric"] == metric)]
+    if len(rows) != 1:
+        raise ValueError(
+            f"plot_dice_vs_baselines: expected exactly one row for cohort={cohort!r}, "
+            f"metric={metric!r} in {what}, found {len(rows)}."
+        )
+    return rows.iloc[0]
+
+
+def plot_dice_vs_baselines(unet_vs_nv: pd.DataFrame, nv_vs_nnunet: pd.DataFrame) -> Figure:
+    """Grouped bars of mean test Dice per region for three models.
+
+    Both inputs are `scripts/compare_family.py` `family.csv` tables. The U-Net
+    and NeuroVision-X means come from `unet_vs_nv` (`mean_baseline_unet3d`,
+    `mean_neurovision`); the nnU-Net mean comes from `nv_vs_nnunet`
+    (`mean_B`). The NeuroVision-X mean also appears there as `mean_A`, and the
+    two must agree -- otherwise the tables were scored on different cases.
+
+    Args:
+        unet_vs_nv: Rows `(test, dice_{ET,TC,WT})`, columns `mean_neurovision,
+            mean_baseline_unet3d, mean_diff, ci_lo, ci_hi`.
+        nv_vs_nnunet: Rows `(test_nv_minus_nnunet, dice_{ET,TC,WT})`, columns
+            `mean_A, mean_B, mean_diff, ci_lo, ci_hi`.
+
+    Returns:
+        A single-panel figure.
+
+    Raises:
+        ValueError: A row is missing or duplicated, the two tables disagree on
+            the NeuroVision-X mean, or a mean falls below the axis floor.
+    """
+    means: dict[str, list[float]] = {"unet": [], "nv": [], "nnunet": []}
+    for region in _DICE_REGIONS:
+        a = _family_row(unet_vs_nv, _UNET_VS_NV_COHORT, f"dice_{region}", "the U-Net table")
+        b = _family_row(nv_vs_nnunet, _NV_VS_NNUNET_COHORT, f"dice_{region}", "the nnU-Net table")
+        if not np.isclose(float(a["mean_neurovision"]), float(b["mean_A"])):
+            raise ValueError(
+                f"plot_dice_vs_baselines: NeuroVision-X {region} mean differs between the two "
+                f"tables ({a['mean_neurovision']} vs {b['mean_A']}); they were not scored on "
+                "the same cases."
+            )
+        means["unet"].append(float(a["mean_baseline_unet3d"]))
+        means["nv"].append(float(a["mean_neurovision"]))
+        means["nnunet"].append(float(b["mean_B"]))
+
+    lowest = min(min(v) for v in means.values())
+    if lowest <= _DICE_AXIS_FLOOR:
+        raise ValueError(
+            f"plot_dice_vs_baselines: a mean Dice ({lowest:.3f}) is at or below the axis floor "
+            f"{_DICE_AXIS_FLOOR}; its bar would be invisible."
+        )
+
+    et_unet = _family_row(unet_vs_nv, _UNET_VS_NV_COHORT, "dice_ET", "the U-Net table")
+    et_nnunet = _family_row(nv_vs_nnunet, _NV_VS_NNUNET_COHORT, "dice_ET", "the nnU-Net table")
+    nnunet_best = all(
+        n > max(u, v) for u, v, n in zip(means["unet"], means["nv"], means["nnunet"], strict=True)
+    )
+    title = f"Segmentation accuracy: {float(et_unet['mean_diff']):+.3f} ET over the U-Net"
+    title += "; nnU-Net beats both" if nnunet_best else ""
+
+    series = (
+        ("unet", "U-Net baseline\n(same data and schedule; plainer loss)"),
+        ("nv", "NeuroVision-X\n(ours, deployed)"),
+        ("nnunet", "nnU-Net v2\n(1000 epochs, default)"),
+    )
+    width = 0.26
+    x = np.arange(len(_DICE_REGIONS), dtype=float)
+    fig, ax = plt.subplots(figsize=(9.0, 4.7))
+    for i, ((key, label), color) in enumerate(zip(series, _DICE_BAR_COLORS, strict=True)):
+        positions = x + (i - 1) * width  # centre the middle bar on the tick
+        bars = ax.bar(positions, means[key], width, color=color, label=label)
+        for bar, value in zip(bars, means[key], strict=True):
+            ax.text(
+                bar.get_x() + bar.get_width() / 2,
+                value + 0.002,
+                f"{value:.3f}",
+                ha="center",
+                va="bottom",
+                fontsize=8,
+            )
+    top = float(np.ceil((max(max(v) for v in means.values()) + 0.01) / 0.02) * 0.02)
+    ax.set_ylim(_DICE_AXIS_FLOOR, top)
+    ax.set_xticks(x)
+    ax.set_xticklabels([_DICE_REGION_LABELS[r] for r in _DICE_REGIONS])
+    ax.set_ylabel(f"Mean Dice, BraTS 2021 test (n = {int(et_unet['n'])})")
+    ax.set_title(title)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.legend(loc="upper left", frameon=False, fontsize=8)
+    fig.text(
+        0.01,
+        0.01,
+        f"Paired, 95% CI: ours vs U-Net ET {float(et_unet['mean_diff']):+.4f} "
+        f"[{float(et_unet['ci_lo']):.4f}, {float(et_unet['ci_hi']):.4f}]; ours vs nnU-Net ET "
+        f"{float(et_nnunet['mean_diff']):+.4f} [{float(et_nnunet['ci_lo']):.4f}, "
+        f"{float(et_nnunet['ci_hi']):.4f}]. Notes 12, 61, 76 (C1, C29). "
+        f"Y axis starts at {_DICE_AXIS_FLOOR:.2f}.",
+        fontsize=7,
+        color="#555555",
+    )
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    return fig
+
+
+def plot_error_budget(summary: pd.DataFrame, *, bar: float) -> Figure:
+    """Horizontal 100%-stacked bars: what the frozen gate did to each cohort's studies.
+
+    Args:
+        summary: `results/error_budget/summary.csv` -- columns `cohort, bar, n,
+            n_correct_accept, n_silent_failure, n_over_refusal, n_correct_refusal`.
+        bar: Which usable-Dice bar's rows to draw (0.7 = "WT and TC Dice >= 0.7").
+
+    Returns:
+        A single-panel figure.
+
+    Raises:
+        ValueError: A cohort has no row (or several) at `bar`, or its four
+            outcome counts do not add up to `n`.
+    """
+    rows = []
+    for cohort, _ in _COHORT_ROWS:
+        match = summary[(summary["cohort"] == cohort) & np.isclose(summary["bar"], bar)]
+        if len(match) != 1:
+            raise ValueError(
+                f"plot_error_budget: expected one row for cohort={cohort!r} at bar={bar}, "
+                f"found {len(match)}."
+            )
+        row = match.iloc[0]
+        counts = [int(row[column]) for column, _, _ in _OUTCOMES]
+        if sum(counts) != int(row["n"]):
+            # The four cells partition the studies; a mismatch means a wrong file.
+            raise ValueError(
+                f"plot_error_budget: {cohort} outcome counts {counts} do not sum to n={row['n']}."
+            )
+        rows.append((int(row["n"]), counts))
+
+    fig, ax = plt.subplots(figsize=(8.0, 5.4))
+    y = np.arange(len(_COHORT_ROWS))[::-1]  # first cohort at the top
+    for j, (_, label, color) in enumerate(_OUTCOMES):
+        left = np.zeros(len(rows))
+        widths = np.array([100.0 * c[j] / n for n, c in rows])
+        for i in range(j):
+            left += np.array([100.0 * c[i] / n for n, c in rows])
+        ax.barh(y, widths, left=left, height=0.6, color=color, label=label)
+        for yi, w, x0 in zip(y, widths, left, strict=True):
+            if w >= _MIN_LABELLED_PERCENT:
+                ax.text(
+                    x0 + w / 2,
+                    yi,
+                    f"{w:.1f}%",
+                    ha="center",
+                    va="center",
+                    color="white",
+                    fontweight="bold",
+                    fontsize=9,
+                )
+    for yi, (n, _) in zip(y, rows, strict=True):
+        ax.text(101.5, yi, f"n = {n}", va="center", fontsize=9)
+    ax.set_yticks(y)
+    ax.set_yticklabels([label for _, label in _COHORT_ROWS])
+    ax.set_xlim(0, 110)
+    ax.set_xlabel("% of studies")
+    ax.set_title("End to end with the frozen refusal gate, per cohort")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, frameon=False, fontsize=8)
+    fig.text(
+        0.01,
+        0.01,
+        f"Usable = WT and TC Dice >= {bar:g}. Gate thresholds fitted on BraTS val only. "
+        "Before the adults-only rule. Note 47 (C20, C21).",
+        fontsize=7,
+        color="#555555",
+    )
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    return fig
+
+
+def save_figure_with_sidecar(
+    fig: Figure, out_dir: str | Path, stem: str, dpi: int, sources: Sequence[str | Path]
+) -> list[Path]:
+    """Writes `<stem>.png` plus a `<stem>.txt` naming the command and source files.
+
+    The PNG carries no timestamp (matplotlib's PNG metadata is only the library
+    version), so two runs on the same inputs are byte-identical.
+
+    Args:
+        fig: The figure to write (closed afterwards).
+        out_dir: Destination directory, created if missing.
+        stem: Filename without extension.
+        dpi: Raster resolution.
+        sources: Every file the figure was drawn from.
+
+    Returns:
+        The written paths: PNG, then sidecar.
+    """
+    written = save_figure(fig, out_dir, stem, formats=("png",), dpi=dpi, close=True)
+    sidecar = Path(out_dir) / f"{stem}.txt"
+    lines = [
+        f"{stem}: regenerated from tracked results/ files only.",
+        "",
+        "Command: " + " ".join([sys.executable, *sys.argv]),
+        "",
+        "Sources read:",
+        *[f"  {s}" for s in sources],
+        "",
+    ]
+    sidecar.write_text("\n".join(lines), encoding="utf-8")
+    logger.info("plot_semester_figures: wrote %s", sidecar)
+    return [*written, sidecar]
+
+
+def run_dice_vs_baselines_figure(cfg: DictConfig) -> list[Path]:
+    """Builds and saves `fig_dice_vs_baselines.png` and its sidecar.
+
+    Args:
+        cfg: Composed config; reads `analysis.semester_figures.dice_vs_baselines`.
+
+    Returns:
+        The written paths: PNG, then sidecar.
+    """
+    figures_cfg = cfg.analysis.semester_figures
+    d_cfg = figures_cfg.dice_vs_baselines
+    unet = _read_required_csv(str(d_cfg.unet_vs_neurovision), "the U-Net vs NeuroVision-X table")
+    nnunet = _read_required_csv(
+        str(d_cfg.neurovision_vs_nnunet), "the NeuroVision-X vs nnU-Net table"
+    )
+    fig = plot_dice_vs_baselines(unet, nnunet)
+    return save_figure_with_sidecar(
+        fig,
+        figures_cfg.out_dir,
+        Path(str(d_cfg.out_name)).stem,
+        int(figures_cfg.dpi),
+        [str(d_cfg.unet_vs_neurovision), str(d_cfg.neurovision_vs_nnunet)],
+    )
+
+
+def run_error_budget_figure(cfg: DictConfig) -> list[Path]:
+    """Builds and saves `fig_error_budget.png` and its sidecar.
+
+    Args:
+        cfg: Composed config; reads `analysis.semester_figures.error_budget`.
+
+    Returns:
+        The written paths: PNG, then sidecar.
+    """
+    figures_cfg = cfg.analysis.semester_figures
+    e_cfg = figures_cfg.error_budget
+    summary = _read_required_csv(str(e_cfg.summary), "the error-budget summary")
+    fig = plot_error_budget(summary, bar=float(e_cfg.bar))
+    return save_figure_with_sidecar(
+        fig,
+        figures_cfg.out_dir,
+        Path(str(e_cfg.out_name)).stem,
+        int(figures_cfg.dpi),
+        [str(e_cfg.summary)],
+    )
+
+
+# --------------------------------------------------------------------------- #
 # Hydra driver
 # --------------------------------------------------------------------------- #
 def _load_realised_risk_with_cohort(path: Path) -> pd.DataFrame | None:
@@ -761,6 +1089,14 @@ def run_plot_semester_figures(cfg: DictConfig) -> dict[str, list[Path]]:
         written["fig_examples_deployed"] = run_examples_figure(cfg)
         _log_summary(written)
         return written
+    if only == "dice_vs_baselines":
+        written["fig_dice_vs_baselines"] = run_dice_vs_baselines_figure(cfg)
+        _log_summary(written)
+        return written
+    if only == "error_budget":
+        written["fig_error_budget"] = run_error_budget_figure(cfg)
+        _log_summary(written)
+        return written
 
     local_recal_path = Path(str(figures_cfg.local_recalibration_summary))
     logger.info("plot_semester_figures: reading %s", local_recal_path)
@@ -779,6 +1115,11 @@ def run_plot_semester_figures(cfg: DictConfig) -> dict[str, list[Path]]:
     if figures_cfg.get("examples") is not None and bool(figures_cfg.examples.enabled):
         written["fig_examples_deployed"] = run_examples_figure(cfg)
 
+    if figures_cfg.get("dice_vs_baselines") is not None:
+        written["fig_dice_vs_baselines"] = run_dice_vs_baselines_figure(cfg)
+    if figures_cfg.get("error_budget") is not None:
+        written["fig_error_budget"] = run_error_budget_figure(cfg)
+
     _log_summary(written)
     return written
 
@@ -786,7 +1127,13 @@ def run_plot_semester_figures(cfg: DictConfig) -> dict[str, list[Path]]:
 def _log_summary(written: Mapping[str, list[Path]]) -> None:
     """Logs and prints a compact end-of-run summary, matching the other analysis drivers."""
     lines = ["=" * 70, "Semester figures summary", "=" * 70]
-    for stem in ("fig_local_recalibration", "fig_realised_vs_nominal", "fig_examples_deployed"):
+    for stem in (
+        "fig_local_recalibration",
+        "fig_realised_vs_nominal",
+        "fig_examples_deployed",
+        "fig_dice_vs_baselines",
+        "fig_error_budget",
+    ):
         if stem in written:
             lines.append(f"  {stem}: {[str(p) for p in written[stem]]}")
         else:

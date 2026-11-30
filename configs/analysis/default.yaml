@@ -1015,6 +1015,17 @@ semester_figures:
       - {name: "Paediatric", per_case: outputs/eval_ped_neurovision/per_case_metrics.csv, eval_dir: outputs/eval_ped_neurovision, prep_dir: data/preprocessed/brats_ped}
     out_name: fig_examples_deployed.png
 
+  # Figures 9 and 14 of the semester report. Both read TRACKED results/ files
+  # only (never outputs/), so a fresh clone regenerates them.
+  dice_vs_baselines:
+    unet_vs_neurovision: results/compare_family/c1_headline/family.csv
+    neurovision_vs_nnunet: results/compare_family/gatea/family.csv
+    out_name: fig_dice_vs_baselines.png
+  error_budget:
+    summary: results/error_budget/summary.csv
+    bar: 0.7              # "usable" = WT and TC Dice >= 0.7 (note 47)
+    out_name: fig_error_budget.png
+
 
 ood:
   # Milestone 5 P1.4 -- docs/research_docs/preregistrations/preregistration_ood.md.

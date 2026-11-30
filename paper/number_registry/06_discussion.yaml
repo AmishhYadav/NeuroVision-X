@@ -76,7 +76,7 @@ numbers:
     empty: exclude
   column: mean_miss_rate
 - id: d_pedtc_rcps_min
-  text: 0.472 to 0.708
+  text: 0.472 to 0.707
   claim: C34
   file: results/conformal_v2/realised.csv
   decimals: 3
@@ -90,7 +90,7 @@ numbers:
     empty: exclude
   column: mean_miss_rate
 - id: d_pedtc_rcps_max
-  text: 0.708; C30
+  text: 0.707; C30
   claim: C34
   file: results/conformal_v2/realised.csv
   decimals: 3
@@ -197,7 +197,7 @@ numbers:
     signal: QC
   column: auroc
 - id: d_fd_ped_ent
-  text: (0.589)
+  text: (0.588)
   claim: C35
   file: results/failure_detection/metrics.csv
   decimals: 3
@@ -289,7 +289,7 @@ numbers:
     method: crc
   column: k_needed
 - id: d_k_wt_05_lo
-  text: 25 to 50 for
+  text: 25 to 40 for
   claim: C39
   file: results/recalibration_cost/k_needed.csv
   decimals: 0
@@ -301,7 +301,7 @@ numbers:
     method: crc
   column: k_needed
 - id: d_k_wt_05_hi
-  text: to 50 for $\alpha$
+  text: to 40 for $\alpha$
   claim: C39
   file: results/recalibration_cost/k_needed.csv
   decimals: 0

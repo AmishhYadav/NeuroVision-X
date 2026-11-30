@@ -170,6 +170,8 @@ D3 0.93 on the same 49 cases; cases below 0.5: 73% → 41% → 6%). (3) BraTS te
    **D2 0.053**, D3 0.010 — below the 0.20 line, so a local recalibration is feasible. At the frozen
    BraTS-val thresholds the PED · TC miss rate is still 0.246 / 0.388 / 0.507 at α 0.05 / 0.10 / 0.20:
    pooled training moves the floor, not the deployed thresholds.
+   *Erratum (2026-12-01): the D2 floor above is 0.052, not 0.053 (lowest-threshold value 0.05245 in
+   `curves.npz`).*
 3. *Predicted TC/WT ratio:* PED above; SSA median 0.41 frozen → 0.43 D2 → 0.33 D3 (no label-convention
    change to learn on SSA, as expected).
 4. *Duplicate sensitivity* (`d2_pooled_sens_nodup`, PED n = 48): **no verdict changes**; PED `dice_TC`

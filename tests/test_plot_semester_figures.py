@@ -17,6 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 import pytest  # noqa: E402
+from omegaconf import DictConfig, OmegaConf  # noqa: E402
 
 # scripts/ is not a package (no __init__.py), so it is imported by adding the
 # scripts directory to sys.path -- the same trick scripts/*.py itself uses to
@@ -301,3 +302,154 @@ class TestSaveLocalRecalibrationFigure:
         assert "counterfactual" in caption_text.lower()
         assert "note 52" in caption_text
         assert "not_restored" in caption_text.lower()
+
+
+# --------------------------------------------------------------------------- #
+# fig_dice_vs_baselines and fig_error_budget (tracked results/ files only)
+# --------------------------------------------------------------------------- #
+def _family_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Tiny stand-ins for the two `compare_family` family.csv files."""
+    unet_rows, nnunet_rows = [], []
+    for region, (unet, nv, nn) in {
+        "ET": (0.84, 0.87, 0.89),
+        "TC": (0.90, 0.91, 0.92),
+        "WT": (0.92, 0.93, 0.94),
+    }.items():
+        common = {"metric": f"dice_{region}", "n": 10, "ci_lo": -0.01, "ci_hi": 0.05}
+        unet_rows.append(
+            {
+                **common,
+                "cohort": "test",
+                "mean_neurovision": nv,
+                "mean_baseline_unet3d": unet,
+                "mean_diff": nv - unet,
+            }
+        )
+        nnunet_rows.append(
+            {
+                **common,
+                "cohort": "test_nv_minus_nnunet",
+                "mean_A": nv,
+                "mean_B": nn,
+                "mean_diff": nv - nn,
+            }
+        )
+    return pd.DataFrame(unet_rows), pd.DataFrame(nnunet_rows)
+
+
+def _error_budget_summary() -> pd.DataFrame:
+    """Tiny `summary.csv`: three cohorts at bar 0.7 plus a decoy bar-0.5 row."""
+    rows = []
+    for cohort, counts in {"test": (8, 1, 1, 0), "ssa": (6, 2, 1, 1), "ped": (2, 5, 0, 3)}.items():
+        for bar in (0.5, 0.7):
+            rows.append(
+                {
+                    "cohort": cohort,
+                    "bar": bar,
+                    "n": 10,
+                    "n_correct_accept": counts[0],
+                    "n_silent_failure": counts[1],
+                    "n_over_refusal": counts[2],
+                    "n_correct_refusal": counts[3],
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def _results_config(tmp_path: Path, **missing: bool) -> DictConfig:
+    """Writes the synthetic CSVs under tmp_path and returns a config pointing at them."""
+    unet, nnunet = _family_tables()
+    paths = {
+        "unet": tmp_path / "unet_family.csv",
+        "nnunet": tmp_path / "nnunet_family.csv",
+        "summary": tmp_path / "summary.csv",
+    }
+    unet.to_csv(paths["unet"], index=False)
+    nnunet.to_csv(paths["nnunet"], index=False)
+    _error_budget_summary().to_csv(paths["summary"], index=False)
+    for key, gone in missing.items():
+        if gone:
+            paths[key].unlink()
+    return OmegaConf.create(
+        {
+            "analysis": {
+                "semester_figures": {
+                    "out_dir": str(tmp_path / "out"),
+                    "dpi": 50,
+                    "dice_vs_baselines": {
+                        "unet_vs_neurovision": str(paths["unet"]),
+                        "neurovision_vs_nnunet": str(paths["nnunet"]),
+                        "out_name": "fig_dice_vs_baselines.png",
+                    },
+                    "error_budget": {
+                        "summary": str(paths["summary"]),
+                        "bar": 0.7,
+                        "out_name": "fig_error_budget.png",
+                    },
+                }
+            }
+        }
+    )
+
+
+class TestDiceVsBaselines:
+    def test_figure_and_sidecar_written(self, tmp_path: Path) -> None:
+        cfg = _results_config(tmp_path)
+        written = psf.run_dice_vs_baselines_figure(cfg)
+        png = tmp_path / "out" / "fig_dice_vs_baselines.png"
+        assert png in written and png.stat().st_size > 0
+        sidecar = (tmp_path / "out" / "fig_dice_vs_baselines.txt").read_text(encoding="utf-8")
+        assert "unet_family.csv" in sidecar and "nnunet_family.csv" in sidecar
+        assert "Command:" in sidecar
+
+    def test_missing_source_raises_clear_error(self, tmp_path: Path) -> None:
+        cfg = _results_config(tmp_path, nnunet=True)
+        with pytest.raises(FileNotFoundError, match="nnunet_family.csv"):
+            psf.run_dice_vs_baselines_figure(cfg)
+
+    def test_inconsistent_neurovision_mean_raises(self) -> None:
+        unet, nnunet = _family_tables()
+        nnunet.loc[0, "mean_A"] = 0.5
+        with pytest.raises(ValueError, match="not scored on the same cases"):
+            psf.plot_dice_vs_baselines(unet, nnunet)
+
+    def test_two_runs_are_byte_identical(self, tmp_path: Path) -> None:
+        cfg = _results_config(tmp_path)
+        psf.run_dice_vs_baselines_figure(cfg)
+        png = tmp_path / "out" / "fig_dice_vs_baselines.png"
+        first = png.read_bytes()
+        psf.run_dice_vs_baselines_figure(cfg)
+        assert png.read_bytes() == first
+
+
+class TestErrorBudget:
+    def test_figure_and_sidecar_written(self, tmp_path: Path) -> None:
+        cfg = _results_config(tmp_path)
+        written = psf.run_error_budget_figure(cfg)
+        png = tmp_path / "out" / "fig_error_budget.png"
+        assert png in written and png.stat().st_size > 0
+        sidecar = (tmp_path / "out" / "fig_error_budget.txt").read_text(encoding="utf-8")
+        assert "summary.csv" in sidecar
+
+    def test_missing_source_raises_clear_error(self, tmp_path: Path) -> None:
+        cfg = _results_config(tmp_path, summary=True)
+        with pytest.raises(FileNotFoundError, match="summary.csv"):
+            psf.run_error_budget_figure(cfg)
+
+    def test_counts_not_summing_to_n_raise(self) -> None:
+        summary = _error_budget_summary()
+        summary.loc[summary["cohort"] == "ped", "n"] = 11
+        with pytest.raises(ValueError, match="do not sum"):
+            psf.plot_error_budget(summary, bar=0.7)
+
+    def test_missing_bar_raises(self) -> None:
+        with pytest.raises(ValueError, match="expected one row"):
+            psf.plot_error_budget(_error_budget_summary(), bar=0.9)
+
+    def test_two_runs_are_byte_identical(self, tmp_path: Path) -> None:
+        cfg = _results_config(tmp_path)
+        psf.run_error_budget_figure(cfg)
+        png = tmp_path / "out" / "fig_error_budget.png"
+        first = png.read_bytes()
+        psf.run_error_budget_figure(cfg)
+        assert png.read_bytes() == first

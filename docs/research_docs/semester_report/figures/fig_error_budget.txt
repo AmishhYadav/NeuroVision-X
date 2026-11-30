@@ -1,0 +1,6 @@
+fig_error_budget: regenerated from tracked results/ files only.
+
+Command: /Users/amish/NeuroVision-X/.venv/bin/python scripts/plot_semester_figures.py analysis.semester_figures.only=error_budget
+
+Sources read:
+  results/error_budget/summary.csv

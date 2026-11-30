@@ -553,8 +553,7 @@ step_paper() {
       analysis.semester_figures.examples.enabled=false
   echo "Report figure skipped: fig_examples_deployed needs volumes in data/ and logits in outputs/."
   echo "  With both present: $PY scripts/plot_semester_figures.py analysis.semester_figures.only=examples"
-  echo "Report figures not regenerated: fig_dice_vs_baselines and fig_error_budget (no producer"
-  echo "  script in the repository) and report_diagrams/ (frozen scripts). Committed copies are kept."
+  echo "Report figures not regenerated: report_diagrams/ (frozen scripts). Committed copies are kept."
   if command -v latexmk >/dev/null 2>&1 || command -v tectonic >/dev/null 2>&1; then
     make -C paper pdf
   else

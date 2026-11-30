@@ -1454,6 +1454,10 @@ sessions by resume is still ONE row — sum the GPU hours.
     `fit.json`, `realised_risk.csv`, `inflation.csv`, per-split `curves.npz`
     (the sufficient statistic; recalibration at any α is arithmetic on it).
 
+    **Correction (2026-12-01):** the v1 inflation range "0.88x-0.96x" above
+    is 0.88x-0.99x (`results/conformal/neurovision/inflation.csv`, test TC
+    α 0.10 = 0.986). C15 now quotes the v2 figures (note 69).
+
 
 43. **COST NOTE: flip TTA is "free" in GPU-hours and emphatically NOT free in
     Mac wall-clock. A4's measurement is deferred to the GPU track, and this is
@@ -2968,6 +2972,12 @@ evidence about the setup, and forgetting it means repeating it.
     `name_a=nnunet_gatea`, `name_b=neurovision`, items SSA and PED on
     {dice_ET, dice_TC, dice_WT}.
 
+    **Correction (2026-12-01):** "infeasible at every k and α -- for both
+    models" holds for nnU-Net (0 feasible splits). For the two in-house models
+    PED TC is not restorable at any α or k, but a feasible threshold existed
+    in at most 4.2% (matched U-Net) and 0.9% (dual encoder) of splits at α 0.20
+    (`results/local_recalibration/summary.csv`).
+
 63. **D2 POOLED TRAINING -- PED TUMOUR CORE RECOVERS, SSA DOES NOT, NO
     IN-DISTRIBUTION COST (MasterPlan W0.2b; `preregistration_pooled.md`
     Result).** `neurovision_pooled` (seed 42, deployed recipe, trained from
@@ -3011,6 +3021,10 @@ evidence about the setup, and forgetting it means repeating it.
     out_dir=outputs/conformal/neurovision_pooled_d2`; TC/WT ratios with
     `scripts/label_composition.py
     analysis.label_composition.out_dir=outputs/label_composition_d2`.
+
+    **Correction (2026-12-01):** the pooled PED · TC floor R(τ_min) quoted
+    above as "D2 0.053" is 0.052 (lowest-threshold value 0.05245 in
+    `results/conformal/neurovision_pooled_d2/eval_d2_heldout_ped/curves.npz`).
 
 64. **THE C1 HEADLINE CI WAS UNTRACEABLE; THE REGISTERED ONE IS
     [+0.0143, +0.0432] (correction, 2026-11-24, MasterPlan W1.2).** From the
@@ -3103,6 +3117,11 @@ evidence about the setup, and forgetting it means repeating it.
     49.5). Under the volume rule the gate's in-distribution silent-failure rate is four times
     higher — the gate's signals (predicted WT/TC Dice, conformal bands) do not look at ET volume.
     Added to report §6.9 (registry `w25_*`, audit 127 / 0 mismatches).
+
+    **Correction (2026-12-01):** "ET alone fails in 23 of 27 on test and 21 of
+    26 on SSA" is not "of the volume failures". The denominators are the
+    studies failing on ET volume (27 test, 26 SSA); of those, 23 and 21 fail
+    on ET alone. Volume failures in all are 37 (test) and 28 (SSA).
 
 66. **W2.7 LEAKAGE CHECK -- BraTS AND SSA CLEAN; ONE NEW PROBABLE
     SAME-PATIENT PAIR IN PED, NO VERDICT MOVES (2026-11-24, MasterPlan
@@ -3428,6 +3447,9 @@ evidence about the setup, and forgetting it means repeating it.
     ENS-PD is a narrow ensemble; SegQC was trained on val masks of this same
     model; descriptive AURC is outside the family.
 
+    **Correction (2026-12-01):** PED plain-entropy T-Dice AUROC is 0.588
+    (file value 0.588477), not 0.589 as printed in the table above.
+
 71. **W3.2 SEVERITY LADDER -- REALISED RISK RISES WITH SEVERITY FOR BIAS,
     GAMMA, RICIAN AND MOTION (GRADED), NOT FOR THICK SLICES: THERE THE MODELS
     OVER-SEGMENT AND THE MISS-RATE BOUND SEES NOTHING. BIAS DOES THE MOST
@@ -3706,6 +3728,19 @@ evidence about the setup, and forgetting it means repeating it.
     label-definition change. Caveats: counterfactual Monte Carlo over
     within-cohort splits; SSA has 60 and PED 99 cases, so the k grid stops
     at 50; annotation hours are a literature rate.
+
+    **Correction (2026-12-01):** for shifted whole tumour under CRC
+    (`results/recalibration_cost/k_needed.csv`) the k needed is 5 at α 0.20,
+    15 at α 0.10 (nnU-Net SSA 20) and 25–40 at α 0.05; the 50 is SSA TC
+    (up to 25 / 40 / 50). RCPS needs ×2–2.7 the CRC cases at α 0.10 and ×3–4
+    at α 0.20 for whole tumour, not "about twice". "nnU-Net needs as many or
+    more than the in-house models" is wrong as a blanket: against the dual
+    encoder nnU-Net needs more in 7 cells, equal in 5, fewer in 2 (PED WT RCPS
+    α 0.20, 15 vs 20; SSA ET CRC α 0.20, 20 vs 25); against the matched U-Net
+    more in 10, equal in 4, fewer in 0. Correct wording: as many or more in 12
+    of 14 comparable cells against the dual encoder and in all 14 against the
+    matched U-Net. Per-split violation at the k needed reaches 0.337 (a third,
+    not 30%).
 
 75. **W3.4 REAL-DICOM v2 (REGISTERED AMENDMENT, NOT EXTERNAL VALIDATION) --
     AGAINST A REFERENCE CARRIED INTO OUR OWN ATLAS SPACE THE FRONT END COSTS

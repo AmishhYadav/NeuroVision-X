@@ -174,7 +174,7 @@ Measured end to end with the deployed frozen gate, nothing refit (note 47):
 
 | | BraTS test | SSA | PED |
 |---|---|---|---|
-| Usable mask returned (WT and TC Dice ≥ 0.7) | **85.2%** [79.9, 90.0] | **78.3%** [66.7, 88.3] | **24.2%** [16.2, 33.3] |
+| Usable mask returned (WT and TC Dice ≥ 0.7) | **85.2%** [79.9, 89.9] | **78.3%** [66.7, 88.3] | **24.2%** [16.2, 33.3] |
 | Silent failure (accepted, but unusable) | 4.2% | 18.3% | 49.5% |
 
 **Do not read the gate as a safety property.** It has decent precision and poor recall, and it is

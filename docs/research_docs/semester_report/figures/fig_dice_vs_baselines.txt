@@ -1,0 +1,7 @@
+fig_dice_vs_baselines: regenerated from tracked results/ files only.
+
+Command: /Users/amish/NeuroVision-X/.venv/bin/python scripts/plot_semester_figures.py analysis.semester_figures.only=dice_vs_baselines
+
+Sources read:
+  results/compare_family/c1_headline/family.csv
+  results/compare_family/gatea/family.csv

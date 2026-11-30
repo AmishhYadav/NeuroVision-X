@@ -91,46 +91,6 @@ numbers:
     grid: extended
     empty: zero
   column: dice_median
-- id: c15_wt05
-  text: 1.10 for WT
-  claim: C15
-  file: results/conformal/neurovision/inflation.csv
-  decimals: 2
-  where:
-    apply_dir: outputs/neurovision/eval_test
-    region: WT
-    alpha: 0.05
-  column: mean_inflation
-- id: c15_tc05
-  text: 1.18 for TC
-  claim: C15
-  file: results/conformal/neurovision/inflation.csv
-  decimals: 2
-  where:
-    apply_dir: outputs/neurovision/eval_test
-    region: TC
-    alpha: 0.05
-  column: mean_inflation
-- id: c15_loose_min
-  text: 0.88 to 0.96
-  claim: C15
-  file: results/conformal/neurovision/inflation.csv
-  decimals: 2
-  where:
-    apply_dir: outputs/neurovision/eval_test
-    region: WT
-    alpha: 0.2
-  column: mean_inflation
-- id: c15_loose_max
-  text: to 0.96, that is
-  claim: C15
-  file: results/conformal/neurovision/inflation.csv
-  decimals: 2
-  where:
-    apply_dir: outputs/neurovision/eval_test
-    region: TC
-    alpha: 0.1
-  column: mean_inflation
 - id: bias_min
   text: 0.115 to 0.149
   claim: C36
@@ -456,7 +416,7 @@ numbers:
     empty: exclude
   column: mean_miss_rate
 - id: pedtc_rcps_min
-  text: 0.472 to 0.708
+  text: 0.472 to 0.707
   claim: C34
   file: results/conformal_v2/realised.csv
   decimals: 3
@@ -470,7 +430,7 @@ numbers:
     empty: exclude
   column: mean_miss_rate
 - id: pedtc_rcps_max
-  text: 0.708)
+  text: 0.707)
   claim: C34
   file: results/conformal_v2/realised.csv
   decimals: 3
@@ -618,7 +578,7 @@ numbers:
     method: crc
   column: k_needed
 - id: k_wt_05_lo
-  text: 25 to 50 labelled
+  text: 25 to 40 labelled
   claim: C39
   file: results/recalibration_cost/k_needed.csv
   decimals: 0
@@ -630,7 +590,7 @@ numbers:
     method: crc
   column: k_needed
 - id: k_wt_05_hi
-  text: to 50 labelled cases
+  text: to 40 labelled cases
   claim: C39
   file: results/recalibration_cost/k_needed.csv
   decimals: 0
@@ -898,7 +858,7 @@ numbers:
     signal: QC
   column: auroc
 - id: fd_ped_ent
-  text: (0.589)
+  text: (0.588)
   claim: C35
   file: results/failure_detection/metrics.csv
   decimals: 3
@@ -1825,7 +1785,7 @@ numbers:
   column: accepted_usable_dice
   scale: 100.0
 - id: eb_test_use_lo
-  text: 79.9, 90.0]
+  text: 79.9, 89.9]
   claim: C20
   file: results/volume_endpoint/end_to_end_gate.csv
   decimals: 1
@@ -1834,7 +1794,7 @@ numbers:
   column: accepted_usable_dice_lo
   scale: 100.0
 - id: eb_test_use_hi
-  text: 90.0] of BraTS
+  text: 89.9] of BraTS
   claim: C20
   file: results/volume_endpoint/end_to_end_gate.csv
   decimals: 1
