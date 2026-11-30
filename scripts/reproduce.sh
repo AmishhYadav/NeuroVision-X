@@ -44,6 +44,7 @@
 #   pipeline    localisation -> burden -> report, for one segmentation LOCAL
 #   phase5      report agreement + population anatomy                 LOCAL
 #   figures     regenerate every paper figure and table               LOCAL
+#   paper       paper figures + tables from results/, then the PDF    LOCAL
 #
 # The last three are the interpretable pipeline. They consume saved
 # predictions, run entirely on CPU, and cost zero GPU hours.
@@ -531,6 +532,24 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
+# 14. paper — figures and tables from results/, then the PDF
+# ---------------------------------------------------------------------------
+# Reads only tracked files under results/, so it runs in a clean clone. The figure that
+# needs local volumes (failure_montage) skips itself with a warning when data/ and
+# outputs/ are absent; the committed copy is kept. The PDF step needs latexmk or tectonic
+# on PATH (paper/Makefile); without either it is skipped, not failed.
+step_paper() {
+  step_banner "paper (LOCAL, CPU)"
+  "$PY" scripts/plot_paper_figures.py
+  "$PY" scripts/paper_tables.py
+  if command -v latexmk >/dev/null 2>&1 || command -v tectonic >/dev/null 2>&1; then
+    make -C paper pdf
+  else
+    echo "PDF step skipped: neither latexmk nor tectonic is on PATH (figures and tables were built)."
+  fi
+}
+
+# ---------------------------------------------------------------------------
 # Dispatch
 # ---------------------------------------------------------------------------
 mark() { if [ -e "$1" ]; then printf '  [done]    %-11s %s\n' "$2" "$1"; else printf '  [missing] %-11s %s\n' "$2" "$1"; fi; }
@@ -552,15 +571,16 @@ status() {
   mark "outputs/report_gt/reports" pipeline
   mark "outputs/report_agreement/agreement_summary.csv" phase5
   mark "outputs/paper/tables" figures
+  mark "paper/tables/tab_indist.tex" paper
   echo
   echo "Run a step:  ./scripts/reproduce.sh <step>"
   echo "Steps:       env fetch preprocess splits verify package upload train evaluate pull"
-  echo "             atlas pipeline phase5 figures"
+  echo "             atlas pipeline phase5 figures paper"
   echo "             all   (every LOCAL step up to and including package)"
   echo "Full detail: docs/research_docs/reproducibility.md"
 }
 
-usage() { sed -n '2,45p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,50p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 main() {
   if [ "$#" -eq 0 ]; then status; exit 0; fi
@@ -581,6 +601,7 @@ main() {
       pipeline)   step_pipeline ;;
       phase5)     step_phase5 ;;
       figures)    step_figures ;;
+      paper)      step_paper ;;
       all)
         step_env; step_fetch; step_preprocess; step_splits; step_verify; step_package
         step_banner "STOP — the next step is training, which is MANUAL"

@@ -1,0 +1,36 @@
+# @package _global_
+# scripts/paper_tables.py -- paper tables generated from results/, never typed (MasterPlan W5.3).
+# Primary config of that script (config_name=analysis/paper_tables); keys are top-level.
+
+# Which tables to build. Names are keys of TABLES in the script.
+tables:
+  - indist
+
+# Repo-relative (resolved against the repo root) or absolute.
+out_dir: paper/tables
+
+indist:
+  stem: tab_indist
+  label: tab:indist
+  sources:
+    - results/conformal_v2/realised.csv          # dual encoder, matched U-Net
+    - results/conformal_v2_nnunet/realised.csv   # nnU-Net
+  cohort: test
+  alpha: 0.10
+  # Same filters as Figure 1 (configs/analysis/paper_figures.yaml): the v2 primary grid, and
+  # the empty-reference convention per region (ET `zero`, WT/TC `exclude`).
+  grid: extended
+  empty:
+    WT: exclude
+    TC: exclude
+    ET: zero
+  models: [neurovision, baseline_unet3d, nnunet_gatea]
+  model_labels:
+    neurovision: Dual encoder
+    baseline_unet3d: Matched U-Net
+    nnunet_gatea: nnU-Net
+  regions: [WT, TC, ET]
+  # The verdict is RECOMPUTED here under the registered rule (holds iff ci_hi <= alpha,
+  # VIOLATED iff ci_lo > alpha, else inconclusive), never read from the CSV's `verdict`
+  # column: for the test cohort the script applied a different rule (claims C34).
+  caption: 'Frozen application to BraTS test at $\alpha=0.10$, $n=189$. Realised miss rate with 95\% bootstrap interval, verdict, and median Dice of the conformal mask, for CRC and RCPS. Rows taken from \texttt{results/conformal\_v2/realised.csv} (dual encoder, matched U-Net) and \texttt{results/conformal\_v2\_nnunet/realised.csv} (nnU-Net), with cohort \texttt{test}, $\alpha=0.1$, grid \texttt{extended}, empty convention \texttt{exclude} for WT and TC and \texttt{zero} for ET. Values rounded to three decimals. Verdict is CRC / RCPS.'
