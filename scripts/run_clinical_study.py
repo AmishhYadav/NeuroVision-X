@@ -35,12 +35,17 @@ in the main `.venv`, with the pipeline itself faked (see
 
 from __future__ import annotations
 
+import os
+
+# ITK reads this only if set before `ants` is first imported; see
+# neurovision.utils.ants_determinism.
+os.environ.setdefault("ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS", "1")
+
 import dataclasses
 import io
 import json
 import logging
 import math
-import os
 import sys
 import threading
 import time

@@ -129,3 +129,22 @@ def testants_seed_tripwire_when_attribute_missing(monkeypatch: pytest.MonkeyPatc
     with pytest.raises(RuntimeError, match="antspyx"):
         with ants_seed(1):
             pass
+
+
+def test_backend_entry_pins_itk_threads_before_ants() -> None:
+    """Importing the server entry in a fresh process sets the thread variable to 1."""
+    import subprocess
+    import sys
+
+    pytest.importorskip("fastapi")
+    env = {k: v for k, v in os.environ.items() if k != _THREADS_ENV}
+    code = (
+        "import os, sys; import app.backend.main; "
+        f"print(os.environ.get('{_THREADS_ENV}'), 'ants' in sys.modules)"
+    )
+    done = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
+    if done.returncode != 0:
+        pytest.skip(f"backend not importable here: {done.stderr.strip().splitlines()[-1:]}")
+    value, ants_loaded = done.stdout.split()[-2:]
+    assert value == "1"
+    assert ants_loaded == "False"  # nothing pulled ants in before the variable was set

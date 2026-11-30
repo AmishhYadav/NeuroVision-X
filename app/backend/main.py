@@ -12,6 +12,12 @@ factory). Every path the app touches is resolved from the environment by
 
 from __future__ import annotations
 
+import os
+
+# ITK reads this only if set before `ants` is first imported; see
+# neurovision.utils.ants_determinism.
+os.environ.setdefault("ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS", "1")
+
 from .api import create_app
 
 app = create_app()

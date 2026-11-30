@@ -87,9 +87,14 @@ Example usage (a real run):
 
 from __future__ import annotations
 
+import os
+
+# ITK reads this only if set before `ants` is first imported; see
+# neurovision.utils.ants_determinism.
+os.environ.setdefault("ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS", "1")
+
 import json
 import logging
-import os
 import shutil
 import sys
 import time
