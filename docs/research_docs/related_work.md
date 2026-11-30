@@ -385,3 +385,51 @@ PED "TC" ≈ whole tumour, consistent with "NC = NET + cystic + necrosis" and no
 The paper should cite the data composition, not the 2023 prose. Unverified items in 4.1–4.6 (CRC venue, RCPS
 JACM details, Zenk MedIA volume, BraTS-Africa journal versions) must be opened by hand before the citation audit
 is closed (W5.1).
+
+#### 4.7 continued: audit of the `TODO-` citation keys (W5.1, 2026-11-30)
+
+"ID checked" means the record was opened at the named source. "Full text read" is `yes`, `partial`
+(the passages that bear on the citing sentence), `abstract` or `no, record only`. Sentences the source
+does not support are listed in the audit hand-off and still need fixing in `paper/sections/`; a bib
+entry here does not by itself clear the citing sentence.
+
+| # | Citation as verified (bib key) | ID/DOI checked against source page | Full text read |
+|---|---|---|---|
+| 16 | Vovk, Gammerman, Shafer. *Algorithmic Learning in a Random World.* Springer, 2005 (`vovk2005alrw`) | Crossref + Springer page, DOI 10.1007/b106715 | no, record only |
+| 17 | Angelopoulos, Bates. *Conformal Prediction: A Gentle Introduction.* Found. Trends Mach. Learn. 16(4): 494–591 (2023) (`angelopoulos2023gentle`). The arXiv v6 title is longer | DOI 10.1561/2200000101; arXiv 2107.07511 | partial |
+| 18 | Tibshirani, Foygel Barber, Candès, Ramdas. *Conformal Prediction Under Covariate Shift.* NeurIPS 32, 2019 (`tibshirani2019covariate`); no pages on the proceedings page | NeurIPS proceedings page; arXiv 1904.06019 | partial |
+| 19 | Barber, Candès, Ramdas, Tibshirani. *Conformal prediction beyond exchangeability.* Ann. Statist. 51(2): 816–845 (2023) (`barber2023beyond`) | DOI 10.1214/23-AOS2276; arXiv 2202.13415 | partial |
+| 20 | Shahid. *When Average Calibration Fails: Site-Conditional Federated Conformal Risk Control.* arXiv 2606.20115v3 (`shahid2026fedcrc`); preprint, comment says submitted to a MICCAI 2026 workshop | arXiv record | yes |
+| 21 | Adhikary, Chabi, Mastmeyer. *Bound-Aware Per-Organ Recall Risk Control for Multi-Organ CT Segmentation under Clinical Domain Shift.* arXiv 2608.18193v1 (`adhikary2026recall`). Author-supplied journal reference "MICCAI-UNSURE 2026"; no proceedings record found, so cited as preprint | arXiv record | yes |
+| 22 | Liu, Qiao, Zhang, Chen. *Certify or Refuse: A Cross-Model Map for Selective Risk Control with Coverage Floors under Covariate Shift.* arXiv 2608.10893v1 (`liu2026certify`) | arXiv record | partial |
+| 23 | Gal, Ghahramani. *Dropout as a Bayesian Approximation.* ICML 2016, PMLR 48: 1050–1059 (`gal2016dropout`) | PMLR page; arXiv 1506.02142 | partial |
+| 24 | Robinson et al. *Real-Time Prediction of Segmentation Quality.* MICCAI 2018, LNCS 11073: 578–585 (`robinson2018realtime`). This is the paper that trains a network to predict Dice | DOI 10.1007/978-3-030-00937-3_66; arXiv 1806.06244 | abstract |
+| 25 | Robinson et al. *Automated quality control in image segmentation: application to the UK Biobank cardiovascular MR imaging study.* J. Cardiovasc. Magn. Reson. 21(1): 18 (2019) (`robinson2019rca`). Uses Reverse Classification Accuracy, not a trained quality predictor | DOI 10.1186/s12968-019-0523-x; arXiv 1901.09351 | partial |
+| 26 | Geifman, El-Yaniv. *Selective Classification for Deep Neural Networks.* NeurIPS 30, 2017 (`geifman2017selective`) | NeurIPS proceedings page; arXiv 1705.08500 | partial |
+| 27 | Lee, Lee, Lee, Shin. *A Simple Unified Framework for Detecting Out-of-Distribution Samples and Adversarial Attacks.* NeurIPS 31, 2018 (`lee2018mahalanobis`) | NeurIPS proceedings page; arXiv 1807.03888 | partial |
+| 28 | Ronneberger, Fischer, Brox. *U-Net.* MICCAI 2015, LNCS 9351: 234–241 (`ronneberger2015unet`) | DOI 10.1007/978-3-319-24574-4_28; arXiv 1505.04597 | partial |
+| 29 | Isensee, Jaeger, Kohl, Petersen, Maier-Hein. *nnU-Net.* Nat. Methods 18(2): 203–211 (2021) (`isensee2021nnunet`) | DOI 10.1038/s41592-020-01008-z | abstract |
+| 30 | Hatamizadeh et al. *UNETR.* WACV 2022: 1748–1758 (`hatamizadeh2022unetr`) | DOI 10.1109/WACV51458.2022.00181; arXiv 2103.10504 | partial |
+| 31 | Hatamizadeh et al. *Swin UNETR.* BrainLes 2021, LNCS 12962: 272–284 (2022) (`hatamizadeh2022swinunetr`) | DOI 10.1007/978-3-031-08999-2_22; arXiv 2201.01266 | partial |
+| 32 | Menze, Jakab, Bauer, et al. (68 authors). *The Multimodal Brain Tumor Image Segmentation Benchmark (BRATS).* IEEE Trans. Med. Imaging 34(10): 1993–2024 (2015), PMID 25494501, PMC4833122 (`menze2015brats`) | DOI 10.1109/TMI.2014.2377694; Crossref author list | partial |
+| 33 | Bakas et al. *Advancing The Cancer Genome Atlas glioma MRI collections with expert segmentation labels and radiomic features.* Sci. Data 4: 170117 (2017) (`bakas2017tcga`) | DOI 10.1038/sdata.2017.117 | partial |
+| 34 | Cardoso et al. *MONAI: An open-source framework for deep learning in healthcare.* arXiv 2211.02701 (`cardoso2022monai`); arXiv lists one author twice, kept once (56 names) | arXiv API record | partial |
+| 35 | Liu, Lin, Cao, Hu, Wei, Zhang, Lin, Guo. *Swin Transformer.* ICCV 2021: 9992–10002 (`liu2021swin`) | DOI 10.1109/ICCV48922.2021.00986; arXiv 2103.14030 | partial |
+
+`TODO-bratspeds-subregion-release` needs no new entry: it is row 6b (`kazerooni2024bratspeds`), whose
+section 2.1.1 lists four label values (ET 1, NET 2, CC 3, ED 4), says ground truth is shared for the
+training cohort, and says the 2024 data are not skull-stripped.
+
+**Sources opened during the audit, not added to `refs.bib`** (use if a sentence is rewritten to need them):
+
+| Source | ID checked | Full text read |
+|---|---|---|
+| Linardos et al. *The MICCAI Federated Tumor Segmentation (FeTS) Challenge 2024.* MELBA 3 (2025); arXiv 2512.06206 | DOI 10.59275/j.melba.2025-5242 as listed | partial (sec. 4.1: BraTS 2021 data, 23-site partition; 2024 edition) |
+| Wang, Chen, Ding, Yu, Zha, Li. *TransBTS.* arXiv 2103.04430 (7 Mar 2021) | arXiv record; venue not checked | abstract |
+| Fathi Kazerooni et al. *BraTS-PEDs* data set, version 1, The Cancer Imaging Archive, 2025 | DOI 10.7937/DX5C-TJ86 (DataCite + TCIA page) | dataset page |
+| Wen et al. RANO 2010; Wen et al. RANO 2.0; Ellingson et al. mRANO | see `volume_threshold_sources.md` | see there |
+
+**Re-check of earlier flagged entries (2026-11-30).** Row 15 (Holm): zbMATH Zbl 0402.62058 agrees on
+volume 6, pp. 65–70, 1979. No issue number found. The DOI 10.2307/4615733 does not resolve (doi.org
+handle lookup: not found), so it stays out. The article text was not opened. Row 13 (Baid): no journal
+version found by a Crossref title search; arXiv v2 carries no journal reference.

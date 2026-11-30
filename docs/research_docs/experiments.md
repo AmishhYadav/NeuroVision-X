@@ -3818,3 +3818,19 @@ evidence about the setup, and forgetting it means repeating it.
     different mask for the same study on different runs. Caveats: n 37 / 20
     after carry QC; test-split patients from the training distribution; one
     front end (brainles + HD-BET).
+
+    **Addendum (2026-11-30, W6.3): the deployed rule changed.** Default
+    `clinical.input_qc.thick_slice_policy: caution` with a 6.6 mm ceiling
+    (the scored maximum, 6.5 mm, plus float tolerance; the one 7.5 mm study
+    was never scored and stays refused). Above the ceiling or below 0.3 mm
+    still refuses. A wiring defect was found while building it: the live
+    pipeline gave the gate only the post-registration QC report, on which
+    slice thickness is invisible, so a thick study would have shown PROCEED;
+    the caution is now carried to the gate. **With and without, same studies,
+    post-hoc** (carried reference, the 57 studies with a scored mask under
+    either rule): old rule, P(accepted and usable) 29/57 = 0.51,
+    P(usable given accepted) 29/35 = 0.83, silent failure 6/57; caution rule,
+    45/57 = 0.79, 45/51 = 0.88, 6/57. From
+    `results/real_dicom_v2/per_case.csv`; equals E4 on this set, because
+    every scored study is within the ceiling. The caveats of E2 apply (15
+    excluded studies). Not re-run through the pipeline.

@@ -151,13 +151,14 @@
   doi     = {10.1093/biomet/26.4.404}
 }
 
+% UNVERIFIED (baid2021brats): journal version. None found on 2026-11-30 (arXiv record lists none;
+% a Crossref title search returned no matching record). Cited as the arXiv preprint.
 @misc{baid2021brats,
   title         = {The {RSNA-ASNR-MICCAI} {BraTS} 2021 Benchmark on Brain Tumor Segmentation and Radiogenomic Classification},
   author        = {Baid, Ujjwal and Ghodasara, Satyam and Mohan, Suyash and Bilello, Michel and Calabrese, Evan and Colak, Errol and Farahani, Keyvan and Kalpathy-Cramer, Jayashree and Kitamura, Felipe C. and Pati, Sarthak and Prevedello, Luciano M. and Rudie, Jeffrey D. and Sako, Chiharu and Shinohara, Russell T. and Bergquist, Timothy and Chai, Rong and Eddy, James and Elliott, Julia and Reade, Walter and Schaffter, Thomas and Yu, Thomas and Zheng, Jiaxin and Moawad, Ahmed W. and Coelho, Luiz Otavio and McDonnell, Olivia and Miller, Elka and Moron, Fanny E. and Oswood, Mark C. and Shih, Robert Y. and Siakallis, Loizos and Bronstein, Yulia and Mason, James R. and Miller, Anthony F. and Choudhary, Gagandeep and Agarwal, Aanchal and Besada, Cristina H. and Derakhshan, Jamal J. and Diogo, Mariana C. and Do-Dai, Daniel D. and Farage, Luciano and Go, John L. and Hadi, Mohiuddin and Hill, Virginia B. and Iv, Michael and Joyner, David and Lincoln, Christie and Lotan, Eyal and Miyakoshi, Asako and Sanchez-Montano, Mariana and Nath, Jaya and Nguyen, Xuan V. and Nicolas-Jilwan, Manal and Jimenez, Johanna Ortiz and Ozturk, Kerem and Petrovic, Bojan D. and Shah, Chintan and Shah, Lubdha M. and Sharma, Manas and Simsek, Onur and Singh, Achint K. and Soman, Salil and Statsevych, Volodymyr and Weinberg, Brent D. and Young, Robert J. and Ikuta, Ichiro and Agarwal, Amit K. and Cambron, Sword C. and Silbergleit, Richard and Dusoi, Alexandru and Postma, Alida A. and Letourneau-Guillon, Laurent and Perez-Carrillo, Gloria J. Guzman and Saha, Atin and Soni, Neetu and Zaharchuk, Greg and Zohrabian, Vahe M. and Chen, Yingming and Cekic, Milos M. and Rahman, Akm and Small, Juan E. and Sethi, Varun and Davatzikos, Christos and Mongan, John and Hess, Christopher and Cha, Soonmee and Villanueva-Meyer, Javier and Freymann, John B. and Kirby, Justin S. and Wiestler, Benedikt and Crivellaro, Priscila and Colen, Rivka R. and Kotrotsou, Aikaterini and Marcus, Daniel and Milchenko, Mikhail and Nazeri, Arash and Fathallah-Shaykh, Hassan and Wiest, Roland and Jakab, Andras and Weber, Marc-Andre and Mahajan, Abhishek and Menze, Bjoern and Flanders, Adam E. and Bakas, Spyridon},
   year          = {2021},
   eprint        = {2107.02314},
   archiveprefix = {arXiv}
-  % UNVERIFIED: journal version (arXiv record lists none)
 }
 
 @article{avants2011ants,
@@ -171,8 +172,9 @@
   doi     = {10.1016/j.neuroimage.2010.09.025}
 }
 
-% UNVERIFIED (holm1979simple): doi (OpenAlex lists 10.2307/4615733; Crossref 404; JSTOR bot-blocked);
-% UNVERIFIED: issue number 2 (OpenAlex gives none) -- volume 6 and pages 65-70 from OpenAlex only
+% UNVERIFIED (holm1979simple): doi and issue number, both left out. Volume 6, pp. 65-70, 1979 agree in
+% OpenAlex and zbMATH (Zbl 0402.62058, checked 2026-11-30). OpenAlex lists 10.2307/4615733, but that
+% handle is not registered (doi.org handle API: not found), so it must not be given as a DOI.
 @article{holm1979simple,
   title   = {A Simple Sequentially Rejective Multiple Test Procedure},
   author  = {Holm, Sture},
@@ -180,4 +182,208 @@
   volume  = {6},
   pages   = {65--70},
   year    = {1979}
+}
+
+% --- Added 2026-11-30 (related_work.md 4.7, rows 16-35) ---
+
+@book{vovk2005alrw,
+  title     = {Algorithmic Learning in a Random World},
+  author    = {Vovk, Vladimir and Gammerman, Alexander and Shafer, Glenn},
+  publisher = {Springer},
+  year      = {2005},
+  doi       = {10.1007/b106715}
+}
+
+@article{angelopoulos2023gentle,
+  title   = {Conformal Prediction: A Gentle Introduction},
+  author  = {Angelopoulos, Anastasios N. and Bates, Stephen},
+  journal = {Foundations and Trends in Machine Learning},
+  volume  = {16},
+  number  = {4},
+  pages   = {494--591},
+  year    = {2023},
+  doi     = {10.1561/2200000101},
+  note    = {arXiv:2107.07511}
+}
+
+@inproceedings{tibshirani2019covariate,
+  title     = {Conformal Prediction Under Covariate Shift},
+  author    = {Tibshirani, Ryan J. and Foygel Barber, Rina and Cand{\`e}s, Emmanuel J. and Ramdas, Aaditya},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {32},
+  year      = {2019},
+  note      = {arXiv:1904.06019}
+}
+
+@article{barber2023beyond,
+  title   = {Conformal prediction beyond exchangeability},
+  author  = {Barber, Rina Foygel and Cand{\`e}s, Emmanuel J. and Ramdas, Aaditya and Tibshirani, Ryan J.},
+  journal = {The Annals of Statistics},
+  volume  = {51},
+  number  = {2},
+  pages   = {816--845},
+  year    = {2023},
+  doi     = {10.1214/23-AOS2276},
+  note    = {arXiv:2202.13415}
+}
+
+@misc{shahid2026fedcrc,
+  title         = {When Average Calibration Fails: Site-Conditional Federated Conformal Risk Control},
+  author        = {Shahid, Nafis Fuad},
+  year          = {2026},
+  eprint        = {2606.20115},
+  archiveprefix = {arXiv}
+}
+
+@misc{adhikary2026recall,
+  title         = {Bound-Aware Per-Organ Recall Risk Control for Multi-Organ {CT} Segmentation under Clinical Domain Shift},
+  author        = {Adhikary, Souraj and Chabi, Negar and Mastmeyer, Andre},
+  year          = {2026},
+  eprint        = {2608.18193},
+  archiveprefix = {arXiv}
+}
+
+@misc{liu2026certify,
+  title         = {Certify or Refuse: A Cross-Model Map for Selective Risk Control with Coverage Floors under Covariate Shift},
+  author        = {Liu, Jiamiao and Qiao, Dewen and Zhang, Yu and Chen, Xuetao},
+  year          = {2026},
+  eprint        = {2608.10893},
+  archiveprefix = {arXiv}
+}
+
+@inproceedings{gal2016dropout,
+  title     = {Dropout as a {Bayesian} Approximation: Representing Model Uncertainty in Deep Learning},
+  author    = {Gal, Yarin and Ghahramani, Zoubin},
+  booktitle = {Proceedings of the 33rd International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {48},
+  pages     = {1050--1059},
+  year      = {2016},
+  url       = {https://proceedings.mlr.press/v48/gal16.html}
+}
+
+@inproceedings{robinson2018realtime,
+  title     = {Real-Time Prediction of Segmentation Quality},
+  author    = {Robinson, Robert and Oktay, Ozan and Bai, Wenjia and Valindria, Vanya V. and Sanghvi, Mihir M. and Aung, Nay and Paiva, Jos{\'e} M. and Zemrak, Filip and Fung, Kenneth and Lukaschuk, Elena and Lee, Aaron M. and Carapella, Valentina and Kim, Young Jin and Kainz, Bernhard and Piechnik, Stefan K. and Neubauer, Stefan and Petersen, Steffen E. and Page, Chris and Rueckert, Daniel and Glocker, Ben},
+  booktitle = {Medical Image Computing and Computer Assisted Intervention -- MICCAI 2018},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {11073},
+  pages     = {578--585},
+  year      = {2018},
+  doi       = {10.1007/978-3-030-00937-3_66},
+  note      = {arXiv:1806.06244}
+}
+
+@article{robinson2019rca,
+  title   = {Automated quality control in image segmentation: application to the {UK Biobank} cardiovascular magnetic resonance imaging study},
+  author  = {Robinson, Robert and Valindria, Vanya V. and Bai, Wenjia and Oktay, Ozan and Kainz, Bernhard and Suzuki, Hideaki and Sanghvi, Mihir M. and Aung, Nay and Paiva, Jos{\'e} Miguel and Zemrak, Filip and Fung, Kenneth and Lukaschuk, Elena and Lee, Aaron M. and Carapella, Valentina and Kim, Young Jin and Piechnik, Stefan K. and Neubauer, Stefan and Petersen, Steffen E. and Page, Chris and Matthews, Paul M. and Rueckert, Daniel and Glocker, Ben},
+  journal = {Journal of Cardiovascular Magnetic Resonance},
+  volume  = {21},
+  number  = {1},
+  pages   = {18},
+  year    = {2019},
+  doi     = {10.1186/s12968-019-0523-x},
+  note    = {arXiv:1901.09351}
+}
+
+@inproceedings{geifman2017selective,
+  title     = {Selective Classification for Deep Neural Networks},
+  author    = {Geifman, Yonatan and El-Yaniv, Ran},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  year      = {2017},
+  note      = {arXiv:1705.08500}
+}
+
+@inproceedings{lee2018mahalanobis,
+  title     = {A Simple Unified Framework for Detecting Out-of-Distribution Samples and Adversarial Attacks},
+  author    = {Lee, Kimin and Lee, Kibok and Lee, Honglak and Shin, Jinwoo},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {31},
+  year      = {2018},
+  note      = {arXiv:1807.03888}
+}
+
+@inproceedings{ronneberger2015unet,
+  title     = {{U-Net}: Convolutional Networks for Biomedical Image Segmentation},
+  author    = {Ronneberger, Olaf and Fischer, Philipp and Brox, Thomas},
+  booktitle = {Medical Image Computing and Computer-Assisted Intervention -- MICCAI 2015},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {9351},
+  pages     = {234--241},
+  year      = {2015},
+  doi       = {10.1007/978-3-319-24574-4_28},
+  note      = {arXiv:1505.04597}
+}
+
+@article{isensee2021nnunet,
+  title   = {{nnU-Net}: a self-configuring method for deep learning-based biomedical image segmentation},
+  author  = {Isensee, Fabian and Jaeger, Paul F. and Kohl, Simon A. A. and Petersen, Jens and Maier-Hein, Klaus H.},
+  journal = {Nature Methods},
+  volume  = {18},
+  number  = {2},
+  pages   = {203--211},
+  year    = {2021},
+  doi     = {10.1038/s41592-020-01008-z}
+}
+
+@inproceedings{hatamizadeh2022unetr,
+  title     = {{UNETR}: Transformers for {3D} Medical Image Segmentation},
+  author    = {Hatamizadeh, Ali and Tang, Yucheng and Nath, Vishwesh and Yang, Dong and Myronenko, Andriy and Landman, Bennett and Roth, Holger R. and Xu, Daguang},
+  booktitle = {2022 IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  pages     = {1748--1758},
+  year      = {2022},
+  doi       = {10.1109/WACV51458.2022.00181},
+  note      = {arXiv:2103.10504}
+}
+
+@inproceedings{hatamizadeh2022swinunetr,
+  title     = {{Swin UNETR}: Swin Transformers for Semantic Segmentation of Brain Tumors in {MRI} Images},
+  author    = {Hatamizadeh, Ali and Nath, Vishwesh and Tang, Yucheng and Yang, Dong and Roth, Holger R. and Xu, Daguang},
+  booktitle = {Brainlesion: Glioma, Multiple Sclerosis, Stroke and Traumatic Brain Injuries},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {12962},
+  pages     = {272--284},
+  year      = {2022},
+  doi       = {10.1007/978-3-031-08999-2_22},
+  note      = {arXiv:2201.01266}
+}
+
+@article{menze2015brats,
+  title   = {The Multimodal Brain Tumor Image Segmentation Benchmark ({BRATS})},
+  author  = {Menze, Bjoern H. and Jakab, Andras and Bauer, Stefan and Kalpathy-Cramer, Jayashree and Farahani, Keyvan and Kirby, Justin and Burren, Yuliya and Porz, Nicole and Slotboom, Johannes and Wiest, Roland and Lanczi, Levente and Gerstner, Elizabeth and Weber, Marc-Andre and Arbel, Tal and Avants, Brian B. and Ayache, Nicholas and Buendia, Patricia and Collins, D. Louis and Cordier, Nicolas and Corso, Jason J. and Criminisi, Antonio and Das, Tilak and Delingette, Herve and Demiralp, Cagatay and Durst, Christopher R. and Dojat, Michel and Doyle, Senan and Festa, Joana and Forbes, Florence and Geremia, Ezequiel and Glocker, Ben and Golland, Polina and Guo, Xiaotao and Hamamci, Andac and Iftekharuddin, Khan M. and Jena, Raj and John, Nigel M. and Konukoglu, Ender and Lashkari, Danial and Mariz, Jose Antonio and Meier, Raphael and Pereira, Sergio and Precup, Doina and Price, Stephen J. and Raviv, Tammy Riklin and Reza, Syed M. S. and Ryan, Michael and Sarikaya, Duygu and Schwartz, Lawrence and Shin, Hoo-Chang and Shotton, Jamie and Silva, Carlos A. and Sousa, Nuno and Subbanna, Nagesh K. and Szekely, Gabor and Taylor, Thomas J. and Thomas, Owen M. and Tustison, Nicholas J. and Unal, Gozde and Vasseur, Flor and Wintermark, Max and Ye, Dong Hye and Zhao, Liang and Zhao, Binsheng and Zikic, Darko and Prastawa, Marcel and Reyes, Mauricio and Van Leemput, Koen},
+  journal = {IEEE Transactions on Medical Imaging},
+  volume  = {34},
+  number  = {10},
+  pages   = {1993--2024},
+  year    = {2015},
+  doi     = {10.1109/TMI.2014.2377694}
+}
+
+@article{bakas2017tcga,
+  title   = {Advancing {The Cancer Genome Atlas} glioma {MRI} collections with expert segmentation labels and radiomic features},
+  author  = {Bakas, Spyridon and Akbari, Hamed and Sotiras, Aristeidis and Bilello, Michel and Rozycki, Martin and Kirby, Justin S. and Freymann, John B. and Farahani, Keyvan and Davatzikos, Christos},
+  journal = {Scientific Data},
+  volume  = {4},
+  pages   = {170117},
+  year    = {2017},
+  doi     = {10.1038/sdata.2017.117}
+}
+
+@misc{cardoso2022monai,
+  title         = {{MONAI}: An open-source framework for deep learning in healthcare},
+  author        = {Cardoso, M. Jorge and Li, Wenqi and Brown, Richard and Ma, Nic and Kerfoot, Eric and Wang, Yiheng and Murrey, Benjamin and Myronenko, Andriy and Zhao, Can and Yang, Dong and Nath, Vishwesh and He, Yufan and Xu, Ziyue and Hatamizadeh, Ali and Zhu, Wentao and Liu, Yun and Zheng, Mingxin and Tang, Yucheng and Yang, Isaac and Zephyr, Michael and Hashemian, Behrooz and Alle, Sachidanand and Darestani, Mohammad Zalbagi and Budd, Charlie and Modat, Marc and Vercauteren, Tom and Wang, Guotai and Li, Yiwen and Hu, Yipeng and Fu, Yunguan and Gorman, Benjamin and Johnson, Hans and Genereaux, Brad and Erdal, Barbaros S. and Gupta, Vikash and Diaz-Pinto, Andres and Dourson, Andre and Maier-Hein, Lena and Jaeger, Paul F. and Baumgartner, Michael and Kalpathy-Cramer, Jayashree and Flores, Mona and Kirby, Justin and Cooper, Lee A. D. and Roth, Holger R. and Xu, Daguang and Bericat, David and Floca, Ralf and Zhou, S. Kevin and Shuaib, Haris and Farahani, Keyvan and Maier-Hein, Klaus H. and Aylward, Stephen and Dogra, Prerna and Ourselin, Sebastien and Feng, Andrew},
+  year          = {2022},
+  eprint        = {2211.02701},
+  archiveprefix = {arXiv}
+}
+
+@inproceedings{liu2021swin,
+  title     = {Swin Transformer: Hierarchical Vision Transformer using Shifted Windows},
+  author    = {Liu, Ze and Lin, Yutong and Cao, Yue and Hu, Han and Wei, Yixuan and Zhang, Zheng and Lin, Stephen and Guo, Baining},
+  booktitle = {2021 IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages     = {9992--10002},
+  year      = {2021},
+  doi       = {10.1109/ICCV48922.2021.00986},
+  note      = {arXiv:2103.14030}
 }

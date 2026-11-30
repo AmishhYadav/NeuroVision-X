@@ -195,7 +195,10 @@ Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not
 - **Was refusing right?** With the refusal overridden, 18 of the 20 thick-slice studies that could be
   scored gave a usable mask (WT and TC Dice ≥ 0.7). Another 15 failed the carry check and are
   excluded; counting all of them as unusable (post-hoc) gives 18/35 = 0.51 [0.34, 0.69], which would be
-  inconclusive. Scored studies reach 6.5 mm slice spacing. The deployed rule still refuses.
+  inconclusive. Scored studies reach 6.5 mm slice spacing. Since 2026-11-30 (W6.3) a thick-slice study up to 6.6 mm gets
+  **caution** instead of refusal; beyond that it is still refused. On the same 57 scored studies (post-hoc) this
+  moves P(accepted and usable) from 0.51 to 0.79 with the same 6 silent failures. The report and DICOM-SEG
+  carry no separate thickness caveat.
 - **Gate.** Against the carried reference, 6 of 35 accepted studies are unusable (silent failure 0.08 of
   72 scored studies). In atlas space the same figure is 0.34 of 90, which counts disagreement with
   BraTS's own registration as error.
