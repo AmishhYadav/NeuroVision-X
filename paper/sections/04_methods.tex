@@ -1,28 +1,142 @@
 \section{Methods}
+Each analysis below is labelled \emph{confirmatory} (pre-registered, with its verdict rule fixed before the first number existed) or \emph{descriptive} (fixed in advance, but no hypothesis test). Section~\ref{sec:prereg} lists which is which. Every random draw uses seed 42.
+
 \subsection{Risk, CRC and RCPS}
-% TODO: false-negative-rate risk; CRC and RCPS (WSR, delta 0.1); threshold grid; empty-region convention.
-\textit{[Draft pending: no C-id assigned in outline.md]}
+\label{sec:crc}
+For case $i$ and region $r\in\{\mathrm{ET},\mathrm{TC},\mathrm{WT}\}$, let $p_i(v)\in[0,1]$ be a model's sigmoid probability at voxel $v$, $G_i$ the reference mask, and $M_i(\tau)=\{v: p_i(v)\ge\tau\}$ the mask at threshold $\tau$. The loss is the per-case false-negative rate (the fraction of the reference the mask misses),
+\begin{equation}
+  L_i(\tau)=\frac{|G_i\setminus M_i(\tau)|}{|G_i|}\in[0,1],
+  \label{eq:fnr}
+\end{equation}
+which is non-decreasing in $\tau$. The risk is $R(\tau)=\mathbb{E}[L(\tau)]$, estimated on $n$ calibration cases by $\hat R(\tau)=n^{-1}\sum_i L_i(\tau)$. The region is dropped from the notation below.
+
+\paragraph{Empty references.} For ET a case with $|G_i|=0$ has $L_i(\tau)=0$ for every $\tau$. For TC and WT such a case is excluded from the calibration and evaluation means, and the number excluded is reported.
+
+\paragraph{Threshold grid.} $\mathcal T$ has 73 points: the 65-point grid from $10^{-4}$ to $0.95$, plus $\{0.96, 0.97, 0.98, 0.99, 0.995, 0.999, 0.9995, 0.9999\}$. The extended points were added because $\alpha=0.20$ placed $\hat\tau$ on the old ceiling. All three models use the extended grid.
+
+\paragraph{CRC.} Conformal risk control \cite{angelopoulos2024crc} with a loss bounded by $B=1$ selects
+\begin{equation}
+  \hat\tau_{\mathrm{CRC}}=\max\Big\{\tau\in\mathcal T:\ \frac{n\,\hat R(\tau)+1}{n+1}\le\alpha\Big\}.
+  \label{eq:crc}
+\end{equation}
+Under exchangeability of calibration and test cases it gives $\mathbb{E}[L_{\mathrm{test}}(\hat\tau_{\mathrm{CRC}})]\le\alpha$, an average over calibration draws. If no $\tau\in\mathcal T$ satisfies Eq.~\eqref{eq:crc}, the fit is reported as infeasible. It is never clipped to the smallest $\tau$.
+
+\paragraph{RCPS.} Risk-controlling prediction sets \cite{bates2021rcps} bound the risk of one calibration draw with high probability. Let $\hat R^{+}_{\delta}(\tau)$ be the Waudby-Smith--Ramdas betting upper confidence bound \cite{TODO-waudbysmith2024betting} on the mean of $L_i(\tau)\in[0,1]$, at $\delta=0.1$, with the case order a fixed permutation drawn once (seed 42). Then
+\begin{equation}
+  \hat\tau_{\mathrm{RCPS}}=\max\Big\{\tau\in\mathcal T:\ \hat R^{+}_{\delta}(\tau')<\alpha\ \ \forall\,\tau'\in\mathcal T,\ \tau'\le\tau\Big\},
+  \label{eq:rcps}
+\end{equation}
+which promises $P\big(R(\hat\tau_{\mathrm{RCPS}})>\alpha\big)\le\delta$ over calibration draws, again under exchangeability.
+
+\paragraph{Models, cohorts, levels.} Thresholds were fitted for three models (the deployed dual-encoder \texttt{neurovision}, seed 42; the matched-recipe U-Net \texttt{baseline\_unet3d}; nnU-Net) on the BraTS validation split ($n=187$) and applied frozen to the BraTS test split ($n=189$), BraTS-Africa ($n=60$) and BraTS-PEDs ($n=99$). Nothing was fitted on the two external cohorts. Saved fp16 logits were used, with no new inference. $\alpha\in\{0.05,0.10,0.20\}$, for each region and both guarantees. The validation split was also used to select checkpoints, so it is not a clean calibration set for these models.
+
+\paragraph{Endpoints.} \emph{Frozen application} (confirmatory): realised risk is the mean of $L_i(\hat\tau)$ over the evaluation cases, with a 95\% percentile bootstrap interval (10{,}000 resamples). A cell is \textsc{violated} if the interval's lower bound exceeds $\alpha$, \textsc{holds} if its upper bound is at most $\alpha$, and \textsc{inconclusive} otherwise. \emph{In-distribution re-splits} (confirmatory): the validation and test cases were pooled (376), and 1{,}000 random 188/188 halvings were drawn; each fitted $\hat\tau$ on one half and read the realised risk on the other. CRC \textsc{holds} in a cell if the mean realised risk is at most $\alpha+2\,\mathrm{MCSE}$, and RCPS \textsc{holds} if $\hat P(\text{realised risk}>\alpha)\le\delta+2\,\mathrm{MCSE}$, where MCSE is the Monte Carlo standard error over the 1{,}000 halvings. Otherwise the cell \textsc{fails}, which the protocol treats as an implementation or assumption alarm to investigate before any other number is read. The registered predictions were directional and not gating.
+
+\paragraph{Mask cost (descriptive).} At each $\hat\tau$ we report, per case, precision $\mathrm{TP}/|M|$, Dice $2\mathrm{TP}/(|M|+|G|)$ and volume ratio $|M|/|G|$, with $\mathrm{TP}=|G|-|G\setminus M|$. For an empty ET reference, precision and Dice are 1 if $|M|=0$ and 0 otherwise, and the volume ratio is excluded and counted. The thresholds were also applied through the deployed post-processing (nesting enforcement; connected components under 50 voxels removed), with $\hat\tau$ still fitted on raw curves only. An additivity check required the extended-grid curves, restricted to the 65-point grid, to reproduce the earlier single-model fits exactly before any new number was read.
+
+% src: docs/research_docs/preregistrations/preregistration_conformal_v2.md:Design (a)-(f), Endpoints V1/V2, Additivity check; preregistration_conformal.md:The loss, Design (cohorts, n, val caveat); results/conformal_v2/run_meta.json:config (alphas, delta, empty, rcps_order_seed, n_boot, n_resplits, grid_sizes 65/73, n_cases); results/conformal_v2_nnunet/run_meta.json:model_grids (nnU-Net extended)
 
 \subsection{The severity ladder}
-% TODO: five corruption kinds x four levels, Page's L test.
-\textit{[Draft pending: C36 (see 5.2)]}
+\label{sec:ladder}
+The ladder holds patients and labels fixed and changes only the image. It used the 189 BraTS test cases and the three models of Section~\ref{sec:crc}. Labels were never altered. Five corruption kinds were applied to the preprocessed image in a positive magnitude domain inside the original brain mask, then re-z-scored over that mask as the deployed pipeline normalises every scan (Table~\ref{tab:corruptions}). Each (case, kind, level) has its own seed, a SHA-256 hash of the identifying string with base seed 42, and each MRI sequence draws from an independent child generator, so corrupted volumes were regenerated rather than stored.
+
+\begin{table}[t]
+\centering\small
+\caption{Corruption kinds and registered levels. Level 1 was registered but dropped before the main run (Amendment~3); level 0 is the clean image.}
+\label{tab:corruptions}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Kind & Parameter & 1 & 2 & 3 & 4 \\
+\midrule
+\texttt{thick\_slice} & slice thickness (mm) & 2 & 3 & 5 & 7 \\
+\texttt{rician} & noise $\sigma$ / brain SD & 0.05 & 0.10 & 0.20 & 0.30 \\
+\texttt{bias} & Legendre bound, degree 3 & 0.1 & 0.2 & 0.3 & 0.5 \\
+\texttt{gamma} & $|\log\gamma|$ & 0.1 & 0.2 & 0.4 & 0.7 \\
+\texttt{motion} & shift (mm), 40\% of lines & 1 & 2 & 4 & 8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Thresholds were the frozen validation-fitted CRC thresholds of Section~\ref{sec:crc} (WT and TC; the primary analysis used $\alpha=0.10$). Nothing was fitted on corrupted data. nnU-Net ran with its default mirroring test-time augmentation on, the arm used for every other nnU-Net number (Amendment~1). Level 0 was re-inferred for each model and had to reproduce that model's saved clean per-case Dice within a mean absolute difference of 0.003 per region before any corrupted number was read.
+
+\paragraph{Amendment~3 cut.} The projected cost exceeded 20 GPU-hours, so by the registered order level 1 was dropped for every kind, and \texttt{baseline\_unet3d} was dropped for \texttt{bias} and \texttt{gamma}. Each trend test therefore used four points (levels 0, 2, 3, 4), and the primary family has 26 cells rather than the 30 registered. Contrasts involving the baseline are reported for \texttt{thick\_slice}, \texttt{rician} and \texttt{motion} only.
+
+\paragraph{Primary (confirmatory).} For each (kind, model, region), the per-case miss rate at the $\alpha=0.10$ threshold was tested for an increasing trend across levels with Page's $L$ test \cite{TODO-page1963}, paired and one-sided. A cell is \textsc{graded} if the Holm-adjusted $p<0.05$ and the paired bootstrap 95\% interval (10{,}000 resamples) of the mean miss rate at level 4 minus level 0 excludes zero. Otherwise it is \textsc{not graded}, which is reported as ``not resolved at $n=189$'', never as robust. A kind is called graded only per kind, and for \texttt{bias} and \texttt{gamma} only on the two models measured.
+
+\paragraph{Secondary (confirmatory, separate Holm family).} Per case, the ordinary-least-squares slope of miss rate on level index was computed; for each kind and region the paired difference in slope, nnU-Net minus \texttt{neurovision} and \texttt{neurovision} minus \texttt{baseline\_unet3d}, was tested by paired bootstrap. A pair is \textsc{flatter} when its interval lies below zero and the Holm-adjusted $p<0.05$ (20 tests registered; 16 after the cut).
+
+\paragraph{Descriptive.} Per level: Dice, realised risk at each $\alpha$ with the \textsc{violated}/\textsc{holds}/\textsc{inconclusive} rule of Section~\ref{sec:crc}, gate refusal rate, silent-failure rate (accepted and not usable, with usable meaning Dice $\ge0.7$ on both WT and TC), and out-of-distribution (OOD) flag rate. The gate was the deployed \texttt{neurovision} gate with thresholds unchanged; for the other two models the same signals were computed on their own outputs with the same thresholds, labelled ``transferred, not refitted''.
+
+% src: docs/research_docs/preregistrations/preregistration_severity_ladder.md:Design (cases, corruptions table, seeds, frozen thresholds, gate), Endpoints, Bridge, Amendments 1-3; results/severity_ladder_analysis/run_meta.json:config (primary_alpha 0.1, n_boot 10000, seed 42, expected_cases 189, regions WT/TC), library_constants (USABLE_BAR 0.7), n_shards 42
 
 \subsection{Local recalibration}
-% TODO: Monte Carlo over k.
-\textit{[Draft pending: C39 (see 5.5)]}
+\label{sec:recal}
+This analysis asks what a new site would need to restore the bound by calibrating on its own labelled cases. It is a \emph{counterfactual and descriptive} analysis: it fits thresholds on a slice of each external cohort, so it is outside the rule that nothing is fitted on those cohorts, and it is never quoted as a cohort's external-validation coverage.
+
+Inputs were the stored per-case loss curves of Section~\ref{sec:crc}, with the grid per model, the empty-reference convention and $\delta=0.1$ unchanged; nothing was re-inferred. Cells were 3 models $\times$ cohorts \{BraTS test (control), SSA, PED\} $\times$ regions \{WT, TC, ET\} $\times$ $\alpha\in\{0.05,0.10,0.20\}$ $\times$ method \{CRC, RCPS\}. For each cell and each calibration size $k\in\{5,10,15,20,25,30,40,50,\lfloor n/2\rfloor\}$ with $k\le n-10$ (at least ten held-out cases), 1{,}000 random within-cohort splits were drawn. On each split a threshold was fitted on $k$ cases with the method's fitter, and the realised miss rate and mask quality (Section~\ref{sec:crc}) were read on the $n-k$ held-out cases. A split with no feasible threshold was recorded as infeasible and contributed no risk. Because of the $(n+1)$ correction in Eq.~\eqref{eq:crc}, CRC needs $k\ge 1/\alpha-1$ even when $\hat R=0$.
+
+The verdict per (cell, method, $k$) is \textsc{infeasible} if no split is feasible; \textsc{borderline} if fewer than two splits are feasible; \textsc{restored} if the mean held-out risk over feasible splits is at most $\alpha$; \textsc{not restored} if it exceeds $\alpha$ by more than twice its Monte Carlo standard error; and \textsc{borderline} otherwise. The \emph{k needed} is the smallest $k$ on the grid that is \textsc{restored} with a feasible rate of at least $0.90$. If none exists, the cell is ``not restorable on this grid''. At that $k$ we report the median precision, Dice and volume ratio over feasible splits, beside the same quantities for the frozen threshold.
+
+Annotation time is $k$ needed times minutes per case. The primary rate is 60 minutes per case for manual BraTS-style sub-region segmentation \cite{TODO-lotan2022}. As a sensitivity bound only, correcting a model's pre-annotation instead of drawing from scratch is 2.21 times faster \cite{TODO-shirokikh2019}, a figure from a different task (single-target radiosurgery contours). The hours are a literature rate times $k$, not a measurement, and $k$ needed is a Monte Carlo summary of a counterfactual, not a guarantee.
+
+% src: docs/research_docs/protocols/recalibration_cost_protocol.md:Design - fixed now (inputs, cells, k grid, 1,000 splits, verdict rule, k needed 0.90, mask cost, annotation time), What would make this misleading; floor k >= 1/alpha - 1 from preregistration_conformal.md:Amendment 1
 
 \subsection{Failure detectors}
-% TODO: entropy, SegQC, ensemble disagreement, OOD score; AUROC and AURC; Holm correction.
-\textit{[Draft pending: C35 (see 5.6)]}
+\label{sec:detect}
+Five label-free signals were compared on whether they separate usable from unusable masks of the deployed \texttt{neurovision} model (deployed mask: sigmoid, threshold 0.5, deployed post-processing). For every signal a higher score means predicted worse. ENT is the mean foreground entropy of the model. QC is the negated minimum of the SegQC predicted Dice for WT and TC, where SegQC was trained on validation only. ENS-PD is
+\begin{equation}
+  1-\min_{r\in\{\mathrm{WT},\mathrm{TC}\}}\ \frac13\!\sum_{(a,b)}\mathrm{Dice}_r(m_a,m_b),
+  \label{eq:enspd}
+\end{equation}
+the pairwise disagreement over the three pairs among three \texttt{neurovision} members ($m_a$: seed 42, seed 43, heavy-augmentation), each mask post-processed; a pair of two empty masks counts as Dice 1. ENS-ENT is ENT's convention applied to the mean sigmoid probability of the three members. OOD is the input-statistics OOD score of a frozen model. ENT and ENS-ENT are undefined when no region has a predicted voxel; such a case was assigned $+\infty$ (most suspicious) and counted, and no case was dropped.
+
+Two targets were fixed from the label. \emph{T-Dice} (primary): unusable if $\mathrm{Dice}_{\mathrm{WT}}<0.7$ or $\mathrm{Dice}_{\mathrm{TC}}<0.7$. \emph{T-Vol}: unusable if the volume error exceeds 25\% on WT or ET (for an empty reference, any predicted voxel is a failure). Per (signal, cohort, target) we report AUROC for the event ``unusable'' and the area under the risk--coverage curve (AURC; cases accepted in increasing score order, risk the unusable fraction among accepted), with the oracle and random AURC (the base rate) for scale. A (cohort, target) cell with fewer than 5 unusable or fewer than 5 usable cases was declared not estimable and left the family.
+
+The confirmatory family contrasts each of QC, ENS-PD, ENS-ENT and OOD with ENT: $\Delta\mathrm{AUROC}=\mathrm{AUROC}(\text{signal})-\mathrm{AUROC}(\mathrm{ENT})$ on 3 cohorts (test $n=189$, SSA $n=60$, PED $n=99$) $\times$ 2 targets, at most 24 comparisons under one Holm correction at 0.05. The paired case-resampling bootstrap (10{,}000 resamples) was stratified by target so that each resample kept both classes. The two-sided $p$ is twice the proportion of resampled $\Delta$ on the far side of zero. A contrast is \textsc{better} if $\Delta>0$, the 95\% percentile interval excludes zero and it is Holm-significant, \textsc{worse} for the mirror case, and \textsc{inconclusive} otherwise (never ``equal''). $\Delta$AURC with the same intervals, single-signal AUROCs and the Spearman correlation of each ensemble signal with ENT are descriptive and outside the family. Nothing was fitted on test, SSA or PED.
+
+% src: docs/research_docs/preregistrations/preregistration_failure_detection.md:Design (signals table, empty foreground, targets, metrics, estimability rule), The family, fixed
 
 \subsection{Gates}
-% TODO: deployed quantile gate; risk-targeted Learn-then-Test (LTT) gate.
-\textit{[Draft pending: C37, C38 (see 5.6)]}
+\label{sec:gates}
+\paragraph{Deployed quantile gate (descriptive).} The deployed gate thresholds its signals at quantiles of their distribution on the validation split ($n=187$): refuse at 2\% and caution at 10\%. These thresholds were fitted once and frozen. The gate makes no promise about the error rate of the masks it accepts. A study is \emph{accepted} if the decision is proceed or proceed-with-caution. With a mask \emph{usable} when $\mathrm{Dice}\ge0.7$ on both WT and TC, every study falls in one of four cells: correct accept, \emph{silent failure} (accepted, unusable), over-refusal (refused, usable), correct refusal. The end-to-end evaluation of this gate used the predicted-Dice and conformal-band signals at the CRC operating point $\alpha=0.10$, with the OOD score disabled. Input quality control was scored as a pass by construction because the three cohorts are curated, skull-stripped NIfTI. After that evaluation the conformal-band signal was made display-only (every one of its in-distribution refusals had been an over-refusal), and an intended-use scope check (adult glioma) was added; the live gate therefore runs on input quality control, predicted Dice and intended use. All gate numbers in this paper are from the evaluated configuration above unless stated. % TODO(author): confirm this is the wording you want; source notes 47, 51, 53 We report $P(\text{accepted}\wedge\text{usable})$, $P(\text{usable}\mid\text{accepted})$ and the silent-failure rate, always together with the acceptance rate, with 95\% percentile case-resampling bootstrap intervals. For the coverage--accuracy curve the refuse quantile was refitted on the validation calibration table at $\{0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.50\}$, with the caution quantile held at 0.10 (or $q+0.01$ where $q\ge0.10$). The Dice bar was also swept over $\{0.5,0.6,0.7,0.8,0.9\}$.
+
+% src: docs/research_docs/protocols/error_budget_protocol.md:Cohorts and inputs, Definitions - fixed now (usable bar, gate decision, outcome cells, G2, G3); preregistration_risk_gate.md:Why this run exists / What is already known (2% refuse, 10% caution, n=187); docs/research_docs/claims_and_evidence.md:C20, C21
+
+\paragraph{Risk-targeted gate (Learn-then-Test; confirmatory).} The deployed gate promises nothing about accepted masks, so a second gate selects its threshold with the Learn-then-Test (LTT) framework \cite{TODO-angelopoulos2021ltt}. Each gate is a single signal $s$ (higher is worse) that accepts a case iff $s\le\lambda$. The \emph{selective risk} is $P(\text{unusable}\mid\text{accepted})$, with unusable as T-Dice of Section~\ref{sec:detect}. The target is that, with probability at least $1-\delta$ over the calibration draw, the selective risk is at most $\beta$, with $\delta=0.1$ and $\beta\in\{0.05,0.10\}$. Candidate thresholds are fixed by target coverage $c\in\{0.50,0.55,\dots,0.95,1.00\}$ (11 points): $\lambda_c$ is the $\lceil cn\rceil$-th smallest calibration score. With $n_c$ calibration cases accepted at $\lambda_c$ (ties at $\lambda_c$ are all accepted) and $k_c$ unusable among them, the null $H_c$: ``selective risk $>\beta$'' has the exact binomial $p$-value
+\begin{equation}
+  p_c=P\big(\mathrm{Bin}(n_c,\beta)\le k_c\big)=\sum_{j=0}^{k_c}\binom{n_c}{j}\beta^{j}(1-\beta)^{n_c-j}.
+  \label{eq:ltt}
+\end{equation}
+Fixed-sequence testing proceeds from $c=0.50$ upward, rejects while $p_c\le\delta$ and stops at the first non-rejection. $\hat\lambda=\lambda_c$ at the largest rejected $c$. If $H_{0.50}$ is not rejected the gate is \emph{infeasible} at that $\beta$, which is reported and not replaced. The $\lambda_c$ are quantiles of the calibration scores, which are label-free, so the guarantee is about the calibration score sample and transfers to the population selective risk only up to the sampling error of those quantiles, of order $1/\sqrt n$. A label-independent grid would need a second split.
+
+Three pipelines were audited, each calibrated on the validation split: NV-ENT and NV-ENSPD (the deployed \texttt{neurovision}, signals ENT and ENS-PD of Eq.~\eqref{eq:enspd}) and NN-ENT (nnU-Net, ENT of its own probabilities). ENS-PD is not defined for nnU-Net. The frozen $\hat\lambda$ was applied to BraTS test, SSA and PED. Per cell we report coverage, selective risk with a 95\% Clopper--Pearson interval \cite{TODO-clopperpearson1934}, silent failure and over-refusal. The cell is \textsc{violated} if the interval's lower bound exceeds $\beta$, \textsc{holds} if its upper bound is at most $\beta$, and \textsc{inconclusive} otherwise; there is no multiplicity correction because these are per-cell guarantee checks. A cell whose gate accepts nothing has no defined risk. The deployment rule (E3) was fixed in advance and applied once: the deployed gate is replaced by NV-ENT or NV-ENSPD at $\beta=0.10$ only if, on BraTS test, its coverage is at least the deployed gate's \emph{and} its selective-risk point estimate is at most the deployed gate's; if both qualify, the one with the higher test coverage is chosen.
+
+% src: docs/research_docs/preregistrations/preregistration_risk_gate.md:Design (pipelines, signals, target, Gate, Frozen application, Validity note), Endpoints E1-E3
 
 \subsection{The clinical front end on real DICOM}
-% TODO: with the carried reference; one paragraph on the software, code DOI goes in the availability statement.
-\textit{[Draft pending: C25 (see 5.7)]}
+\label{sec:dicom}
+Research-path numbers start from BraTS-preprocessed NIfTI, so they never include what the front end itself costs. The clinical path (DICOM archive, ingest, input quality control, co-registration to the SRI24 atlas with skull stripping by HD-BET, segmentation, gate) was therefore run on original DICOM of BraTS 2021 cases from the RSNA-MICCAI 2021 competition data \cite{TODO-rsnamiccai2021}, whose BraTS labels give ground truth. The code is archived under the DOI in the availability statement.% TODO: code DOI (author)
+
+\paragraph{Cases.} Eligible cases are BraTS 2021 test-split cases that appear in the competition's label file: 90 of 189. A sample of 40 was drawn once with \texttt{numpy.random.default\_rng(42)} and written to a committed list before any download; the remaining 50 were added under Amendment~1, giving $n=90$. A training case used as a pilot is excluded. No study was excluded after download except by the carry-QC rule below; a refused or failed study stays in the denominator. Each study ran through the deployed settings and the deployed \texttt{neurovision} (seed 42) checkpoint, with series roles assigned from the competition's folder names through role overrides rather than by extending the ingest vocabulary.
+
+\paragraph{Scoring.} Dice (ET, TC, WT; empty references scored, not ignored) and HD95 were computed on the full 240$\times$240$\times$155 SRI24 grid. Before any study was scored, the scorer had to return Dice exactly 1 on a ground-truth round trip and a left--right mirrored mask had to fail a check. Brain-mask Dice is never used as the lateralisation check, because it scores a mirrored atlas higher. The research-path reference for each case is its existing \texttt{neurovision} row on the BraTS-preprocessed input; the paired difference \emph{clinical minus research} is the front-end cost. In atlas space the comparison includes the disagreement between our SRI24 registration and BraTS's own, which is why Amendment~1 adds a carried reference.
+
+\paragraph{Carried reference (Amendment~1).} For each study that reaches segmentation, the BraTS ground truth was carried into our atlas space. The BraTS-preprocessed T1CE of the same case, uncropped to the SRI24 grid, was rigidly registered (ANTs \texttt{Rigid}, mutual information \cite{TODO-ants}) to the study's atlas-space T1CE, and the same transform was applied to the label by nearest neighbour. Because the BraTS T1CE is z-scored, the non-zero voxels of both images were rescaled to $[0,1]$ by their 0.5 and 99.5 percentiles before registration only. A divergence guard recorded a translation above 50\,mm or an empty carried label as a carry failure. \emph{Carry QC}: a study whose Dice between the carried BraTS brain mask and our skull-stripped brain mask was below 0.90 was reported in its own row and excluded from the carried-reference column only. Studies refused at input QC for voxel spacing or anisotropy were run a second time with only those two refusals disabled and scored in both spaces; the deployed outcome (refused) stays the outcome in every end-to-end endpoint.
+
+\paragraph{Endpoints (confirmatory, no Holm).} E1: over studies with a mask, carry QC passed and not refused at input QC, the median paired WT Dice difference, carried reference minus research path, with a percentile bootstrap 95\% interval (10{,}000 resamples, seed 42). The verdict is \textsc{small} if the lower bound exceeds $-0.05$, \textsc{large} if the upper bound is below $-0.05$, and \textsc{inconclusive} otherwise. E2: over studies refused for spacing or anisotropy, the fraction usable on the overridden run against the carried reference, with a Clopper--Pearson 95\% interval. The verdict is \textsc{refuses usable studies} if the lower bound exceeds 0.5, \textsc{refusal justified} if the upper bound is below 0.5, and \textsc{inconclusive} otherwise. E3 (descriptive): completion, $P(\text{accepted}\wedge\text{usable})$, $P(\text{usable}\mid\text{accepted})$, silent failure and front-end cost per region, in atlas space, against the carried reference, and with overridden refusals. E4, a thick-slice variant with caution instead of refusal, was registered to run only if E2 reads \textsc{refuses usable studies}.
+
+\paragraph{Registration seeding.} The protocol specified a fixed seed for the front-end and carry registrations. Both were in fact run unseeded: antspyx 0.6.3 silently ignored the seed argument. Repeat carries changed the carried WT Dice by at most about 0.0005 (measured on the first 28 studies; [TODO: final n]), far below the 0.05 E1 margin.% orchestrator measurement, not in a protocol file; confirm the final n before submission
+
+% src: docs/research_docs/protocols/real_dicom_validation_protocol.md:Case selection, How each study runs, Scoring, Amendment 1 (a)-(d), Endpoints E1-E4, Implementation note; registration-seeding sentence: orchestrator brief (antspyx 0.6.3 ignored seed; ~0.0005 on first 28 studies)
 
 \subsection{Pre-registration and statistics}
-% TODO: Zenodo DOIs, Table A-I.
-\textit{[Draft pending: no C-id assigned in outline.md]}
+\label{sec:prereg}
+Each confirmatory analysis was written down, with its endpoints, decision rules and a power line, before any of its numbers existed, and counted against a fixed budget of six confirmatory families. The protocols were deposited externally on Zenodo: conformal v2 (Section~\ref{sec:crc}), the severity ladder (Section~\ref{sec:ladder}) and failure detection (Section~\ref{sec:detect}) as a snapshot of tag \texttt{semester-2026} (commit \texttt{894a607}, DOI 10.5281/zenodo.24491280); the risk-targeted gate (Section~\ref{sec:gates}) as release \texttt{w2.4-prereg} (commit \texttt{af35bf8}, DOI 10.5281/zenodo.24498229); and Amendment~1 of the real-DICOM protocol (Section~\ref{sec:dicom}) as \texttt{w3.4-prereg} (DOI 10.5281/zenodo.24519277). The local-recalibration cost protocol and the error-budget protocol are descriptive, were fixed before their scripts ran, and have no external deposit; their date is the git history. Appendix~A (Table~A-I) lists every protocol with its date and status.
+
+\paragraph{Confirmatory and descriptive.} Confirmatory: the conformal frozen-application and re-split endpoints, the severity-ladder primary and secondary families, the failure-detection family, the risk-gate calibration and frozen application, and real-DICOM E1 and E2. Descriptive or exploratory: mask-cost tables, the per-level ladder tables, the deployed-gate error budget, local recalibration, and E3 of the real-DICOM study. Registered predictions were directional and not gating.
+
+\paragraph{Tests.} Multiplicity was handled with Holm's step-down procedure \cite{TODO-holm1979} at 0.05 within each named family: the severity primary (26 cells run, 30 registered), the severity secondary (16 run, 20 registered) and the failure-detection family (at most 24). Conformal cells, risk-gate cells and the two real-DICOM endpoints are per-cell checks read against their own rules and were not Holm-corrected. Paired differences use a case-resampling percentile bootstrap, 10{,}000 resamples, seed 42, with both arms resampled together. Proportions use Clopper--Pearson intervals. Monte Carlo error over random splits is reported as MCSE.
+
+\paragraph{Reading an interval.} A verdict compares an interval with a margin fixed in advance. When the interval straddles the margin the result is \textsc{inconclusive}, which means ``not resolved at this $n$''. It is not read as equal, as no difference, or as robust. Each protocol states the effect size it could resolve at the available $n$ before the run.
+
+% src: docs/research_docs/preregistrations/preregistration_{conformal_v2,severity_ladder,failure_detection,risk_gate}.md:headers (Zenodo DOIs, tags, commits, family numbers); protocols/real_dicom_validation_protocol.md:Erratum (w3.4-prereg DOI); protocols/recalibration_cost_protocol.md:header (descriptive/exploratory); protocols/error_budget_protocol.md:header (not a gated pre-registration)

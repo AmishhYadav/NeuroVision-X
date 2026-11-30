@@ -42,7 +42,7 @@ the shift", and "safe to deploy".
      definition (PED).
 4. **Methods.**
    - 4.1 The false-negative-rate risk; CRC and RCPS (WSR, δ 0.1); the threshold grid; the empty-region convention.
-   - 4.2 The severity ladder: five corruption kinds × four levels, Page's L test.
+   - 4.2 The severity ladder: five corruption kinds × levels {0, 2, 3, 4} (level 1 cut, Amendment 3), Page's L test.
    - 4.3 Local recalibration: Monte Carlo over k.
    - 4.4 Failure detectors: entropy, SegQC, ensemble disagreement, OOD score; AUROC and AURC; Holm correction.
    - 4.5 Gates: the deployed quantile gate, and a risk-targeted Learn-then-Test (LTT) gate.
