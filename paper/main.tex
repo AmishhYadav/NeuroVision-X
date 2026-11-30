@@ -1,0 +1,61 @@
+\documentclass{melba}
+% Class options (see melba.cls): none for submission; 'arxiv' for the arXiv preprint (no line numbers);
+% 'accepted' (+ 'specialissue') only after acceptance. Do not change for submission.
+
+% often used packages (as in the MELBA sample)
+\usepackage{amsmath,amsfonts}
+
+% Header and footer (filled by the publishing editor at publication)
+\melbaid{YYYY:NNN}
+\melbaauthors{Amish Yadav}
+\ShortHeadings{Where a conformal guarantee breaks}{Yadav}
+
+\title{Where a conformal guarantee breaks: acquisition, population and label-definition change around a brain-tumour segmentation model}
+
+\author{
+	\name Amish Yadav\aff{1}
+}
+\affiliations{%
+	% TODO: affiliation (author to supply)
+	\num 1 \addr TODO: affiliation
+}
+
+\abstract{%
+	% TODO: abstract (author writes; decide whether nnU-Net is co-primary, outline.md "Open for the author" item 3).
+	\textit{[Draft pending: abstract]}}
+
+\keywords{Conformal risk control, Brain tumour segmentation, Distribution shift, Failure detection}
+
+\begin{document}
+
+\twocolumn[\maketitle]
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_setting}
+\input{sections/04_methods}
+\input{sections/05_results}
+\input{sections/06_discussion}
+\input{sections/07_limitations}
+
+% TODO: remove \nocite{*} once real \cite commands exist (it only keeps the skeleton's bibliography non-empty).
+\nocite{*}
+
+\acks{% TODO: acknowledgements (funding, compute access)
+}
+
+\ethics{% TODO: author to write ethics and data-use statement (BraTS data-use terms, no clinical use)
+}
+
+\coi{% TODO: author to declare conflicts of interest
+}
+
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix_a}
+\input{sections/appendix_b}
+\input{sections/appendix_c}
+\input{sections/appendix_d}
+
+\end{document}

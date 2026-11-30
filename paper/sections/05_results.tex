@@ -1,0 +1,39 @@
+\section{Results}
+\subsection{In distribution}
+% TODO: C34, C13, C30, and C15 for the mask cost. Figure 1 below.
+\textit{[Draft pending: C34, C13, C30, C15]}
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.9\textwidth]{figures/fig_realised_vs_nominal.pdf}
+	\caption{Realised mean miss rate at the frozen BraTS-val threshold against the nominal $\alpha$, by region (rows) and cohort (columns). Filled markers: conformal risk control (CRC); open markers: RCPS. Dashed line: $y = x$, the bound; points above it violate the nominal $\alpha$. Error bars: 95\% bootstrap confidence interval over cases (10000 resamples, seed 42), as given in \texttt{ci\_lo}/\texttt{ci\_hi} of the source CSV. A cross at the bottom marks an $\alpha$ at which no feasible threshold exists (no bar). Points are dodged horizontally for legibility; each sits at its nominal $\alpha$. Source: \texttt{results/conformal\_v2/realised.csv}; \texttt{results/conformal\_v2\_nnunet/realised.csv}.}
+	\label{fig:realised-vs-nominal}
+\end{figure*}
+
+\subsection{Severity ladder}
+% TODO: Fig 2 dose-response (results/severity_ladder_analysis/, to restyle).
+\textit{[Draft pending: C36]}
+
+\subsection{Real cohorts: SSA and PED}
+% TODO: Fig 1 again, shifted columns.
+\textit{[Draft pending: C34, C14]}
+
+\subsection{Label definition}
+% TODO: C14 addendum, C31. Four-label decomposition (W3.3) goes here if it arrives; otherwise state it as a limitation.
+\textit{[Draft pending: C14, C31]}
+
+\subsection{What a site needs}
+% TODO: Fig 3 recalibration k and its cost.
+\textit{[Draft pending: C39, C24, C27]}
+
+\subsection{Case-level failure detection and gates}
+% TODO: Fig 4 four-outcome bars for the two gates.
+\textit{[Draft pending: C35, C38, C37, C21]}
+
+\subsection{Front-end cost on real DICOM}
+% TODO: Fig 5 three-column comparison.
+\textit{[Draft pending: C25 v2, W3.4]}
+
+\subsection{The end-to-end error budget}
+% TODO: 
+\textit{[Draft pending: C20, C33, C32]}
