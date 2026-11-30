@@ -435,3 +435,40 @@ training cohort, and says the 2024 data are not skull-stripped.
 volume 6, pp. 65–70, 1979. No issue number found. The DOI 10.2307/4615733 does not resolve (doi.org
 handle lookup: not found), so it stays out. The article text was not opened. Row 13 (Baid): no journal
 version found by a Crossref title search; arXiv v2 carries no journal reference.
+
+#### 4.7 continued (2): audit of the remaining cited keys (W5.1, 2026-12-01)
+
+Every key in `paper/refs.bib` (38) is cited somewhere in `paper/*.tex` or `paper/sections/*.tex`, and every
+cited key exists in the bib; all 38 already have a metadata row in 4.7 or 4.7 continued, so no new bib entry is
+needed. This table instead audits the **citing sentences** of the older keys (rows 1–15), which the two tables
+above did not do. Sources read: arXiv HTML/PDF text of 2208.02814, 2101.02703, 2404.09556, 2406.03323,
+2305.19369, 2305.17033; OUP page of the Neuro-Oncology Advances paper (first 100k of 134,861 characters).
+"Supported" means the specific claim or number was found in the source text.
+
+| # | Citing sentence (file:line) and key | Claim checked against source | Result |
+|---|---|---|---|
+| 36 | `02_related_work.tex:5` (`angelopoulos2024crc`): CRC bounds expected value of a monotone bounded loss; demonstrated FNR control for polyp segmentation | Sec. 3.1 polyp segmentation, loss = fraction of false negatives | supported |
+| 37 | `02_related_work.tex:5` (`bates2021rcps`): high-probability bounds need i.i.d. | Theorem 1 assumes an i.i.d. sample | supported |
+| 38 | `02_related_work.tex:8` (`bates2021rcps`): RCPS give high-probability bounds "at the price of more conservative thresholds" | The paper does not compare its thresholds with expectation-based methods; it says only that its bounds are conservative at small n | **not supported as a statement about RCPS vs CRC** (reasonable inference, not in the source) |
+| 39 | `02_related_work.tex:8` (`waudbysmith2024betting`, `bates2021rcps`): betting bound recommended for bounded loss | Bates et al.: WSR "ultimately we recommend this bound for use in all cases with bounded loss" (binary loss excepted) | supported |
+| 40 | `02_related_work.tex:8` (`bates2021rcps`): calibration and test must share a distribution while the model may be trained elsewhere | Remark 2: "The only requirement is that the calibration data and the test data come from the same distribution" | supported |
+| 41 | `02_related_work.tex:8` (`bates2021rcps`): segmentation demo with missed-pixel fraction averaged over connected components | Eq. (30), per-component average; small missed region still costs | supported |
+| 42 | `02_related_work.tex:11`, `03_setting.tex:68` (`angelopoulos2024crc`): three shift cases (known bounded ratio; covariate shift with P(Y given X) unchanged; arbitrary shift, TV term) | Sec. 4.1 and Proposition 4 (risk bound alpha + B times summed TV) | supported |
+| 43 | `02_related_work.tex:19` (`zenk2025failure`): case-level benchmark under realistic shifts, risk-coverage scoring | abstract/text: risk-coverage analysis advocated; five 3D collections plus one 2D brain-tumour set | supported |
+| 44 | `02_related_work.tex:19` (`zenk2025failure`): pairwise Dice between ensemble or MC-dropout predictions "the most robust detector" | Ensemble pairwise Dice is best; MC-dropout pairwise Dice is a close second | supported with a nuance (best is the ensemble) |
+| 45 | `02_related_work.tex:19` (`zenk2025failure`): failure vs OOD detection; Mahalanobis-type OOD detector not among the best | "failure detection task is different from OOD detection"; Mahalanobis "not among the best methods" for failure detection | supported |
+| 46 | `02_related_work.tex:19` (`zenk2025failure`): no guarantee, no threshold calibration; annotation shift treated as noise | No guarantee claimed; threshold calibration named as a practical step, not done; annotation shift "can affect the results through noisy risk scores" | supported |
+| 47 | `02_related_work.tex:26`, `03_setting.tex:11`, `appendix_b.tex:111` (`isensee2024nnunetrevisited`): transformers (Swin-based) did not match CNN U-Nets incl. nnU-Net | "Transformer-based architectures (SwinUNETR, nnFormer, CoTr) fail to match the performance of CNNs" | supported |
+| 48 | `02_related_work.tex:26` (`isensee2024nnunetrevisited`): BraTS 2021 scores saturated; confounding a new component with a stronger recipe is a pitfall; no calibration or shift analysis | "scores on BraTS21 are saturated, with minimal variation both between and within methods"; pitfall P1; Dice and NSD only | supported (caveat: the inter/intra SD ratio is 53% without the Auto3DSeg methods) |
+| 49 | `appendix_b.tex:111` (`isensee2024nnunetrevisited`): nnU-Net exceeding the U-Net by +0.0437 ET "points at the compute-limited recipe as the weaker part of the study" | The +0.0437 figure is ours; the paper supports only the general pitfall | not a source claim; own inference with a citation attached |
+| 50 | `02_related_work.tex:33`, `03_setting.tex:16` (`adewole2023braTSafrica`): adult annotation protocol, three labels; labels started from a fusion of automated segmentations incl. nnU-Net, then manual refinement and neuroradiologist approval | Sec. 2.1.1/2.1.2: STAPLE fusion of nnU-Net, DeepScan, DeepMedic; manual refinement; approval by board-certified neuroradiologists; 3-label system ET, NETC, SNFH | supported |
+| 51 | `02_related_work.tex:33`, `03_setting.tex:16,65` (`adewole2026noa`): images of lower contrast and resolution | OUP: "Brain MRI typically acquired in Africa have lower image contrast and resolution"; the 2023 arXiv paper adds the comparison with a BraTS 2021 case (Fig. 1). Note the 2026 paper says labels were pre-annotated with **a single nnU-Net**, not a fusion | supported (the fusion wording belongs to the arXiv 2023 paper only) |
+| 52 | `02_related_work.tex:36`, `03_setting.tex:16` (`kazerooni2023bratspeds`): four sub-regions annotated, three labels distributed (ET, NC = non-enhancing tumour + cystic + necrosis, ED); adult-trained models poor on sub-regions corresponding to adult TC while WT Dice stays relatively high; PED differs from adult | Text of arXiv v7: matches all three; "imaging and clinical presentations differ". The text names "enhancing tumor/cystic components as a counterpart to tumor core in adult brain tumors" | supported |
+| 53 | `04_methods.tex:65` (`lotan2022segmentation`): 60 min per case | Full text, 2026-11-25 (row 9): "approximately 1 hour" for the tumour sub-regions | supported (wording "BraTS-style" is ours) |
+| 54 | `04_methods.tex:65` (`shirokikh2019`): 2.21 times faster correcting than drawing | Row 10 | supported |
+| 55 | `04_methods.tex:90` (`angelopoulos2025ltt`); `04_methods.tex:97` (`clopper1934use`); `04_methods.tex:49` (`page1963ordered`); `04_methods.tex:109` (`avants2011ants`); `04_methods.tex:123` (`holm1979simple`) | Method citations, no quantitative claim attributed to the source | could not check beyond the record (full texts not read); uses are standard |
+
+**Holm 1979, second attempt (2026-12-01).** OpenAlex biblio for W2121044470: volume 6, first page 65, last page 70,
+**issue null**. Crossref has no record in journal 0303-6898 for 1979 (0 results), and the JSTOR stable page
+(4615733) did not load for the fetch tool. DOI 10.2307/4615733 and the issue number remain unverified; the bib
+entry is unchanged (no DOI, no issue).
