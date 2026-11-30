@@ -1,0 +1,24 @@
+command: python scripts/plot_paper_figures.py
+sources:
+  results/error_budget/per_case_test.csv  sha256=43c23a049a50f4608bb5295f0c42e48a11c59fb0e38d940a3bf1d89f8481f0a5
+  results/error_budget/per_case_ssa.csv  sha256=f7bec92ca9f002a493118f3fe66586d88ecaee1785882b0e7e4456f829f41afe
+  results/error_budget/per_case_ped.csv  sha256=f349f31a0523ea4f05258137865bc6903eb2bd76deb52e1cf92d02f7d2632e27
+also read (local only, not hashed): outputs/neurovision/eval_test/logits; outputs/eval_ssa_neurovision/logits; outputs/eval_ped_neurovision/logits; data/preprocessed/brats; data/preprocessed/brats_ssa; data/preprocessed/brats_ped
+Needs local data: this figure reads volumes from data/preprocessed/ and saved logits from outputs/, which are not in a fresh clone; it is skipped there and the committed files are kept.
+selection rules (deterministic; ties go to the smaller case_id):
+  typical: accepted=True, usable=True, pick=median on dice_WT
+  silent_failure: accepted=True, usable=False, pick=median on dice_WT
+  refused: accepted=False, usable=False, pick=min on dice_WT
+chosen cases (Dice recomputed from the logits, matched the table to 1e-3):
+  BraTS test / typical: BraTS2021_00283  WT 0.9572  TC 0.9746  decision=proceed
+  BraTS test / silent_failure: BraTS2021_00485  WT 0.8757  TC 0.6182  decision=proceed
+  BraTS test / refused: BraTS2021_01615  WT 0.6630  TC 0.8741  decision=refuse
+  BraTS-Africa / typical: BraTS-SSA-00015-000  WT 0.9458  TC 0.9206  decision=proceed
+  BraTS-Africa / silent_failure: BraTS-SSA-00081-000  WT 0.9289  TC 0.3401  decision=proceed
+  BraTS-Africa / refused: BraTS-SSA-00215-000  WT 0.0000  TC 0.0000  decision=refuse
+  Paediatric / typical: BraTS-PED-00143-000  WT 0.9053  TC 0.7203  decision=proceed
+  Paediatric / silent_failure: BraTS-PED-00086-000  WT 0.9079  TC 0.6233  decision=proceed
+  Paediatric / refused: BraTS-PED-00051-000  WT 0.0000  TC 0.0000  decision=refuse
+
+draft caption:
+Deployed model (neurovision, seed 42), one row per cohort. Per case, left: reference; right: prediction, on the FLAIR axial slice with the largest reference whole-tumour area. Columns: a typical case (median WT Dice among accepted and usable), a silent failure (accepted but unusable; the median WT Dice among those), and a correctly refused case (refused and unusable; the lowest WT Dice). Cases are chosen by these rules from results/error_budget/per_case_*.csv, not by eye. Annotated: case id, WT and TC Dice, and the gate decision. Class colours as in the legend.

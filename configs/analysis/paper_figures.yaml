@@ -4,6 +4,12 @@
 # keys are top-level; it does not touch configs/config.yaml.
 # Reads committed results/ files only: no model, no GPU.
 
+# Pulls in inference.postprocess, the exact logits-to-mask chain the evaluation used
+# (failure_montage only). _self_ last so this file's keys win.
+defaults:
+  - /inference: default
+  - _self_
+
 # Which figures to draw. Names are keys of FIGURES in the script.
 figures:
   - realised_vs_nominal
@@ -11,6 +17,7 @@ figures:
   - recalibration_cost
   - severity_dose_response
   - real_dicom_three_column
+  - failure_montage
 
 # Repo-relative (resolved against the repo root) or absolute output directory.
 out_dir: paper/figures
@@ -127,3 +134,22 @@ real_dicom_three_column:
     atlas: Atlas
     carried: Carried
     overridden: Overridden
+
+failure_montage:
+  stem: fig_failure_montage
+  # NEEDS LOCAL DATA: reads data/preprocessed/ volumes and outputs/ fp16 logits. If any of
+  # these is absent the figure is skipped with a warning (clean-clone regeneration of the
+  # other figures is unaffected). Cases are chosen from the tracked per-case tables only.
+  dice_col: dice_WT
+  # Deployed model (neurovision, seed 42). per_case = results/error_budget/per_case_<cohort>.csv.
+  cohorts:
+    - {name: "BraTS test", per_case: results/error_budget/per_case_test.csv, eval_dir: outputs/neurovision/eval_test, prep_dir: data/preprocessed/brats}
+    - {name: "BraTS-Africa", per_case: results/error_budget/per_case_ssa.csv, eval_dir: outputs/eval_ssa_neurovision, prep_dir: data/preprocessed/brats_ssa}
+    - {name: "Paediatric", per_case: results/error_budget/per_case_ped.csv, eval_dir: outputs/eval_ped_neurovision, prep_dir: data/preprocessed/brats_ped}
+  # Selection rules, applied per cohort to the columns accepted / usable of the per-case table.
+  #   pick median: the case whose WT Dice is closest to the group median (ties: smaller id)
+  #   pick min:    the lowest WT Dice (ties: smaller id)
+  roles:
+    - {name: typical, title: "Typical\n(accepted, usable)", accepted: true, usable: true, pick: median}
+    - {name: silent_failure, title: "Silent failure\n(accepted, unusable)", accepted: true, usable: false, pick: median}
+    - {name: refused, title: "Correctly refused\n(refused, unusable)", accepted: false, usable: false, pick: min}

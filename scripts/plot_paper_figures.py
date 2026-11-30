@@ -17,6 +17,7 @@ import logging
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 import hydra
 import matplotlib
@@ -1141,6 +1142,252 @@ def run_real_dicom_three_column(cfg: DictConfig) -> list[Path]:
     return paths
 
 
+# --------------------------------------------------------------------------- #
+# Figure 6 -- failure montage (needs local data/ and outputs/)
+# --------------------------------------------------------------------------- #
+_FLAIR = 3  # channel order of image.npy: t1, t1ce, t2, flair
+_NEEDS_LOCAL_DATA = (
+    "Needs local data: this figure reads volumes from data/preprocessed/ and saved logits "
+    "from outputs/, which are not in a fresh clone; it is skipped there and the committed "
+    "files are kept."
+)
+
+
+def _semester():
+    """Imports scripts/plot_semester_figures.py (its example-segmentation helpers).
+
+    `scripts/` is not a package, so its directory is put on sys.path first. Imported
+    lazily because it pulls in torch, which the other figures do not need.
+    """
+    scripts_dir = str(Path(__file__).resolve().parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import importlib
+
+    return importlib.import_module("plot_semester_figures")
+
+
+def select_montage_case(
+    per_case: pd.DataFrame, accepted: bool, usable: bool, pick: str, dice_col: str = "dice_WT"
+) -> str | None:
+    """Picks one case deterministically from a per-case table.
+
+    Keeps rows whose `accepted` and `usable` flags equal the requested values, then:
+    `pick="median"` takes the case whose Dice is closest to the median Dice of that
+    group (an even-sized group has no middle case, so the closest one); `pick="min"`
+    takes the lowest Dice. Ties go to the smaller case_id, so the result never depends
+    on row order.
+
+    Args:
+        per_case: Table with `case_id, accepted, usable` and `dice_col`.
+        accepted: Required gate outcome (True = the gate accepted the case).
+        usable: Required mask usability.
+        pick: `median` or `min`.
+        dice_col: Dice column to rank on.
+
+    Returns:
+        The case id, or None when no case is in that group.
+
+    Raises:
+        ValueError: Unknown `pick` or a missing column.
+    """
+    if pick not in ("median", "min"):
+        raise ValueError(f"unknown pick {pick!r}; use 'median' or 'min'")
+    missing = [c for c in ("case_id", "accepted", "usable", dice_col) if c not in per_case.columns]
+    if missing:
+        raise ValueError(f"per-case table: missing columns {missing}")
+    group = per_case[
+        (per_case["accepted"].astype(bool) == accepted)
+        & (per_case["usable"].astype(bool) == usable)
+    ].dropna(subset=[dice_col])
+    if group.empty:
+        return None
+    group = group.assign(case_id=group["case_id"].astype(str))
+    if pick == "median":
+        rank = (group[dice_col] - group[dice_col].median()).abs()
+    else:
+        rank = group[dice_col]
+    return str(group.assign(_rank=rank).sort_values(["_rank", "case_id"]).iloc[0]["case_id"])
+
+
+def draw_montage_case(
+    ax_ref: plt.Axes, ax_pred: plt.Axes, cohort: Mapping[str, str], case_id: str,
+    row: pd.Series, cfg: Any,
+) -> dict[str, float]:  # fmt: skip
+    """Loads ONE case, checks its Dice against the table, draws reference and prediction.
+
+    Logits become a mask exactly as the evaluation does (`postprocess_logits` with the
+    `inference.postprocess` config). The recomputed Dice must match the per-case table
+    to 1e-3 or an AssertionError is raised. Only this case's arrays are alive.
+
+    Args:
+        ax_ref: Axes for the reference overlay.
+        ax_pred: Axes for the prediction overlay.
+        cohort: Mapping with `eval_dir` and `prep_dir`.
+        case_id: Case to draw.
+        row: The case's row of the per-case table.
+        cfg: Config with `inference.postprocess`.
+
+    Returns:
+        Region name -> recomputed Dice.
+    """
+    import torch
+
+    from neurovision.analysis.replay import load_case_logits
+    from neurovision.inference.postprocess import postprocess_logits
+    from neurovision.metrics.segmentation import classes_to_regions
+
+    sem = _semester()
+    case_dir = Path(cohort["prep_dir"]) / case_id
+    logits = load_case_logits(cohort["eval_dir"], case_id)  # (3, D, H, W), fp32
+    prediction = postprocess_logits(torch.from_numpy(logits)[None], cfg)[0].numpy()
+    label = np.load(case_dir / "label.npy")  # (D, H, W), values 0..3
+    reference = classes_to_regions(torch.from_numpy(label.astype(np.int64)))[0].numpy()
+    dice = sem.check_dice_matches_table(prediction, reference, row, case_id)
+    k = sem.choose_axial_slice(reference, prediction)
+    image = np.load(case_dir / "image.npy", mmap_mode="r")  # (4, D, H, W)
+    flair = np.asarray(image[_FLAIR][:, :, k], dtype=np.float32)
+    sem._show(ax_ref, flair, sem.regions_to_classes(reference[..., k : k + 1])[:, :, 0])
+    sem._show(ax_pred, flair, sem.regions_to_classes(prediction[..., k : k + 1])[:, :, 0])
+    return dice
+
+
+def plot_failure_montage(
+    cohorts: Sequence[Mapping[str, str]],
+    selections: Sequence[Mapping[str, str | None]],
+    tables: Sequence[pd.DataFrame],
+    roles: Sequence[tuple[str, str]],
+    cfg: Any,
+) -> tuple[Figure, list[dict[str, Any]]]:
+    """Draws one row per cohort and, per role, a reference | prediction pair.
+
+    Args:
+        cohorts: Per cohort `name`, `eval_dir`, `prep_dir`.
+        selections: Per cohort, role name -> case id (None = no such case).
+        tables: Per cohort per-case table (Dice check, gate decision).
+        roles: `(role name, column title)` in column order.
+        cfg: Config with `inference.postprocess`.
+
+    Returns:
+        The Figure and one record per drawn case (cohort, role, case_id, WT/TC Dice, decision).
+    """
+    n_rows, n_roles = len(cohorts), len(roles)
+    sem = _semester()
+    records: list[dict[str, Any]] = []
+    with plt.rc_context(paper_rc(7.0)):
+        fig = plt.figure(figsize=(7.2, 1.62 * n_rows + 0.6))
+        # Per role: two image columns, then a thin spacer column before the next role.
+        ratios = ([1.0, 1.0] + [0.14]) * n_roles
+        grid = fig.add_gridspec(
+            n_rows, len(ratios) - 1, width_ratios=ratios[:-1], wspace=0.03, hspace=0.34
+        )
+        for r, (cohort, selection, table) in enumerate(zip(cohorts, selections, tables)):
+            for c, (role, title) in enumerate(roles):
+                ax_ref = fig.add_subplot(grid[r, 3 * c])
+                ax_pred = fig.add_subplot(grid[r, 3 * c + 1])
+                if r == 0:
+                    ax_ref.text(1.0, 1.04, title, transform=ax_ref.transAxes, ha="center",
+                                va="bottom", fontsize=7.5, fontweight="bold")  # fmt: skip
+                if c == 0:
+                    ax_ref.text(-0.06, 0.5, cohort["name"], transform=ax_ref.transAxes,
+                                rotation=90, ha="right", va="center", fontsize=8)  # fmt: skip
+                case_id = selection.get(role)
+                if case_id is None:
+                    for ax in (ax_ref, ax_pred):
+                        ax.set_xticks([])
+                        ax.set_yticks([])
+                        ax.grid(visible=False)
+                    ax_ref.text(1.0, 0.5, "none in this cohort", transform=ax_ref.transAxes,
+                                ha="center", va="center", fontsize=6.5, color="0.4")  # fmt: skip
+                    continue
+                row = table[table["case_id"].astype(str) == case_id].iloc[0]
+                dice = draw_montage_case(ax_ref, ax_pred, cohort, case_id, row, cfg)
+                decision = str(row.get("decision", ""))
+                ax_ref.text(0.03, 0.97, "reference", transform=ax_ref.transAxes, ha="left",
+                            va="top", fontsize=5.5, color="white")  # fmt: skip
+                ax_pred.text(0.03, 0.97, "prediction", transform=ax_pred.transAxes, ha="left",
+                             va="top", fontsize=5.5, color="white")  # fmt: skip
+                ax_ref.text(1.0, -0.03, f"{case_id}\nWT {dice['WT']:.2f} \u00b7 TC {dice['TC']:.2f}"
+                            f" \u00b7 {decision}", transform=ax_ref.transAxes, ha="center",
+                            va="top", fontsize=5.5)  # fmt: skip
+                records.append(
+                    dict(cohort=cohort["name"], role=role, case_id=case_id,
+                         dice_WT=dice["WT"], dice_TC=dice["TC"], decision=decision)
+                )  # fmt: skip
+        handles = [
+            matplotlib.patches.Patch(color=colour, alpha=0.6, label=name)
+            for name, colour in sem._EXAMPLE_CLASSES.values()
+        ]
+        fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False,
+                   bbox_to_anchor=(0.5, -0.005))  # fmt: skip
+    return fig, records
+
+
+def run_failure_montage(cfg: DictConfig) -> list[Path]:
+    """Selects cases from the tracked per-case tables, draws Figure 6 and saves it.
+
+    Skips (returns `[]`) with a warning when the volumes or logits are not on disk, so a
+    clean clone can still regenerate the other figures.
+    """
+    fc = cfg.failure_montage
+    cohorts_raw = [{k: str(v) for k, v in c.items()} for c in fc.cohorts]  # repo-relative
+    cohorts = [dict(c) for c in cohorts_raw]
+    roles = [(str(r.name), str(r.title)) for r in fc.roles]
+    required = [_resolve(c["per_case"]) for c in cohorts]
+    local = [_resolve(c["prep_dir"]) for c in cohorts]
+    local += [_resolve(Path(c["eval_dir"]) / "logits") for c in cohorts]
+    absent = [str(p) for p in [*required, *local] if not p.exists()]
+    if absent:
+        logger.warning("failure_montage SKIPPED: %s Missing: %s", _NEEDS_LOCAL_DATA, absent)
+        return []
+    for c in cohorts:  # make the paths absolute for the loaders
+        c["eval_dir"] = str(_resolve(c["eval_dir"]))
+        c["prep_dir"] = str(_resolve(c["prep_dir"]))
+    tables = [pd.read_csv(_resolve(c["per_case"])) for c in cohorts]
+    rules = {str(r.name): r for r in fc.roles}
+    selections = [
+        {
+            name: select_montage_case(
+                t, bool(rule.accepted), bool(rule.usable), str(rule.pick), str(fc.dice_col)
+            )
+            for name, rule in rules.items()
+        }
+        for t in tables
+    ]
+    fig, records = plot_failure_montage(cohorts, selections, tables, roles, cfg)
+    per_case_paths = [c["per_case"] for c in cohorts_raw]
+    lines = _sidecar_header(_command_line(), per_case_paths)
+    local_inputs = [str(Path(c["eval_dir"]) / "logits") for c in cohorts_raw]
+    local_inputs += [c["prep_dir"] for c in cohorts_raw]
+    lines.append("also read (local only, not hashed): " + "; ".join(local_inputs))
+    lines.append(_NEEDS_LOCAL_DATA)
+    lines.append("selection rules (deterministic; ties go to the smaller case_id):")
+    for r in fc.roles:
+        lines.append(
+            f"  {r.name}: accepted={r.accepted}, usable={r.usable}, pick={r.pick} on {fc.dice_col}"
+        )
+    lines.append("chosen cases (Dice recomputed from the logits, matched the table to 1e-3):")
+    for rec in records:
+        lines.append(
+            f"  {rec['cohort']} / {rec['role']}: {rec['case_id']}  WT {rec['dice_WT']:.4f}  "
+            f"TC {rec['dice_TC']:.4f}  decision={rec['decision']}"
+        )
+    lines += [
+        "",
+        "draft caption:",
+        "Deployed model (neurovision, seed 42), one row per cohort. Per case, left: reference; "
+        "right: prediction, on the FLAIR axial slice with the largest reference whole-tumour "
+        "area. Columns: a typical case (median WT Dice among accepted and usable), a silent "
+        "failure (accepted but unusable; the median WT Dice among those), and a correctly "
+        "refused case (refused and unusable; the lowest WT Dice). Cases are chosen by "
+        "these rules from results/error_budget/per_case_*.csv, not by eye. Annotated: "
+        "case id, WT and TC Dice, and the gate decision. Class colours as in the legend.",
+    ]
+    paths = save_figure(fig, _resolve(cfg.out_dir), fc.stem, int(cfg.dpi), "\n".join(lines) + "\n")
+    plt.close(fig)
+    return paths
+
+
 # Later figures plug in here: name -> function(cfg) returning the written paths.
 FIGURES: dict[str, Callable[[DictConfig], list[Path]]] = {
     "realised_vs_nominal": run_realised_vs_nominal,
@@ -1148,6 +1395,7 @@ FIGURES: dict[str, Callable[[DictConfig], list[Path]]] = {
     "recalibration_cost": run_recalibration_cost,
     "severity_dose_response": run_severity_dose_response,
     "real_dicom_three_column": run_real_dicom_three_column,
+    "failure_montage": run_failure_montage,
 }
 
 

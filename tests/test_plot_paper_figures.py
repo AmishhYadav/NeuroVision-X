@@ -379,3 +379,108 @@ def test_real_dicom_plot_and_save(tmp_path):
     assert sum(len(ln.get_xdata()) == 3 and ln.get_marker() == "None" for ln in ax.lines) == 4
     paths = mod.save_figure(fig, tmp_path / "o", "f5", 50, "x")
     assert all(p.exists() for p in paths)
+
+
+# --------------------------------------------------------------------------- #
+# Figure 6 (synthetic volumes written to tmp_path)
+# --------------------------------------------------------------------------- #
+def _montage_table():
+    return pd.DataFrame(
+        {
+            "case_id": ["a", "b", "c", "d", "e", "f", "g"],
+            "accepted": [True, True, True, True, False, False, True],
+            "usable": [True, True, True, False, False, False, False],
+            "dice_WT": [0.90, 0.80, 0.95, 0.5, 0.2, 0.1, 0.4],
+        }
+    )
+
+
+def test_select_montage_case_rules():
+    t = _montage_table()
+    # accepted & usable: Dice 0.90/0.80/0.95, median 0.90 -> "a"
+    assert mod.select_montage_case(t, True, True, "median") == "a"
+    # accepted & unusable: d (0.5) and g (0.4), median 0.45: tie -> smaller id "d"
+    assert mod.select_montage_case(t, True, False, "median") == "d"
+    # refused & unusable: lowest Dice -> "f"
+    assert mod.select_montage_case(t, False, False, "min") == "f"
+    # no refused & usable case -> None
+    assert mod.select_montage_case(t, False, True, "min") is None
+    # row order must not matter
+    assert mod.select_montage_case(t.iloc[::-1], True, False, "median") == "d"
+    with pytest.raises(ValueError, match="pick"):
+        mod.select_montage_case(t, True, True, "mean")
+
+
+def _montage_case(tmp_path, name="case1"):
+    import numpy as np
+    from omegaconf import OmegaConf
+
+    size = 16
+    label = np.zeros((size, size, size), dtype=np.int64)
+    label[4:12, 4:12, 4:12] = 2  # WT only (edema)
+    label[5:11, 5:11, 5:11] = 1  # TC (necrotic core)
+    label[6:10, 6:10, 6:10] = 3  # ET, 64 voxels >= min_component_size 50
+    prep = tmp_path / "prep" / name
+    prep.mkdir(parents=True)
+    np.save(prep / "label.npy", label.astype(np.uint8))
+    np.save(prep / "image.npy", np.random.default_rng(0).normal(size=(4, size, size, size)))
+    regions = np.stack([label == 3, (label == 1) | (label == 3), label > 0]).astype(np.float32)
+    logits = np.where(regions > 0, 10.0, -10.0).astype(np.float16)  # prediction == reference
+    (tmp_path / "ev" / "logits").mkdir(parents=True)
+    np.save(tmp_path / "ev" / "logits" / f"{name}.npy", logits)
+    cohort = {
+        "name": "Synthetic",
+        "eval_dir": str(tmp_path / "ev"),
+        "prep_dir": str(tmp_path / "prep"),
+    }
+    pp = dict(
+        threshold=0.5, enforce_nesting=True, min_component_size=50, connectivity=1,
+        keep_largest_only=False, et_min_volume=0,
+    )  # fmt: skip
+    cfg = OmegaConf.create({"inference": {"postprocess": pp}})
+    return cohort, cfg
+
+
+def test_failure_montage_draws_and_checks_dice(tmp_path):
+    cohort, cfg = _montage_case(tmp_path)
+    row = pd.Series({"case_id": "case1", "dice_ET": 1.0, "dice_TC": 1.0, "dice_WT": 1.0,
+                     "decision": "proceed"})  # fmt: skip
+    table = pd.DataFrame([row])
+    fig, records = mod.plot_failure_montage(
+        [cohort], [{"typical": "case1", "refused": None}], [table],
+        [("typical", "Typical"), ("refused", "Refused")], cfg,
+    )  # fmt: skip
+    assert records[0]["case_id"] == "case1" and records[0]["dice_WT"] == pytest.approx(1.0)
+    texts = [t.get_text() for ax in fig.axes for t in ax.texts]
+    assert any("none in this cohort" in t for t in texts)  # the role with no case
+    assert any("case1" in t and "proceed" in t for t in texts)
+    # wrong table Dice -> the sanity check must fail loudly
+    bad = table.assign(dice_WT=0.5)
+    with pytest.raises(AssertionError, match="Dice sanity check"):
+        mod.plot_failure_montage(
+            [cohort], [{"typical": "case1"}], [bad], [("typical", "Typical")], cfg
+        )
+
+
+def test_failure_montage_skips_without_local_data(tmp_path, caplog):
+    from omegaconf import OmegaConf
+
+    cfg = OmegaConf.create(
+        {
+            "out_dir": str(tmp_path),
+            "dpi": 50,
+            "failure_montage": {
+                "stem": "m",
+                "dice_col": "dice_WT",
+                "cohorts": [
+                    {"name": "X", "per_case": str(tmp_path / "nope.csv"),
+                     "eval_dir": str(tmp_path / "ev"), "prep_dir": str(tmp_path / "prep")}
+                ],
+                "roles": [],
+            },
+        }
+    )  # fmt: skip
+    with caplog.at_level("WARNING"):
+        assert mod.run_failure_montage(cfg) == []
+    assert "SKIPPED" in caplog.text and "local" in caplog.text
+    assert not list(tmp_path.glob("m.*"))
