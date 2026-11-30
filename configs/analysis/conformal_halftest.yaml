@@ -1,0 +1,33 @@
+# @package _global_
+# scripts/conformal_halftest.py -- half-test calibration check (EXPLORATORY).
+# Protocol: docs/research_docs/protocols/halftest_calibration_protocol.md (written before the run).
+# Primary config of that script (config_name=analysis/conformal_halftest); keys are top-level.
+# Output goes to outputs/; `python scripts/sync_results.py` mirrors it into results/conformal_halftest/.
+# All paths are repo-relative (resolved against the repo root) or absolute.
+
+out_dir: outputs/conformal_halftest
+
+n_halvings: 1000        # protocol: 1,000 random halvings of the 189 test cases (94 / 95)
+seed: 42                # one default_rng(seed) stream, same convention as conformal v2 re-splits
+rcps_order_seed: 42     # RCPS case-order seed, same as conformal v2
+alphas: [0.05, 0.1, 0.2]
+delta: 0.1
+regions: [ET, TC, WT]
+# Empty-reference convention, identical to conformal v2: ET empty -> loss 0; TC/WT empty -> excluded.
+empty: {ET: zero, TC: exclude, WT: exclude}
+
+# Per model: the extended-grid TEST curves (written by conformal v2, no inference here), the
+# val-fitted thresholds (fits.csv) and the val+test re-split summary (resplits.csv) to compare with.
+models:
+  neurovision:
+    test_curves: outputs/conformal_v2/curves/neurovision/eval_test/curves.npz
+    val_fits: results/conformal_v2/fits.csv
+    resplits: results/conformal_v2/resplits.csv
+  baseline_unet3d:
+    test_curves: outputs/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz
+    val_fits: results/conformal_v2/fits.csv
+    resplits: results/conformal_v2/resplits.csv
+  nnunet_gatea:
+    test_curves: outputs/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz
+    val_fits: results/conformal_v2_nnunet/fits.csv
+    resplits: results/conformal_v2_nnunet/resplits.csv

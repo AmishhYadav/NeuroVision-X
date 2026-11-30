@@ -3976,3 +3976,15 @@ evidence about the setup, and forgetting it means repeating it.
     `training.loss.name = dice_ce`, deep supervision disabled;
     `outputs/neurovision/checkpoints/best.pt` (epoch 69) has
     `training.loss.name = multitask`, deep supervision enabled. Note 76 stands.
+
+77. **HALF-TEST CALIBRATION CHECK (EXPLORATORY) -- NO OPTIMISM FROM VAL-SELECTED
+    CHECKPOINTS (2026-12-01).** Protocol `protocols/halftest_calibration_protocol.md`
+    (`faa3a91`, written before the run; raised by internal review M7). 1,000 halvings of
+    the 189 test cases (94 fit / 95 evaluate), CRC and RCPS (δ 0.1), three models, WT/TC/ET,
+    α 0.05/0.10/0.20, v2 fitters reused, saved extended-grid curves, no inference (53 s CPU).
+    **53 of 54 consistent**; the one that differs is `neurovision` ET RCPS α 0.05 (p_exceed
+    0.204 vs limit 0.18; 93/1,000 halvings feasible — the ET miss floor, as in C34). Mean
+    realised below α everywhere, typically 0.003–0.012 below the val+test re-splits; three
+    re-split FAILS (dual ET 0.05 CRC, U-Net TC 0.10 RCPS, nnU-Net ET 0.05 RCPS) read
+    consistent here. Independent hand re-implementation of one cell: 0.0894 vs 0.0883.
+    Files: `results/conformal_halftest/summary.csv`, `summary.json`. Claim C41.

@@ -1,0 +1,29 @@
+{
+  "protocol": "docs/research_docs/protocols/halftest_calibration_protocol.md",
+  "label": "exploratory",
+  "sources": [
+    "outputs/conformal_v2/curves/neurovision/eval_test/curves.npz",
+    "results/conformal_v2/fits.csv",
+    "results/conformal_v2/resplits.csv",
+    "outputs/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz",
+    "results/conformal_v2/fits.csv",
+    "results/conformal_v2/resplits.csv",
+    "outputs/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz",
+    "results/conformal_v2_nnunet/fits.csv",
+    "results/conformal_v2_nnunet/resplits.csv"
+  ],
+  "git_sha": "da9bd40ac2323fd63cbbc6c32e8ea32ccd630db2",
+  "n_halvings": 1000,
+  "seed": 42,
+  "rcps_order_seed": 42,
+  "delta": 0.1,
+  "alphas": [
+    0.05,
+    0.1,
+    0.2
+  ],
+  "n_cases": 189,
+  "n_calibration": 94,
+  "n_evaluation": 95,
+  "wall_time_s": 53.3
+}
