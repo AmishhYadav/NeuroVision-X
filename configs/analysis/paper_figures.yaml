@@ -8,6 +8,7 @@
 figures:
   - realised_vs_nominal
   - risk_gate_outcomes
+  - recalibration_cost
 
 # Repo-relative (resolved against the repo root) or absolute output directory.
 out_dir: paper/figures
@@ -63,3 +64,21 @@ risk_gate_outcomes:
     deployed: Deployed gate
     NV-ENT: "Risk-targeted, entropy"
     NV-ENSPD: "Risk-targeted, ensemble disagreement"  # ENS-PD: 1 - mean pairwise Dice of the three neurovision members (note 70)
+
+recalibration_cost:
+  stem: fig_recalibration_cost
+  splits: results/recalibration_cost/splits_summary.csv
+  k_needed: results/recalibration_cost/k_needed.csv
+  run_meta: results/recalibration_cost/run_meta.json   # minutes_per_case, min_feasible_rate
+  alpha: 0.10
+  models: [neurovision, baseline_unet3d, nnunet_gatea]
+  model_labels:
+    neurovision: Dual encoder
+    baseline_unet3d: Matched U-Net
+    nnunet_gatea: nnU-Net
+  # One column per entry.
+  panels:
+    - {cohort: ssa, region: WT}
+    - {cohort: ssa, region: TC}
+    - {cohort: ped, region: WT}
+    - {cohort: ped, region: TC}

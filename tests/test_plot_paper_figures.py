@@ -172,3 +172,68 @@ def test_gate_outcomes_plot_and_save(tmp_path):
     assert any("holds" in t.get_text() for t in fig.axes[0].texts)
     paths = mod.save_figure(fig, tmp_path / "o", "f2", 50, "x")
     assert all(p.exists() for p in paths)
+
+
+# --------------------------------------------------------------------------- #
+# Figure 3
+# --------------------------------------------------------------------------- #
+def _recal_frames(tmp_path, dup=False):
+    splits, kn = [], []
+    for model in ("m1", "m2"):
+        for cohort, region in (("ssa", "WT"), ("ped", "TC")):
+            for method in ("crc", "rcps"):
+                dead = cohort == "ped"  # PED TC: infeasible at every k
+                for k in (5, 10, 20):
+                    splits.append(
+                        dict(
+                            model=model, cohort=cohort, region=region, alpha=0.10,
+                            method=method, k=k, n_splits=1000,
+                            feasible_rate=0.0 if dead else (0.5 if k == 5 else 1.0),
+                            mean_realised_risk=float("nan") if dead else 0.05 + k / 1000,
+                            dice_median=float("nan") if dead else 0.8,
+                        )
+                    )  # fmt: skip
+                kn.append(
+                    dict(
+                        model=model, cohort=cohort, region=region, alpha=0.10, method=method,
+                        k_needed=float("nan") if dead else 10.0, restorable=not dead,
+                        frozen_dice_median=0.9,
+                    )
+                )  # fmt: skip
+    if dup:
+        splits.append(splits[0])
+    a = tmp_path / "s.csv"
+    b = tmp_path / "k.csv"
+    pd.DataFrame(splits).to_csv(a, index=False)
+    pd.DataFrame(kn).to_csv(b, index=False)
+    return a, b
+
+
+def test_recalibration_loader_and_duplicates(tmp_path):
+    a, b = _recal_frames(tmp_path)
+    s, k = mod.load_recalibration(a, b, 0.10)
+    assert len(s) == 2 * 2 * 2 * 3 and len(k) == 8
+    a2, b2 = _recal_frames(tmp_path, dup=True)
+    with pytest.raises(ValueError, match="duplicate"):
+        mod.load_recalibration(a2, b2, 0.10)
+
+
+def test_recalibration_plot_values_and_annotation(tmp_path):
+    a, b = _recal_frames(tmp_path)
+    s, k = mod.load_recalibration(a, b, 0.10)
+    panels = [("ssa", "WT"), ("ped", "TC")]
+    fig = mod.plot_recalibration_cost(s, k, ["m1", "m2"], panels, 0.10)
+    assert len(fig.axes) == 4  # 2 rows x 2 panels
+    top_ped = fig.axes[1]
+    assert any("not restorable" in t.get_text() for t in top_ped.texts)
+    top_ssa = fig.axes[0]
+    # plotted value for m1/crc at k=10 is 0.05 + 10/1000, read off the line data
+    ys = [y for ln in top_ssa.lines if len(ln.get_xdata()) == 3 for y in ln.get_ydata()]
+    assert pytest.approx(0.06) in list(ys)
+    # a k_needed tick exists, and k=5 points (feasible_rate 0.5) are hollow
+    assert any(ln.get_marker() == "|" for ln in top_ssa.lines)
+    assert any(
+        ln.get_marker() == "o" and ln.get_markerfacecolor() == "white" for ln in top_ssa.lines
+    )
+    paths = mod.save_figure(fig, tmp_path / "o", "f3", 50, "x")
+    assert all(p.exists() for p in paths)

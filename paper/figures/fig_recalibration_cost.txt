@@ -1,0 +1,9 @@
+command: python scripts/plot_paper_figures.py
+sources:
+  results/recalibration_cost/splits_summary.csv  sha256=bbae1c5485d2e611f9b0d2a9d6e9d525a0c07c8c84ca4f0e1428a01ebd4b9b9c
+  results/recalibration_cost/k_needed.csv  sha256=cab1ab8dcbcbf0817884c55e39ceece9cf95ca92a9755a88aaf00282395927b0
+filter: alpha=0.1; panels=[('ssa', 'WT'), ('ssa', 'TC'), ('ped', 'WT'), ('ped', 'TC')]; models=['neurovision', 'baseline_unet3d', 'nnunet_gatea']
+n_splits per cell: [1000]
+
+draft caption:
+Counterfactual, not external validation: for each cohort, k of its own cases are drawn at random (1000 random splits), the conformal threshold is refit on them, and the miss rate and mask quality are read on the held-out remainder. Top: mean held-out miss rate against k; dashed horizontal line: target alpha = 0.1. Bottom: median Dice of the recalibrated mask; thin horizontal lines: Dice at the frozen BraTS-val threshold. Colour: model; solid: CRC; dashed: RCPS. Hollow points: a feasible threshold existed in fewer than 90% of splits. Vertical ticks: smallest k that restores the bound. Annotator time is k x 1 h/case, a literature rate (Lotan et al., AJNR 2022), not measured here. Source: results/recalibration_cost/splits_summary.csv; results/recalibration_cost/k_needed.csv.

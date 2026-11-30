@@ -523,10 +523,203 @@ def run_risk_gate_outcomes(cfg: DictConfig) -> list[Path]:
     return paths
 
 
+# --------------------------------------------------------------------------- #
+# Figure 3 -- cost of local recalibration
+# --------------------------------------------------------------------------- #
+_SPLIT_COLUMNS: tuple[str, ...] = (
+    "model", "cohort", "region", "alpha", "method", "k", "feasible_rate",
+    "mean_realised_risk", "dice_median",
+)  # fmt: skip
+_KNEEDED_COLUMNS: tuple[str, ...] = (
+    "model", "cohort", "region", "alpha", "method", "k_needed", "restorable",
+    "frozen_dice_median",
+)  # fmt: skip
+_SPLIT_KEY = ["model", "cohort", "region", "alpha", "method", "k"]
+_KNEEDED_KEY = ["model", "cohort", "region", "alpha", "method"]
+_COHORT_SHORT = {"test": "BraTS test", "ssa": "SSA", "ped": "PED"}
+_METHOD_STYLE = {"crc": "-", "rcps": "--"}
+
+
+def load_recalibration(
+    splits_path: str | Path, k_needed_path: str | Path, alpha: float
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Loads the recalibration-cost tables at one alpha and checks one row per cell.
+
+    Args:
+        splits_path: `splits_summary.csv` (one row per model/cohort/region/alpha/method/k).
+        k_needed_path: `k_needed.csv` (one row per model/cohort/region/alpha/method).
+        alpha: Nominal alpha to keep.
+
+    Returns:
+        `(splits, k_needed)`, both filtered to `alpha`.
+
+    Raises:
+        ValueError: A required column is missing or a cell has more than one row.
+    """
+    out = []
+    for path, cols, key in (
+        (splits_path, _SPLIT_COLUMNS, _SPLIT_KEY),
+        (k_needed_path, _KNEEDED_COLUMNS, _KNEEDED_KEY),
+    ):
+        df = pd.read_csv(path)
+        missing = [c for c in cols if c not in df.columns]
+        if missing:
+            raise ValueError(f"{path}: missing required columns {missing}")
+        df = df[(df["alpha"] - alpha).abs() < 1e-9].reset_index(drop=True)
+        dup = df.duplicated(key, keep=False)
+        if dup.any():
+            raise ValueError(f"{path}: duplicate cells:\n{df.loc[dup, key]}")
+        out.append(df)
+    return out[0], out[1]
+
+
+def plot_recalibration_cost(
+    splits: pd.DataFrame,
+    k_needed: pd.DataFrame,
+    models: Sequence[str],
+    panels: Sequence[tuple[str, str]],
+    alpha: float,
+    model_labels: Mapping[str, str] | None = None,
+    min_feasible_rate: float = 0.9,
+) -> Figure:
+    """Draws held-out miss rate (row 1) and mask Dice (row 2) against local cases k.
+
+    Colour = model, solid = CRC, dashed = RCPS. A point is hollow when fewer than
+    `min_feasible_rate` of the random splits gave a feasible threshold (its mean is
+    then over a biased subset). A vertical tick marks k_needed on each curve; a thin
+    horizontal line is the frozen-threshold Dice. A panel where no model/method is
+    restorable at any k is annotated "not restorable".
+
+    Args:
+        splits: From `load_recalibration`.
+        k_needed: From `load_recalibration`.
+        models: Models to draw, in legend order.
+        panels: `(cohort, region)` per column.
+        alpha: Nominal alpha (horizontal dashed line in row 1).
+        model_labels: Optional model key -> legend text.
+        min_feasible_rate: Feasibility below which a point is drawn hollow.
+
+    Returns:
+        The Figure (2 rows x len(panels) columns).
+    """
+    labels = dict(model_labels or {})
+    with plt.rc_context(paper_rc(8.0)):
+        fig, axes = plt.subplots(
+            2, len(panels), figsize=(7.0, 4.4), sharex="col", sharey="row", squeeze=False
+        )
+        for c, (cohort, region) in enumerate(panels):
+            top, bottom = axes[0][c], axes[1][c]
+            top.axhline(alpha, ls="--", color="0.3", lw=1.0, zorder=1)
+            panel = splits[(splits["cohort"] == cohort) & (splits["region"] == region)]
+            kn_panel = k_needed[(k_needed["cohort"] == cohort) & (k_needed["region"] == region)]
+            for m, model in enumerate(models):
+                colour = MODEL_COLOR_CYCLE[m % len(MODEL_COLOR_CYCLE)]
+                for method, ls in _METHOD_STYLE.items():
+                    cell = panel[(panel["model"] == model) & (panel["method"] == method)]
+                    cell = cell.dropna(subset=["mean_realised_risk"]).sort_values("k")
+                    kn = kn_panel[(kn_panel["model"] == model) & (kn_panel["method"] == method)]
+                    if not kn.empty and pd.notna(kn["frozen_dice_median"].iloc[0]):
+                        bottom.axhline(
+                            kn["frozen_dice_median"].iloc[0], color=colour, ls=ls, lw=0.5, alpha=0.6
+                        )
+                    if cell.empty:
+                        continue
+                    for ax, col in ((top, "mean_realised_risk"), (bottom, "dice_median")):
+                        ax.plot(cell["k"], cell[col], color=colour, ls=ls, lw=1.1, zorder=3)
+                        for _, row in cell.iterrows():
+                            solid = row["feasible_rate"] >= min_feasible_rate
+                            ax.plot(
+                                [row["k"]], [row[col]], marker="o", ms=3, color=colour,
+                                mfc=colour if solid else "white", zorder=4,
+                            )  # fmt: skip
+                        if not kn.empty and pd.notna(kn["k_needed"].iloc[0]):
+                            at_k = cell[cell["k"] == kn["k_needed"].iloc[0]]
+                            if not at_k.empty:
+                                ax.plot(
+                                    [at_k["k"].iloc[0]], [at_k[col].iloc[0]], marker="|",
+                                    ms=11, mew=1.6, color=colour, zorder=5,
+                                )  # fmt: skip
+            if not kn_panel["restorable"].astype(bool).any():
+                note = "not restorable"
+                if panel["mean_realised_risk"].isna().all():
+                    # Every random split was infeasible, so there is no curve to draw.
+                    note += "\n(no feasible threshold\nat any $k$)"
+                top.text(0.5, 0.93, note, transform=top.transAxes, ha="center",
+                         va="top", fontsize=7, style="italic")  # fmt: skip
+            top.set_title(f"{_COHORT_SHORT.get(cohort, cohort)} {region}")
+            bottom.set_xlabel("local labelled cases $k$")
+            if c == 0:
+                top.set_ylabel("held-out realised\nmiss rate")
+                bottom.set_ylabel("median Dice of\nrecalibrated mask")
+        # Same k range everywhere, so a panel with no curve (all infeasible) is still scaled.
+        in_panels = pd.Series(False, index=splits.index)
+        for cohort, region in panels:
+            in_panels |= (splits["cohort"] == cohort) & (splits["region"] == region)
+        k_all = splits.loc[in_panels, "k"]
+        for ax in axes.ravel():  # sharex is per column, so set every axes
+            ax.set_xlim(k_all.min() - 2, k_all.max() + 2)
+        top_row_max = splits["mean_realised_risk"].max()
+        axes[0][0].set_ylim(0, max(top_row_max * 1.05, alpha * 1.2))
+        axes[1][0].set_ylim(0, 1.0)
+        handles = [
+            Line2D([], [], color=MODEL_COLOR_CYCLE[m % len(MODEL_COLOR_CYCLE)],
+                   label=labels.get(model, model))
+            for m, model in enumerate(models)
+        ]  # fmt: skip
+        handles += [
+            Line2D([], [], color="0.2", ls="-", label="CRC"),
+            Line2D([], [], color="0.2", ls="--", label="RCPS"),
+            Line2D([], [], color="0.3", ls="--", lw=1.0, label="target $\\alpha$"),
+            Line2D([], [], marker="o", color="0.2", mfc="white", ls="",
+                   label=f"feasible in < {min_feasible_rate:.0%} of splits"),
+            Line2D([], [], marker="|", color="0.2", ls="", ms=9, mew=1.6, label="$k$ needed"),
+            Line2D([], [], color="0.2", lw=0.5, label="frozen-threshold Dice"),
+        ]  # fmt: skip
+        fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.01))
+        fig.tight_layout(rect=(0, 0.13, 1, 1))
+    return fig
+
+
+def run_recalibration_cost(cfg: DictConfig) -> list[Path]:
+    """Loads the recalibration-cost CSVs, draws Figure 3 and saves it with its sidecar."""
+    fc = cfg.recalibration_cost
+    sources = [fc.splits, fc.k_needed]
+    alpha = float(fc.alpha)
+    splits, k_needed = load_recalibration(_resolve(fc.splits), _resolve(fc.k_needed), alpha)
+    panels = [(p.cohort, p.region) for p in fc.panels]
+    model_labels = OmegaConf.to_container(fc.get("model_labels", {}))
+    meta = json.loads(_resolve(fc.run_meta).read_text())
+    minutes = meta["config"]["minutes_per_case"]
+    fig = plot_recalibration_cost(
+        splits, k_needed, list(fc.models), panels, alpha, model_labels,
+        float(meta["config"]["min_feasible_rate"]),
+    )  # fmt: skip
+    lines = _sidecar_header(_command_line(), sources)
+    lines.append(f"filter: alpha={alpha}; panels={panels}; models={list(fc.models)}")
+    lines.append(f"n_splits per cell: {sorted(splits['n_splits'].unique().tolist())}")
+    lines += [
+        "",
+        "draft caption:",
+        "Counterfactual, not external validation: for each cohort, k of its own cases are drawn "
+        "at random (1000 random splits), the conformal threshold is refit on them, and the "
+        "miss rate and mask quality are read on the held-out remainder. Top: mean held-out miss "
+        f"rate against k; dashed horizontal line: target alpha = {alpha}. Bottom: median Dice of "
+        "the recalibrated mask; thin horizontal lines: Dice at the frozen BraTS-val threshold. "
+        "Colour: model; solid: CRC; dashed: RCPS. Hollow points: a feasible threshold existed in "
+        "fewer than 90% of splits. Vertical ticks: smallest k that restores the bound. "
+        f"Annotator time is k x {minutes / 60:g} h/case, a literature rate (Lotan et al., AJNR "
+        "2022), not measured here. Source: " + "; ".join(sources) + ".",
+    ]
+    paths = save_figure(fig, _resolve(cfg.out_dir), fc.stem, int(cfg.dpi), "\n".join(lines) + "\n")
+    plt.close(fig)
+    return paths
+
+
 # Later figures plug in here: name -> function(cfg) returning the written paths.
 FIGURES: dict[str, Callable[[DictConfig], list[Path]]] = {
     "realised_vs_nominal": run_realised_vs_nominal,
     "risk_gate_outcomes": run_risk_gate_outcomes,
+    "recalibration_cost": run_recalibration_cost,
 }
 
 
