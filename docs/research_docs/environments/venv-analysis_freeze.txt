@@ -50,7 +50,7 @@ msgpack==1.2.2
 narwhals==2.25.0
 ndindex==1.10.1
 networkx==3.6.1
--e .  (this repository)
+# -e .  (this repository)
 nibabel==5.4.2
 nnunetv2==2.8.1
 numexpr==2.14.2
