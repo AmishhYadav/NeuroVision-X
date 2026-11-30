@@ -230,7 +230,7 @@ condition (trap 9), results pulled and synced to `results/` the same day.
 | 2027-01-13 | W3.1 single pass `[ ]` · W3.5 `[x]` 2026-11-25 (descriptive; note 74, C39: ~5/15/25–50 cases CRC, ~2× RCPS; low-α masks ~2× volume; PED TC/ET unrestorable) · W5.4 methods + results |
 | 2027-02-01 | W4 stretch decision · W5.4 · W5.5 · W6.3 if triggered · W6.4 `[~]` (2026-11-24 survey, nothing deleted: `outputs/` 80 GB is almost all live logits; the 87 `ambiguity_*` dirs total 1.9 MB (already reclaimed); `kaggle_kernels/d3-*` 5.8 GB hold the only copies of the four D3 `last.pt` — keep; `brag-output-2026-10-09-082121` 84 MB removed from repo root 2026-11-24 (author OK; moved to Trash). ≥ 100 GiB free is not reachable from regenerable caches; the lockbox fits if only the 235 clean UCSF-PDGM patients are fetched — size to check before download) |
 | 2027-02-15 | **Full draft** · W5.6 round 1 · W7.1–W7.2 |
-| 2027-03 | W5.6 round 2 · W5.7 · W7.4–W7.6 |
+| 2027-03 | W5.6 round 2 · W5.7 · W7.4 · W7.5 `[x]` 2026-11-30 (Kaggle API `dataset_list(mine=True)`: all 7 datasets `isPrivate=True` — neurovision-checkpoints, -brats-prep, -brats-ped-prep, -brats-ssa-prep, -nnunet-raw, -baseline-best, -baseline-ckpt) · W7.6 |
 | 2027-04-15 | **W5.8 submit; D-B, D-C** |
 | 2027-04 → 06 | Capstone (§B8) |
 
