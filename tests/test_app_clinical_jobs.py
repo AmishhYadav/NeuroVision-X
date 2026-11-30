@@ -33,8 +33,14 @@ from neurovision.anatomy.burden import CaseGeometry
 from neurovision.anatomy.shape_descriptors import shape_profile
 from neurovision.data.clinical_preprocess import PreprocessResult
 from neurovision.data.dicom_ingest import ROLES, IngestResult, RoleAssignment, SeriesOutcome
-from neurovision.inference.gatekeeper import Decision, GateDecision
-from neurovision.inference.input_qc import InputQCReport, Severity
+from neurovision.inference.gatekeeper import Decision, GateDecision, run_gatekeeper
+from neurovision.inference.input_qc import (
+    Finding,
+    InputQCReport,
+    Severity,
+    VolumeInfo,
+    run_input_qc,
+)
 
 # --- fixtures ----------------------------------------------------------------
 
@@ -645,6 +651,169 @@ def test_run_clinical_job_null_conformal_threshold_does_not_fail_job_when_displa
 
     assert result.state == "done"
     assert result.state != "failed"
+
+
+# --- thick-slice caution reaches the gatekeeper (W6.3) ------------------------
+
+
+def _qc_finding(check: str, severity: Severity, **detail: object) -> Finding:
+    return Finding(check=check, severity=severity, message=f"{check} {severity}", detail=detail)
+
+
+def _qc_report_of(*findings: Finding) -> InputQCReport:
+    severities = {finding.severity for finding in findings}
+    verdict = next(s for s in (Severity.REFUSE, Severity.WARN, Severity.OK) if s in severities)
+    return InputQCReport(verdict=verdict, findings=findings)
+
+
+def test_gate_report_carries_only_the_thick_slice_findings() -> None:
+    pre = _qc_report_of(
+        _qc_finding("geometry_consistency", Severity.WARN, thick_roles=["t1"]),
+        _qc_finding("spacing_range", Severity.WARN, thick_roles=["t2"]),
+        _qc_finding("anisotropy", Severity.WARN, thick_roles=["t2"]),
+    )
+    post = _qc_report_of(
+        _qc_finding("geometry_consistency", Severity.OK),
+        _qc_finding("spacing_range", Severity.OK),
+        _qc_finding("anisotropy", Severity.OK),
+    )
+
+    merged = clinical_jobs._gate_input_qc_report(pre, post)
+
+    assert merged.verdict is Severity.WARN
+    assert merged.findings == (post.findings[0], pre.findings[1], pre.findings[2])
+    assert post.verdict is Severity.OK  # the inputs are not modified
+
+
+@pytest.mark.parametrize(
+    "pre_finding",
+    [
+        _qc_finding("anisotropy", Severity.WARN),  # ordinary 2x-6x warning
+        _qc_finding("anisotropy", Severity.WARN, thick_roles=[]),
+        _qc_finding("spacing_range", Severity.OK),
+        _qc_finding("spacing_range", Severity.REFUSE, thick_roles=["t2"]),
+        _qc_finding("skull_present", Severity.WARN),
+    ],
+)
+def test_gate_report_is_the_post_report_when_nothing_is_thick(pre_finding: Finding) -> None:
+    post = _qc_report_of(_qc_finding(pre_finding.check, Severity.OK))
+    assert clinical_jobs._gate_input_qc_report(_qc_report_of(pre_finding), post) is post
+
+
+def test_gate_report_never_lowers_a_post_refusal() -> None:
+    pre = _qc_report_of(_qc_finding("spacing_range", Severity.WARN, thick_roles=["t2"]))
+    post = _qc_report_of(_qc_finding("spacing_range", Severity.REFUSE))
+
+    merged = clinical_jobs._gate_input_qc_report(pre, post)
+
+    assert merged.verdict is Severity.REFUSE
+    assert merged.findings == post.findings
+
+
+def _volume_infos_with_spacing(spacing: tuple[float, float, float]) -> dict[str, VolumeInfo]:
+    """Four healthy-looking `VolumeInfo`s on the expected grid, without any voxel array."""
+    shape = (240, 240, 155)
+    n_voxels = math.prod(shape)
+    return {
+        role: VolumeInfo(
+            role=role,
+            shape=shape,
+            affine=np.diag([*spacing, 1.0]),
+            spacing_mm=spacing,
+            n_nonzero=n_voxels // 10,
+            n_nonzero_in_mask=None,
+            n_voxels=n_voxels,
+            n_nonfinite=0,
+            p005=1.0,
+            p995=100.0,
+            robust_scale=10.0,
+        )
+        for role in ROLES
+    }
+
+
+@pytest.mark.parametrize(
+    ("spacing", "expected_decision", "expected_check"),
+    [
+        ((1.0, 1.0, 1.0), "proceed", None),
+        ((1.0, 1.0, 3.0), "proceed", None),  # ordinary anisotropy warning: unchanged
+        ((1.0, 1.0, 6.0), "proceed_with_caution", "spacing_range"),
+        ((0.4, 0.4, 3.0), "proceed_with_caution", "anisotropy"),  # refused before W6.3
+    ],
+)
+def test_run_clinical_job_thick_study_ends_with_caution(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    spacing: tuple[float, float, float],
+    expected_decision: str,
+    expected_check: str | None,
+) -> None:
+    """Real input QC and real gatekeeper; adult patient, good predicted Dice."""
+    settings = _settings(tmp_path)
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    _wire_full_pipeline_to_gatekeeper(monkeypatch, tmp_path)
+    monkeypatch.setattr(clinical_jobs, "run_input_qc", run_input_qc)
+    monkeypatch.setattr(clinical_jobs, "run_gatekeeper", run_gatekeeper)
+    monkeypatch.setattr(
+        clinical_jobs,
+        "ingest_study",
+        lambda cfg, study_dir, out_dir: dataclasses.replace(
+            _fake_ingest_study_all_roles(cfg, study_dir, out_dir), patient_age_years=55.0
+        ),
+    )
+
+    def _fake_loader(paths):
+        # Before registration: the study's own grid. After it: the 1 mm atlas grid.
+        registered = paths["t1"].name.startswith("prep_")
+        return _volume_infos_with_spacing((1.0, 1.0, 1.0) if registered else spacing), None
+
+    monkeypatch.setattr(clinical_jobs, "load_volume_infos", _fake_loader)
+    monkeypatch.setattr(
+        clinical_jobs, "_load_qc_model_and_cfg", lambda qc_checkpoint: (object(), None)
+    )
+    monkeypatch.setattr(
+        clinical_jobs, "_live_predicted_dice", lambda *args: {"WT": 0.95, "TC": 0.95}
+    )
+    # The calibrated thresholds file is gitignored, so supply thresholds inline.
+    compose = clinical_jobs._compose_clinical_cfg
+
+    def _compose_with_thresholds():
+        cfg = compose()
+        cfg.clinical.gatekeeper.thresholds = {
+            "predicted_dice": {"WT": [0.7, 0.8], "TC": [0.5, 0.6]},
+            "conformal_band": {"WT": [0.99, 0.9], "TC": [0.99, 0.9]},
+            "ood_score": [2.0, 1.0],
+            "calibration_n": 187,
+            "caution_quantile": 0.1,
+            "refuse_quantile": 0.02,
+        }
+        return cfg
+
+    monkeypatch.setattr(clinical_jobs, "_compose_clinical_cfg", _compose_with_thresholds)
+    monkeypatch.setattr(inference, "explain_case", lambda *args, **kwargs: None)
+    monkeypatch.setattr(clinical_jobs, "_export_dicom_seg", lambda *args: None)
+    monkeypatch.setattr(clinical_jobs, "_generate_report", lambda *args: None)
+
+    result = clinical_jobs.run_clinical_job(settings, job.job_id)
+
+    assert result.state == "done", result.error
+    assert result.gatekeeper_decision is not None
+    assert result.gatekeeper_decision["decision"] == expected_decision
+    verdicts = {v["signal"]: v for v in result.gatekeeper_decision["verdicts"]}
+    # input_qc is the only signal that may differ between these cases.
+    for signal in ("predicted_dice", "intended_use"):
+        assert verdicts[signal]["decision"] == "proceed"
+    reasons = verdicts["input_qc"]["detail"]["warning_reasons"]
+    if expected_check is None:
+        assert reasons == []
+    else:
+        assert any(r.startswith(f"{expected_check}:") and "thick" in r for r in reasons)
+        assert "thick" in verdicts["input_qc"]["message"]
+    # The measured post-registration report is stored unaltered, and the reason is on disk.
+    assert result.input_qc_post["verdict"] == "ok"
+    job_json = clinical_jobs.jobs.job_root(settings) / job.job_id / "job.json"
+    stored = json.loads(job_json.read_text())["gatekeeper_decision"]
+    assert stored == result.gatekeeper_decision
 
 
 # --- DICOM-SEG export (E6) wiring: _export_dicom_seg unit-level -------------

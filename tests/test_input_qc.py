@@ -270,6 +270,183 @@ def test_anisotropy_warns_then_refuses(
 
 
 # ---------------------------------------------------------------------------
+# 8b. Thick-slice policy (W6.3)
+# ---------------------------------------------------------------------------
+
+
+def _caution_cfg(**overrides: object) -> SimpleNamespace:
+    """`_make_cfg` plus the two thick-slice keys, at the deployed values."""
+    keys: dict[str, object] = {"thick_slice_policy": "caution", "thick_slice_max_mm": 6.6}
+    keys.update(overrides)
+    return _make_cfg(**keys)
+
+
+def _spacing_findings(
+    cfg: SimpleNamespace, **spacings: tuple[float, float, float]
+) -> tuple[Finding, Finding]:
+    """`check_spacing` on one volume per `role=spacing` keyword."""
+    volumes = {
+        role: _make_volume_info(role, affine=_eye_affine(spacing))
+        for role, spacing in spacings.items()
+    }
+    spacing_finding, aniso_finding = check_spacing(volumes, cfg.clinical.input_qc)
+    return spacing_finding, aniso_finding
+
+
+@pytest.mark.parametrize(
+    ("spacing", "expected_range", "expected_aniso"),
+    [
+        ((1.0, 1.0, 1.0), Severity.OK, Severity.OK),
+        ((1.0, 1.0, 3.0), Severity.OK, Severity.WARN),  # at the research limit
+        ((1.0, 1.0, 5.0), Severity.WARN, Severity.WARN),
+        ((0.34, 0.34, 6.5), Severity.WARN, Severity.WARN),  # ratio about 19
+        ((1.0, 1.0, 6.500081162408792), Severity.WARN, Severity.WARN),  # scored maximum
+        ((1.0, 1.0, 6.6), Severity.WARN, Severity.WARN),  # exactly at the ceiling
+        ((0.4, 0.4, 3.0), Severity.OK, Severity.WARN),  # high ratio, in the research range
+        ((4.0, 4.0, 4.0), Severity.WARN, Severity.OK),  # thick but isotropic
+        ((1.0, 1.0, 6.61), Severity.REFUSE, Severity.REFUSE),  # above the ceiling
+        ((1.0, 1.0, 7.500000964202816), Severity.REFUSE, Severity.REFUSE),  # never scored
+        ((0.2, 1.0, 5.0), Severity.REFUSE, Severity.REFUSE),  # too fine AND thick
+        ((0.2, 0.2, 0.2), Severity.REFUSE, Severity.OK),  # too fine only
+        ((8.5, 8.5, 8.5), Severity.REFUSE, Severity.OK),  # above the ceiling, isotropic
+    ],
+)
+def test_caution_policy_severities(
+    spacing: tuple[float, float, float],
+    expected_range: Severity,
+    expected_aniso: Severity,
+) -> None:
+    range_finding, aniso_finding = _spacing_findings(_caution_cfg(), t1=spacing)
+    assert range_finding.check == "spacing_range"
+    assert aniso_finding.check == "anisotropy"
+    assert range_finding.severity is expected_range
+    assert aniso_finding.severity is expected_aniso
+
+
+def test_ordinary_anisotropy_warning_carries_no_thick_roles_key() -> None:
+    # The backend tells the two WARN kinds apart by this key alone.
+    range_finding, aniso_finding = _spacing_findings(_caution_cfg(), t1=(1.0, 1.0, 3.0))
+    assert aniso_finding.severity is Severity.WARN
+    assert "thick_roles" not in aniso_finding.detail
+    assert "thick_roles" not in range_finding.detail
+
+
+def test_caution_warning_names_thick_roles_and_says_less_reliable() -> None:
+    range_finding, aniso_finding = _spacing_findings(
+        _caution_cfg(), t1=(1.0, 1.0, 1.0), t2=(0.5, 0.5, 5.0), flair=(1.0, 1.0, 6.0)
+    )
+    assert "flair, t2" in range_finding.message
+    assert "thicker than the 3 mm research range" in range_finding.message
+    assert "less reliable" in range_finding.message
+    assert range_finding.detail["thick_roles"] == ["flair", "t2"]
+    assert set(range_finding.detail["spacing_mm"]) == {"flair", "t2"}
+    assert range_finding.detail["bounds_mm"] == [0.3, 3.0]
+    assert range_finding.detail["thick_slice_max_mm"] == 6.6
+    assert "flair, t2" in aniso_finding.message
+    assert "less reliable" in aniso_finding.message
+    assert set(aniso_finding.detail["ratios"]) == {"t1", "t2", "flair"}
+
+
+def test_caution_refusal_wins_and_names_only_the_roles_that_caused_it() -> None:
+    range_finding, aniso_finding = _spacing_findings(
+        _caution_cfg(),
+        t1=(0.2, 0.2, 2.0),  # too fine, ratio 10
+        t2=(1.0, 1.0, 6.5),  # allowed thick, ratio 6.5
+    )
+    for finding in (range_finding, aniso_finding):
+        assert finding.severity is Severity.REFUSE
+        assert "t1" in finding.message
+        assert "t2" not in finding.message
+    assert set(range_finding.detail["spacing_mm"]) == {"t1"}
+    assert range_finding.detail["thick_roles"] == ["t2"]
+    assert aniso_finding.detail["refused_roles"] == ["t1"]
+
+
+@pytest.mark.parametrize(
+    "cfg",
+    [
+        _make_cfg(),  # a block written before the keys existed
+        _make_cfg(thick_slice_policy="refuse", thick_slice_max_mm=8.0),
+        _make_cfg(thick_slice_max_mm=8.0),  # a ceiling alone does not switch policy
+    ],
+)
+def test_refuse_policy_and_missing_keys_reproduce_the_old_findings(cfg: SimpleNamespace) -> None:
+    range_finding, aniso_finding = _spacing_findings(cfg, t1=(1.0, 1.0, 7.0))
+    # Hand-written copies of the pre-W6.3 output: message and detail keys exactly.
+    assert range_finding == Finding(
+        check="spacing_range",
+        severity=Severity.REFUSE,
+        message="Voxel spacing outside [0.3, 3.0] mm for: t1.",
+        detail={"bounds_mm": [0.3, 3.0], "spacing_mm": {"t1": [1.0, 1.0, 7.0]}},
+    )
+    assert aniso_finding == Finding(
+        check="anisotropy",
+        severity=Severity.REFUSE,
+        message="Voxel anisotropy ratio >= 6.0 for: t1.",
+        detail={"ratios": {"t1": 7.0}, "warn_ratio": 2.0, "refuse_ratio": 6.0},
+    )
+
+
+def test_refuse_policy_ignores_the_ceiling_when_the_maximum_is_raised() -> None:
+    # scripts/real_dicom_v2.py disables the refusal by raising these two keys;
+    # under "refuse" the (smaller) ceiling must not get in the way.
+    cfg = _make_cfg(
+        thick_slice_policy="refuse",
+        thick_slice_max_mm=6.6,
+        spacing_max_mm=1000.0,
+        anisotropy_refuse_ratio=1000.0,
+    )
+    range_finding, aniso_finding = _spacing_findings(cfg, t1=(1.0, 1.0, 9.0))
+    assert range_finding.severity is Severity.OK
+    assert aniso_finding.severity is Severity.WARN
+
+
+@pytest.mark.parametrize(
+    "cfg",
+    [
+        _caution_cfg(thick_slice_policy="Caution"),
+        _caution_cfg(thick_slice_policy=None),
+        _caution_cfg(thick_slice_max_mm=2.9),
+        _caution_cfg(thick_slice_max_mm=float("nan")),
+        _make_cfg(thick_slice_policy="caution"),  # no ceiling at all
+    ],
+)
+def test_invalid_thick_slice_config_raises(cfg: SimpleNamespace) -> None:
+    with pytest.raises(ValueError, match="thick_slice"):
+        _spacing_findings(cfg, t1=(1.0, 1.0, 1.0))
+
+
+def test_omegaconf_block_without_the_new_keys_behaves_as_refuse() -> None:
+    omegaconf = pytest.importorskip("omegaconf")
+    block = omegaconf.OmegaConf.create(vars(_make_cfg().clinical.input_qc))
+    omegaconf.OmegaConf.set_struct(block, True)  # as a Hydra-composed config is
+    volumes = {"t1": _make_volume_info("t1", affine=_eye_affine((1.0, 1.0, 5.0)))}
+    range_finding, _ = check_spacing(volumes, block)
+    assert range_finding.severity is Severity.REFUSE
+
+
+def test_composed_config_lets_a_thick_study_through_as_a_warning() -> None:
+    hydra = pytest.importorskip("hydra")
+    with hydra.initialize_config_dir(version_base="1.3", config_dir=_CONFIG_DIR):
+        cfg = hydra.compose(config_name="config")
+    assert cfg.clinical.input_qc.thick_slice_policy == "caution"
+    assert cfg.clinical.input_qc.thick_slice_max_mm == 6.6
+
+    mask = _brain_mask()
+    affine = _eye_affine((1.0, 1.0, 6.5))
+    report = run_input_qc(
+        cfg,
+        _four_role_volumes(affine=affine, brain_mask=mask),
+        brain_mask=mask,
+        stage="pre_registration",
+    )
+    for check in ("spacing_range", "anisotropy"):
+        assert _finding_by_check(report.findings, check).severity is Severity.WARN
+    # The report must stay JSON-serialisable with the added detail keys.
+    json.dumps(report.to_dict(), allow_nan=False)
+
+
+# ---------------------------------------------------------------------------
 # 9. Expected shape
 # ---------------------------------------------------------------------------
 

@@ -329,6 +329,34 @@ Two consequences worth stating plainly, because both are easy to trip over:
   that `.venv` can still import the metrics package with the dependency absent.
   The suite asserts this rather than trusting it.
 
+### Re-running the real-DICOM studies (notes 55 and 75)
+
+Both runs used the old thick-slice rule (REFUSE). The default is now
+`clinical.input_qc.thick_slice_policy: caution` (W6.3), so
+`scripts/validate_real_dicom.py` (note 55) and `scripts/real_dicom_v2.py`
+(note 75) reproduce that rule only:
+
+- at the original run commits: `b3f9edf` for P1.2; `aa5fd0a`, then `e3e1ccf`
+  after the carry fix, for W3.4; or
+- with `thick_slice_policy: refuse` edited into `configs/clinical/default.yaml`
+  for the run (do not commit the edit).
+
+**A command-line override does not work.**
+`clinical.input_qc.thick_slice_policy=refuse` changes only the script's own
+config; each clinical job composes its own and still reads `caution` (checked
+2026-11-30, both scripts). Under `caution`, a W3.4 re-run would accept 34 of the
+35 formerly refused studies (a replay of the input-QC rule only), and the
+override run of the remaining one raises `ValueError` (it raises
+`spacing_max_mm` to 1000, above `thick_slice_max_mm`), so that job ends
+`failed`. Under `refuse` the override run does not raise.
+
+Use a fresh output directory (`analysis.real_dicom_validation.out_dir`,
+`analysis.real_dicom_v2.out_dir`): existing `result.json` files are skipped.
+Restoring the rule does not restore the numbers at current HEAD:
+`intended_use` was enabled after P1.2 (`05d2c4a`) and the front-end
+registration is now seeded and single-threaded (`a5e41f5`, `a2908b3`). The
+original runs were not run-to-run reproducible (note 75, deviation 2).
+
 ---
 
 ## 6. Hardware

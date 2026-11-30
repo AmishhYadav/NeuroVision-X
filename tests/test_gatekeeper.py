@@ -35,7 +35,13 @@ from neurovision.inference.gatekeeper import (
     load_thresholds,
     run_gatekeeper,
 )
-from neurovision.inference.input_qc import Finding, InputQCReport, Severity
+from neurovision.inference.input_qc import (
+    Finding,
+    InputQCReport,
+    Severity,
+    check_spacing,
+    describe_volume,
+)
 
 # Real configs/ directory, resolved relative to this file -- same pattern as
 # tests/test_input_qc.py, so the "reachable at the composed path" test composes
@@ -732,3 +738,35 @@ def test_config_thresholds_produce_the_expected_decision() -> None:
     )
     assert isinstance(decision, GateDecision)
     assert decision.decision is Decision.PROCEED
+
+
+# ---------------------------------------------------------------------------
+# Thick-slice studies (W6.3)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("policy", "expected"),
+    [("caution", Decision.PROCEED_WITH_CAUTION), ("refuse", Decision.REFUSE)],
+)
+def test_thick_study_input_qc_judgement_follows_the_policy(policy: str, expected: Decision) -> None:
+    qc_block = SimpleNamespace(
+        spacing_min_mm=0.3,
+        spacing_max_mm=3.0,
+        anisotropy_warn_ratio=2.0,
+        anisotropy_refuse_ratio=6.0,
+        thick_slice_policy=policy,
+        thick_slice_max_mm=6.6,
+    )
+    affine = np.diag([1.0, 1.0, 6.0, 1.0])  # 6 mm slices
+    volume = describe_volume("flair", np.ones((4, 4, 4), dtype=np.float32), affine)
+    findings = check_spacing({"flair": volume}, qc_block)
+    severities = {finding.severity for finding in findings}
+    verdict = Severity.REFUSE if Severity.REFUSE in severities else Severity.WARN
+    report = InputQCReport(verdict=verdict, findings=findings)
+
+    judged = gatekeeper.judge_input_qc(report, enabled=True)
+
+    assert judged.decision is expected
+    reasons = judged.detail["warning_reasons"] + judged.detail["refusal_reasons"]
+    assert any(reason.startswith("spacing_range:") for reason in reasons)

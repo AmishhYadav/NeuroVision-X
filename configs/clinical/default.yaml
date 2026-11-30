@@ -147,11 +147,37 @@ input_qc:
   spacing_min_mm: 0.3
   spacing_max_mm: 3.0
 
+  # What to do with a thick-slice study (W6.3; registered rule: Amendment 1
+  # (d) of protocols/real_dicom_validation_protocol.md, fired by endpoint E2,
+  # results/real_dicom_v2/e2.json, note 75).
+  #   caution -- a dimension above spacing_max_mm, up to thick_slice_max_mm,
+  #              is a WARN, and so is a high anisotropy ratio when every
+  #              dimension is within [spacing_min_mm, thick_slice_max_mm].
+  #   refuse  -- the old rule: both are a REFUSE. A block without this key
+  #              means refuse, so older configs keep their meaning.
+  #
+  # Evidence: with the refusal overridden, 18 of 20 scored thick-slice studies
+  # were usable (WT and TC Dice >= 0.7). Those 20 reached 6.5 mm slice spacing
+  # and anisotropy ratio 19.2.
+  # Limits: carry QC excluded 15 of the 35 refused studies (counting them all as
+  # unusable gives 18/35, post-hoc); one machine; BraTS patients, so not
+  # external validation. Refused studies reached 7.5 mm, but that one was never
+  # scored. Nothing is known beyond the scored range.
+  thick_slice_policy: caution # caution | refuse
+
+  # Largest voxel dimension, mm, a thick study may have and still be let
+  # through with a caution; above it the study is refused. 6.6 is the scored
+  # maximum (6.5 mm; stored as 6.50008 after float rounding) plus a tolerance,
+  # so the 7.5 mm studies stay refused. Read only under thick_slice_policy:
+  # caution, and must then be >= spacing_max_mm.
+  thick_slice_max_mm: 6.6
+
   # Ratio of largest to smallest voxel dimension. A 5 mm-slice clinical
   # acquisition resampled to 1 mm in-plane is anisotropy 5, and the model has
   # never seen one; it is a WARN rather than a REFUSE because the
   # registration in E2 resamples it, and refusing every thick-slice clinical
-  # study would refuse most real studies.
+  # study would refuse most real studies. At or above the refuse ratio the
+  # outcome depends on thick_slice_policy above.
   anisotropy_warn_ratio: 2.0
   anisotropy_refuse_ratio: 6.0
 

@@ -88,6 +88,11 @@ _BRAIN_MASK_KEY = "brain_mask"
 # `_AFFINE_ATOL`.
 _SINGULAR_DET_ATOL = 1e-6
 
+# The allowed values of `clinical.input_qc.thick_slice_policy` (see
+# `check_spacing`). "refuse" is also what a config block without the key
+# means, so configs written before the key existed keep their behaviour.
+_THICK_SLICE_POLICIES: tuple[str, ...] = ("caution", "refuse")
+
 # Every check id this module can produce, and the single source of truth a
 # "did every check run" test can check itself against (see
 # tests/test_input_qc.py::test_every_check_emits_a_finding_even_when_it_passes).
@@ -539,45 +544,117 @@ def check_geometry_consistency(
 def check_spacing(volumes: Mapping[str, VolumeInfo], cfg_block: Any) -> tuple[Finding, ...]:
     """Voxel spacing range and anisotropy, read from `cfg_block`.
 
+    `thick_slice_policy` decides what happens to a thick-slice study:
+
+    - `"refuse"` (also the meaning of a block without the key): any dimension
+      outside `[spacing_min_mm, spacing_max_mm]` REFUSEs, and so does any
+      anisotropy ratio >= `anisotropy_refuse_ratio`.
+    - `"caution"`: a dimension above `spacing_max_mm` but no larger than
+      `thick_slice_max_mm` only WARNs, and so does a high anisotropy ratio
+      when every dimension of that volume is within
+      `[spacing_min_mm, thick_slice_max_mm]`. Anything below the minimum or
+      above that ceiling still REFUSEs.
+
     Args:
         volumes: role -> `VolumeInfo`.
         cfg_block: `cfg.clinical.input_qc` (or anything exposing
             `spacing_min_mm`, `spacing_max_mm`, `anisotropy_warn_ratio`,
-            `anisotropy_refuse_ratio`).
+            `anisotropy_refuse_ratio`, and optionally `thick_slice_policy`
+            and `thick_slice_max_mm`).
 
     Returns:
         `(spacing_range, anisotropy)`.
+
+    Raises:
+        ValueError: If `thick_slice_policy` is not `"caution"` or `"refuse"`,
+            or if it is `"caution"` and `thick_slice_max_mm` is missing or
+            smaller than `spacing_max_mm`.
     """
     spacing_min = float(cfg_block.spacing_min_mm)
     spacing_max = float(cfg_block.spacing_max_mm)
     warn_ratio = float(cfg_block.anisotropy_warn_ratio)
     refuse_ratio = float(cfg_block.anisotropy_refuse_ratio)
 
-    out_of_range: dict[str, list[float]] = {}
+    policy = getattr(cfg_block, "thick_slice_policy", "refuse")
+    if policy not in _THICK_SLICE_POLICIES:
+        raise ValueError(
+            "check_spacing: thick_slice_policy must be one of "
+            f"{_THICK_SLICE_POLICIES}, got {policy!r}"
+        )
+    caution = policy == "caution"
+
+    # The largest voxel dimension that is not refused. Under "refuse" it is
+    # simply spacing_max, and thick_slice_max_mm is not read at all -- so
+    # raising spacing_max_mm alone still disables the refusal, as before.
+    hard_max = spacing_max
+    if caution:
+        ceiling = getattr(cfg_block, "thick_slice_max_mm", None)
+        # `not >=` (rather than `<`) so that a NaN ceiling is rejected too.
+        if ceiling is None or not float(ceiling) >= spacing_max:
+            raise ValueError(
+                "check_spacing: thick_slice_policy 'caution' needs thick_slice_max_mm >= "
+                f"spacing_max_mm ({spacing_max}), got {ceiling!r}"
+            )
+        hard_max = float(ceiling)
+
+    refused: dict[str, list[float]] = {}
+    thick: dict[str, list[float]] = {}  # stays empty under "refuse"
     ratios: dict[str, float] = {}
+    within_hard_limits: dict[str, bool] = {}
     for role, vi in volumes.items():
         dims = vi.spacing_mm
-        if any(d < spacing_min or d > spacing_max for d in dims):
-            out_of_range[role] = list(dims)
+        if any(d < spacing_min or d > hard_max for d in dims):
+            refused[role] = list(dims)
+        elif any(d > spacing_max for d in dims):
+            thick[role] = list(dims)
+        within_hard_limits[role] = all(spacing_min <= d <= hard_max for d in dims)
         ratios[role] = (max(dims) / min(dims)) if min(dims) > 0 else math.inf
 
     bounds = [spacing_min, spacing_max]
-    if out_of_range:
+    # Extra detail keys, added only under "caution" so "refuse" output is unchanged.
+    policy_detail: dict[str, Any] = (
+        {"thick_slice_policy": policy, "thick_slice_max_mm": hard_max} if caution else {}
+    )
+
+    if refused:
+        if caution:
+            message = (
+                f"Voxel spacing below {spacing_min} mm or above the {hard_max} mm "
+                f"thick-slice limit for: {', '.join(sorted(refused))}."
+            )
+        else:
+            message = (
+                f"Voxel spacing outside [{spacing_min}, {spacing_max}] mm for: "
+                f"{', '.join(sorted(refused))}."
+            )
+        detail: dict[str, Any] = {"bounds_mm": bounds, "spacing_mm": refused, **policy_detail}
+        if caution:
+            detail["thick_roles"] = sorted(thick)
+        spacing_finding = Finding(
+            check="spacing_range", severity=Severity.REFUSE, message=message, detail=detail
+        )
+    elif thick:
         spacing_finding = Finding(
             check="spacing_range",
-            severity=Severity.REFUSE,
+            severity=Severity.WARN,
             message=(
-                f"Voxel spacing outside [{spacing_min}, {spacing_max}] mm for: "
-                f"{', '.join(sorted(out_of_range))}."
+                f"This study is thicker than the {spacing_max:g} mm research range and results "
+                f"are less reliable (allowed up to {hard_max:g} mm): "
+                f"{', '.join(sorted(thick))}."
             ),
-            detail={"bounds_mm": bounds, "spacing_mm": out_of_range},
+            detail={
+                "bounds_mm": bounds,
+                "spacing_mm": thick,
+                **policy_detail,
+                "thick_roles": sorted(thick),
+            },
         )
     elif not volumes:
         spacing_finding = Finding(
             check="spacing_range",
             severity=Severity.OK,
             message="No modalities supplied; nothing to check.",
-            detail={"bounds_mm": bounds},
+            detail={"bounds_mm": bounds, **policy_detail},
         )
     else:
         spacing_finding = Finding(
@@ -587,40 +664,69 @@ def check_spacing(volumes: Mapping[str, VolumeInfo], cfg_block: Any) -> tuple[Fi
             detail={
                 "bounds_mm": bounds,
                 "spacing_mm": {r: list(v.spacing_mm) for r, v in volumes.items()},
+                **policy_detail,
             },
         )
 
-    refuse_roles = sorted(role for role, ratio in ratios.items() if ratio >= refuse_ratio)
+    high_roles = sorted(role for role, ratio in ratios.items() if ratio >= refuse_ratio)
+    # A high ratio is tolerated only under "caution", and only when it comes
+    # from thick slices inside the limits (not from a too-fine or too-coarse voxel).
+    allowed_roles = [role for role in high_roles if caution and within_hard_limits[role]]
+    refuse_roles = [role for role in high_roles if role not in allowed_roles]
     warn_roles = sorted(
         role for role, ratio in ratios.items() if warn_ratio <= ratio < refuse_ratio
     )
+    aniso_detail: dict[str, Any] = {
+        "ratios": ratios,
+        "warn_ratio": warn_ratio,
+        "refuse_ratio": refuse_ratio,
+        **policy_detail,
+    }
     if refuse_roles:
+        message = f"Voxel anisotropy ratio >= {refuse_ratio} for: {', '.join(refuse_roles)}."
+        if caution:
+            message += (
+                f" A voxel dimension is outside [{spacing_min}, {hard_max}] mm, so the "
+                "thick-slice caution does not apply."
+            )
+        if caution:
+            aniso_detail["refused_roles"] = refuse_roles
+        aniso_finding = Finding(
+            check="anisotropy", severity=Severity.REFUSE, message=message, detail=aniso_detail
+        )
+    elif allowed_roles:
+        message = (
+            f"Voxel anisotropy ratio >= {refuse_ratio} for: {', '.join(allowed_roles)}. "
+            "Allowed with caution as a thick-slice study; results are less reliable."
+        )
+        if warn_roles:
+            message += f" Ratio >= {warn_ratio} also for: {', '.join(warn_roles)}."
         aniso_finding = Finding(
             check="anisotropy",
-            severity=Severity.REFUSE,
-            message=f"Voxel anisotropy ratio >= {refuse_ratio} for: {', '.join(refuse_roles)}.",
-            detail={"ratios": ratios, "warn_ratio": warn_ratio, "refuse_ratio": refuse_ratio},
+            severity=Severity.WARN,
+            message=message,
+            detail={**aniso_detail, "thick_roles": allowed_roles},
         )
     elif warn_roles:
         aniso_finding = Finding(
             check="anisotropy",
             severity=Severity.WARN,
             message=f"Voxel anisotropy ratio >= {warn_ratio} for: {', '.join(warn_roles)}.",
-            detail={"ratios": ratios, "warn_ratio": warn_ratio, "refuse_ratio": refuse_ratio},
+            detail=aniso_detail,
         )
     elif not volumes:
         aniso_finding = Finding(
             check="anisotropy",
             severity=Severity.OK,
             message="No modalities supplied; nothing to check.",
-            detail={"warn_ratio": warn_ratio, "refuse_ratio": refuse_ratio},
+            detail={"warn_ratio": warn_ratio, "refuse_ratio": refuse_ratio, **policy_detail},
         )
     else:
         aniso_finding = Finding(
             check="anisotropy",
             severity=Severity.OK,
             message="Voxel anisotropy is within limits for all modalities.",
-            detail={"ratios": ratios, "warn_ratio": warn_ratio, "refuse_ratio": refuse_ratio},
+            detail=aniso_detail,
         )
 
     return (spacing_finding, aniso_finding)

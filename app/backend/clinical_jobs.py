@@ -1746,6 +1746,55 @@ def _generate_report(
 
 
 # ---------------------------------------------------------------------------
+# Thick-slice caution: the one pre-registration finding the gatekeeper must see
+# ---------------------------------------------------------------------------
+
+# The only input-QC checks that can be carried from the pre-registration report.
+# Everything else there either is re-measured after registration or is expected
+# before it (geometry_consistency warns on almost every real study).
+_THICK_SLICE_CHECKS = ("spacing_range", "anisotropy")
+
+
+def _gate_input_qc_report(report_pre: InputQCReport, report_post: InputQCReport) -> InputQCReport:
+    """The input-QC report the gatekeeper judges: `report_post` plus any thick-slice caution.
+
+    Registration resamples every study to the 1 mm atlas grid, so slice
+    thickness is visible only in `report_pre`. A `spacing_range` or
+    `anisotropy` finding is carried over when it is a WARN with a non-empty
+    `thick_roles` detail, which `check_spacing` sets only on a study let
+    through by `thick_slice_policy: caution`. An ordinary anisotropy warning
+    has no such key and is not carried.
+
+    Args:
+        report_pre: The `stage="pre_registration"` report.
+        report_post: The `stage="post_registration"` report.
+
+    Returns:
+        `report_post` itself if there is nothing to carry; otherwise a copy
+        with those findings replaced (a post REFUSE is never replaced) and the
+        verdict recomputed.
+    """
+    carried = {
+        finding.check: finding
+        for finding in report_pre.findings
+        if finding.check in _THICK_SLICE_CHECKS
+        and finding.severity is Severity.WARN
+        and finding.detail.get("thick_roles")
+    }
+    if not carried:
+        return report_post
+
+    findings = tuple(
+        post if post.severity is Severity.REFUSE else carried.get(post.check, post)
+        for post in report_post.findings
+    )
+    severities = {finding.severity for finding in findings}
+    # Worst first.
+    verdict = next(s for s in (Severity.REFUSE, Severity.WARN, Severity.OK) if s in severities)
+    return InputQCReport(verdict=verdict, findings=findings)
+
+
+# ---------------------------------------------------------------------------
 # run_clinical_job
 # ---------------------------------------------------------------------------
 
@@ -1969,7 +2018,9 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
             }
 
         signals = GateSignals(
-            input_qc=report_post,
+            # job.input_qc_post stays as measured; only the gate's copy
+            # carries the thick-slice caution from before registration.
+            input_qc=_gate_input_qc_report(report_pre, report_post),
             predicted_dice=predicted_dice_map,
             conformal_band=conformal_band_map,
             ood_score=None,
