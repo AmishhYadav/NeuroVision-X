@@ -8,6 +8,8 @@
 # The two experiment files that include it differ in exactly two lines each --
 # `experiment_name` and the `override /model:` -- so any Dice/HD95/ECE gap
 # between the runs is attributable to the encoder-decoder and to nothing else.
+# Children that override training.loss (neurovision, content-only gate) are not
+# covered by that statement (experiments.md note 76).
 #
 # Do not run this file directly; it sets no experiment_name.
 # Do not add a model: block here. That is the one thing the children own.

@@ -6,7 +6,8 @@
 #
 # Paired with baseline_unet3d.yaml. Both include _baseline_common.yaml, so
 # data, augmentation, optimizer, LR schedule, seed, and stopping rule are
-# identical by construction and the ONLY difference is the architecture.
+# identical, and between these two baselines the only difference is the
+# architecture. Not so against neurovision, which overrides the loss (note 76).
 #
 # Note this deliberately does NOT retune the optimizer for the transformer.
 # A transformer-specific LR or weight decay would very likely help SwinUNETR,

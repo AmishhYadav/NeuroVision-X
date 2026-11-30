@@ -206,7 +206,7 @@ package's `__init__.py` for the decorator to run.
 
 ---
 
-## Current status — 2026-11-23
+## Current status — 2026-11-23 (science paragraph corrected 2026-12-01)
 
 **The live plan is `docs/research/MasterPlan.md`; its board is §B5.** Why it replaced the Milestone 5
 plan: `docs/research_docs/project_review_2026-11-15.md`. Short status: `status_2026-11-15.md`.
@@ -225,10 +225,12 @@ measured defect or to label something honestly), no further `neurovision` traini
 
 **Where the science stands** (authority: `docs/research_docs/claims_and_evidence.md`, read it before writing
 anything). One clean positive: ET Dice **+0.0267** over a matched U-Net (p_holm 1.4e-21, n=189; **+0.0165** on the 184 ET-present cases — quote both),
-~79–80% architecture / ~20% capacity (two draws, note 60), now checked against a measured seed noise floor (D1, note 49:
+~79–80% of it not explained by parameter count (two draws, note 60). **The comparison arms did not share a loss (note 76,
+2026-11-30): U-Nets used `dice_ce` without deep supervision, `neurovision` the multitask loss with it. Never write
+"matched recipe" or attribute the margin to architecture.** Checked against a measured seed noise floor (D1, note 49:
 +0.0021) — but **nnU-Net beats it**
 (Gate A RETIRED 2026-10-12, note 61, C29: ET 0.8879 vs 0.8709, lesion-wise −0.0309), so the
-architecture claim is withdrawn and C1 is quoted only against the matched-recipe U-Net. Conformal risk control holds in
+architecture claim is withdrawn and C1 is quoted only against the U-Net trained on the same data and schedule. Conformal risk control holds in
 distribution and is violated under shift in 7 of 12 cells, worst where the label definition differs (C13/C14);
 it replicates on nnU-Net (note 62, C30; PED tumour core at every α, floor 0.486). Conformal v2 (note 69, C34): with α 0.20 binding, all three models violate 7 of 12 WT/TC shifted cells (nnU-Net's earlier 5/12 was a grid-ceiling artefact); RCPS added; in distribution the bound fails only where α sits below the model's ET miss floor. The pipeline returns a
 usable mask for 85% / 78% / 24% of test / SSA / PED studies, with silent failure 4.2% / 18.3% /

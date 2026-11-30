@@ -63,8 +63,12 @@ manifests are in `docs/data_manifests/`.
 
 Recipe: 64³ patches, 80 epochs, AdamW 1e-4 (weight decay 1e-5, cosine schedule, 5 warm-up epochs),
 batch size 1, AMP on, multitask loss (Dice+CE with deep supervision, plus boundary 0.3, confidence
-0.05, branch-consistency 0.1). Augmentation: flips, 90° rotation, ±10% intensity scale/shift, light
-Gaussian noise.
+0.05, and a branch term 0.1 that supervises the disagreement module's two per-branch probes). Augmentation:
+flips, 90° rotation, ±10% intensity scale/shift, light Gaussian noise.
+
+The U-Net baseline and the capacity controls share the data, augmentation, optimiser, schedule, epochs
+and patch size, **but not this loss**: they were trained with Dice+CE on one output, without deep
+supervision or auxiliary terms (note 76, `results/recipe_audit/loss_configs.json`).
 
 **The split is a random split of the BraTS *training* set.** Numbers here are therefore **not
 comparable to any published BraTS leaderboard number**, which is scored on the official validation
@@ -79,19 +83,21 @@ set.
 | Dice WT | 0.9321 | 0.9276 |
 | HD95 ET (mm) | 4.20 | 4.91 |
 
-The ET margin over a matched-recipe U-Net is +0.0267 (CI [0.0143, 0.0432], p_holm 1.4e-21, n=189 paired); on the 184 cases with reference ET it is +0.0165 [0.0125, 0.0211] — two empty-ET cases carry ~40% of the full-set margin. Quote both. Seed-to-seed noise on test ET is +0.0021 (D1, note 49), and the margin replicates at a second seed pair (+0.0247).
+The ET margin over the matched U-Net (same data and schedule, different loss) is +0.0267 (CI [0.0143, 0.0432], p_holm 1.4e-21, n=189 paired); on the 184 cases with reference ET it is +0.0165 [0.0125, 0.0211] — two empty-ET cases carry ~40% of the full-set margin. Quote both. Seed-to-seed noise on test ET is +0.0021 (D1, note 49), and the margin replicates at a second seed pair (+0.0247).
 
 **nnU-Net beats this model** (C29, note 61, Gate A RETIRED): voxel ET Dice 0.8879 vs 0.8709
 (−0.0170 [−0.0309, −0.0069], p_holm 1.0e-07) and lesion-wise ET −0.0309 [−0.0605, −0.0020]
-(p_holm 4.2e-05), n=189. **The architecture claim is withdrawn.** C1 is quoted only as "over a
-matched-recipe U-Net", with nnU-Net's 0.8879 beside it, never as an architecture advance. nnU-Net also
-beats the matched U-Net by +0.0437 ET, so the weak link is this project's 80-epoch/64³ recipe. The
-comparison is not cost-matched (nnU-Net ~59 GPU-h vs ~22).
+(p_holm 4.2e-05), n=189. **The architecture claim is withdrawn.** C1 is quoted only as "over a U-Net
+trained on the same data and schedule with a plainer loss", with nnU-Net's 0.8879 beside it, never as
+an architecture advance. nnU-Net also beats the matched U-Net by +0.0437 ET, so the weak link is this
+project's 80-epoch/64³ recipe. The comparison is not cost-matched (nnU-Net ~59 GPU-h vs 23.1).
 
-A width-matched capacity
-control attributes ~80% (0.79–0.80 over two draws) of the matched-U-Net margin to architecture and the rest to parameter count. Within the architecture,
-the gain comes from gated cross-attention fusion; conditioning the gate on inter-branch disagreement —
-the project's founding hypothesis — contributes nothing measurable (+0.0022, CI −0.0067 to +0.0152).
+A width-matched capacity control, trained with the U-Net's loss, shows that about 80% (0.79–0.80 over
+two draws) of the matched-U-Net margin is **not explained by parameter count**. That remainder is
+architecture and training loss together; the two were never separated. Conditioning the gate on
+inter-branch disagreement — the project's founding hypothesis — contributes nothing measurable
+(+0.0022, CI −0.0067 to +0.0152). Whether gated cross-attention fusion produces the remaining margin is
+not established (C3).
 
 **Lesion-wise, the metric BraTS has used since 2023, the same masks score much lower:**
 ET **0.755**, TC **0.815**, WT **0.7183**. The WT figure is the one to read: voxel-wise 0.9321 is
@@ -111,8 +117,9 @@ Two external cohorts, entirely held out, nothing fit on either.
 | BraTS-PED (n=99) | 0.5634 | 0.4394 | 0.8490 |
 
 **The accuracy gain does not transfer.** The ET advantage disappears under shift, and tumour core is
-*significantly worse* than the plain U-Net on pooled shifted data (−0.0333, p_holm 0.0132). This is a
-pre-registered negative result, not an oversight.
+*significantly worse* than the plain U-Net on pooled shifted data (−0.0333, p_holm 0.0132). Only part
+of the external validation was pre-registered: the registered primary test on BraTS-PED was on HD95
+(not confirmed); the Dice results, including the pooled figure, are secondary or unregistered (C7).
 
 **PED tumour core is a label-definition change.** The paediatric reference counts the non-enhancing,
 T2-bright tumour as core (median 0.84 NCR/NET share, ED < 5% in 75% of cases); the adult convention
@@ -141,8 +148,8 @@ individual study can miss far more.
   mismatch.
 
 Conformal v2 (note 69, C34, pre-registered): in distribution CRC and RCPS hold in 50 of 54 re-split
-cells across three models and three regions; the 4 failures are mostly ET at α 0.05, where α sits at or
-below the model's own miss floor. Under shift CRC is violated in 7 of 12 WT/TC cells for every model,
+cells across three models and three regions; 3 of the 4 failures are ET at α 0.05, where α sits at or
+below the model's own miss floor (the fourth is the U-Net's TC at α 0.10 under RCPS). Under shift CRC is violated in 7 of 12 WT/TC cells for every model,
 RCPS in 4–5, and PED tumour core at every α for every model and both guarantees.
 
 Severity ladder (note 71, C36, pre-registered, synthetic corruptions): holding patients and labels
@@ -232,7 +239,7 @@ Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not
 | Deployed checkpoint | `outputs/neurovision/checkpoints/best.pt` |
 | Saved fp16 logits (val / test / SSA / PED) | the table in `CLAUDE.md`; every re-scoring runs off these with zero inference |
 | Exact rebuild commands | `docs/research_docs/reproducibility.md` (§5 for the clinical demo) |
-| Every measured result | `docs/research_docs/experiments.md`, notes 1–74 |
+| Every measured result | `docs/research_docs/experiments.md`, notes 1–76 |
 | What may be asserted | `docs/research_docs/claims_and_evidence.md` |
 | Traps that already cost real money | `docs/research_docs/lessons.md` |
 

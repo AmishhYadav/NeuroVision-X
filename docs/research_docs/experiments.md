@@ -341,6 +341,12 @@ sessions by resume is still ONE row — sum the GPU hours.
     extra width helps the smallest, hardest region a little, and the fusion
     design helps it about four times as much.
 
+    **Addendum (2026-11-30, see note 76).** "Only `model.channels` differs"
+    holds between this control and `baseline_unet3d`. `neurovision` was trained
+    with a different loss (multitask, deep supervision, auxiliary terms), so
+    the +0.0211 called "architecture" above is architecture and loss together,
+    and the sentence about the fusion design is not established.
+
 20. **`dice_WT` is "inconclusive" in every single comparison despite p_holm
     values as low as 1.4e-09.** That is `compare_models` working as designed,
     not a bug: the verdict is conservative and returns `inconclusive` if
@@ -1102,6 +1108,13 @@ sessions by resume is still ONE row — sum the GPU hours.
     says the disagreement feature adds no utility to an uncertainty detector;
     the other says removing it from the gate costs no accuracy. Two different
     experiments, same conclusion.
+
+    **Addendum (2026-11-30, see note 76).** The null for disagreement
+    conditioning stands. The heading "the gain is the gated fusion itself" and
+    the "~92%" attribution do not: the content-only arm differs from the
+    capacity control in encoders, fusion, decoder implementation and training
+    loss, so the +0.0189 cannot be assigned to the gated fusion. The
+    content-only arm also trains without the `branch` probe term.
 
 39. **THE "1/10 THE COST" CLAIM IS REFUTED FOR DISAGREEMENT AND ESTABLISHED FOR
     ENTROPY. MC-DROPOUT'S 10x COST BUYS NOTHING OVER A SINGLE-PASS ENTROPY
@@ -2795,6 +2808,12 @@ evidence about the setup, and forgetting it means repeating it.
     Note: `scripts/replay_logits.py` writes under `${output_dir}/replay/` unless
     `analysis.replay.out_dir` is set; the r2 replay was moved to the path above.
 
+    **Addendum (2026-11-30, see note 76).** "Architecture share" in this note
+    (and in the pre-registration) means the share not explained by parameter
+    count. Both capacity controls used `dice_ce` without deep supervision and
+    `neurovision` used the multitask loss, so the share covers architecture and
+    loss together. The numbers are unchanged.
+
 61. **GATE A -- RETIRED: nnU-NET BEATS `neurovision` ON BOTH CO-PRIMARY
     ENDPOINTS. THE ARCHITECTURE CLAIM IS WITHDRAWN FROM THE PAPER.** Run
     2026-09-26 → 2026-10-12 on Kaggle T4, pre-registration
@@ -2880,6 +2899,12 @@ evidence about the setup, and forgetting it means repeating it.
     Note: the Kaggle CLI's `kernels files` listing reported ~931 B per
     prediction; the real files are ~25 KB full-grid label maps -- the listing
     size is wrong, not the files.
+
+    **Addendum (2026-11-30, see note 76).** The "matched U-Net" and "matched
+    recipe" above share data, augmentation, optimiser, schedule, epochs, patch
+    size and seed with `neurovision`, not the training loss. `neurovision`'s
+    measured training cost is 23.1 GPU-h (not ~22), which makes nnU-Net's
+    ~59.0 about 2.6x (not ~2.7x). The nnU-Net comparisons are unchanged.
 
 62. **nnU-NET CONFORMAL -- REPLICATES: THE BOUND HOLDS IN DISTRIBUTION AND
     BREAKS UNDER SHIFT FOR THE STANDARD MODEL TOO; PAEDIATRIC TUMOUR CORE FAILS
@@ -3834,3 +3859,77 @@ evidence about the setup, and forgetting it means repeating it.
     `results/real_dicom_v2/per_case.csv`; equals E4 on this set, because
     every scored study is within the ceiling. The caveats of E2 apply (15
     excluded studies). Not re-run through the pipeline.
+
+76. **THE "MATCHED-RECIPE" COMPARISON DID NOT MATCH THE TRAINING LOSS
+    (2026-11-30).** Found by reading the `config_yaml` stored inside each
+    surviving checkpoint of the architecture study. No new run and no
+    re-scoring. Evidence: `results/recipe_audit/loss_configs.json`
+    (transcribed by hand from text matches on the checkpoint files, not
+    script-generated; checkpoint hashes from
+    `docs/data_manifests/checkpoints.sha256`).
+
+    | Arm | `training.loss.name` | Deep supervision | Auxiliary terms |
+    |---|---|---|---|
+    | `baseline_unet3d` seeds 42, 43 | `dice_ce` | off | none |
+    | `capacity_control_unet3d_r2` | `dice_ce` | off | none |
+    | `capacity_control_unet3d` (checkpoint lost; note 19) | `dice_ce` | off | none recorded |
+    | `neurovision` seeds 42, 43 | `multitask` | on | boundary 0.3, confidence 0.05, branch 0.1 |
+    | `ablation_content_only_gate` | `multitask` | on | boundary 0.3, confidence 0.05 |
+
+    A `dice_ce` checkpoint also stores a `multitask` sub-block; it is inert
+    under that loss name. Cause in the configs:
+    `configs/experiment/_baseline_common.yaml` sets the shared recipe,
+    including `dice_ce`, and the `neurovision` and content-only experiment
+    files override the loss after it.
+
+    **Matched.** Data split, augmentation, optimiser, learning rate, schedule,
+    80 epochs, patch size, samples per volume, batch size, gradient clipping
+    and seed (compared field by field in the stored configs of
+    `baseline_unet3d` and `neurovision` seed 42; for the other arms seed,
+    epochs, clipping and loss were read, and the rest follows from the shared
+    config file). **Not matched.** The loss, deep supervision and the
+    auxiliary heads' training terms.
+
+    **Content-only against the full model** is also more than the gate's
+    inputs. The `branch` term supervises the two per-branch region probes
+    inside the disagreement module. It exists only with that module (the model
+    builder rejects the term when `use_ambiguity` is false), and the probes
+    read detached features, so the term trains the probes and not the
+    encoders. The two arms therefore differ by the whole disagreement
+    mechanism: gate inputs, probes and probe supervision (6,360 parameters,
+    0.018%). Boundary, confidence and deep supervision are on in both.
+
+    **What changes** (ledger rewritten first,
+    `claims_and_evidence.md`). C1: the margin over the matched U-Net is
+    architecture plus training objective, against a U-Net with the same data
+    and schedule; not an architecture-only effect. C2: the 0.79-0.80 voxel
+    share (0.64 lesion-wise) is the share not explained by parameter count,
+    covering architecture and loss together, because both capacity controls
+    used `dice_ce`. C3: the null for disagreement conditioning stands; the
+    attribution of the remaining margin to gated cross-attention fusion is not
+    established (the content-only arm differs from the capacity control in
+    encoders, fusion, decoder implementation and loss; no concatenation or
+    CNN-only ablation ran, and the multitask and deep-supervision effect was
+    never isolated). A row was added to the ledger's unsupported table, and a
+    limitation to its list. Notes 19, 38, 60 and 61 carry pointer addenda.
+
+    **What does not change.** Every measured number, CI and p-value. The
+    U-Net against nnU-Net and dual encoder against nnU-Net comparisons (note
+    61, C29), which are between whole recipes. The P2 null. How much of any
+    margin the loss accounts for, and in which direction, was never measured
+    and is not estimated here.
+
+    **Where the error already travelled.** The submitted semester report
+    (`docs/research_docs/semester_report/report.md`) states in section 4.3
+    "All project models share one recipe", describes the matched U-Net in
+    Table 4 as "Same recipe, same data, same seed", and attributes the gain to
+    gated cross-attention fusion. It is a submitted document and was not
+    edited; this note is the correction of record.
+
+    **Two smaller record corrections made in the same pass.** Note 61 and the
+    old C29 text give about 22 GPU-h for `neurovision` and about 2.7x for
+    nnU-Net's cost ratio; the run log's measured figure is 23.1 GPU-h, and
+    59.0 / 23.1 is about 2.6. C34's description of its four in-distribution
+    re-split failures is now exact: three are ET at alpha 0.05, the fourth is
+    `baseline_unet3d` tumour core at alpha 0.10 under RCPS (0.124 against
+    0.121; note 69, `results/conformal_v2/resplits.csv`).

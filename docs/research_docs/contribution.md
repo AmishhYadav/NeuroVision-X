@@ -1,6 +1,15 @@
 # Contribution
 
-> **STATUS UPDATE, 2026-08-17 — read this before the text below.** Everything
+> **CORRECTION, 2026-11-30 — read this first.** The U-Net baseline and the capacity controls shared
+> the dual encoder's data, augmentation, optimiser, schedule, epochs, patch size and seed, **but not
+> its training loss** (Dice+CE on one output, against a multitask loss with deep supervision and
+> auxiliary terms; [`experiments.md`](experiments.md) note 76). So the ~79–80% below is the share
+> **not explained by parameter count** (architecture and loss together), and no result establishes that
+> the remaining gain comes from the gated fusion. The disagreement null stands. nnU-Net beats the
+> model (note 61), and the architecture claim is withdrawn. Current wording:
+> [`claims_and_evidence.md`](claims_and_evidence.md) C1–C3.
+
+> **STATUS UPDATE, 2026-08-17 — superseded in part by the correction above.** Everything
 > from "## The claim, in one paragraph" onward is the **pre-registration**,
 > written 2026-08-04 before any of it was measured. It is kept verbatim on
 > purpose: predictions that are edited after the fact are not predictions. What
@@ -105,7 +114,7 @@ measurements) and 19–21 (the capacity control).
 | Prediction | State | Outcome |
 |---|---|---|
 | **P1 — mechanism fires** | **MEASURED — fires, but not as predicted** | Measured 2026-08-20 over the full 189-case test split (`scripts/gate_boundary_profile.py`; `docs/research_docs/experiments.md` note 32). The gate is strongly and monotonically organised by anatomy, with opposite polarity at adjacent fusion scales — but P1 as literally written (the gate peaking at the tumour margin) is **refuted**; what passed is the weaker claim that the gate carries a real, non-decorative spatial signal. See the subsection below |
-| **P2 — ambiguity conditioning is necessary** | **RESOLVED 2026-08-23 — THE NULL RESULT FIRED** | `ablation_content_only_gate` trained 80/80 epochs (24.16 GPU-h, `GIT_REF=7caacfa`, W&B `ddkbitjp`) and was evaluated on the test split on the GPU, the same device as `neurovision`'s own evaluation. Paired over 189 cases: **ET +0.0022 (CI −0.0067 to +0.0152, p_holm 0.17), TC +0.0003, WT −0.0012 — every metric inconclusive.** Meanwhile the ablation beats `baseline_unet3d` by **+0.0244 ET** (p_holm 3.9e-22) and the capacity control by **+0.0189** (p_holm 4.4e-20). **So rung 2 matches rung 3: the gate's INPUT does not matter, only its per-voxel spatial resolution does.** This is exactly the null this row declared in advance and it must be reported as the smaller claim it implies. Not proven identical — the CI admits up to +0.0152, single seed, no noise floor. `docs/research_docs/experiments.md` note 38 |
+| **P2 — ambiguity conditioning is necessary** | **RESOLVED 2026-08-23 — THE NULL RESULT FIRED** | `ablation_content_only_gate` trained 80/80 epochs (24.16 GPU-h, `GIT_REF=7caacfa`, W&B `ddkbitjp`) and was evaluated on the test split on the GPU, the same device as `neurovision`'s own evaluation. Paired over 189 cases: **ET +0.0022 (CI −0.0067 to +0.0152, p_holm 0.17), TC +0.0003, WT −0.0012 — every metric inconclusive.** Meanwhile the ablation beats `baseline_unet3d` by **+0.0244 ET** (p_holm 3.9e-22) and the capacity control by **+0.0189** (p_holm 4.4e-20). **So rung 2 matches rung 3.** This is the null this row declared in advance. The pre-declared reading, that only the gate's per-voxel spatial resolution matters, is **not established** (corrected 2026-11-30, note 76): rung 1 and a concatenation baseline never ran, and the ablation differs from both U-Nets in training loss as well as architecture. The two rungs also differ in the branch-probe loss, which exists only with the disagreement module. Not proven identical — the CI admits up to +0.0152, single seed, no noise floor. `docs/research_docs/experiments.md` note 38 |
 | **P3 — the gain is where the claim says it is** | **FAILED as stated** | Boundary-stratified error is within noise against the matched baseline. The improvement is a Dice improvement concentrated in ET, not a demonstrated near-boundary effect |
 | **P4 — gate as a cheap error predictor** | **MEASURED, exploratory** | `docs/research_docs/experiments.md` note 34, 2026-08-20. A label-free gate read-out predicts per-case Dice after partialling out predictive entropy and two volume confounds. On PED — where the model is catastrophically worse and the free entropy baseline carries **no** usable signal (partial ρ 0.136, CI containing zero) — `gate1_fg` reaches +0.584 [0.380, 0.725], p_holm 0.013. On SSA no gate feature survives Holm. Not pre-registered, one patch per case, one external cohort out of two. Bonus result, still never load-bearing |
 | **P5 — the gain reaches the report** *(added post hoc, 2026-08-19)* | **FAILED** | Not pre-registered, and it should have been. 1 of 25 report-agreement metrics conclusive against the matched baseline, 0 of 25 for the capacity control. See the entry below and `docs/research_docs/experiments.md` note 23 |
@@ -172,10 +181,9 @@ rewrite of this document must account for:
   paired statistics in both the uncalibrated and the temperature-scaled variant.
 - **The capacity control decomposes the gain.** A plain U-Net widened to within
   0.23% of `neurovision`'s parameter count gains +0.0055 ET on its own; the
-  remaining +0.0211 is architecture. That keeps an architectural claim alive —
-  but "architecture" here means the whole dual-encoder-plus-gated-fusion design,
-  **not** the ambiguity conditioning, which is precisely what P2 exists to
-  separate and which remains unmeasured.
+  remaining +0.0211 is not explained by parameter count. It covers the whole
+  dual-encoder design **and** its different training loss, which were never
+  separated (note 76). P2 has since returned the null (note 38).
 
 - **The accuracy gain does not reach the report.** Added 2026-08-19, from the
   Phase 5 experiment (`docs/research_docs/experiments.md` note 23). Over 189 paired cases and
@@ -197,19 +205,17 @@ rewrite of this document must account for:
   not an accuracy one. Nothing in this document may be rewritten to claim that
   a better model yields a better report.
 
-**What the paper can honestly say today:** a dual-encoder model with gated
-cross-attention fusion beats both a matched-schedule U-Net and a
-parameter-matched wide U-Net on ET and TC Dice. The fusion gate's *existence
-and spatial organisation* are now measured, not merely argued from design: it
+**What the paper can honestly say (revised 2026-11-30):** a dual-encoder model,
+trained with its own multitask loss, scores higher on ET and TC Dice than a
+U-Net and a parameter-matched wide U-Net trained on the same data and schedule
+with a plainer loss. nnU-Net beats it (note 61), so this is not an architecture
+advance. The fusion gate's *existence and spatial organisation* are measured: it
 is strongly and monotonically organised by anatomy, with a scale-dependent,
 opposite-polarity structure across fusion levels (`docs/research_docs/experiments.md` note
-32). What is still argued from design and pre-registration rather than from an
-ablation is the gate's *causal dependence on the ambiguity conditioning* —
-whether that specific input, rather than the gate's mere existence and
-per-voxel resolution, is what produces this organisation. Any sentence
-claiming the *disagreement signal* is what produces the Dice gain requires P2
-first. And the gain is a segmentation-metric gain only: it does not propagate
-to the structured report, measured.
+32). That measurement does not show that the disagreement input produces the
+organisation, and P2 returned the null for its effect on Dice (note 38). And the
+gain is a segmentation-metric gain only: it does not propagate to the structured
+report, measured.
 
 ## What this contribution is not
 

@@ -512,8 +512,11 @@ Two honest options, and they must not be mixed:
    comparison that favours the baseline, so it is at least not
    self-serving — but it is still not a controlled comparison.
 
-Option 1 is the recommendation. The whole point of `_baseline_common.yaml` is
-that any Dice/HD95/ECE gap is attributable to the architecture and nothing else.
+Option 1 is the recommendation. The point of `_baseline_common.yaml` is that a
+Dice/HD95/ECE gap between the two baselines is attributable to the architecture.
+That does not extend to `neurovision`: its experiment file overrides the training
+loss, so a gap against it is architecture and loss together (`experiments.md`
+note 76).
 
 ### Test-split results as they stand — measured, `outputs/eval_test/summary.csv`
 

@@ -20,7 +20,7 @@ to restore the bound?
 
 | H | Statement (as registered) | Outcome | Claim |
 |---|---|---|---|
-| H1 | The conformal bound holds in distribution for all three models, under CRC and RCPS | Holds in 50/54 cells; the 4 failures sit where α is below the ET miss floor | C34, C13, C30 |
+| H1 | The conformal bound holds in distribution for all three models, under CRC and RCPS | Holds in 50/54 cells; 3 of the 4 failures are ET at α 0.05, at or below the model's miss floor, the fourth is the U-Net's TC at α 0.10 (RCPS) | C34, C13, C30 |
 | H2 | The realised risk rises with controlled acquisition severity | GRADED for bias, gamma, Rician and motion; NOT for thick slices (over-segmentation) | C36 |
 | H3 | Under real cohort change the bound degrades, and a stronger model degrades less | Violated in 7/12 WT+TC shifted cells for **all three** models; the stronger model is not uniformly better | C34, C14 |
 | H4 | A label-definition change breaks the bound for every model at a floor no threshold removes, and local labels do not repair it | PED TC fails at every α and every model; it cannot be restored at any k | C14, C30, C39, C31 |
@@ -37,6 +37,7 @@ the shift", and "safe to deploy".
    (per-institution shift); nnU-Net Revisited; the BraTS-Africa and BraTS-PEDs cohorts. Source: `related_work.md` §4.
 3. **Setting.**
    - 3.1 The models: matched U-Net, dual encoder, nnU-Net (C29, given as context, not as a contribution).
+     "Matched" means data and schedule, not the training loss (note 76); say so where the model is introduced.
    - 3.2 The cohorts: BraTS 2021 split, SSA (n 60), PED (n 99). PED's TC label composition (note 58).
    - 3.3 A taxonomy of change: acquisition (the severity ladder, real DICOM); population (SSA); label
      definition (PED).
@@ -63,7 +64,8 @@ the shift", and "safe to deploy".
 7. **Limitations.** Numbered and specific: single-author tool with no clinician; SSA n 60 is
    underpowered; synthetic corruptions; one front end; SegQC trained on one model; no per-site
    analysis (W2.2 dropped, cite Shahid); the lockbox cohort is pending (W3.1); the real-DICOM study is
-   not external validation.
+   not external validation; the matched U-Net and capacity controls did not share the dual encoder's loss
+   (note 76).
 
 **Appendix.**
 - A. Protocols and their timeline (Table A-I).

@@ -215,15 +215,17 @@ could not be read off the source itself, the note says so. Nothing here changes 
 - **Does not cover.** Anything about reliability, calibration, conformal methods or distribution shift. It
   uses BraTS only as one in-distribution benchmark.
 - **Relation to our work.**
-  - It is the citation for why Gate A retired: a matched-recipe comparison (their R1/R2) is the only fair
-    reading of C1, and a standardised nnU-Net is the baseline that must be beaten (C29: ET 0.8879 vs 0.8709).
+  - It is the citation for why Gate A retired: a standardised nnU-Net is the baseline that must be beaten
+    (C29: ET 0.8879 vs 0.8709). Our own C1 comparison shares data and schedule with its U-Net but not the
+    training loss (note 76), so it carries a confound of the kind they warn against and is not a
+    like-for-like architecture test.
   - Caution to quote: their finding that BraTS is *saturated* (low between-method spread) is the context for
     our +0.0267 ET effect. Our effect is on ET alone, where saturation is weaker than on their region-averaged
     Dice, but a reviewer will cite this paper. Table 1 is region-averaged Dice and not comparable to our ET
     numbers; do not put them in one table.
   - Their SwinUNETR rows (below the original nnU-Net on every dataset) fit our result that a Swin-based
     design is not an architecture win over a strong CNN. They never test a dual CNN + Swin encoder, so they
-    neither support nor refute the gated-fusion claim.
+    say nothing about gated fusion (for which we have no established result either, C3).
 
 ### 4.4 Zenk, Zimmerer, Isensee, Traub, Norajitra, Jäger, Maier-Hein — *Comparative benchmarking of failure detection methods in medical image segmentation: Unveiling the role of confidence aggregation*
 

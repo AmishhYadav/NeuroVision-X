@@ -18,7 +18,8 @@
 # compute -- "the local-texture branch and the long-range-context branch do not
 # agree about this voxel".
 #
-# `model.fusion.use_ambiguity: false` removes exactly that and nothing else. The
+# `model.fusion.use_ambiguity: false` removes the disagreement mechanism, and the
+# branch-probe loss goes with it (the probes no longer exist). The
 # gate still exists, still resolves per voxel, still drives the same windowed
 # cross-attention and the same `cnn + layer_scale * gate * attn` merge. It simply
 # goes back to seeing only `[cnn_feat, swin_proj]`.
@@ -35,8 +36,10 @@
 #
 #   1. Same schedule. This file includes `neurovision` (which includes
 #      `_baseline_common`), so seed, data, augmentation, optimizer, LR schedule,
-#      epochs, dropout and stopping rule are identical BY CONSTRUCTION. Only the
-#      one key below differs. Do not "fix" this into a standalone copy of
+#      epochs, dropout and stopping rule are identical BY CONSTRUCTION. Two keys
+#      below differ: use_ambiguity and the branch-probe loss, which exists only
+#      with the probes. The rest of the loss matches neurovision; neither matches
+#      the U-Net arms (note 76). Do not "fix" this into a standalone copy of
 #      neurovision.yaml -- a copy drifts, and a drifted ablation silently stops
 #      testing what it claims to test.
 #
@@ -48,8 +51,7 @@
 #
 # ## Cost
 #
-# Same 100-epoch schedule as `neurovision`, so the same ~15 GPU-h across two
-# Kaggle sessions with resume. Priced into the two-week plan.
+# Same 80-epoch schedule as `neurovision`; actual cost 24.16 GPU-h (note 38).
 
 defaults:
   - neurovision
@@ -59,7 +61,7 @@ experiment_name: ablation_content_only_gate
 
 model:
   fusion:
-    # The one-key diff. false -> GateGenerator is built with extra_channels=0 and
+    # The ablation switch. false -> GateGenerator is built with extra_channels=0 and
     # sees only [cnn_feat, swin_proj]; BranchAmbiguity is never constructed.
     use_ambiguity: false
 

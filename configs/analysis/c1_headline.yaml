@@ -1,5 +1,5 @@
 # C1 headline comparison, re-run reproducibly (experiments.md note 12; note 64 records why).
-# The registered family: neurovision vs matched-recipe baseline_unet3d on the 189 test cases,
+# The registered family: neurovision vs baseline_unet3d (shared data and schedule, different loss) on the 189 test cases,
 # six metrics (Dice and HD95 for ET, TC, WT), one Holm correction. Selected with
 # `analysis=c1_headline`; everything else inherited from analysis/default.yaml.
 defaults:

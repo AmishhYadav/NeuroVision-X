@@ -1,0 +1,123 @@
+{
+  "description": "Training-loss blocks of the architecture-study checkpoints, as stored in each checkpoint's own config_yaml. Evidence for experiments.md note 76.",
+  "provenance": "Transcribed by hand on 2026-11-30 from text matches (regular-expression search over the checkpoint file bytes) of the stored config_yaml. No checkpoint was loaded in Python and this file is not script-generated. SHA-256 values are copied from docs/data_manifests/checkpoints.sha256 and were not recomputed.",
+  "reading_note": "A stored config carries a training.loss.multitask sub-block even when training.loss.name is dice_ce; configs/training/default.yaml documents that sub-block as inert unless name is multitask.",
+  "common_loss_keys_identical_in_all_six": {
+    "dice_weight": 1.0,
+    "ce_weight": 1.0,
+    "sigmoid": true,
+    "softmax": false,
+    "include_background": true,
+    "squared_pred": false,
+    "smooth_nr": 1e-05,
+    "smooth_dr": 1e-05,
+    "deep_supervision.weights": null,
+    "grad_clip_norm": 5.0,
+    "training.epochs": 80
+  },
+  "checkpoints": [
+    {
+      "run": "baseline_unet3d",
+      "seed": 42,
+      "path": "outputs/checkpoints/baseline_unet3d/best.pt",
+      "sha256": "c05664527ffaab1ca5219f40e04b262d85661d148bb6239cda521c2802d7ac40",
+      "loss_name": "dice_ce",
+      "deep_supervision_enabled": false,
+      "active_auxiliary_terms": {},
+      "inert_multitask_block": {
+        "boundary": {"enabled": true, "weight": 0.3},
+        "confidence": {"enabled": true, "weight": 0.05},
+        "branch": {"enabled": false, "weight": 0.1},
+        "surface": {"enabled": false, "weight": 0.1}
+      }
+    },
+    {
+      "run": "baseline_unet3d_seed43",
+      "seed": 43,
+      "path": "outputs/baseline_unet3d_seed43/checkpoints/best.pt",
+      "sha256": "cd3dc39471b011110ae39c6f39e7cc5d8a754f8f251489a07a3529eed0d668a2",
+      "loss_name": "dice_ce",
+      "deep_supervision_enabled": false,
+      "active_auxiliary_terms": {},
+      "inert_multitask_block": {
+        "boundary": {"enabled": true, "weight": 0.3},
+        "confidence": {"enabled": true, "weight": 0.05},
+        "branch": {"enabled": false, "weight": 0.1},
+        "surface": {"enabled": false, "weight": 0.1}
+      }
+    },
+    {
+      "run": "capacity_control_unet3d_r2",
+      "seed": 42,
+      "path": "outputs/capacity_control_unet3d_r2/checkpoints/best.pt",
+      "sha256": "7c75a32b56ea222038c50fd9929b90cbd94b577fb5a6484b1233d63d579b6b3d",
+      "loss_name": "dice_ce",
+      "deep_supervision_enabled": false,
+      "active_auxiliary_terms": {},
+      "inert_multitask_block": {
+        "boundary": {"enabled": true, "weight": 0.3},
+        "confidence": {"enabled": true, "weight": 0.05},
+        "branch": {"enabled": false, "weight": 0.1},
+        "surface": {"enabled": false, "weight": 0.1}
+      }
+    },
+    {
+      "run": "neurovision",
+      "seed": 42,
+      "path": "outputs/neurovision/checkpoints/best.pt",
+      "sha256": "5915e58080b7b5ae99407c32839c8c91aa8fe8dec51e617573ebd10ace05a5ec",
+      "loss_name": "multitask",
+      "deep_supervision_enabled": true,
+      "active_auxiliary_terms": {"boundary": 0.3, "confidence": 0.05, "branch": 0.1},
+      "surface_enabled": false
+    },
+    {
+      "run": "neurovision_seed43",
+      "seed": 43,
+      "path": "outputs/neurovision_seed43/checkpoints/best.pt",
+      "sha256": "c35982bce325f37af52aff8427c4007445273c012fe2e6fb08e762d776198fa5",
+      "loss_name": "multitask",
+      "deep_supervision_enabled": true,
+      "active_auxiliary_terms": {"boundary": 0.3, "confidence": 0.05, "branch": 0.1},
+      "surface_enabled": false
+    },
+    {
+      "run": "ablation_content_only_gate",
+      "seed": 42,
+      "path": "outputs/ablation_content_only_gate/checkpoints/checkpoints/best.pt",
+      "sha256": "52dc0705d8be7f0f4a0d380ebd7469eafa3b031c5c5437f7999c756238be6197",
+      "loss_name": "multitask",
+      "deep_supervision_enabled": true,
+      "active_auxiliary_terms": {"boundary": 0.3, "confidence": 0.05},
+      "branch_enabled": false,
+      "surface_enabled": false,
+      "model_fusion_use_ambiguity": false
+    }
+  ],
+  "not_re_verifiable": {
+    "run": "capacity_control_unet3d (first run)",
+    "reason": "Checkpoint lost.",
+    "record": "experiments.md note 19 records, from the checkpoint's stored config at the time: dice_ce, deep supervision off."
+  },
+  "matched_settings_checked_in_checkpoint_text": {
+    "checked_for": ["baseline_unet3d", "neurovision"],
+    "data.patch_size": [64, 64, 64],
+    "data.samples_per_volume": 4,
+    "data.augment": {
+      "flip_prob": 0.5,
+      "rot90_prob": 0.5,
+      "scale_intensity_factor": 0.1,
+      "shift_intensity_offset": 0.1,
+      "noise_prob": 0.15,
+      "noise_std": 0.01
+    },
+    "split_file_named": "splits.yaml",
+    "training.epochs": 80,
+    "training.batch_size": 1,
+    "training.grad_accum_steps": 1,
+    "training.amp": true,
+    "training.optimizer": {"name": "adamw", "lr": 0.0001, "weight_decay": 1e-05, "betas": [0.9, 0.999]},
+    "training.scheduler": {"name": "cosine", "warmup_epochs": 5, "min_lr": 1e-06},
+    "other_four_checkpoints": "Seed, epochs, grad_clip_norm and the loss block were checked. The remaining settings follow from configs/experiment/_baseline_common.yaml, which every arm includes."
+  }
+}

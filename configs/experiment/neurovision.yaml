@@ -6,11 +6,11 @@
 #
 #   python scripts/train.py +experiment=neurovision data.root_dir=/path/to/prep
 #
-# Includes _baseline_common.yaml, exactly like baseline_unet3d.yaml and
-# baseline_swinunetr.yaml, so data, augmentation, optimizer, LR schedule, seed
-# and stopping rule are identical to both baselines by construction and the
-# ONLY difference is the architecture. That is what makes the comparison in the
-# paper a fair one.
+# Includes _baseline_common.yaml, like the two baselines, so data, augmentation,
+# optimizer, LR schedule, seed and stopping rule are shared. The training loss is
+# NOT shared: this file overrides it below (multitask, deep supervision,
+# auxiliary terms), while the baselines use dice_ce. A gap against them is
+# architecture plus training objective (experiments.md note 76).
 #
 # Record the result in docs/research_docs/experiments.md before starting the next run.
 

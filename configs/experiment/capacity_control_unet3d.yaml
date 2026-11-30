@@ -5,11 +5,10 @@
 #
 #   python scripts/train.py +experiment=capacity_control_unet3d
 #
-# Includes _baseline_common exactly like baseline_unet3d.yaml, neurovision.yaml
-# and ablation_content_only_gate.yaml, so data, augmentation, optimizer, LR
-# schedule, patch size, epochs, seed and stopping rule are identical to all
-# three by construction. The ONLY difference from `baseline_unet3d` is the
-# width of the network.
+# Includes _baseline_common, so data, augmentation, optimizer, LR schedule, patch
+# size, epochs, seed and stopping rule are shared. The loss is baseline_unet3d's;
+# neurovision and the content-only gate override it (experiments.md note 76).
+# The only difference from `baseline_unet3d` is the width of the network.
 #
 # Why this run exists, in one paragraph. On the test split `neurovision` beats
 # `baseline_unet3d` by +0.0267 Dice ET (p_holm 1.4e-21) and +0.0103 TC. It also

@@ -22,8 +22,9 @@ recorded run-by-run in [`docs/research_docs/experiments.md`](docs/research_docs/
 ## Results, honestly
 
 **The reliability claim this project was designed around did not hold. The
-accuracy result did.** Both are stated here because a reader scanning the repo
-should not have to reconstruct that from the commit log.
+accuracy margin over a plain U-Net did, with the limits stated below.** Both are
+stated here because a reader scanning the repo should not have to reconstruct
+that from the commit log.
 
 ### Test split, 189 cases, `scripts/evaluate.py` at sliding-window overlap 0.5
 
@@ -36,7 +37,11 @@ should not have to reconstruct that from the commit log.
 
 The last row trained on a different schedule *and* a different patch size, so it
 is not a controlled comparison and is not used for any claim. The three 80-epoch
-/ 64³ rows share every controlled variable except the architecture.
+/ 64³ rows share the data, augmentation, optimiser, schedule and seed, **but not
+the training loss**: both U-Nets used Dice + cross-entropy on one output, while
+`neurovision` used a multitask loss with deep supervision and boundary,
+confidence and branch-probe terms
+([`experiments.md`](docs/research_docs/experiments.md) note 76).
 
 ### The paired comparison
 
@@ -51,15 +56,17 @@ adjusted p exceeds alpha).
 | `neurovision` vs `capacity_control` | **+0.0211**, p_holm 7.3e-19 | **+0.0068**, p_holm 5.1e-07 | inconclusive |
 | `capacity_control` vs `baseline_unet3d` | **+0.0055**, p_holm 1.6e-09 | inconclusive | inconclusive |
 
-On the 184 test cases with reference ET the gain is **+0.0165** [0.0125, 0.0211] (two empty-ET cases carry ~40% of the +0.0267), and nnU-Net beats `neurovision` outright (ET 0.8879 vs 0.8709, note 61) — so this is a matched-recipe result, not an architecture advance.
+On the 184 test cases with reference ET the gain is **+0.0165** [0.0125, 0.0211] (two empty-ET cases carry ~40% of the +0.0267), and nnU-Net beats `neurovision` outright (ET 0.8879 vs 0.8709, note 61) — so this is a margin over one U-Net with a plainer loss, not an
+architecture advance.
 
-**The +0.0267 ET gain decomposes as ~20.6% capacity, ~79.4% architecture.** The
-capacity control is a plain U-Net widened to 34.83M parameters — matched to
-`neurovision` within 0.23% — with all fourteen other controlled variables verified
-identical from the checkpoint's own stored config. It exists to answer the first
-question a reviewer asks, and it was pre-registered with its three possible
-outcomes written into `configs/experiment/capacity_control_unet3d.yaml` *before*
-the run.
+**About 80% of the +0.0267 ET margin is not explained by parameter count** (0.79
+and 0.80 over two draws of the control). The capacity control is a plain U-Net
+widened to 34.83M parameters — matched to `neurovision` within 0.23% — and
+trained with exactly the U-Net's recipe, so width alone accounts for about 20%.
+The rest is architecture **and** training loss together; the two were never
+separated. The control was pre-registered, with its three possible outcomes
+written into `configs/experiment/capacity_control_unet3d.yaml` *before* the first
+run; that file's outcome labels say "architecture" and predate note 76.
 
 **Whole tumour is inconclusive in every comparison.** WT sits near 0.93 for all
 three models and every bootstrap interval straddles zero. No WT claim may be made
@@ -69,7 +76,7 @@ from these runs.
 
 The project's original claim was "competitive Dice with substantially better
 calibration and boundary accuracy". All three reliability routes were measured
-against a matched baseline and none supports an advantage:
+against the matched U-Net and none supports an advantage:
 
 - **Calibration** — split-level ECE 0.0446 uncalibrated / 0.0135 temperature-scaled
   vs the baseline's 0.0395 / 0.0175, but per-case paired statistics return
@@ -110,11 +117,14 @@ T1, T1CE, T2, FLAIR  (4 channels, 64³ patches)
 Total 34,911,341 parameters. Output is **3 overlapping sigmoid channels**
 (ET ⊂ TC ⊂ WT), never 4 classes and never an argmax.
 
-**The contribution is the ambiguity conditioning, not the gate.** Gated fusion
-for dual-branch medical segmentation is heavily published; a gate conditioned on
-explicit inter-branch *disagreement* is not. `configs/experiment/ablation_content_only_gate.yaml`
-is the one-key ablation that isolates it (parameter-matched to 0.018%). It is
-specified, tested, and **not yet trained** — see *Status*. Rationale:
+**The founding hypothesis returned a null.** The project proposed that
+conditioning the fusion gate on explicit inter-branch *disagreement* is what
+helps. `configs/experiment/ablation_content_only_gate.yaml` removes the
+disagreement mechanism (gate inputs, branch probes and their loss term;
+parameter-matched to 0.018%). Trained for 80 epochs, it is inconclusive against
+the full model (ET +0.0022 in favour of the full model, 95% CI −0.0067 to
++0.0152; note 38). Whether gated fusion itself produces the margin over the U-Net
+is not established. Pre-registration:
 [`docs/research_docs/contribution.md`](docs/research_docs/contribution.md).
 
 ---
@@ -361,27 +371,25 @@ The accuracy result is established and the reliability claim is refuted.
 **Milestone 2 — the interpretable pipeline, complete.** Phases 0 through 5 are
 all built and have run on real data, for zero GPU hours.
 
-Open work, in priority order:
-
-1. The paper. The framing has to be rewritten around what survived — an
-   architectural gain over a parameter-matched control on ET Dice — and what did
-   not: the reliability claim, and now report agreement.
-2. `ablation_content_only_gate` (~23 GPU-h) — the load-bearing mechanism
-   experiment, unstarted and gated on finding more GPU hours. It is what would
-   show whether the ambiguity conditioning specifically carries the architectural
-   gain; until it exists the contribution is argued from design and
-   pre-registration, not from measurement.
+Later work (strong baseline, conformal bounds, refusal gate, clinical pipeline)
+is tracked in [`docs/research/MasterPlan.md`](docs/research/MasterPlan.md) §B5;
+what may be claimed is in
+[`docs/research_docs/claims_and_evidence.md`](docs/research_docs/claims_and_evidence.md).
+nnU-Net beats `neurovision`, so no architecture claim is made.
 
 Known limitations, to be stated in the paper rather than discovered in review:
 
-- **Single seed.** No seed-to-seed standard deviation, so no claim may rest on a
-  margin smaller than noise that was never measured.
+- **Loss not matched.** The comparison with the U-Net and the capacity control
+  changes architecture and training loss together (note 76).
+- **Few seeds.** `neurovision` and the U-Net have two seeds each (notes 49, 54),
+  a noise floor and not a variance estimate; the ablation and both capacity
+  controls have one.
 - **No transformer baseline** on our splits. `baseline_swinunetr` was cut for
   compute (~25 h, 42% of the budget). Published SwinUNETR BraTS-2021 numbers are
   not a substitute — those are on the official validation set, ours is a random
   split of the training set.
-- **The mechanism ablation is unrun**, so the ambiguity conditioning is argued for
-  by design and pre-registration, not yet by measurement.
+- **No concatenation-fusion or CNN-only ablation ran**, so no part of the margin
+  is attributed to a particular component.
 - `ignore_empty=False` (BraTS convention) throughout; `et_min_volume` is off.
 
 Nothing here is a medical device and nothing it produces is diagnostic. The report
