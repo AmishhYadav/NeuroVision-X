@@ -1,0 +1,65 @@
+# @package _global_
+# scripts/plot_paper_figures.py -- paper figures, one per entry in `figures`.
+# Primary config of that script (config_name=analysis/paper_figures), so these
+# keys are top-level; it does not touch configs/config.yaml.
+# Reads committed results/ files only: no model, no GPU.
+
+# Which figures to draw. Names are keys of FIGURES in the script.
+figures:
+  - realised_vs_nominal
+  - risk_gate_outcomes
+
+# Repo-relative (resolved against the repo root) or absolute output directory.
+out_dir: paper/figures
+dpi: 300
+
+realised_vs_nominal:
+  stem: fig_realised_vs_nominal
+  # Same schema in both files. conformal_v2 holds neurovision + baseline_unet3d;
+  # conformal_v2_nnunet holds nnunet_gatea.
+  sources:
+    - results/conformal_v2/realised.csv
+    - results/conformal_v2_nnunet/realised.csv
+  # Run metadata of the first source, quoted in the caption (what ci_lo/ci_hi are).
+  run_meta: results/conformal_v2/run_meta.json
+  models: [neurovision, baseline_unet3d, nnunet_gatea]
+  # Legend text per model key.
+  model_labels:
+    neurovision: Dual encoder
+    baseline_unet3d: Matched U-Net
+    nnunet_gatea: nnU-Net
+  cohorts: [test, ssa, ped]
+  regions: [WT, TC, ET]
+  # grid: `extended` (73 thresholds) is the v2 primary grid for every model.
+  # nnunet_gatea also has `v1` (65 thresholds) rows, which would duplicate each
+  # cell; `extended` is picked because conformal_v2_nnunet/run_meta.json lists it
+  # as that model's grid and the other two models only have `extended`.
+  grid: extended
+  # empty: how cases with no ground-truth voxels in the region are handled.
+  # It differs BY REGION in the v2 run (run_meta.json config.empty), so this is
+  # a per-region map, not one value: ET `zero` (an empty ET counts as a miss
+  # rate of 0, because ET is legitimately absent in some cases), WT/TC `exclude`.
+  # Together with `grid`, this leaves exactly one row per
+  # (model, cohort, region, alpha, guarantee).
+  empty:
+    WT: exclude
+    TC: exclude
+    ET: zero
+
+risk_gate_outcomes:
+  stem: fig_risk_gate_outcomes
+  cells: results/risk_gate/cells.csv          # risk-targeted (LTT) pipelines
+  deployed: results/risk_gate/deployed.csv    # the deployed gate
+  # Selective-risk target. The deployed gate's counts do not depend on beta, but
+  # its verdict does (e.g. SSA: VIOLATED at 0.05, inconclusive at 0.10), so rows
+  # are selected at this beta rather than de-duplicated across betas.
+  beta: 0.10
+  # Pipeline names exactly as in cells.csv: NV-ENT (neurovision, entropy) and
+  # NV-ENSPD (neurovision, ENS_PD signal). NN-ENT (nnU-Net) exists but is not drawn.
+  pipelines: [NV-ENT, NV-ENSPD]
+  deployed_model: neurovision
+  cohorts: [test, ssa, ped]
+  gate_labels:
+    deployed: Deployed gate
+    NV-ENT: "Risk-targeted, entropy"
+    NV-ENSPD: "Risk-targeted, ensemble disagreement"  # ENS-PD: 1 - mean pairwise Dice of the three neurovision members (note 70)

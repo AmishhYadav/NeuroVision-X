@@ -1,0 +1,12 @@
+command: python scripts/plot_paper_figures.py
+sources:
+  results/conformal_v2/realised.csv  sha256=79a95e9fb341e23417714d2bce2305572f4529bd3045ec9bd7004f29924f1524
+  results/conformal_v2_nnunet/realised.csv  sha256=fa36079e3f44ef648dbfb2370eaca5810d5e4401ca010a442a8d89d456b2ef0d
+filter: grid=extended; empty={'WT': 'exclude', 'TC': 'exclude', 'ET': 'zero'}
+n per cohort (cases scored; range over models/alphas, by region):
+  ped: ET=99, TC=99, WT=99
+  ssa: ET=60, TC=60, WT=60
+  test: ET=189, TC=189, WT=189
+
+draft caption:
+Realised mean miss rate at the frozen BraTS-val threshold against the nominal alpha, by region (rows) and cohort (columns). Filled markers: conformal risk control (CRC); open markers: RCPS. Dashed line: y = x, the bound; points above it violate the nominal alpha. Error bars: 95% bootstrap confidence interval over cases (10000 resamples, seed 42), as given in ci_lo/ci_hi of the source CSV. A cross at the bottom marks an alpha at which no feasible threshold exists (no bar). Points are dodged horizontally for legibility; each sits at its nominal alpha. Source: results/conformal_v2/realised.csv; results/conformal_v2_nnunet/realised.csv.

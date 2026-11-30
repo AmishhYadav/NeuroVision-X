@@ -1,0 +1,12 @@
+command: python scripts/plot_paper_figures.py
+sources:
+  results/risk_gate/cells.csv  sha256=b65256080a1f1cafb7b229e0b0164be97ae7349ead725b6271297ab57e311c1d
+  results/risk_gate/deployed.csv  sha256=a76a607e19c59951fe397b2196f318f571c3f57e7c347027a5f86374bc87140c
+filter: beta=0.1; pipelines=['NV-ENT', 'NV-ENSPD']; deployed model=neurovision
+n per cohort:
+  ped: 99
+  ssa: 60
+  test: 189
+
+draft caption:
+Outcome of each gate on every case, as a fraction of the cohort's n. Green: accepted and usable; vermillion: accepted but unusable (silent failure); grey: refused and unusable; orange: refused but usable (over-refusal). 'Unusable' is as defined in the risk-gate run (results/risk_gate/run_summary.json, dice_bar). Above each bar: the verdict against the selective-risk target beta=0.1, the selective risk (silent failures / accepted) and its 95% Clopper-Pearson interval. The deployed gate is the neurovision gate; the other bars are Learn-then-Test risk-targeted gates. Source: results/risk_gate/cells.csv; results/risk_gate/deployed.csv.
