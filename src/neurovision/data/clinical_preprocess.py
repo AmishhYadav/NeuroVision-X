@@ -64,7 +64,10 @@ dependency's GPU-shaped one.
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+import os
+import sys
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -133,6 +136,11 @@ class PreprocessPlan:
         hd_bet_tta: Forwarded to `HDBetExtractor.extract`'s `do_tta`. Only
             meaningful when `run_brain_extraction` is True.
         run_defacing: Whether defacing runs.
+        registration_seed: Seed set on `ants.config._random_seed` during the run, or `None`
+            for unseeded (the old, non-reproducible behaviour).
+        registration_threads: Value set for
+            `ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS` while brainles runs, or
+            `None` to leave the environment alone.
         out_dir: Root directory every output path below lives under.
         outputs: role -> final normalised volume path,
             `<out_dir>/<role>.nii.gz`. Skull-stripped when
@@ -157,6 +165,8 @@ class PreprocessPlan:
     hd_bet_mode: str
     hd_bet_tta: bool
     run_defacing: bool
+    registration_seed: int | None
+    registration_threads: int | None
     out_dir: Path
     outputs: dict[str, Path]
     brain_mask_path: Path
@@ -260,6 +270,92 @@ def resolve_use_gpu(cfg: Any) -> bool:
 
     device = get_device(cfg)
     return device.type == "cuda"
+
+
+@contextmanager
+def _ants_seed(seed: int | None) -> Iterator[None]:
+    """Seed ANTs registration for the body, then restore the previous state.
+
+    Rigid + mutual information samples voxels randomly, so without a seed the
+    same study registers differently on every run. In antspyx 0.6.3,
+    `ants.registration(..., **kwargs)` silently IGNORES unknown kwargs, so
+    `registration_params={"random_seed": ...}` is a no-op. The only seed route
+    is the module global `ants.config._random_seed`, read at call time. The
+    public `ants.config.set_ants_deterministic` sets it too, but also
+    permanently changes the thread env var and seeds numpy/random globally, so
+    we set the private attribute directly and restore it in a `finally`.
+
+    Imports `ants` inside the body (not at module scope, see module docstring).
+
+    Args:
+        seed: ANTs random seed, or `None` to leave ANTs unseeded.
+
+    Raises:
+        RuntimeError: If `ants.config` has no `_random_seed` attribute (an
+            antspyx upgrade moved it), so the seed can never be silently lost.
+    """
+    if seed is None:
+        yield
+        return
+    import ants.config as ants_config
+
+    if not hasattr(ants_config, "_random_seed"):
+        import ants
+
+        raise RuntimeError(
+            f"antspyx {getattr(ants, '__version__', '?')} has no ants.config._random_seed; "
+            "the seeding route this module relies on (verified on 0.6.3) has changed. "
+            "Registration would be unseeded."
+        )
+    previous = ants_config._random_seed
+    ants_config._random_seed = seed
+    try:
+        yield
+    finally:
+        ants_config._random_seed = previous
+
+
+@contextmanager
+def _itk_threads(threads: int | None) -> Iterator[None]:
+    """Set `ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS` for the body, then restore it.
+
+    Multithreaded metric reductions in ITK/ANTs are a second source of
+    run-to-run differences. `None` leaves the environment untouched. The
+    previous value (or its absence) is restored even if the body raises.
+
+    Measured on antspyx 0.6.3: ITK only honours this variable if it is set
+    BEFORE `ants` is first imported in the process (and still set while ANTs
+    runs). Setting it after `import ants` changes nothing. So this manager
+    must enter before any `import ants` (see `run_plan`), and has no effect
+    in a process that already imported ants.
+
+    Args:
+        threads: Thread count to set, or `None` to do nothing.
+    """
+    if threads is None:
+        yield
+        return
+    name = "ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS"
+    previous = os.environ.get(name)
+    os.environ[name] = str(threads)
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = previous
+
+
+def _read_optional_int(preprocess_cfg: Any, key: str, *, minimum: int) -> int | None:
+    """Read an optional int config key; absent or null -> None. Rejects bool/other types."""
+    value = getattr(preprocess_cfg, key, None)
+    if value is None:
+        return None
+    # bool is a subclass of int; `True` as a seed is almost certainly a config typo.
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ValueError(f"build_plan: {key} must be an int >= {minimum} or null; got {value!r}.")
+    return int(value)
 
 
 def _stage_flags(
@@ -398,6 +494,14 @@ def build_plan(
     hd_bet_tta = bool(preprocess_cfg.hd_bet_tta)
     run_defacing = bool(preprocess_cfg.defacing)
     keep_intermediate = bool(preprocess_cfg.keep_intermediate)
+    # Optional keys: old configs without them keep working (unseeded).
+    registration_seed = _read_optional_int(preprocess_cfg, "registration_seed", minimum=0)
+    registration_threads = _read_optional_int(preprocess_cfg, "registration_threads", minimum=1)
+    if registration_seed is None:
+        logger.warning(
+            "registration_seed is null: ANTs registration is unseeded, so the same "
+            "study can register differently on every run."
+        )
 
     resolved_out_dir = Path(out_dir) if out_dir is not None else Path(preprocess_cfg.out_dir)
 
@@ -430,6 +534,8 @@ def build_plan(
         hd_bet_mode=hd_bet_mode,
         hd_bet_tta=hd_bet_tta,
         run_defacing=run_defacing,
+        registration_seed=registration_seed,
+        registration_threads=registration_threads,
         out_dir=resolved_out_dir,
         outputs=outputs,
         brain_mask_path=brain_mask_path,
@@ -538,6 +644,21 @@ def run_plan(plan: PreprocessPlan) -> PreprocessResult:
             (or the brain mask, when `plan.run_brain_extraction` is True)
             is missing -- names every missing path.
     """
+    if plan.registration_threads is not None and "ants" in sys.modules:
+        logger.warning(
+            "registration_threads=%s requested but ants is already imported in this "
+            "process; ITK ignores the thread variable once ants is loaded. Set "
+            "ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS in the launching shell instead.",
+            plan.registration_threads,
+        )
+    # The thread variable must be set before brainles imports ants, so it wraps
+    # the whole of `_run_plan`, not just `.run()`.
+    with _itk_threads(plan.registration_threads):
+        return _run_plan(plan)
+
+
+def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
+    """Body of `run_plan`; see that function."""
     from brainles_preprocessing.constants import Atlas
     from brainles_preprocessing.modality import CenterModality, Modality
     from brainles_preprocessing.n4_bias_correction import SitkN4BiasCorrector
@@ -619,7 +740,8 @@ def run_plan(plan: PreprocessPlan) -> PreprocessResult:
     run_kwargs: dict[str, Path] = {"log_file": plan.log_file}
     for stage, save_dir in plan.intermediate_dirs.items():
         run_kwargs[_SAVE_DIR_KWARG_BY_STAGE[stage]] = save_dir
-    preprocessor.run(**run_kwargs)
+    with _ants_seed(plan.registration_seed):
+        preprocessor.run(**run_kwargs)
 
     expected_files = list(plan.outputs.values())
     if plan.run_brain_extraction:

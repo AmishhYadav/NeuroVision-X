@@ -85,6 +85,17 @@ preprocess:
   hd_bet_mode: fast # fast | accurate
   hd_bet_tta: false
 
+  # Seed passed to ANTs as random_seed. Rigid + mutual information samples
+  # voxels randomly, so unseeded, the same study registered differently on
+  # every run (re-run of 22 studies: WT Dice vs stored masks 0.74-0.98).
+  # null = unseeded (old behaviour, logs a warning).
+  registration_seed: 42
+
+  # Value of ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS while brainles runs (then
+  # restored). Multithreaded metric reductions are a second source of
+  # nondeterminism; 1 removes it at some cost in speed. null = leave env alone.
+  registration_threads: 1
+
   # Off by default. Defacing changes voxels the model may read, and this
   # pipeline is not the right place to make an irreversible privacy decision
   # on the user's behalf.
