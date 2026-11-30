@@ -1,7 +1,7 @@
 # Model card — NeuroVision-X (`neurovision`, seed 42)
 
 **Status:** research artifact. **Not a medical device. Not for diagnosis.**
-**Last updated:** 2026-09-19 · **Authoritative numbers:** `docs/research_docs/claims_and_evidence.md`
+**Last updated:** 2026-11-30 · **Authoritative numbers:** `docs/research_docs/claims_and_evidence.md`
 (a claim not in that table does not belong here either) · **Runs:** `docs/research_docs/experiments.md`
 
 ---
@@ -27,6 +27,8 @@ not be trusted.
 **In scope.** Research on tumour segmentation and on uncertainty/refusal behaviour; education and
 demonstration; a starting point for method work that cites its measured limits.
 
+**Status of use: research and teaching only. Not for clinical use, and not deployed anywhere.**
+
 **Out of scope, explicitly.** Diagnosis, treatment planning, triage, or any use where a clinician or
 patient acts on the output. Every cleared product in this space is clinician/PACS-facing and
 regulated; this is neither. Patient-facing framing was rejected as a design decision, and the
@@ -34,8 +36,20 @@ rejection is enforced in the UI copy, not only in documentation.
 
 **Populations it was not built for.** Paediatric tumours and sub-Saharan African cohorts are both
 *measured* here and both are out-of-distribution for this checkpoint — see §5. Paediatric tumour core
-in particular fails so completely (voxel Dice 0.4394, lesion-wise 0.234) that the model has no usable
-signal there.
+in particular scores very low (voxel Dice 0.4394, lesion-wise 0.234). This is largely a label-definition
+change, not a model failure alone: the paediatric reference counts most non-enhancing tumour as core,
+and the adult convention (which this model learned) calls it oedema (note 58, C14 label addendum). See
+§5.
+
+**What the pipeline returns, end to end** (C20, note 47; deployed frozen gate, nothing refit):
+
+| | BraTS test | SSA | PED |
+|---|---|---|---|
+| Usable mask (WT and TC Dice ≥ 0.7) | 85.2% | 78.3% | 24.2% |
+| Silent failure (accepted but unusable) | 4.2% | 18.3% | 49.5% |
+
+On PED the 49.5% is largely the changed TC label (C20 post-review split: with usable = WT alone, silent
+failure is 0% / 3.3% / 5.1%). Confidence intervals are in §7.
 
 ## 3. Training data
 
@@ -65,8 +79,17 @@ set.
 | Dice WT | 0.9321 | 0.9276 |
 | HD95 ET (mm) | 4.20 | 4.91 |
 
-The ET margin over a matched-recipe U-Net is +0.0267 (CI [0.0143, 0.0432], p_holm 1.4e-21, n=189 paired); on the 184 cases with reference ET it is +0.0165 [0.0125, 0.0211] — two empty-ET cases carry ~40% of the full-set margin. nnU-Net beats this model (ET 0.8879 vs 0.8709; Gate A, note 61). A width-matched capacity
-control attributes ~79% of it to architecture and ~21% to parameter count. Within the architecture,
+The ET margin over a matched-recipe U-Net is +0.0267 (CI [0.0143, 0.0432], p_holm 1.4e-21, n=189 paired); on the 184 cases with reference ET it is +0.0165 [0.0125, 0.0211] — two empty-ET cases carry ~40% of the full-set margin. Quote both. Seed-to-seed noise on test ET is +0.0021 (D1, note 49), and the margin replicates at a second seed pair (+0.0247).
+
+**nnU-Net beats this model** (C29, note 61, Gate A RETIRED): voxel ET Dice 0.8879 vs 0.8709
+(−0.0170 [−0.0309, −0.0069], p_holm 1.0e-07) and lesion-wise ET −0.0309 [−0.0605, −0.0020]
+(p_holm 4.2e-05), n=189. **The architecture claim is withdrawn.** C1 is quoted only as "over a
+matched-recipe U-Net", with nnU-Net's 0.8879 beside it, never as an architecture advance. nnU-Net also
+beats the matched U-Net by +0.0437 ET, so the weak link is this project's 80-epoch/64³ recipe. The
+comparison is not cost-matched (nnU-Net ~59 GPU-h vs ~22).
+
+A width-matched capacity
+control attributes ~80% (0.79–0.80 over two draws) of the matched-U-Net margin to architecture and the rest to parameter count. Within the architecture,
 the gain comes from gated cross-attention fusion; conditioning the gate on inter-branch disagreement —
 the project's founding hypothesis — contributes nothing measurable (+0.0022, CI −0.0067 to +0.0152).
 
@@ -91,6 +114,12 @@ Two external cohorts, entirely held out, nothing fit on either.
 *significantly worse* than the plain U-Net on pooled shifted data (−0.0333, p_holm 0.0132). This is a
 pre-registered negative result, not an oversight.
 
+**PED tumour core is a label-definition change.** The paediatric reference counts the non-enhancing,
+T2-bright tumour as core (median 0.84 NCR/NET share, ED < 5% in 75% of cases); the adult convention
+calls it oedema. The frozen model's PED TC/WT predicted-voxel ratio is 0.27 (0.95 after fine-tuning).
+So the 0.4394 is not a model failure alone. SSA, whose label definition matches BraTS, is the cleaner
+covariate-shift evidence (note 58, C14).
+
 ## 6. Uncertainty, and the error bound
 
 **Use single-pass predictive entropy.** It is the strongest per-voxel error localiser in this project
@@ -106,10 +135,24 @@ individual study can miss far more.
 
 - **In distribution it holds**: realised risk lands at 0.64×–0.96× of nominal α in 6 of 6 cells, for
   this model and for the baseline. It is a theorem, so it holds for an arbitrarily bad model too.
-- **Under shift it breaks, and the size of the break tracks the size of the shift**: SSA WT ~1.1×
-  nominal, PED WT 1.4–1.9×, PED TC **3.5×–11.5×**. 7 of 12 cells violated.
+- **Under shift it breaks**: SSA WT ~1.1× nominal, PED WT 1.4–1.9×, PED TC **3.5×–11.5×**. 7 of 12
+  cells violated, and the same count for the matched U-Net and nnU-Net (C14). No ordering by size of
+  shift is claimed: three cohorts cannot order shifts, and the PED TC failure is largely a label
+  mismatch.
 
-Anyone deploying this must read the second bullet as the operating reality, not the first.
+Conformal v2 (note 69, C34, pre-registered): in distribution CRC and RCPS hold in 50 of 54 re-split
+cells across three models and three regions; the 4 failures are mostly ET at α 0.05, where α sits at or
+below the model's own miss floor. Under shift CRC is violated in 7 of 12 WT/TC cells for every model,
+RCPS in 4–5, and PED tumour core at every α for every model and both guarantees.
+
+Severity ladder (note 71, C36, pre-registered, synthetic corruptions): holding patients and labels
+fixed, the miss rate is graded with severity for bias field, gamma, Rician noise and motion, but not
+for thick slices, where models over-segment and the false-negative bound cannot see it.
+
+Risk-targeted gate (note 72, C37, Learn-then-Test): the selective-risk bound holds on BraTS test in all
+5 feasible cells and is violated on PED in all 5; SSA is inconclusive (n=60). The deployed gate stays.
+
+Read the second bullet as the operating reality, not the first.
 
 ## 7. The clinical pipeline, and what the refusal gate actually does
 
@@ -136,23 +179,30 @@ conformal guarantee where it is broken (PED TC realised risk 0.651 overall, 0.57
 at nominal 0.10).
 
 The QC model behind one of those signals beats free entropy on exactly one of five pre-registered
-cells (PED·TC, ΔAUROC +0.1686) and loses to it significantly on two others (SSA·TC, PED·WT). Its bias
+cells (PED·TC, ΔAUROC +0.1686), loses to it significantly on PED·WT (−0.1898, p_holm 0.010) and loses
+on SSA·TC by a margin that is inconclusive (−0.1951, p_holm 0.0504). Its bias
 also turns **more optimistic** under shift in all six external cells — it grows more confident exactly
 where the segmentation is least trustworthy.
 
+### Real DICOM (C25, note 55)
+
+On real DICOM of the same (test-split) patients, the clinical front end refuses 40% of studies for
+thick slices and, on the rest, costs a median 0.23 WT Dice against BraTS ground truth; the gate accepts
+22 of 24 and 14 of those are unusable (silent failure 0.35). n = 40, descriptive, **not external
+validation**. The loss is measured in atlas space, and a median 5.9 mm disagreement between two rigid
+registrations explains most of it, so it does not show our registration is worse. A W3.4 v2 result is
+pending a rewrite of this paragraph. TODO: no numbers are given here until that result exists.
+
 ## 8. Known limitations
 
-1. **Single seed.** No seed-to-seed noise floor exists yet, so no margin below ~0.005 Dice is
-   claimable, and every null is "no detectable difference at n=189", not equivalence. A second seed is
-   in progress (`preregistration_multiseed.md`).
-2. **No strong baseline.** nnU-Net v2 / Auto3DSeg on our exact split was priced at 75.5 GPU-h per fold
-   against a 60 GPU-h pre-registered abort bound, and was not run. The comparison the field would
-   apply is therefore missing, and the architecture result must be read against a *matched* U-Net, not
-   against a properly configured one.
+1. **Seeds.** A seed-to-seed noise floor now exists: test ET seed43−seed42 = +0.0021 [−0.0018, +0.0068]
+   (D1, note 49). Every null is still "no detectable difference at n=189", not equivalence.
+2. **Strong baseline.** nnU-Net v2 was run (C29) and beats this model, see §4. Not cost-matched.
 3. **No transformer baseline** on our splits (cut for budget).
 4. **Metric convention.** Voxel-wise Dice overstates performance by 0.10–0.32 versus lesion-wise here.
-5. **Paediatric tumour core is a failure case**, identically for both models (64 of 99 cases are exact
-   ties at lesion-wise Dice 0.234). There is nothing to claim on it in either direction.
+5. **Paediatric tumour core is a failure case and a label-definition change**, identically for both
+   models (64 of 99 cases are exact ties at lesion-wise Dice 0.234). There is nothing to claim on it in
+   either direction.
 6. **The anatomical eloquence layer is degenerate** on this cohort (100% "near eloquent"), so it
    carries no per-case information.
 7. **The report's molecular panel is not an AI prediction.** It maps clinician-entered pathology to a
@@ -168,10 +218,16 @@ where the segmentation is least trustworthy.
 | Deployed checkpoint | `outputs/neurovision/checkpoints/best.pt` |
 | Saved fp16 logits (val / test / SSA / PED) | the table in `CLAUDE.md`; every re-scoring runs off these with zero inference |
 | Exact rebuild commands | `docs/research_docs/reproducibility.md` (§5 for the clinical demo) |
-| Every measured result | `docs/research_docs/experiments.md`, notes 1–47 |
+| Every measured result | `docs/research_docs/experiments.md`, notes 1–74 |
 | What may be asserted | `docs/research_docs/claims_and_evidence.md` |
 | Traps that already cost real money | `docs/research_docs/lessons.md` |
 
-Only three checkpoints survive: `neurovision`, `baseline_unet3d` and `ablation_content_only_gate`.
-`capacity_control` is permanently lost and no capacity-control number can be re-scored under a new
-metric.
+Five checkpoints survive: `neurovision`, `baseline_unet3d`, `ablation_content_only_gate`,
+`neurovision_heavy_aug` and `neurovision_seed43`. `capacity_control` is permanently lost and no
+capacity-control number can be re-scored under a new metric.
+
+**Weights release.** Decision pending: BraTS 2021 data-use terms to be checked before any weights are
+published (W7.4); checkpoints are currently in a private Kaggle dataset.
+
+**Citation.** `CITATION.cff` at the repo root (Zenodo DOI 10.5281/zenodo.24491280, tag `semester-2026`).
+No licence has been chosen yet.

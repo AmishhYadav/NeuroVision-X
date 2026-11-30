@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "NeuroVision-X"
+type: software
+authors:
+  - family-names: Yadav
+    given-names: Amish
+    # orcid: TODO (author to add if wanted)
+version: semester-2026
+date-released: 2026-11-24
+doi: 10.5281/zenodo.24491280
+repository-code: "https://github.com/AmishhYadav/NeuroVision-X"
+# license: TODO (author decision, MasterPlan W7.4)
+abstract: >-
+  NeuroVision-X is a research pipeline for 3D brain tumour segmentation on
+  multi-modal BraTS MRI, with a conformal bound on the mask miss rate and a
+  refusal gate around the segmentation model. The bound and the gate hold where
+  the data are exchangeable with the calibration set; under acquisition and
+  population change the bound degrades, and where the label definition changes
+  it fails for every model tested. It is a research and teaching artefact, not
+  for clinical use.
+keywords:
+  - brain tumour segmentation
+  - BraTS
+  - conformal risk control
+  - distribution shift
