@@ -1,3 +1,40 @@
 \section{Full per-cell tables}
-% TODO: generated from results/.
-\textit{[Draft pending: tables generated from results/; no C-ids assigned in outline.md]}
+\label{sec:app-tables}
+\renewcommand{\thetable}{D-\Roman{table}}
+\setcounter{table}{0}
+
+The tables of this appendix are generated from the project's result files by \texttt{scripts/paper\_tables.py}; each caption states whether its analysis was confirmatory, descriptive or exploratory.
+% claims: none (record keeping)
+
+Table~\ref{tab:conformal-resplits} gives every in-distribution re-split cell of conformal v2.
+% claims: C34; files: results/conformal_v2/resplits.csv, results/conformal_v2_nnunet/resplits.csv
+\input{tables/tab_conformal_resplits}
+
+Tables~\ref{tab:conformal-frozen-test}, \ref{tab:conformal-frozen-ssa} and~\ref{tab:conformal-frozen-ped} give every frozen-application cell with its mask cost.
+% claims: C34; files: results/conformal_v2/realised.csv, results/conformal_v2_nnunet/realised.csv
+\input{tables/tab_conformal_frozen_test}
+\input{tables/tab_conformal_frozen_ssa}
+\input{tables/tab_conformal_frozen_ped}
+\clearpage
+
+Table~\ref{tab:ladder-primary} gives every cell of the severity-ladder primary family.
+% claims: C36; files: results/severity_ladder_analysis/primary.csv, results/severity_ladder_analysis/kind_verdicts.csv
+\input{tables/tab_ladder_primary}
+
+Table~\ref{tab:detection-family} gives the failure-detection family and Table~\ref{tab:detection-metrics} the metrics of each signal.
+% claims: C35; files: results/failure_detection/family.csv, results/failure_detection/metrics.csv
+\input{tables/tab_detection_family}
+\input{tables/tab_detection_metrics}
+\clearpage
+
+Table~\ref{tab:risk-gate} gives every cell of the risk-targeted gates.
+% claims: C37; files: results/risk_gate/cells.csv
+\input{tables/tab_risk_gate}
+
+Table~\ref{tab:recalibration-k} gives the number of local cases needed in every recalibration cell.
+% claims: C39; files: results/recalibration_cost/k_needed.csv
+\input{tables/tab_recalibration_k}
+
+Table~\ref{tab:error-budget} gives the end-to-end error budget of both pipelines at every usable bar.
+% claims: C20, C33; files: results/error_budget/summary.csv, results/error_budget_nnunet/summary.csv
+\input{tables/tab_error_budget}

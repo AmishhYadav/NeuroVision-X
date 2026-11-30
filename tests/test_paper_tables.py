@@ -171,3 +171,273 @@ def test_run_cohorts_is_byte_deterministic(tmp_path):
     first = mod.run_cohorts(cfg)[0].read_bytes()
     assert first == mod.run_cohorts(cfg)[0].read_bytes()
     assert b"N & 1 & R & x" in first and b"sha256=" in first
+
+
+# ---------------------------------------------------------------------------
+# Appendix D builders
+# ---------------------------------------------------------------------------
+
+LABELS = {"m1": "Model One"}
+
+
+def test_exact_rows_rejects_missing_duplicate_and_extra():
+    df = pd.DataFrame({"k": ["a", "b"], "v": [1, 2]})
+    assert mod.exact_rows(df, ["k"], [("a",), ("b",)], "t")[("b",)]["v"] == 2
+    with pytest.raises(ValueError, match="duplicate"):
+        mod.exact_rows(pd.concat([df, df]), ["k"], [("a",), ("b",)], "t")
+    with pytest.raises(ValueError, match="missing rows"):
+        mod.exact_rows(df, ["k"], [("a",), ("b",), ("c",)], "t")
+    with pytest.raises(ValueError, match="unexpected rows"):
+        mod.exact_rows(df, ["k"], [("a",)], "t")
+
+
+@pytest.mark.parametrize(
+    ("p", "text"),
+    [
+        (math.nan, "--"),
+        (0.0, "0"),
+        (0.001, "0.001"),
+        (1.0, "1.000"),
+        (4.198e-18, r"$4.2\times10^{-18}$"),
+    ],
+)
+def test_fmt_p(p, text):
+    assert mod._fmt_p(p) == text
+
+
+def test_wide_table_layout():
+    text = mod.build_wide_table("@{}l@{}", ["H \\\\"], ["x \\\\"], "cap", "tab:w", ["src"])
+    assert "% src\n\\begin{table*}[!tp]\n" in text and text.endswith("\\end{table*}\n")
+    assert "\\toprule\nH \\\\\n\\midrule\nx \\\\\n\\bottomrule" in text
+
+
+def test_read_by_model_takes_only_declared_models(tmp_path):
+    old, new = tmp_path / "old.csv", tmp_path / "new.csv"
+    pd.DataFrame({"model": ["a", "b"], "v": [1, 99]}).to_csv(old, index=False)  # b superseded
+    pd.DataFrame({"model": ["b"], "v": [2]}).to_csv(new, index=False)
+    sources = [{"path": str(old), "models": ["a"]}, {"path": str(new), "models": ["b"]}]
+    assert mod.read_by_model(sources)["v"].tolist() == [1, 2]
+    with pytest.raises(ValueError, match="models absent"):
+        mod.read_by_model([{"path": str(new), "models": ["a"]}])
+    with pytest.raises(ValueError, match="claimed twice"):
+        mod.read_by_model([sources[1], sources[1]])
+
+
+def _frozen(file_verdict, mean=0.09, lo=0.07, hi=0.12):
+    return pd.DataFrame(
+        [
+            dict(
+                model="m1", region="TC", alpha=0.1, guarantee="crc", verdict=file_verdict,
+                mean_miss_rate=mean, ci_lo=lo, ci_hi=hi, n=189.0 if mean == mean else math.nan,
+                precision_median=0.9, dice_median=0.95, volume_ratio_median=1.0,
+            ),
+            dict(
+                model="m1", region="TC", alpha=0.2, guarantee="crc", verdict="holds",
+                mean_miss_rate=0.1, ci_lo=0.08, ci_hi=0.12, n=189.0, precision_median=0.9,
+                dice_median=0.95, volume_ratio_median=1.0,
+            ),
+        ]
+    )  # fmt: skip
+
+
+def _frozen_body(df, derive):
+    return mod.conformal_frozen_body(
+        df, "test", ["m1"], ["TC"], [0.1, 0.2], ["crc"], LABELS, derive
+    )
+
+
+def test_frozen_body_derives_or_checks_the_verdict():
+    body, n = _frozen_body(_frozen("holds"), derive=True)  # file says holds, interval does not
+    assert n == 189
+    assert (
+        body[1] == r"TC & 0.10 & CRC & 0.0900 [0.0700, 0.1200] & inconclusive & 0.900 & 0.950 & "
+        r"1.00 \\"
+    )
+    with pytest.raises(ValueError, match="rule says 'inconclusive'"):
+        _frozen_body(_frozen("holds"), derive=False)
+
+
+def test_frozen_body_infeasible_cells():
+    nan = math.nan
+    body, _ = _frozen_body(_frozen("infeasible", nan, nan, nan), derive=False)
+    assert body[1].startswith("TC & 0.10 & CRC & -- & infeasible &")
+    with pytest.raises(ValueError, match="feasibility"):
+        _frozen_body(_frozen("infeasible"), derive=False)
+
+
+def _resplits():
+    return pd.DataFrame(
+        [
+            dict(
+                model="m1", region="WT", alpha=0.1, guarantee=g, n_feasible=1000,
+                mean_realised=0.0939, mcse_mean=0.0003, p_exceed=0.124, mcse_p=0.0104,
+                verdict=v,
+            )
+            for g, v in (("crc", "holds"), ("rcps", "FAILS"))
+        ]
+    )  # fmt: skip
+
+
+def test_resplit_body_prints_file_verdicts():
+    body = mod.conformal_resplit_body(_resplits(), ["m1"], ["WT"], [0.1], LABELS)
+    assert body[1] == (
+        r"WT & 0.10 & 1000 & 0.0939 (0.0003) & holds & 1000 & 0.0939 & 0.124 (0.010) & FAILS \\"
+    )
+    with pytest.raises(ValueError, match="unknown verdicts"):
+        mod.conformal_resplit_body(
+            _resplits().assign(verdict="maybe"), ["m1"], ["WT"], [0.1], LABELS
+        )
+
+
+def _ladder():
+    primary = pd.DataFrame(
+        [
+            dict(
+                kind="a_b", model="m1", region="WT", L=10.0, mean_l0=0.08, mean_l4=0.2,
+                diff=0.12, ci_lo=0.1, ci_hi=0.14, p_holm=1e-5, verdict="GRADED",
+            )
+        ]
+    )  # fmt: skip
+    verdicts = pd.DataFrame(
+        [
+            dict(
+                kind="a_b", models_measured=1, graded_regions="WT",
+                verdict="GRADED_ON_MEASURED_MODELS_ONLY",
+            )
+        ]
+    )  # fmt: skip
+    return primary, verdicts
+
+
+def test_ladder_body_group_header_values_and_errors():
+    primary, verdicts = _ladder()
+    args = ({"a_b": ["m1"]}, ["WT"], LABELS)
+    body = mod.ladder_body(primary, verdicts, *args)
+    assert (
+        r"\texttt{a\_b}: GRADED ON MEASURED MODELS ONLY (1 models; graded regions: WT)" in body[0]
+    )
+    assert r"0.1200 [0.1000, 0.1400] & $1.0\times10^{-5}$ & GRADED" in body[1]
+    with pytest.raises(ValueError, match="measured on 3 models"):
+        mod.ladder_body(primary, verdicts.assign(models_measured=3), *args)
+    with pytest.raises(ValueError, match="unknown cell verdict"):
+        mod.ladder_body(primary.assign(verdict="equal"), verdicts, *args)
+    with pytest.raises(ValueError, match="duplicate"):
+        mod.ladder_body(pd.concat([primary, primary]), verdicts, *args)
+
+
+def _family():
+    return pd.DataFrame(
+        [
+            dict(
+                target="T", cohort="c", signal="QC", metric="auroc", estimable=True,
+                delta=-0.2, lo=-0.35, hi=-0.05, p_holm=0.12, n=60, n_pos=12,
+                verdict="inconclusive",
+            )
+        ]
+    )  # fmt: skip
+
+
+def test_detection_family_body():
+    args = (["T"], {"c": "Coh"}, ["QC"])
+    body = mod.detection_family_body(_family(), *args)
+    assert body == [
+        r"\multicolumn{4}{@{}l}{\emph{T, Coh: $n=60$, 12 unusable}} \\",
+        r"QC & -0.200 [-0.350, -0.050] & 0.120 & inconclusive \\",
+    ]
+    with pytest.raises(ValueError, match="unknown verdicts"):
+        mod.detection_family_body(_family().assign(verdict="equal"), *args)
+    with pytest.raises(ValueError, match="estimable AUROC"):
+        mod.detection_family_body(_family().assign(estimable=False), *args)
+
+
+def test_detection_metrics_body_needs_one_oracle_per_group():
+    base = dict(
+        target="T", cohort="c", estimable=True, n=60, n_unusable=12, auroc=0.9, aurc=0.04,
+        oracle_aurc=0.023, random_aurc=0.2,
+    )  # fmt: skip
+    df = pd.DataFrame([{**base, "signal": "ENT"}, {**base, "signal": "QC"}])
+    args = (["T"], {"c": "Coh"}, ["ENT", "QC"])
+    body = mod.detection_metrics_body(df, *args)
+    assert "AURC oracle 0.023, random 0.200" in body[0] and body[1] == r"ENT & 0.900 & 0.040 \\"
+    df.loc[1, "oracle_aurc"] = 0.5
+    with pytest.raises(ValueError, match="oracle AURC"):
+        mod.detection_metrics_body(df, *args)
+
+
+def _gate(**override):
+    row = dict(
+        pipeline="p", beta=0.1, cohort="c", lam=0.2477, n=189, n_accepted=183.0, coverage=0.968,
+        k_unusable_accepted=10.0, selective_risk=0.0546, cp_lo=0.0266, cp_hi=0.0982,
+        silent_failure=0.053, over_refusal=0.021, verdict="holds",
+    )  # fmt: skip
+    return pd.DataFrame([{**row, **override}])
+
+
+def test_risk_gate_body_checks_rule_and_prints_infeasible():
+    args = ({"p": "Pipe"}, [0.1], {"c": "Coh"})
+    body = mod.risk_gate_body(_gate(), *args)
+    assert body[1].startswith("0.10 & Coh & 0.2477 & 183/189 & 0.968 & 10 & 0.055 [0.027, 0.098]")
+    with pytest.raises(ValueError, match="rule 'holds'"):
+        mod.risk_gate_body(_gate(verdict="VIOLATED"), *args)
+    infeasible = _gate(verdict="gate_infeasible", lam=math.nan)
+    assert mod.risk_gate_body(infeasible, *args)[1] == (
+        r"0.10 & Coh & -- & -- & -- & -- & -- & -- & -- & gate infeasible \\"
+    )
+    with pytest.raises(ValueError, match="with a threshold"):
+        mod.risk_gate_body(_gate(verdict="gate_infeasible"), *args)
+
+
+def test_recalibration_body_cells_and_consistency():
+    base = dict(model="m1", cohort="c", region="WT", alpha=0.05)
+    df = pd.DataFrame(
+        [
+            {**base, "method": "crc", "k_needed": 25.0, "restorable": True,
+             "dice_median": 0.827, "volume_ratio_median": 1.393},
+            {**base, "method": "rcps", "k_needed": math.nan, "restorable": False,
+             "dice_median": math.nan, "volume_ratio_median": math.nan},
+        ]
+    )  # fmt: skip
+    args = (["m1"], ["c"], ["WT"], [0.05], LABELS)
+    assert mod.recalibration_body(df, *args)[1] == r"WT & 0.05 & 25 (0.83, 1.39) & none \\"
+    with pytest.raises(ValueError, match="disagree"):
+        mod.recalibration_body(df.assign(restorable=True), *args)
+
+
+def _budget():
+    row = dict(
+        cohort="c", bar=0.7, n=189, n_correct_accept=161, n_silent_failure=8,
+        n_over_refusal=16, n_correct_refusal=4,
+    )  # fmt: skip
+    for p in ("p_accepted", "p_usable", "p_accepted_and_usable", "p_usable_given_accepted"):
+        row.update({p: 0.8518518, f"{p}_lo": 0.7989418, f"{p}_hi": 0.8994709})
+    return pd.DataFrame([row])
+
+
+def test_error_budget_body_percentages_and_count_check():
+    body = mod.error_budget_body({"Pipe": _budget()}, {"c": "Coh"}, [0.7])
+    assert body[1].startswith("Coh (189) & 0.7 & 85.2 [79.9, 89.9] &")
+    assert body[1].endswith(r"161 & 8 (4.2) & 16 & 4 \\")
+    with pytest.raises(ValueError, match="do not sum"):
+        mod.error_budget_body({"Pipe": _budget().assign(n_over_refusal=0)}, {"c": "Coh"}, [0.7])
+
+
+def _budget_cfg(tmp_path, bars):
+    pipelines = []
+    for i, bar in enumerate(bars):
+        summary, run_config = tmp_path / f"s{i}.csv", tmp_path / f"c{i}.yaml"
+        _budget().to_csv(summary, index=False)
+        OmegaConf.save(OmegaConf.create({"usable_bar": bar}), run_config)
+        pipelines.append({"name": f"P{i}", "summary": str(summary), "run_config": str(run_config)})
+    table = dict(stem="t", label="tab:t", caption="bar {bar}", bars=[0.7], pipelines=pipelines)
+    return OmegaConf.create(
+        {"out_dir": str(tmp_path / "out"), "cohort_labels": {"c": "C"}, "error_budget": table}
+    )
+
+
+def test_run_error_budget_deterministic_and_reads_the_bar(tmp_path):
+    cfg = _budget_cfg(tmp_path, [0.7, 0.7])
+    first = mod.run_error_budget(cfg)[0].read_bytes()
+    assert first == mod.run_error_budget(cfg)[0].read_bytes()
+    assert rb"\caption{bar 0.7}" in first and first.count(b"sha256=") == 4
+    with pytest.raises(ValueError, match="different usable bars"):
+        mod.run_error_budget(_budget_cfg(tmp_path, [0.7, 0.8]))

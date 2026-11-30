@@ -9,9 +9,24 @@ tables:
   - cohorts
   - composition
   - corruptions
+  # Appendix D (full per-cell tables)
+  - conformal_resplits
+  - conformal_frozen
+  - ladder
+  - detection
+  - risk_gate
+  - recalibration
+  - error_budget
 
 # Repo-relative (resolved against the repo root) or absolute.
 out_dir: paper/tables
+
+# Shared by the appendix tables: key in the result files -> printed name, in row order.
+model_labels: ${indist.model_labels}
+cohort_labels:
+  test: BraTS test
+  ssa: SSA
+  ped: PED
 
 indist:
   stem: tab_indist
@@ -96,3 +111,111 @@ corruptions:
     bias: {parameter: 'Legendre bound, degree {degree}', fmt: .1f}
     gamma: {parameter: '$|\log\gamma|$', fmt: .1f}
     motion: {parameter: 'shift (mm), {line_pct}\% of lines', fmt: d}
+
+# ---------------------------------------------------------------------------
+# Appendix D. Captions carry the evidence label of the claim (claims_and_evidence.md).
+# {placeholders} are filled from the result files, never typed.
+# ---------------------------------------------------------------------------
+
+# C34 (pre-registered). Frozen application, one table per cohort.
+conformal_frozen:
+  stem: tab_conformal_frozen
+  label: tab:conformal-frozen
+  sources:
+    - results/conformal_v2/realised.csv
+    - results/conformal_v2_nnunet/realised.csv
+  grid: extended                      # also drops the superseded nnU-Net v1-grid rows
+  empty: ${indist.empty}
+  models: ${indist.models}
+  regions: ${indist.regions}
+  alphas: [0.05, 0.10, 0.20]
+  guarantees: [crc, rcps]
+  # On these cohorts the verdict is recomputed under the registered interval rule, because the
+  # file's column applied a point-estimate rule there (claims C34, verdict-rule note 2026-11-30).
+  derived_verdict_cohorts: [test]
+  derived_note: 'The verdict is recomputed here under the registered interval rule (\textsc{holds} if the upper bound is at most $\alpha$, \textsc{violated} if the lower bound exceeds $\alpha$, otherwise inconclusive); the verdict column of the result file used a point-estimate rule for this cohort and is not used.'
+  file_note: 'The verdict is that of the result file (\textsc{violated} if the interval''s lower bound exceeds $\alpha$, \textsc{holds} if its upper bound is at most $\alpha$, otherwise inconclusive).'
+  caption: 'Confirmatory (pre-registered): conformal v2 thresholds fitted on BraTS validation and applied frozen to {cohort}, $n={n}$. Mean realised miss rate with 95\% bootstrap interval. {verdict_note} Inconclusive means not resolved at this $n$. Infeasible: no threshold satisfied the bound on the calibration split. Mask cost (descriptive): median precision, Dice and predicted-to-reference volume ratio. Empty references: scored as zero loss for ET, excluded for WT and TC; the volume ratio omits cases with an empty reference.'
+
+conformal_resplits:
+  stem: tab_conformal_resplits
+  label: tab:conformal-resplits
+  # resplits.csv has no grid column, and the first file still holds nnU-Net rows from the old
+  # 65-point grid (superseded, claims C34). So each file is read only for the models listed.
+  sources:
+    - path: results/conformal_v2/resplits.csv
+      models: [neurovision, baseline_unet3d]
+    - path: results/conformal_v2_nnunet/resplits.csv
+      models: [nnunet_gatea]
+  empty: ${indist.empty}
+  models: ${indist.models}
+  regions: ${indist.regions}
+  alphas: ${conformal_frozen.alphas}
+  caption: 'Confirmatory (pre-registered): conformal v2 in distribution, {n_resplits} random halvings of the pooled BraTS validation and test cases. Feasible: halvings with a feasible threshold; means and proportions are over those. CRC \textsc{holds} if the mean realised risk is at most $\alpha$ plus two Monte Carlo standard errors (MCSE); RCPS ($\delta={delta}$) \textsc{holds} if the share of halvings with risk above $\alpha$ is at most $\delta$ plus two MCSE; otherwise the cell \textsc{fails}. Verdicts are those of the result files.'
+
+# C36 (pre-registered), primary family only.
+ladder:
+  stem: tab_ladder_primary
+  label: tab:ladder-primary
+  primary: results/severity_ladder_analysis/primary.csv
+  kind_verdicts: results/severity_ladder_analysis/kind_verdicts.csv
+  regions: [WT, TC]
+  kinds:                              # row order; bias and gamma: two models (Amendment 3)
+    thick_slice: [neurovision, baseline_unet3d, nnunet_gatea]
+    rician: [neurovision, baseline_unet3d, nnunet_gatea]
+    bias: [neurovision, nnunet_gatea]
+    gamma: [neurovision, nnunet_gatea]
+    motion: [neurovision, baseline_unet3d, nnunet_gatea]
+  caption: 'Confirmatory (pre-registered): severity-ladder primary family, {n_cells} cells, $n={n}$ BraTS test cases, {n_levels} severity levels, frozen $\alpha=0.10$ conformal threshold. Page''s trend statistic $L$, mean miss rate at levels 0 and 4, their paired difference with 95\% bootstrap interval, and the Holm-adjusted $p$. A cell is \textsc{graded} if $p_{\mathrm{Holm}}<0.05$ and the interval excludes zero; \textsc{not graded} means not resolved at this $n$, not robustness. A kind is graded in a region only if every model measured on it is graded there. The matched U-Net was not run for \texttt{bias} and \texttt{gamma} (Amendment~3).'
+
+# C35: the family is confirmatory; the single-signal metrics are descriptive.
+detection:
+  targets: [T-Dice, T-Vol]            # primary target first
+  family:
+    stem: tab_detection_family
+    label: tab:detection-family
+    source: results/failure_detection/family.csv
+    signals: [QC, ENS-PD, ENS-ENT, OOD]
+    caption: 'Confirmatory (pre-registered): failure-detection family, {n_cells} contrasts under one Holm correction, dual-encoder masks. $\Delta$AUROC is the signal minus mean foreground entropy (ENT) for detecting an unusable mask, with a 95\% paired bootstrap interval ({n_boot} resamples). T-Dice (primary): Dice below 0.7 on WT or TC. T-Vol: volume error above 25\% on WT or ET. Verdicts are those of the result file; inconclusive means not resolved at this $n$. A $p$ printed as 0 means no resample fell on the far side of zero.'
+  metrics:
+    stem: tab_detection_metrics
+    label: tab:detection-metrics
+    source: results/failure_detection/metrics.csv
+    signals: [ENT, QC, ENS-PD, ENS-ENT, OOD]
+    caption: 'Descriptive (outside the confirmatory family): AUROC for detecting an unusable mask and area under the risk--coverage curve (AURC, lower is better) for each signal on its own, dual-encoder masks.'
+
+# C37 (pre-registered).
+risk_gate:
+  stem: tab_risk_gate
+  label: tab:risk-gate
+  source: results/risk_gate/cells.csv
+  betas: [0.05, 0.10]
+  pipelines:                          # row order
+    NV-ENT: Dual encoder, entropy
+    NV-ENSPD: Dual encoder, ensemble disagreement
+    NN-ENT: nnU-Net, entropy
+  caption: 'Confirmatory (pre-registered): risk-targeted (Learn-then-Test, $\delta=0.1$) gates with thresholds $\hat\lambda$ fitted on BraTS validation and applied frozen. Selective risk is the share of accepted cases that are unusable (T-Dice), with a 95\% Clopper--Pearson interval; \emph{Unusable} counts them. Silent and over-refusal are shares of all cases. \textsc{violated} if the interval''s lower bound exceeds $\beta$, \textsc{holds} if its upper bound is at most $\beta$, otherwise inconclusive (not resolved at this $n$). Gate infeasible: no threshold could be certified at that $\beta$.'
+
+# C39 (descriptive, counterfactual; exploratory label fixed before the run).
+recalibration:
+  stem: tab_recalibration_k
+  label: tab:recalibration-k
+  source: results/recalibration_cost/k_needed.csv
+  models: ${indist.models}
+  regions: ${indist.regions}
+  alphas: ${conformal_frozen.alphas}
+  caption: 'Descriptive and exploratory, a counterfactual and not external validation: labelled cases $k$ from a cohort needed to restore the bound on that cohort''s remaining cases, over random within-cohort splits. Each entry is $k$ (median Dice, median volume ratio of the recalibrated mask). \emph{none}: not restorable on the registered grid of $k$. A Monte Carlo summary, not a guarantee. The BraTS test columns are the control.'
+
+# C20 (descriptive, dual encoder) and C33 (exploratory, nnU-Net).
+error_budget:
+  stem: tab_error_budget
+  label: tab:error-budget
+  bars: [0.5, 0.6, 0.7, 0.8, 0.9]
+  pipelines:
+    - name: Dual encoder, deployed gate (descriptive)
+      summary: results/error_budget/summary.csv
+      run_config: results/error_budget/error_budget_config.yaml
+    - name: nnU-Net, its own conformal fit and transferred SegQC (exploratory)
+      summary: results/error_budget_nnunet/summary.csv
+      run_config: results/error_budget_nnunet/error_budget_config.yaml
+  caption: 'End-to-end error budget (descriptive for the dual encoder; exploratory for nnU-Net, whose quality-control model was transferred and never saw an nnU-Net mask). Percentages with 95\% case-bootstrap intervals; usable means Dice at least the bar on WT and TC, and the primary bar is {bar} (other bars are a sensitivity sweep). Counts: CA correct accept, SF silent failure (accepted but unusable; also as a percentage of all cases), OR over-refusal, CR correct refusal.'
