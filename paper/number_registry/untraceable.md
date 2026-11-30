@@ -7,10 +7,10 @@ resample counts, levels, thresholds) are not listed.
 
 | File:line (`paper/sections/`) | Number | Why |
 |---|---|---|
-| `05_results.tex:34`, `06_discussion.tex:11` | WT volume x1.09 to x1.14 under thick slices | Only in experiments.md note 71 and C36. `results/severity_ladder_analysis/descriptive.csv` has no volume quantity. |
-| `05_results.tex:152` | paired CI [-0.133, -0.017] (nnU-Net minus deployed, SSA silent failure) | Only in note 68 and C33. The point -0.067 follows from the two taxonomy rows; the interval is stored nowhere. |
+| `05_results.tex:34`, `06_discussion.tex:11` | WT volume x1.09 to x1.14 under thick slices | Only in experiments.md note 71 and C36. `results/severity_ladder_analysis/descriptive.csv` has no volume quantity. **Tracked 2026-12-01:** `results/paper_provenance/thick_slice_volume.csv (median per-case ratio at 7 mm: 1.094 nnU-Net, 1.122 dual, 1.139 U-Net)` |
+| `05_results.tex:152` | paired CI [-0.133, -0.017] (nnU-Net minus deployed, SSA silent failure) | Only in note 68 and C33. The point -0.067 follows from the two taxonomy rows; the interval is stored nowhere. **Tracked 2026-12-01:** `results/paper_provenance/ssa_silent_failure_paired.json (-0.0667 [-0.1333, -0.0167], reproduced)` |
 | `03_setting.tex:8`, `06_discussion.tex:2`, `07_limitations.tex:12` | 59 and 22 GPU-hours | Only in the notes and C29. |
-| `03_setting.tex:8` | 12.87 M and 34.91 M parameters | 12.87 M only in docs; 34.91 M appears only in text logs (`results/sl_cpu_bridge.log`). |
+| `03_setting.tex:8` | 12.87 M and 34.91 M parameters | 12.87 M only in docs; 34.91 M appears only in text logs (`results/sl_cpu_bridge.log`). **Tracked 2026-12-01:** `results/paper_provenance/param_counts.json (12,870,489 and 34,911,341; nnU-Net 88,631,567)` |
 | `03_setting.tex:8` | "about ten times" the U-Net's GPU time per epoch at 96^3 | Written as words; no results file. |
 
 ## B. Tracked source, but the script cannot express it (checked by hand with pandas/numpy)

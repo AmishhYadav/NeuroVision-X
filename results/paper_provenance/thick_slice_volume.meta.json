@@ -1,0 +1,17 @@
+{
+  "git_sha": "f618ed5bf171127afe61a454b862b7f1310b3166",
+  "sources": [
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/none/level0/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/thick_slice/level2/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/thick_slice/level3/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/thick_slice/level4/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/none/level0/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/thick_slice/level2/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/thick_slice/level3/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/thick_slice/level4/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/none/level0/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/thick_slice/level2/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/thick_slice/level3/per_case.csv",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/thick_slice/level4/per_case.csv"
+  ]
+}

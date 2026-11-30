@@ -1,0 +1,13 @@
+model,kind,level_index,severity_mm,n_cases,median_wt_volume_ratio
+baseline_unet3d,none,0,0.000000,189,1.006363
+baseline_unet3d,thick_slice,2,3.000000,189,1.046839
+baseline_unet3d,thick_slice,3,5.000000,189,1.087692
+baseline_unet3d,thick_slice,4,7.000000,189,1.139469
+neurovision,none,0,0.000000,189,1.003994
+neurovision,thick_slice,2,3.000000,189,1.043049
+neurovision,thick_slice,3,5.000000,189,1.083261
+neurovision,thick_slice,4,7.000000,189,1.122042
+nnunet_gatea,none,0,0.000000,189,1.000051
+nnunet_gatea,thick_slice,2,3.000000,189,1.026505
+nnunet_gatea,thick_slice,3,5.000000,189,1.059858
+nnunet_gatea,thick_slice,4,7.000000,189,1.093726

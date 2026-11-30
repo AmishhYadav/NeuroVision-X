@@ -1,0 +1,42 @@
+# @package _global_
+# scripts/paper_provenance.py -- numbers the paper quotes that had no tracked machine-readable
+# source (paper/number_registry/untraceable.md section A). Primary config of that script
+# (config_name=analysis/paper_provenance); keys are top-level.
+#
+# Output goes to outputs/ like every other analysis; `python scripts/sync_results.py` then mirrors
+# it into results/paper_provenance/ and regenerates results/MANIFEST.sha256.
+# All paths are repo-relative (resolved against the repo root) or absolute.
+
+out_dir: outputs/paper_provenance
+
+# (a) Parameter counts. `overrides` are the Hydra overrides the training run used, composed on
+# top of configs/config.yaml. The models are built on CPU with no weights loaded.
+param_models:
+  - name: neurovision
+    overrides: ["+experiment=neurovision"]
+  - name: baseline_unet3d
+    overrides: ["+experiment=baseline_unet3d"]
+
+# nnU-Net (Gate A) checkpoint. If the file is missing, the JSON records "not measured".
+nnunet_checkpoint: outputs/nnunet_model_gatea/nnUNet_results/Dataset901_NeuroVisionXBraTS21/nnUNetTrainer__nnUNetPlans__3d_fullres/fold_all/checkpoint_final.pth
+
+# (b) Paired CI on the SSA silent-failure rate (experiments.md note 68, claim C33):
+# 10,000 case resamples, seed 42, 95% percentile interval, nnU-Net minus deployed.
+silent_failure:
+  table_nnunet: results/error_budget_nnunet/per_case_ssa.csv
+  table_deployed: results/error_budget/per_case_ssa.csv
+  label_a: nnunet_gatea
+  label_b: neurovision
+  n_boot: 10000
+  ci: 0.95
+  seed: 42
+
+# (c) Median per-case predicted/reference WT volume under the severity ladder (note 71, C36).
+# Each root is searched with each pattern; every match is one (model, kind, level) per_case.csv.
+thick_slice:
+  roots:
+    - results/kaggle_kernels/w32-main/out-inhouse/severity_ladder
+    - results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder
+  patterns:
+    - "*/thick_slice/level*/per_case.csv"
+    - "*/none/level0/per_case.csv"   # the clean reference row

@@ -1,0 +1,24 @@
+{
+  "git_sha": "f618ed5bf171127afe61a454b862b7f1310b3166",
+  "models": {
+    "baseline_unet3d": {
+      "measured": true,
+      "total": 12870489,
+      "trainable": 12870489
+    },
+    "neurovision": {
+      "measured": true,
+      "total": 34911341,
+      "trainable": 34911341
+    },
+    "nnunet_gatea": {
+      "measured": true,
+      "note": "sum over network_weights; includes the deep-supervision seg_layers",
+      "total": 88631567,
+      "trainable": 88631567
+    }
+  },
+  "sources": {
+    "nnunet_checkpoint": "outputs/nnunet_model_gatea/nnUNet_results/Dataset901_NeuroVisionXBraTS21/nnUNetTrainer__nnUNetPlans__3d_fullres/fold_all/checkpoint_final.pth"
+  }
+}

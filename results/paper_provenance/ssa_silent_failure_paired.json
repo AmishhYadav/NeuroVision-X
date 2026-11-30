@@ -1,0 +1,23 @@
+{
+  "ci": 0.95,
+  "ci_hi": -0.016666666666666666,
+  "ci_lo": -0.13333333333333333,
+  "cohort": "ssa",
+  "difference_a_minus_b": -0.06666666666666667,
+  "git_sha": "f618ed5bf171127afe61a454b862b7f1310b3166",
+  "label_a": "nnunet_gatea",
+  "label_b": "neurovision",
+  "measured": true,
+  "method": "percentile",
+  "n": 60,
+  "n_boot": 10000,
+  "n_silent_a": 7,
+  "n_silent_b": 11,
+  "rate_a": 0.11666666666666667,
+  "rate_b": 0.18333333333333332,
+  "seed": 42,
+  "sources": {
+    "neurovision": "results/error_budget/per_case_ssa.csv",
+    "nnunet_gatea": "results/error_budget_nnunet/per_case_ssa.csv"
+  }
+}

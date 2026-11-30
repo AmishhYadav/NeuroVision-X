@@ -35,15 +35,15 @@ Capacity control, run 1 & 34.83 & $\approx$8 & 0.8497 & 0.9092 & 0.9295 & --- & 
 Capacity control, run 2 & 34.83 & $\approx$5.8 & 0.8495 & 0.9077 & 0.9281 & 0.7227 & 4.61 / 4.82 / 6.82 \\
 Content-only gate & 34.90 & 24.16 & 0.8686 & 0.9158 & 0.9333 & --- & 4.53 / 5.45 / 6.12 \\
 Dual encoder & 34.91 & 23.1 & 0.8709 & 0.9161 & 0.9321 & 0.7550 & 4.20 / 4.98 / 7.09 \\
-nnU-Net & --- & $\approx$59 & 0.8879 & 0.9247 & 0.9424 & 0.7859 & 3.72 / 4.06 / 4.12 \\
+nnU-Net & 88.63 & $\approx$59 & 0.8879 & 0.9247 & 0.9424 & 0.7859 & 3.72 / 4.06 / 4.12 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 % src: experiments.md run table and note 60 (parameters, GPU-h), note 61 (nnU-Net ~59.0 GPU-h training); results/neurovision/eval_test/summary.csv, results/eval_test_baseline_unet3d/summary.csv, results/eval_test_capacity_control/summary.csv, results/eval_test_capacity_control_r2/summary.csv, results/eval_test_ablation_content_only_gate/summary.csv, results/score_nnunet/gatea_tta_on/summary.csv; lesion-wise ET: results/compare_family/gatea/family.csv (dual, U-Net, nnU-Net), results/compare_family/capacity_r2/family.csv (run 2)
 % The content-only gate's lesion-wise "---" means no saved volumes to re-score (experiments.md around l.1337-1340), not a lost checkpoint.
 
-A dash in the lesion-wise column of the content-only gate means that its volumes were not saved and it was not re-scored; nnU-Net's parameter count is not in the records read here.
-% TODO: nnU-Net parameter count (not found); content-only lesion-wise ET (never scored).
+A dash in the lesion-wise column of the content-only gate means that its volumes were not saved and it was not re-scored; nnU-Net's 88.63\,M parameters include its deep-supervision output heads.
+% nnU-Net parameters: results/paper_provenance/param_counts.json (C29). Content-only lesion-wise ET was never scored (no saved volumes).
 
 \subsection{The margin against the matched U-Net}
 On all 189 test cases the dual encoder's ET Dice exceeded the matched U-Net's by $+0.0267$ [0.0143, 0.0432] (Holm-adjusted $p=1.4\times10^{-21}$). On the 184 cases with reference ET the margin was $+0.0165$ [0.0125, 0.0211] (Wilcoxon $p=6.2\times10^{-22}$; 159 wins, 1 tie, 24 losses; Hodges--Lehmann estimate $+0.0151$). Both figures are against this U-Net only, and both include whatever the difference in loss contributes. On the same 189 cases nnU-Net reached 0.8879 against the dual encoder's 0.8709.
