@@ -1,3 +1,117 @@
-\section{The architecture study as a worked example}
-% TODO: "A gain that did not survive a strong baseline." C1-C3, C10-C12, C29.
-\textit{[Draft pending: C1--C3, C10--C12, C29]}
+\section{A gain that did not survive a strong baseline}
+\label{sec:app-arch}
+\renewcommand{\thetable}{B-\Roman{table}}
+\setcounter{table}{0}
+
+This project began as an architecture study. We report it as a worked example: a margin that was large, tightly estimated and repeated across seeds against a matched-recipe baseline, and that was then reversed by a standard strong baseline. The models of this appendix are the inputs to the rest of the paper, not its contribution.
+% claims: C1, C29; src: claims_and_evidence.md; outline.md Appendix B
+
+\subsection{The model and the founding hypothesis}
+The dual encoder reads the same four-channel input through two encoders: a residual 3D convolutional encoder with features at strides 1, 2, 4, 8 and 16, and a Swin transformer encoder \cite{liu2021swin} with features at strides 2 to 16. At each of the four shared strides the transformer features $S$ are projected to the convolutional width and queried by the convolutional features $C$ through cross-attention, in local windows where the feature map is large and globally where it is small. A gate $g\in(0,1)$ decides at each voxel how much of the attention output $A$ is admitted,
+\begin{equation}
+F = C + \lambda \odot g \odot A ,
+\end{equation}
+where $\lambda$ is a learned per-channel scale that starts at $10^{-4}$. The merge only adds to $C$, so the gate cannot attenuate the convolutional branch. The full-resolution convolutional features have no transformer counterpart and pass to the decoder unfused. A U-Net decoder \cite{ronneberger2015unet} with transposed convolutions and no decoder attention feeds a segmentation head with deep supervision at three levels, a confidence head and a boundary head.
+% src: src/neurovision/models/neurovision.py (module docstring); src/neurovision/models/fusion/adaptive_fusion.py (AdaptiveGatedFusion); configs/model/neurovision.yaml
+
+The part intended as new was the gate's input. Linear probes on detached features read a region prediction from each branch, and the gate received their per-region disagreement and each branch's entropy in addition to the two feature maps. The features were detached so that training the probes could not push the branches to agree and erase the signal. The hypothesis, written down on 2026-08-04, was that a gate which sees where the branches disagree would give competitive Dice with better calibration and boundary accuracy.
+% src: adaptive_fusion.py (BranchAmbiguity); docs/research_docs/contribution.md (P1-P4, written 2026-08-04)
+
+\subsection{Arms and recipe}
+The matched U-Net, a width-matched U-Net (the capacity control, run twice), a content-only variant with the disagreement inputs removed, and the dual encoder shared the data split (875/187/189), the augmentation, $64^3$ patches with four samples per volume, 80 epochs, AdamW (learning rate $10^{-4}$, weight decay $10^{-5}$, 5 warm-up epochs, cosine schedule), gradient clipping at 5.0 and seed 42. They did \emph{not} share the loss. The U-Net arms used a Dice and cross-entropy loss on one output. The dual encoder added deep supervision, the boundary term (weight 0.3), the confidence term (0.05) and a term supervising the branch probes (0.1); the content-only variant used the same loss without the probe term. In this appendix, ``matched recipe'' therefore covers data and optimisation, not the objective. Table~\ref{tab:arch-arms} gives the arms. nnU-Net \cite{isensee2021nnunet} used its own default \texttt{3d\_fullres} plan and 1,000-epoch recipe on the same 875 cases.
+% claims: C1, C2, C29; src: configs/experiment/_baseline_common.yaml, neurovision.yaml, ablation_content_only_gate.yaml, capacity_control_unet3d.yaml; configs/training/default.yaml (multitask weights); experiments.md note 19 (stored checkpoint config of the capacity control: dice_ce, deep supervision off), note 61
+
+\begin{table*}[!t]
+\centering\small
+\caption{Arms of the architecture study on the 189 BraTS test cases: mean voxel-wise Dice, lesion-wise ET Dice and mean HD95 in mm. HD95 means are over the cases where it is defined. GPU-h is training time as logged; the values marked $\approx$ are approximate. The first capacity control's checkpoint was lost, so it has no lesion-wise score.}
+\label{tab:arch-arms}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & Params & & \multicolumn{3}{c}{Dice} & Lesion-wise & HD95 \\
+Model & (M) & GPU-h & ET & TC & WT & ET Dice & ET / TC / WT \\
+\midrule
+Matched U-Net & 12.87 & $\approx$3.2 & 0.8442 & 0.9058 & 0.9276 & 0.7042 & 4.91 / 5.24 / 6.72 \\
+Capacity control, run 1 & 34.83 & $\approx$8 & 0.8497 & 0.9092 & 0.9295 & --- & 4.84 / 5.67 / 7.09 \\
+Capacity control, run 2 & 34.83 & $\approx$5.8 & 0.8495 & 0.9077 & 0.9281 & 0.7227 & 4.61 / 4.82 / 6.82 \\
+Content-only gate & 34.90 & 24.16 & 0.8686 & 0.9158 & 0.9333 & --- & 4.53 / 5.45 / 6.12 \\
+Dual encoder & 34.91 & 23.1 & 0.8709 & 0.9161 & 0.9321 & 0.7550 & 4.20 / 4.98 / 7.09 \\
+nnU-Net & --- & $\approx$59 & 0.8879 & 0.9247 & 0.9424 & 0.7859 & 3.72 / 4.06 / 4.12 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% src: experiments.md run table and note 60 (parameters, GPU-h), note 61 (nnU-Net ~59.0 GPU-h training); results/neurovision/eval_test/summary.csv, results/eval_test_baseline_unet3d/summary.csv, results/eval_test_capacity_control/summary.csv, results/eval_test_capacity_control_r2/summary.csv, results/eval_test_ablation_content_only_gate/summary.csv, results/score_nnunet/gatea_tta_on/summary.csv; lesion-wise ET: results/compare_family/gatea/family.csv (dual, U-Net, nnU-Net), results/compare_family/capacity_r2/family.csv (run 2)
+% The content-only gate's lesion-wise "---" means no saved volumes to re-score (experiments.md around l.1337-1340), not a lost checkpoint.
+
+A dash in the lesion-wise column of the content-only gate means that its volumes were not saved and it was not re-scored; nnU-Net's parameter count is not in the records read here.
+% TODO: nnU-Net parameter count (not found); content-only lesion-wise ET (never scored).
+
+\subsection{The margin against the matched U-Net}
+On all 189 test cases the dual encoder's ET Dice exceeded the matched U-Net's by $+0.0267$ [0.0143, 0.0432] (Holm-adjusted $p=1.4\times10^{-21}$). On the 184 cases with reference ET the margin was $+0.0165$ [0.0125, 0.0211] (Wilcoxon $p=6.2\times10^{-22}$; 159 wins, 1 tie, 24 losses; Hodges--Lehmann estimate $+0.0151$). Both figures are against a matched-recipe U-Net only. On the same 189 cases nnU-Net reached 0.8879 against the dual encoder's 0.8709.
+% claims: C1, C29; files: results/compare_family/c1_headline/family.csv; results/ref_et/ref_et_comparisons.csv
+
+The two figures differ because of five cases without reference ET. A prediction that is also empty scores 1 on such a case and any other prediction scores 0. In two of them the dual encoder scored 1 and the matched U-Net 0, at both seeds, which accounts for 0.0106 of the mean, about 40\% of it.
+% claims: C1 (empty-ET caveat, exploratory); files: results/ref_et/empty_et_cases.csv; results/ref_et/ref_et_comparisons.csv (empty_contribution 0.010582)
+
+A second seed of both models repeated the margin ($+0.0247$ [0.0116, 0.0420]; $+0.0145$ [0.0093, 0.0208] on the cases with reference ET), and the seed-averaged margin was $+0.0257$ [0.0133, 0.0423]. The shift between seeds was $+0.0021$ [$-0.0018$, $+0.0068$] for the dual encoder and $+0.0041$ [0.0016, 0.0072] for the U-Net. Two seeds measure a noise floor, not a seed distribution. Tumour core also favoured the dual encoder ($+0.0103$ [0.0033, 0.0180]); whole tumour and all three HD95 comparisons were \textsc{inconclusive}. Table~\ref{tab:arch-diff} collects the paired contrasts.
+% claims: C1; files: results/compare_family/multiseed_a1_headline_seed43/family.csv; results/compare_family/multiseed_a1_seed_averaged/family.csv; results/compare_family/d1_seed_noise_floor/family.csv; results/ref_et/ref_et_comparisons.csv (seed pairs); results/compare_family/c1_headline/family.csv (TC, WT, HD95)
+
+\begin{table*}[!t]
+\centering\small
+\caption{Paired differences in ET Dice (first model minus second) on BraTS test, with 95\% bootstrap intervals. ``Present'' restricts to the 184 cases with reference ET. $p$ is Holm-adjusted within the registered family where one is shown; entries marked $^{w}$ are unadjusted Wilcoxon values.}
+\label{tab:arch-diff}
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Contrast & Cases & Difference [95\% CI] & $p$ & Source claim \\
+\midrule
+Dual $-$ U-Net & all & $+0.0267$ [$+0.0143$, $+0.0432$] & $1.4\times10^{-21}$ & C1 \\
+Dual $-$ U-Net & present & $+0.0165$ [$+0.0125$, $+0.0211$] & $6.2\times10^{-22}$ $^{w}$ & C1 \\
+Dual $-$ U-Net, seed 43 & all & $+0.0247$ [$+0.0116$, $+0.0420$] & $1.8\times10^{-18}$ & C1 \\
+Dual $-$ U-Net, seed 43 & present & $+0.0145$ [$+0.0093$, $+0.0208$] & $4.9\times10^{-18}$ $^{w}$ & C1 \\
+Capacity run 1 $-$ U-Net & all & $+0.0055$ [$+0.0028$, $+0.0087$] & $1.6\times10^{-9}$ & C2 \\
+Capacity run 2 $-$ U-Net & all & $+0.0053$ [$+0.0029$, $+0.0080$] & $1.2\times10^{-8}$ & C2 \\
+Dual $-$ capacity run 1 & all & $+0.0211$ [$+0.0091$, $+0.0379$] & $7.3\times10^{-19}$ & C2 \\
+Dual $-$ capacity run 2 & all & $+0.0213$ [$+0.0092$, $+0.0381$] & $5.9\times10^{-16}$ & C2 \\
+Content-only $-$ capacity run 1 & all & $+0.0189$ [$+0.0095$, $+0.0323$] & $4.4\times10^{-20}$ & C3 \\
+Dual $-$ content-only & all & $+0.0022$ [$-0.0067$, $+0.0152$] & $0.17$ & C3 \\
+Dual $-$ content-only & present & $-0.0032$ [$-0.0083$, $+0.0006$] & $0.023$ $^{w}$ & C1 \\
+Dual $-$ nnU-Net & all & $-0.0170$ [$-0.0309$, $-0.0069$] & $1.0\times10^{-7}$ & C29 \\
+Dual $-$ nnU-Net & present & $-0.0120$ [$-0.0194$, $-0.0058$] & --- & C29 \\
+nnU-Net $-$ U-Net & all & $+0.0437$ [$+0.0264$, $+0.0650$] & $3.8\times10^{-23}$ & C29 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% files: results/compare_family/c1_headline/family.csv; results/compare_family/multiseed_a1_headline_seed43/family.csv; results/ref_et/ref_et_comparisons.csv (all "present" rows except nnU-Net; CIs of the run-1 and content-only rows); results/compare_family/capacity_r2/family.csv (run 2); results/compare_family/gatea/family.csv; experiments.md notes 19 and 38 (p values of the run-1 and content-only rows), note 61 (nnU-Net present row)
+% NOTE: row "Dual - capacity run 1" interval is from results/ref_et/ref_et_comparisons.csv ([0.0091, 0.0379]); its p value is note 19's.
+
+\subsection{Capacity}
+A U-Net widened to 34.83\,M parameters, within 0.23\% of the dual encoder, gained $+0.0055$ over the matched U-Net in the first run and $+0.0053$ in the second. Width therefore left $+0.0211$ and $+0.0213$ unexplained, shares of 0.79 and 0.80 of the voxel-wise ET margin. Lesion-wise, available for the second run only, the share was 0.64 ($+0.0323$ [0.0050, 0.0597] of $+0.0508$), so there the statement is only ``most''. The second run reproduced the first within $-0.0002$ [$-0.0015$, $+0.0011$]. The width term is similar in size to the U-Net's shift between seeds, so the split should be read as approximate. The control removes parameter count as the explanation. It does not separate the architecture from the loss: everything else that differed between the dual encoder and the widened U-Net, including the objective, sits inside the share called architectural.
+% claims: C2; files: results/compare_family/capacity_r2/family.csv; results/ref_et/ref_et_comparisons.csv; experiments.md notes 19, 60; project_review_2026-11-15.md R9 (width term against seed shift); loss difference: configs/experiment/*.yaml as above
+
+\subsection{The founding hypothesis was a pre-registered null}
+The dual encoder and the content-only variant were not distinguishable: ET $+0.0022$ [$-0.0067$, $+0.0152$], Holm-adjusted $p=0.17$, with tumour core, whole tumour and all HD95 comparisons also \textsc{inconclusive}. The two differ by the disagreement inputs and the probe loss, 0.018\% of the parameters. This outcome had been written down before the run as the null of the second prediction. It is not a demonstration of equivalence: the interval still allows a gain of about 0.015, and one seed was trained. The content-only run's best checkpoint was its final epoch, against epoch 69 for the dual encoder.
+% claims: C3; src: experiments.md note 38; configs/experiment/ablation_content_only_gate.yaml (6,360 parameters, 0.018%)
+
+The content-only variant stayed $+0.0189$ ahead of the first capacity control, and the project read this as the gated fusion carrying the gain (C3). These runs support that reading less than its wording suggests. The two arms differ in the second encoder, the fusion, the decoder implementation, the loss and the auxiliary heads, and no arm replaced the gated fusion with a plain concatenation. We therefore claim only that the gain remained when the disagreement inputs were removed.
+% claims: C3 (quoted at less than its row strength); src: configs/experiment/ablation_content_only_gate.yaml, capacity_control_unet3d.yaml; docs/research_docs/reproducibility.md section 1 (ablation grid not run)
+
+The disagreement signal itself carried some information. After removing what entropy explains, it still separated wrong from right voxels (area under the ROC curve 0.578, 0.569 and 0.677 on test, SSA and PED; C4). It did not make a better error detector when added to entropy: it was worse in distribution on both endpoints and better only on the paediatric ROC area (C5). As a localiser of errors on its own it was worse than 10-sample Monte Carlo dropout, by 0.157 on SSA and 0.056 on PED (C9). Calibration against a temperature-scaled baseline and boundary-stratified error were both within noise, so neither of the predicted benefits was supported.
+% claims: C4, C5, C9; claims_and_evidence.md, unsupported-claims table ("Better calibrated", "Better boundary accuracy")
+
+\subsection{What the margin did and did not carry}
+Lesion-wise scoring, an exploratory analysis, gave a larger in-distribution margin than voxel-wise scoring: ET $+0.0508$ [0.0225, 0.0798] and tumour core $+0.0371$ [0.0097, 0.0653], with small standardised effects (0.25 and 0.19) and an \textsc{inconclusive} whole tumour (C10). In the same exploratory analysis the difference from the matched U-Net was mainly fewer spurious lesions: 0.32 against 0.47 false-positive ET lesions per test case, with false negatives of 0.28 against 0.30 (C11). Lesion-wise Dice was 0.10 to 0.32 below voxel-wise Dice across runs and splits; for the dual encoder's whole tumour on test it was 0.7183 against 0.9321 (C12).
+% claims: C10, C11, C12; src: experiments.md note 41
+
+Outside the training distribution the margin disappeared. The SSA ET difference was $-0.0008$ [$-0.0185$, $+0.0144$], and all six external lesion-wise comparisons were \textsc{inconclusive}. Tumour core was significantly worse than the matched U-Net on PED ($-0.0595$, Holm-adjusted $p=0.0002$) and on the pooled external cases ($-0.0333$ [$-0.0568$, $-0.0109$], $p=0.013$) (C7). Report-level agreement differed in 1 of 25 metrics (C6).
+% claims: C7, C10, C6; files: results/compare_ssa/neurovision_vs_baseline_ssa.csv; results/compare_shift/neurovision_vs_baseline_ped.csv; results/compare_shift/neurovision_vs_baseline_pooled_ssa_ped.csv; experiments.md notes 23, 41
+
+\subsection{The strong baseline}
+The decision rule was registered before any nnU-Net accuracy number: if nnU-Net was better on both voxel-wise and lesion-wise ET, the architecture claim would be withdrawn. It was. nnU-Net led by 0.0170 [0.0069, 0.0309] on voxel-wise ET (Holm-adjusted $p=1.0\times10^{-7}$) and by 0.0309 [0.0020, 0.0605] lesion-wise ($p=4.2\times10^{-5}$), and led on every Dice row and on whole-tumour HD95 (by 2.97\,mm); ET and tumour-core HD95 were \textsc{inconclusive}. The lead held without nnU-Net's mirroring (0.0113) and on the 184 cases with reference ET. Per case, the dual encoder won 53, tied 4 and lost 132. Against nnU-Net the lesion-count advantage also reversed: false positives 0.317 against 0.243 and false negatives 0.275 against 0.238 per case, for the dual encoder and nnU-Net.
+% claims: C29; files: results/compare_family/gatea/family.csv; results/score_nnunet/gatea_tta_off/summary.csv; experiments.md note 61
+
+The comparison was not matched in cost: nnU-Net used about 59 GPU-hours of training against about 22 recorded for the dual encoder in the same note. The rule was fixed knowing that gap, so it does not restore the architecture claim. nnU-Net also exceeded the matched U-Net by $+0.0437$ ET, 1.6 times the dual encoder's margin over it, which points at the compute-limited recipe as the weaker part of the study rather than at the U-Net design \cite{isensee2024nnunetrevisited}.
+% claims: C29; src: experiments.md note 61 ("Cost", "Reading")
+% NOTE: experiments.md run table logs 23.1 GPU-h for the dual encoder; note 61 and C29 say about 22.
+% The citation supports the general caution about baselines, not these numbers.
+
+In hindsight, three habits would have shown this sooner or bounded the claim better: running the standard strong baseline first, matching the loss as well as the schedule across arms, and reporting the margin with and without the cases decided by an empty-region convention.
+% interpretation; no claim row

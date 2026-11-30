@@ -1,3 +1,114 @@
 \section{Protocols and their timeline}
-% TODO: Table A-I.
-\textit{[Draft pending: Table A-I; no C-ids assigned in outline.md]}
+\label{sec:app-protocols}
+\renewcommand{\thetable}{A-\Roman{table}}
+\setcounter{table}{0}
+
+Table~\ref{tab:protocols} lists the 21 protocol files of the project: 18 pre-registrations and 3 other protocols. It records what was written first and what was already known at the time. It is not a claim that every analysis was blind.
+
+Two limits apply to the whole table. First, a git timestamp is set by the committer, so for an analysis with no external deposit before its run the ordering rests on the author's own records. Second, the Zenodo snapshot of 2026-11-24 contains every protocol that existed on that day. For most of them the results already existed, so that deposit fixes their text from then on and proves nothing about their ordering. A deposit is known to have preceded the confirmatory results only for rows 17 to 20 and for Amendment~1 of row 11.
+
+The founding pre-registration of the architecture study (written 2026-08-04) lies outside the two protocol directories and is described in Appendix~B. The protocol for the lockbox cohort had not been written when this table was compiled.
+% claims: none (record keeping); src: docs/research_docs/preregistrations/ (18 files), docs/research_docs/protocols/ (3 files); docs/research_docs/project_review_2026-11-15.md:P4 (committer-set timestamps); docs/research/MasterPlan.md:W7.3 and docs/research_docs/project_history.md (2026-11-24, tag semester-2026 on 894a607); docs/research_docs/contribution.md (founding pre-registration, 2026-08-04)
+
+\begin{table*}[!t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Protocols in order of writing. Dates are in 2026 (month-day). \emph{Commit} is the hash that the project's own records cite for the protocol; hashes were not re-checked against the git history, and TODO marks those not recorded. \emph{Deposit}: Z is Zenodo 10.5281/zenodo.24491280 (2026-11-24, snapshot of tag \texttt{semester-2026}); G is 10.5281/zenodo.24498229; D is 10.5281/zenodo.24519277; ``after'' means the deposit was made after the results or the training run it covers. \emph{Type}: C confirmatory, D descriptive or exploratory. Claim identifiers refer to the project's claims record.}
+\label{tab:protocols}
+\begin{tabular}{@{}rp{0.20\textwidth}lp{0.07\textwidth}p{0.085\textwidth}p{0.25\textwidth}p{0.045\textwidth}p{0.07\textwidth}@{}}
+\toprule
+No. & Protocol & Written & Commit & Deposit & Written against its own results & Type & Claims \\
+\midrule
+1 & Disagreement against MC-dropout as an error localiser (Gate~1) & 08-19 & TODO & Z, after & Before the extraction code; addendum during extraction; related results seen before the run & C & C4, C9; margin used in C8 \\
+2 & Boundary distance (HD95) under shift, paediatric cohort & 08-19 & \texttt{1e2d7de} & Z, after & Before any paediatric case; hypothesis formed on the SSA results & C & C7 \\
+3 & Disagreement as an added error detector (Gate~2) & 08-23 & TODO & Z, after & Before its quantities; redesigned after the Gate~1 result & C, one endpoint D & C5 \\
+4 & Conformal risk control, with Amendment~1 (local recalibration) & 08-23, 09-26 & TODO; Am.~1 \texttt{f978022} & Z, after & Before the code, after a 3-case feasibility probe; Amendment~1 after related values were seen & C & C13, C14, C15, C24 \\
+5 & Strong baseline, nnU-Net (Gate~A), with Amendment~1 & 08-23, 09-26 & TODO & Z, after & Before installation; Amendment~1 before any accuracy number & C & C29 \\
+6 & Quality-control model against entropy (Gate~C) & 08-24 & TODO & Z, after & Before the first real training run & C & C18, C19 \\
+7 & Heavier augmentation & 08-27 & TODO & Z, after & Before training & C & C23 \\
+8 & Second seed (noise floor), with Amendment~1 & 09-18, 09-26 & TODO & Z, after & Before any second-seed checkpoint; one deviation (note~8) & D & C1, C23 \\
+9 & End-to-end error budget & 09-18 & \texttt{8a28783} & Z, after & Before pipeline-level numbers; later post-hoc changes & D & C20, C21, C22, C33 \\
+10 & Cross-fitted fine-tuning & 09-26 & \texttt{391ab8c} & Z, after & Before the split files and any fine-tune & C & C27 \\
+11 & Real DICOM validation, with Amendment~1 & 09-26, 11-25 & TODO & Z, after; Am.~1: D & Original before any non-pilot download; Amendment~1 before its steps, with an erratum after registration & D; Am.~1: C & C25, C40 \\
+12 & Flip test-time augmentation & 09-27 & \texttt{3def985} & Z, after & Before any number & C & C28 \\
+13 & Out-of-distribution score & 09-27 & \texttt{c4e0b43} & Z, after & Before any feature was computed & C & C26 \\
+14 & Capacity-control rerun & 10-11 & \texttt{01ebcdb} & Z, after & Before launch & C & C2 \\
+15 & Pooled training on the shifted cohorts & 10-11 & \texttt{01ebcdb} & Z, after training & Before training & C & C31 \\
+16 & Conformal bound on nnU-Net & 10-13 & TODO & Z, after & Before any nnU-Net probability, after the Gate~A result & C & C30 \\
+17 & Conformal risk control, version~2 & 11-23 & TODO & Z, before run & Before any version~2 number, after the version~1 results; one deviation & C & C34 \\
+18 & Severity ladder, with Amendments 1--3 & 11-23, 11-24 & TODO & Z, before main run & Before any corrupted volume; three amendments before the main run & C & C36 \\
+19 & Failure detection & 11-24 & TODO & Z, before run & Before the ensemble and tumour-volume detection numbers; some detector results already known & C & C35; C38 unregistered \\
+20 & Risk-targeted gate & 11-24 & TODO & G, before run & Before any threshold; signals chosen with row~19's related results known & C & C37 \\
+21 & Cost of local recalibration & 11-25 & \texttt{6e73782} & none & Before any RCPS recalibration number, with the CRC result known & D & C39 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% src: one file per row in docs/research_docs/preregistrations/ (rows 1: preregistration_ambiguity.md; 2: preregistration_external_hd95.md; 3: preregistration_gate2.md; 4: preregistration_conformal.md; 5: preregistration_strong_baseline.md; 6: preregistration_qc.md; 7: preregistration_augmentation.md; 8: preregistration_multiseed.md; 10: preregistration_finetune.md; 12: preregistration_tta.md; 13: preregistration_ood.md; 14: preregistration_capacity_rerun.md; 15: preregistration_pooled.md; 16: preregistration_conformal_nnunet.md; 17: preregistration_conformal_v2.md; 18: preregistration_severity_ladder.md; 19: preregistration_failure_detection.md; 20: preregistration_risk_gate.md) and docs/research_docs/protocols/ (9: error_budget_protocol.md; 11: real_dicom_validation_protocol.md; 21: recalibration_cost_protocol.md)
+% src for hashes: project_history.md (1e2d7de); experiments.md note 52 (f978022), note 47 (8a28783), note 58 (391ab8c), note 59 (3def985), note 56 (c4e0b43), note 60 (01ebcdb, row 14), note 74 (6e73782); gpu_ledger.md and project_history.md (01ebcdb, row 15)
+% TODO: first-adding commit for rows 1, 3, 4 (base), 5, 6, 7, 8, 11, 16, 17, 18, 19, 20. Candidates matched on commit subject only in .git/logs/HEAD, file membership NOT verified: row 17 c266da5; row 18 c4f43c5 (MasterPlan board says c1db922); row 19 6e70f40; row 20 18f8513. Rows before 2026-11-15 are not in the reflog. Run: git log --diff-filter=A --follow --format=%h -- <file>
+
+\paragraph{Timing, amendments and deviations, by row.}
+\begin{enumerate}
+\item The addendum of 08-22 was written during extraction and before any endpoint; it records parameters and edits one list of file paths. Other disagreement results from 08-20 existed before the primary run. Two cases were dropped. The verdict was partial (4 of 6 tests rejected). The entropy-against-MC-dropout comparison behind C8 was secondary and outside the registered families; its 0.03 margin had been fixed in an earlier project plan.
+% claims: C4, C9, C8; src: preregistration_ambiguity.md; experiments.md notes 31, 32, 34, 39
+
+\item The SSA cohort, which suggested the hypothesis, had already been examined and is the discovery set. The primary hypothesis was not confirmed. A secondary Dice endpoint outside the primary family was worse.
+% claims: C7; src: preregistration_external_hd95.md
+
+\item Gate~2 was specified after the Gate~1 result. Its verdict was partial and, in substance, negative (2 of the 4 rejections were losses).
+% claims: C5; src: preregistration_gate2.md
+
+\item A 3-case validation probe preceded the commit and is disclosed in the protocol. A clause on infeasible cells was added the same day, before any endpoint. In the result (08-24) the bound held in distribution in 6 of 6 cells and was violated under shift in 7 of 12. The exchangeable-halves arm was not run. An ``ordered by shift size'' reading was retired on 11-15. The class-conditional arm was not run until Amendment~1, which disclosed a floor value already seen on 09-24 and raised the number of splits from 100 to 1000; its four predictions held, and its reading is counterfactual. An off-grid addendum of 10-04 is post-hoc.
+% claims: C13, C14, C24, C15; src: preregistration_conformal.md; experiments.md notes 42, 52, 57
+
+\item A timing probe showed that the registered run exceeded its compute bound, so it was not launched. Amendment~1 raised the bound for nnU-Net alone, dropped a second framework, and fixed the training fold, checkpoint, test-time augmentation and a family of 18 tests, before any accuracy number. The verdict (10-12) retired the architecture claim. The file still quotes an earlier interval for the matched-recipe margin that could not be traced to any result file; the recomputed interval is the one used here.
+% claims: C29, C1; src: preregistration_strong_baseline.md (Amendment 1, Result); experiments.md notes 46, 61, 64
+
+\item The result (08-26) was positive under the registered rule on 1 of 5 cells. A correction of 10-03 records that one adverse cell is not significant after Holm correction. The project history records that a bug in which model selection read the test split was caught and fixed.
+% claims: C18, C19; src: preregistration_qc.md; project_history.md (2a881ec)
+
+\item The result (09-20) was null: 12 of 12 comparisons were inconclusive. A split by cohort was not registered.
+% claims: C23; src: preregistration_augmentation.md; experiments.md note 48
+
+\item The first part was descriptive and found all 12 comparisons inconclusive (09-24). Amendment~1 added a second seed of the matched U-Net before launch (result 09-27: 2 of 12 resolved, and the matched-recipe margin replicated). Deviation: the session health check read \texttt{NAN}, which the amendment listed as an abort condition. The cause was an infinite gradient norm on 3 mixed-precision overflow steps that the scaler skipped; weights and optimiser state were finite, and the run was judged valid.
+% claims: C1, C23; src: preregistration_multiseed.md (Abort; Amendment 1 Result); experiments.md notes 49, 54
+
+\item The protocol was descriptive and set no gate. The run was on 09-19. The conformal band was later made display-only and an intended-use signal was added, both post-hoc. The volume-error endpoint is not part of this protocol.
+% claims: C20, C21, C22, C33, C32; src: protocols/error_budget_protocol.md; experiments.md notes 47, 51, 53, 65
+
+\item The verdict (10-04) was recovery on both cohorts, cross-fitted. The mechanism analysis is exploratory. A duplicated paediatric pair was found after the splits had been made; dropping it changed no verdict, and a second pair found later moved none. Training monitoring curves were not retrieved.
+% claims: C27; src: preregistration_finetune.md; experiments.md notes 58, 66
+
+\item The original protocol was descriptive and ran on 09-27. Its first attempt failed at ingest on every study because of a driver bug, and its predicted whole-tumour cost was wrong by about five times. Amendment~1 was registered before the step it gated; an erratum to its power statement followed registration but preceded any study. A registration divergence on the first study was fixed before any valid carried score existed. In the result (11-30), E1 was inconclusive and E2 found that the front end refused usable studies; E4 is a post-hoc variant. Deviations: the registrations were not seeded, and the check against earlier masks failed.
+% claims: C25, C40; src: protocols/real_dicom_validation_protocol.md; experiments.md notes 55, 75
+
+\item The result (10-11) was inconclusive for enhancing tumour.
+% claims: C28; src: preregistration_tta.md; experiments.md note 59
+
+\item The run was on 09-27. The rule for switching the score on failed, so it is displayed only.
+% claims: C26; src: preregistration_ood.md; experiments.md note 56
+
+\item The capacity reading (C2) stood after the rerun (10-11). The outcomes expected of the first capacity run had been written into its experiment configuration before that run.
+% claims: C2; src: preregistration_capacity_rerun.md; configs/experiment/capacity_control_unet3d.yaml; experiments.md notes 19, 60
+
+\item Training ran from 10-17 to 10-21; evaluation and the result section followed on 11-24, and the records read do not order that evaluation against the deposit of the same day. SSA tumour core showed no measurable recovery, paediatric tumour core recovered, and no in-distribution cost was measured; the three registered predictions held. One fold was trained.
+% claims: C31; src: preregistration_pooled.md; experiments.md note 63
+
+\item The first compute job crashed in a bridge check and was re-run unchanged. The numbers existed before the result section was written (11-23). The verdict was replication. One registered condition was worded under a thesis later retired, and the count of violated cells was later revised from 5 of 12 to 7 of 12 when the threshold grid was extended.
+% claims: C30, C34; src: preregistration_conformal_nnunet.md; experiments.md notes 62, 69
+
+\item The run (11-24) followed the deposit. In distribution, 50 of 54 re-split cells held, and registered predictions 1 and 5 were not met. Deviation, found on 11-30: the analysis script applied the earlier point-estimate rule, not the registered confidence-interval rule, to the frozen test cells; under the registered rule four of them are inconclusive.
+% claims: C34; src: preregistration_conformal_v2.md; experiments.md note 69; claims_and_evidence.md C34 (2026-11-30 note)
+
+\item Amendment~1 (before the probe) switched nnU-Net test-time augmentation on. Amendment~2 followed a first probe that failed the in-house bridge checks because of a $96^3$ against $64^3$ window error; the corrupted nnU-Net outputs of that probe were not examined or reused. Amendment~3 (after the probes, before the main run) dropped level~1 and dropped the matched U-Net for two corruption kinds. The probes ran before the deposit and the main run after it. No deviation from the registered analysis is recorded; predictions 4 and 6 were met.
+% claims: C36; src: preregistration_severity_ladder.md (Amendments 1-3, Result); experiments.md note 71
+
+\item The quality-control and out-of-distribution results were already known and are disclosed. The class counts for the tumour-volume target were added after a related analysis and before any detection number. The result (11-24) was 3 contrasts better, 3 worse and 18 inconclusive; prediction 2 was met, 1 was unresolved in direction and 3 was not met. The later nnU-Net replication was not registered.
+% claims: C35, C38; src: preregistration_failure_detection.md; experiments.md note 70
+
+\item A validity note was added before any threshold was computed. The protocol was released separately (tag \texttt{w2.4-prereg}, commit \texttt{af35bf8}) before the run of 11-25. The bound held in all 5 feasible test cells, was violated in 5 of 5 paediatric cells and was inconclusive on SSA; predictions 1, 2 and 5 were met, 3 was not and 4 partly.
+% claims: C37; src: preregistration_risk_gate.md; experiments.md note 72
+
+\item A first run was discarded because of a threshold-grid configuration error and a join that ignored the grid; both were fixed and the analysis was re-run in full.
+% claims: C39; src: protocols/recalibration_cost_protocol.md; experiments.md note 74
+\end{enumerate}
