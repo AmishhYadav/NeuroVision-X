@@ -239,13 +239,18 @@ Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not
 | Deployed checkpoint | `outputs/neurovision/checkpoints/best.pt` |
 | Saved fp16 logits (val / test / SSA / PED) | the table in `CLAUDE.md`; every re-scoring runs off these with zero inference |
 | Exact rebuild commands | `docs/research_docs/reproducibility.md` (§5 for the clinical demo) |
-| Every measured result | `docs/research_docs/experiments.md`, notes 1–76 |
+| Every measured result | `docs/research_docs/experiments.md`, notes 1–77 |
 | What may be asserted | `docs/research_docs/claims_and_evidence.md` |
 | Traps that already cost real money | `docs/research_docs/lessons.md` |
 
-Five checkpoints survive: `neurovision`, `baseline_unet3d`, `ablation_content_only_gate`,
-`neurovision_heavy_aug` and `neurovision_seed43`. `capacity_control` is permanently lost and no
-capacity-control number can be re-scored under a new metric.
+Fifteen checkpoints are kept, each hashed in `docs/data_manifests/checkpoints.sha256` and stored in
+the private Kaggle dataset `neurovision-checkpoints` (W0.1): `neurovision` and its QC model,
+`neurovision_seed43`, `neurovision_heavy_aug`, `neurovision_pooled` (best and last),
+`ablation_content_only_gate`, `baseline_unet3d` (seeds 42 and 43), `capacity_control_unet3d_r2`, the
+four fine-tuned `neurovision_ft_{ssa,ped}_cf{0,1}` (`last.pt`) and the nnU-Net Gate A model. The
+original `capacity_control` checkpoint is permanently lost, with no predictions or logits, so its
+published numbers cannot be re-scored under a new metric. The fine-tuned and pooled models were
+trained partly on SSA and PED cases; they are never evaluated on those cases as external cohorts.
 
 **Weights release.** Decision pending: BraTS 2021 data-use terms to be checked before any weights are
 published (W7.4); checkpoints are currently in a private Kaggle dataset.

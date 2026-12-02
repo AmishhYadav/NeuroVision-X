@@ -119,6 +119,6 @@ deposit excludes anything Decision 1 removed. TODO(author): whether to add an OR
 ## Also open
 
 - Raw BraTS 2021 has no SHA-256 manifest (W7.6); write one on the next download.
-- The model card gives five surviving checkpoints, while the hash manifest also lists later ones,
-  including a second capacity-control checkpoint; update it before release.
-- The fresh-clone environment rehearsal (W7.2) is open.
+- Model card checkpoint list brought in line with the hash manifest (15 files) on 2026-12-03.
+- Fresh-clone environment rehearsal (W7.2) passed on 2026-11-30
+  (`docs/research_docs/environments/README.md`).

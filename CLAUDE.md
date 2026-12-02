@@ -253,7 +253,9 @@ are accepted (2026-09-26), so T0.4 is unblocked (P1.2).
 Kaggle dataset `amishyadav123/neurovision-brats-prep`, so **do not delete it**. Raw data was deleted
 2026-08-19; SHA-256 manifests are committed to `docs/data_manifests/` for SSA/PED only —
 **raw BraTS 2021 has no manifest**, so a re-download is verified by re-preprocessing it byte-identical
-to `data/preprocessed/brats`. **Five** checkpoints survive: `neurovision_seed43`
+to `data/preprocessed/brats`. **Fifteen** checkpoints are kept (full list and hashes:
+`docs/data_manifests/checkpoints.sha256`; copies in the private Kaggle dataset; the later ones are the
+QC model, pooled, seed-43 baseline, capacity r2, four fine-tuned and nnU-Net). The five main arms: `neurovision_seed43`
 (`outputs/neurovision_seed43/checkpoints/best.pt`, epoch 79, D1's arm — a noise-floor measurement,
 not a deployment candidate), plus four others
 — `neurovision`, `baseline_unet3d`, `ablation_content_only_gate`
