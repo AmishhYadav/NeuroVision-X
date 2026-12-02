@@ -62,6 +62,14 @@ re-registration step is new code with its own failure modes.
    d. `scripts/sync_results.py` the same day; note and claim before anything else is launched (§B3
       rules 1–2).
 
+**Driver bridge (done 2026-12-03, before registration, on SSA-60 — not lockbox data).**
+`lockbox_apply.py` run with `cohort=ssa` on the 60 SSA cases reproduced the published tables: all 54
+conformal cells match `results/conformal_v2{,_nnunet}/realised.csv` exactly in threshold, mean miss
+rate, Dice and volume ratio, with identical verdicts; bootstrap CI ends differ by ≤ 0.0028 (the single
+generator is advanced over one cohort instead of three, so the draws differ — expected); all 6 gate
+cells match `results/risk_gate/cells.csv` exactly; ENT/ENS-ENT/ENS-PD signals and their AUROC/AURC
+match `results/failure_detection/` exactly. QC and OOD were not supplied, so they read "not measured".
+
 Nothing is fitted, tuned or selected on the lockbox. No threshold, α, β, signal, endpoint or exclusion
 rule changes after any lockbox output exists.
 

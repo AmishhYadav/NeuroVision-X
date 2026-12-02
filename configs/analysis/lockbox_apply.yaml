@@ -1,0 +1,65 @@
+# @package _global_
+# scripts/lockbox_apply.py -- MasterPlan W3.1 lockbox: apply FROZEN artifacts to a new cohort, once.
+# Primary config of that script (config_name=analysis/lockbox_apply); keys are top-level.
+# Nothing here is fitted: thresholds and gate cut-points are READ from the tracked fits CSVs under
+# `frozen`. All paths are repo-relative (resolved against the repo root) or absolute.
+#
+# The script refuses to run when `registration_id` is empty (MasterPlan B3 rule 3) and when
+# `out_dir` already holds anything (one pass, no overwrite flag).
+defaults:
+  - /inference: default # supplies inference.postprocess, the deployed post-processing chain
+  - _self_
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: outputs/hydra/lockbox_apply/${now:%Y-%m-%d}/${now:%H-%M-%S}
+
+cohort: lockbox_ssa35 # name written into every output row
+registration_id: null # REQUIRED: id of the externally registered protocol (DOI etc.)
+prep_dir: data/preprocessed/lockbox_ssa35 # <case>/label.npy + meta.json of the cohort
+out_dir: outputs/lockbox_apply/${cohort}
+
+# model name -> eval dir holding logits/ and per_case_metrics.csv. The names are the `model` values
+# of the frozen fits tables (nnU-Net Gate A is "nnunet_gatea"). nnU-Net logits use the same layout
+# as outputs/nnunet_gatea_probs/eval_test.
+models:
+  neurovision: outputs/lockbox_ssa35/eval_neurovision
+  baseline_unet3d: outputs/lockbox_ssa35/eval_baseline_unet3d
+  nnunet_gatea: outputs/lockbox_ssa35/eval_nnunet_gatea
+# The three neurovision members, DEPLOYED FIRST (seed 42), then seed 43, then heavy_aug.
+ensemble_members:
+  - ${models.neurovision}
+  - outputs/lockbox_ssa35/eval_neurovision_seed43
+  - outputs/lockbox_ssa35/eval_neurovision_heavy_aug
+
+frozen: # tracked results the lockbox READS
+  conformal_fits: # one W2.1 / W2.6 fits.csv per model (extended grid)
+    neurovision: results/conformal_v2/fits.csv
+    baseline_unet3d: results/conformal_v2/fits.csv
+    nnunet_gatea: results/conformal_v2_nnunet/fits.csv
+  risk_gate_fits: results/risk_gate/fits.csv
+
+# Optional per-cohort signal tables (case_id index). null -> the signal is written as a
+# "not_measured" row in detection.csv, never dropped.
+qc_csv: null # columns qc_pred_WT, qc_pred_TC
+ood_csv: null # column ood_score
+
+# Which cells to report; these must exist in the frozen fits. Same values as W2.1 / W2.4.
+alphas: [0.05, 0.10, 0.20]
+regions: [ET, TC, WT]
+betas: [0.05, 0.10]
+dice_bar: 0.7 # unusable <=> dice_WT < bar or dice_TC < bar (T-Dice)
+conf: 0.95 # Clopper-Pearson level of the gate cells
+pipelines: # id -> (model, signal); must match the frozen risk-gate fits
+  NV-ENT: {model: neurovision, signal: ENT}
+  NV-ENSPD: {model: neurovision, signal: ENS_PD}
+  NN-ENT: {model: nnunet_gatea, signal: ENT}
+detection_signals: [QC, ENS-PD, ENS-ENT, OOD] # compared against baseline_signal
+baseline_signal: ENT
+min_each: 5 # fewer unusable or usable cases than this -> "not estimable"
+n_boot: 10000 # same as W2.1 / W2.3
+boot_seed: 42
+ci: 0.95
+family_alpha: 0.05
