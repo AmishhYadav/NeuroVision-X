@@ -1,0 +1,25 @@
+# @package _global_
+# scripts/lockbox_check.py -- MasterPlan W3.1 lockbox: hash + label-format check of a NEW external
+# cohort BEFORE any model sees it. Reads raw NIfTI only; never reads model outputs or predictions.
+# Primary config of that script (config_name=analysis/lockbox_check); keys are top-level.
+# Paths are absolute or repo-relative. Override on the command line, e.g.
+#   python scripts/lockbox_check.py raw_dir=/path/to/cohort out_dir=outputs/lockbox_check
+
+raw_dir: ???                 # root of the downloaded cohort: one sub-directory per case
+out_dir: outputs/lockbox_check
+
+case_ids_file: null          # optional text file, one case id per line; null = every sub-directory
+exclude_ids_file: null       # optional text file of ids to skip (e.g. SSA cases already used);
+                             # an id in both files is an error
+
+# Globs are matched inside each case directory (not recursive) with exact glob semantics, so
+# "*-t1.nii.gz" does NOT match "...-t1ce.nii.gz". Edit them to the cohort's naming.
+label_glob: "*-seg.nii.gz"
+modality_globs:
+  t1: "*-t1n.nii.gz"
+  t1ce: "*-t1c.nii.gz"
+  t2: "*-t2w.nii.gz"
+  flair: "*-t2f.nii.gz"
+
+# BraTS 2023 labels are [0, 1, 2, 3]; BraTS 2021 / UCSF-PDGM use [0, 1, 2, 4].
+allowed_label_values: [0, 1, 2, 3]
