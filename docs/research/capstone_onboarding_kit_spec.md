@@ -1,0 +1,128 @@
+# Capstone spec — site onboarding kit (MasterPlan §B8)
+
+**Status:** DRAFT 2026-12-03, awaiting author approval. The §B8 decision (planned for 2027-02-01) is
+taken early by the author on 2026-12-03: build the recommended option now, validate later.
+**Nothing here enters the paper.** Capstone material only; the paper's claims stay in
+`claims_and_evidence.md` as they are.
+
+---
+
+## 1. What it is, in one paragraph
+
+A hospital ("site") that wants to use the segmentation model labels `k` of its own cases and runs one
+command. The kit answers four questions with numbers, and writes them on one page:
+
+1. **Does this site look like our training data?** (OOD flag rate, frozen OOD model.)
+2. **Does the shipped miss-rate bound hold here?** (Frozen BraTS-val thresholds applied to the site's
+   `k` cases: realised miss rate per region with its interval.)
+3. **If not, can local recalibration restore it, and at what cost?** (CRC and RCPS thresholds refit on
+   the site's cases, with an honest held-out estimate, the feasibility floor, the mask cost, and how
+   many more labelled cases would tighten it.) When the floor shows that no threshold can reach α —
+   the PED tumour-core case — the kit says so plainly: *recalibration cannot fix this; check whether
+   your label definition matches BraTS*.
+4. **What refusal gate should this site run?** (Risk-targeted gate refit on the site's cases if `k`
+   allows it, else "not enough cases, keep the shipped gate, here is the `k` you would need".)
+
+It reuses only code that already exists and is tested (W2.1, W2.3, W2.4, W3.5, P1.4). It adds no
+model, no training and no new statistics.
+
+## 2. Binding constraints (from `CLAUDE.md` and MasterPlan §B3)
+
+- **CLI only.** `app/` is frozen (rule 5): the kit writes files; the tool does not load them.
+- **No new dependency.** Python 3.11, the fixed stack. CPU-only analysis; inference via the existing
+  `scripts/evaluate.py` (CPU on the Mac, `sw_batch_size=1`, `data.num_workers=0`).
+- **No hardcoded paths;** Hydra config under `configs/onboarding/`. Device via `get_device()`.
+- **Fit and evaluate never share cases** (rule 7): every "will this hold for your next patient"
+  number is cross-fitted inside the site's `k` cases (repeated random splits, as `local_recalibration`
+  already does). The thresholds the kit *recommends* are fitted on all `k`; their estimated
+  performance always comes from the cross-fit, never from the same cases.
+- **Lockbox untouched** until the W3.1 one pass is committed (§B3 rule 3); see §6.
+- Opus writes no `.py`: each module below is one `py-implementer` invocation from a spec section,
+  then `test-runner`, then review. One module at a time. Never `code-critic`.
+- Every module ships with CPU tests on tiny synthetic data (under a second each).
+
+## 3. Inputs
+
+| Input | Form |
+|---|---|
+| Site cases | BraTS-preprocessed layout (`<case>/image.npy`, `label.npy`, `meta.json`, as `scripts/preprocess.py` writes); `k ≥ 10` labelled cases. The DICOM front end is out of scope for v1 (stated in the report) |
+| Model | Config key `model`: `neurovision` (default, the deployed checkpoint) or `nnunet_gatea`. Logits come from `scripts/evaluate.py save_logits=true` for `neurovision`; for nnU-Net, from a predict session (W2.6 format) supplied as a directory |
+| Frozen references (read-only) | `results/conformal_v2{,_nnunet}/fits.csv`, `results/risk_gate/fits.csv`, `outputs/ood/model.json` + `thresholds.json`, BraTS-val curves for the comparison column |
+| Settings | `alphas: [0.05, 0.10, 0.20]`, `delta: 0.1`, `betas: [0.05, 0.10]`, `regions: [WT, TC, ET]`, `n_splits: 1000`, `seed: 42`, `annotation_minutes_per_case` from the W3.5 protocol's cited source |
+
+## 4. Modules (one `py-implementer` invocation each, in this order)
+
+**M1 `src/neurovision/onboarding/site_cohort.py` — load and validate.** Discover cases; check each has
+image, label and logits for the chosen model; label values in the BraTS set, non-empty WT; same case
+set across inputs (error on mismatch, never a silent inner join); `k < 10` → refuse with a message.
+Builds the loss curves on the extended grid by calling the existing curve extractor (`scripts/conformal.py`
+via `conformal_v2`), never re-implementing it. Output: a `SiteCohort` dataclass (case ids, curves per
+region, per-case Dice, ENT signal).
+
+**M2 `src/neurovision/onboarding/shift_check.py` — questions 1 and 2.**
+(a) OOD: extract features with `neurovision.analysis.ood.extract_features`, score with the frozen
+`model.json`, flag with the frozen cuts; report the CAUTION-or-worse rate against the expected 10% on
+BraTS val, with an exact binomial interval. (b) Frozen bound: for each region × α, the frozen
+BraTS-val CRC and RCPS threshold applied to the site's `k` cases → realised miss rate, bootstrap CI,
+verdict by the W2.1 V2 rule (violated / holds / inconclusive). Pure functions over `SiteCohort`.
+
+**M3 `src/neurovision/onboarding/recalibrate.py` — question 3.** Per region × α × guarantee:
+(a) the threshold fitted on all `k` (`fit_threshold_crc` / `fit_threshold_rcps`) — the recommendation;
+(b) the feasibility floor (smallest achievable adjusted risk; `local_recalibration.min_feasible_k`
+and the structural floor) — if α is below the floor at any `k`, verdict **UNRESTORABLE** with the
+label-definition sentence; (c) honest estimate: `n_splits` random half-splits of the site's cases,
+fit on one half, read the other (reuse `neurovision.analysis.local_recalibration.draw_split` /
+`evaluate_split` / `summarise`) → mean held-out risk, MCSE, restoration class by the existing
+`classify_restoration`; (d) mask cost (`mask_quality`: precision, Dice, volume ratio vs the 0.5 mask);
+(e) "more cases": the smallest `k` at which the W3.5 tables say the cell was restored, quoted as
+guidance from the reference cohorts, plus annotation hours via `annotation_minutes_per_case`.
+
+**M4 `src/neurovision/onboarding/site_gate.py` — question 4.** Fit the Learn-then-Test gate on the
+site (ENT signal; `neurovision.analysis.risk_gate.fit_ltt`) for each β; cross-fit its coverage and
+selective risk with the same split scheme; if infeasible or `k` too small, return
+"keep the shipped gate" plus the `k` needed (from the binomial: smallest `n_accepted` whose
+Clopper–Pearson upper bound can fall below β with zero failures). ENS-PD only if three members'
+logits are supplied (optional; off by default).
+
+**M5 `src/neurovision/onboarding/site_report.py` — the one page.** From the M2–M4 results: a
+Markdown page (`site_report.md`) and a machine-readable bundle (`site_thresholds.json`: thresholds to
+install, gate λ, provenance, git SHA, hashes of every frozen file read). Fixed section order:
+verdict summary (one line per question), the shift check, the bound table, recalibration with cost,
+gate, limitations (fixed text: `k` small → intervals wide; cross-fit is not prospective validation;
+DICOM front end not covered; not for clinical use). Every number printed from the result objects,
+none typed.
+
+**M6 `scripts/onboard_site.py` + `configs/onboarding/default.yaml` — the one command.** Hydra driver:
+M1 → M2 → M3 → M4 → M5, output to `outputs/onboarding/<site_name>/`; refuses a non-empty output dir
+unless `overwrite=true`. `--dry-run` prints the plan and the inputs found. Inference is a documented
+preceding step (the runbook pattern of `docs/research_docs/lockbox_runbook.md`), not hidden inside.
+
+## 5. Validation (exploratory, capstone only)
+
+- **Bridge (before anything else):** run the kit with `site = SSA` (k = 60) and `site = PED` (k = 99).
+  The frozen-bound table must equal the published `results/conformal_v2*/realised.csv` cells (point
+  estimates exactly; CIs within bootstrap-order noise, as the lockbox bridge); the OOD flag rate must
+  equal `outputs/ood` for those cohorts; the recalibration held-out risk at matching `k` must agree with
+  `results/local_recalibration*` / W3.5 within Monte Carlo error. PED TC must come out UNRESTORABLE.
+- **Simulated small sites:** random subsets of SSA and PED at k ∈ {10, 20, 40} (100 draws each):
+  how often the kit's recommendation, read on the cases *not* given to it, keeps its promise. This is
+  the capstone's main table.
+- **Lockbox as a simulated site:** only after the W3.1 one pass is committed, with the kit's code
+  frozen at a tag before the run. Labelled exploratory; it adds nothing to the W3.1 confirmatory result.
+
+## 6. Out of scope (v1)
+
+DICOM front end; new models; retraining or fine-tuning; any `app/` screen; prospective validation;
+automatic installation of thresholds into the tool.
+
+## 7. Cost
+
+6 modules ≈ 6 `py-implementer` rounds; bridge ≈ 1 h CPU (curves from saved logits; SSA/PED logits on
+disk, zero inference); simulated-site table ≈ 2 h CPU. No GPU.
+
+## 8. Author decisions on approval
+
+1. Approve this spec (or edit it).
+2. `k` minimum = 10? (Below 10, CRC at α = 0.10 is infeasible by construction: (n·0 + 1)/(n + 1) > 0.10
+   for n < 9.)
+3. Report format: Markdown only, or also a static HTML page?

@@ -232,7 +232,7 @@ condition (trap 9), results pulled and synced to `results/` the same day.
 | 2027-02-15 | **Full draft** · W5.6 round 1 `[x]` 2026-12-01 on the drafted sections (`paper/reviews/review_round1_2026-12-01.md`: 8 major, 8 minor; audit 0 mismatches in every section; one LaTeX comment bug that dropped a Methods paragraph fixed; majors M2, M4, M5, M7 need the author) — round 1 to be repeated once Introduction and abstract exist; 2026-12-01 follow-ups done: M6 editorial moves to Appendix A, M8 weighted-conformal sentence, M7 half-test calibration check (exploratory, note 77, C41: 53/54 consistent, no optimism) · W7.2 `[x]` (fresh-clone rehearsal green 2026-11-30, `environments/README.md`) · W7.1 (W5.6 prerequisite done early 2026-12-01: paper number registry, 404 entries; review round not run. W5.8: cover letter, availability, AI-assistance and release-decision drafts in `paper/submission/`, author TODOs open) |
 | 2027-03 | W5.6 round 2 · W5.7 · W7.4 · W7.5 `[x]` 2026-11-30 (Kaggle API `dataset_list(mine=True)`: all 7 datasets `isPrivate=True` — neurovision-checkpoints, -brats-prep, -brats-ped-prep, -brats-ssa-prep, -nnunet-raw, -baseline-best, -baseline-ckpt) · W7.6 |
 | 2027-04-15 | **W5.8 submit; D-B, D-C** |
-| 2027-04 → 06 | Capstone (§B8) |
+| 2027-04 → 06 | Capstone (§B8) — decision taken early 2026-12-03 by the author: site onboarding kit, spec `docs/research/capstone_onboarding_kit_spec.md` `[~]` (awaiting approval; CLI only, no `app/` change, lockbox untouched, nothing enters the paper) |
 
 Dependencies that bind: W0.1 before everything · W0.2 before W1.1 · W2.1 before W2.4, W2.6, W3.1,
 W3.5 · W2.3 before W2.4 · W2.5 before W2.3's second target · W3.1 registration after W2.1/W2.3/W2.4
