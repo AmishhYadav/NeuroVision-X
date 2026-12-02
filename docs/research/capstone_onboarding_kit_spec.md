@@ -104,6 +104,15 @@ preceding step (the runbook pattern of `docs/research_docs/lockbox_runbook.md`),
   estimates exactly; CIs within bootstrap-order noise, as the lockbox bridge); the OOD flag rate must
   equal `outputs/ood` for those cohorts; the recalibration held-out risk at matching `k` must agree with
   `results/local_recalibration*` / W3.5 within Monte Carlo error. PED TC must come out UNRESTORABLE.
+- **Bridge result (2026-12-03, `results/onboarding_bridge/{ssa,ped}/`, kit at `b58b1b7` + message fix):
+  PASS.** Frozen-bound tables equal `results/conformal_v2/realised.csv` for `neurovision` on SSA and
+  PED in all 18+18 cells (threshold, miss rate, Dice exact; CI ends within 0.0023, bootstrap draw
+  order; verdicts identical). OOD scores and flags identical on 60/60 and 99/99 cases (flag rates
+  0.60/0.15 SSA, as `outputs/ood/flag_rates.csv`). PED TC UNRESTORABLE at every α with floor
+  R_min = 0.356, the paper's PED TC floor. Also UNRESTORABLE: SSA ET at α ≤ 0.10 (R_min 0.113) and PED
+  ET at every α (0.296) — model miss floors, so the message was reworded to name both causes (label
+  definition, or tissue the model cannot see). Gate: "keep the shipped gate" at both β on both
+  cohorts. Run time ≈ 1–1.5 min per site on the Mac (M1 curve extraction dominates).
 - **Simulated small sites:** random subsets of SSA and PED at k ∈ {10, 20, 40} (100 draws each):
   how often the kit's recommendation, read on the cases *not* given to it, keeps its promise. This is
   the capstone's main table.

@@ -72,8 +72,9 @@ logger = logging.getLogger(__name__)
 __all__ = ["recalibrate_site", "UNRESTORABLE_MESSAGE"]
 
 UNRESTORABLE_MESSAGE = (
-    "No threshold reaches this alpha: the model misses tissue at every threshold. "
-    "Check whether your label definition matches BraTS before relabelling more cases."
+    "No threshold reaches this alpha: even its largest mask misses this much of the reference "
+    "tissue, so labelling more cases cannot help. Either your label definition differs from "
+    "BraTS (check it first), or the model cannot see this tissue at your site."
 )
 _GUARANTEES = ("crc", "rcps")
 _REFERENCE_THRESHOLD = 0.5  # the ordinary point-estimate mask the cost is compared against
