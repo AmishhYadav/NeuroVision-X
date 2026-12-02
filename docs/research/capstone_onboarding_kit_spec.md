@@ -1,6 +1,6 @@
 # Capstone spec — site onboarding kit (MasterPlan §B8)
 
-**Status:** DRAFT 2026-12-03, awaiting author approval. The §B8 decision (planned for 2027-02-01) is
+**Status:** APPROVED by the author 2026-12-03 (k ≥ 10; report Markdown only). The §B8 decision (planned for 2027-02-01) is
 taken early by the author on 2026-12-03: build the recommended option now, validate later.
 **Nothing here enters the paper.** Capstone material only; the paper's claims stay in
 `claims_and_evidence.md` as they are.
