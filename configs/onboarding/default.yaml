@@ -1,0 +1,65 @@
+# @package _global_
+# scripts/onboard_site.py -- the capstone onboarding kit (docs/research/capstone_onboarding_kit_spec.md M6).
+# Primary config of that script (config_name=onboarding/default); keys are top-level.
+#
+#   python scripts/onboard_site.py site_name=X site_prep_dir=<prep dir> eval_dir=<eval dir>
+#
+# Inference is a SEPARATE, earlier step (scripts/evaluate.py save_logits=true): the kit reads saved
+# logits and writes nothing but its own report. All paths are repo-relative (resolved against the
+# repo root) or absolute.
+defaults:
+  - _self_
+
+hydra:
+  job:
+    chdir: false
+  run:
+    # Hydra's own .hydra/ folder goes here, never into out_dir (which must stay empty before a run).
+    dir: outputs/hydra/onboard_site/${now:%Y-%m-%d}/${now:%H-%M-%S}
+
+site_name: ??? # label shown in the report and used in the default out_dir
+site_prep_dir: ??? # <case>/{image.npy,label.npy,meta.json} for every labelled site case
+eval_dir: ??? # holds logits/ and per_case_metrics.csv for those cases
+# Not called `model`: configs/model/ is a Hydra config group, so `model=...` cannot be overridden.
+model_name: neurovision # neurovision | nnunet_gatea; must be in frozen.conformal_fits and gate_pipeline
+
+out_dir: outputs/onboarding/${site_name}
+overwrite: false # false: refuse a non-empty out_dir before computing anything
+dry_run: false # true: log the plan and the inputs found, compute nothing, write nothing
+
+# Where site loss curves are cached. Kept OUTSIDE out_dir so the cache never trips the
+# non-empty-out_dir refusal. Delete it if you change the site's cases.
+curves_cache_dir: outputs/onboarding/${site_name}_cache
+
+min_k: 10 # fewer labelled cases than this is refused
+alphas: [0.05, 0.10, 0.20] # conformal miss-rate levels
+guarantees: [crc, rcps]
+regions: [WT, TC, ET]
+empty: {ET: zero, TC: exclude, WT: exclude} # how an empty reference is scored (conformal v2 rule)
+delta: 0.1 # RCPS / LTT confidence parameter
+betas: [0.05, 0.10] # refusal-gate unusable-rate levels
+dice_bar: 0.7 # a case is unusable iff dice_WT or dice_TC is below this (T-Dice)
+n_splits: 1000 # random calibrate/evaluate splits for the held-out estimates
+calib_frac: 0.5 # share of the site cases used to calibrate in each split
+seed: 42
+n_boot: 10000 # bootstrap resamples for the frozen-bound CI
+
+# Minutes to label one case; turns k-needed into hours. Primary value from the W3.5 protocol
+# (docs/research_docs/protocols/recalibration_cost_protocol.md): 60 min per case for manual
+# BraTS-style sub-region segmentation (Lotan et al., AJNR 2022;43(1):24-32, doi 10.3174/ajnr.A7363).
+# Set to null to leave the hour columns empty.
+annotation_minutes_per_case: 60.0
+
+frozen: # tracked / on-disk artifacts the kit READS and never refits
+  conformal_fits: # model -> W2.1 / W2.6 fits.csv (extended grid)
+    neurovision: results/conformal_v2/fits.csv
+    baseline_unet3d: results/conformal_v2/fits.csv
+    nnunet_gatea: results/conformal_v2_nnunet/fits.csv
+  risk_gate_fits: results/risk_gate/fits.csv
+  ood_model: outputs/ood/model.json # frozen OOD model (an untracked cache; rebuild: reproducibility.md)
+  ood_thresholds: outputs/ood/thresholds.json
+  w35_table: results/recalibration_cost/k_needed.csv # W3.5 reference-cohort guidance, or null
+
+gate_pipeline: # model -> risk-gate pipeline id in risk_gate_fits
+  neurovision: NV-ENT
+  nnunet_gatea: NN-ENT
