@@ -1,0 +1,53 @@
+# @package _global_
+# scripts/simulate_onboarding.py -- capstone simulated small sites (docs/research/capstone_onboarding_kit_spec.md §5).
+# EXPLORATORY, capstone only. For each cohort and k, draw k cases 100 times; the kit sees only those k,
+# and its recommendation is read on the cohort's remaining cases (never shown to it).
+#
+#   python scripts/simulate_onboarding.py
+#
+# Reads saved logits through the bridge's cached loss curves; zero inference, CPU only.
+defaults:
+  - _self_
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: outputs/hydra/simulate_onboarding/${now:%Y-%m-%d}/${now:%H-%M-%S}
+
+model_name: neurovision # the deployed model; the bridge was run on it
+sites: # same inputs as the bridge (results/onboarding_bridge/*/site_thresholds.json provenance)
+  - name: ssa
+    site_prep_dir: data/preprocessed/brats_ssa
+    eval_dir: outputs/eval_ssa_neurovision
+    curves_cache_dir: outputs/onboarding/bridge_ssa_cache
+  - name: ped
+    site_prep_dir: data/preprocessed/brats_ped
+    eval_dir: outputs/eval_ped_neurovision
+    curves_cache_dir: outputs/onboarding/bridge_ped_cache
+
+out_dir: outputs/onboarding_sim
+overwrite: false # refuse a non-empty out_dir
+
+ks: [10, 20, 40] # site sizes (spec §5); must be < cohort size
+n_draws: 100 # draws per k (spec §5)
+# The kit's verdict and threshold do not depend on its honest-estimate splits (recalibrate._recommend
+# fits on all k cases); the splits only feed the gate's cross-fit, so a modest value is enough.
+n_splits_inner: 50
+calib_frac: 0.5
+seed: 42
+n_boot: 1000 # frozen-bound bootstrap; only the verdict is used
+
+min_k: 10
+alphas: [0.05, 0.10, 0.20]
+guarantees: [crc, rcps]
+regions: [WT, TC, ET]
+empty: {ET: zero, TC: exclude, WT: exclude} # conformal v2 rule, same as the kit
+delta: 0.1
+betas: [0.05, 0.10]
+dice_bar: 0.7
+
+frozen:
+  conformal_fits:
+    neurovision: results/conformal_v2/fits.csv
+    nnunet_gatea: results/conformal_v2_nnunet/fits.csv

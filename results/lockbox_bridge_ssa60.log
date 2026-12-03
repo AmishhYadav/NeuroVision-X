@@ -1,0 +1,35 @@
+00:48:42 | INFO     | neurovision.utils.seed | Seed set to 42 (cudnn.benchmark=True)
+00:48:42 | INFO     | __main__ | out_dir /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60 holds no earlier run: this is the one pass.
+00:48:42 | INFO     | __main__ | 60 cases per model, identical across ['baseline_unet3d', 'neurovision', 'nnunet_gatea']
+00:48:53 | INFO     | conformal_script | extract: processed 25/60 case(s) from /Users/amish/NeuroVision-X/outputs/eval_ssa_neurovision
+00:49:04 | INFO     | conformal_script | extract: processed 50/60 case(s) from /Users/amish/NeuroVision-X/outputs/eval_ssa_neurovision
+00:49:09 | INFO     | conformal_script | extract: built loss curves for 60/60 case(s) x 3 region(s) from /Users/amish/NeuroVision-X/outputs/eval_ssa_neurovision.
+00:49:09 | INFO     | conformal_script | extract: wrote /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/curves/neurovision/eval_ssa_neurovision/curves.npz and /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/curves/neurovision/eval_ssa_neurovision/curves_manifest.json.
+00:49:20 | INFO     | conformal_script | extract: processed 25/60 case(s) from /Users/amish/NeuroVision-X/outputs/eval_ssa_baseline_unet3d
+00:49:31 | INFO     | conformal_script | extract: processed 50/60 case(s) from /Users/amish/NeuroVision-X/outputs/eval_ssa_baseline_unet3d
+00:49:36 | INFO     | conformal_script | extract: built loss curves for 60/60 case(s) x 3 region(s) from /Users/amish/NeuroVision-X/outputs/eval_ssa_baseline_unet3d.
+00:49:36 | INFO     | conformal_script | extract: wrote /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves.npz and /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves_manifest.json.
+00:49:47 | INFO     | conformal_script | extract: processed 25/60 case(s) from /Users/amish/NeuroVision-X/outputs/nnunet_gatea_probs/eval_ssa
+00:49:58 | INFO     | conformal_script | extract: processed 50/60 case(s) from /Users/amish/NeuroVision-X/outputs/nnunet_gatea_probs/eval_ssa
+00:50:03 | INFO     | conformal_script | extract: built loss curves for 60/60 case(s) x 3 region(s) from /Users/amish/NeuroVision-X/outputs/nnunet_gatea_probs/eval_ssa.
+00:50:03 | INFO     | conformal_script | extract: wrote /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/curves/nnunet_gatea/eval_ssa/curves.npz and /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/curves/nnunet_gatea/eval_ssa/curves_manifest.json.
+/Users/amish/NeuroVision-X/.venv/lib/python3.11/site-packages/monai/transforms/utils.py:1486: FutureWarning: Parameter `min_size` is deprecated since version 0.26.0 and will be removed in 2.0.0 (or later). To avoid this warning, please use the parameter `max_size` instead. For more details, see the documentation of `remove_small_objects`. Note that the new threshold removes objects smaller than **or equal to** its value, while the previous parameter only removed smaller ones.
+  out_np = morphology.remove_small_objects(img_np, min_size, connectivity)
+00:50:29 | INFO     | failure_detection_script | ssa: 10/60 cases
+00:50:55 | INFO     | failure_detection_script | ssa: 20/60 cases
+00:51:21 | INFO     | failure_detection_script | ssa: 30/60 cases
+00:51:46 | INFO     | failure_detection_script | ssa: 40/60 cases
+00:52:13 | INFO     | failure_detection_script | ssa: 50/60 cases
+00:52:36 | INFO     | failure_detection_script | ssa: 60/60 cases
+00:52:37 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/nnunet_gatea_probs/eval_ssa: 10/60 cases
+00:52:38 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/nnunet_gatea_probs/eval_ssa: 20/60 cases
+00:52:39 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/nnunet_gatea_probs/eval_ssa: 30/60 cases
+00:52:41 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/nnunet_gatea_probs/eval_ssa: 40/60 cases
+00:52:42 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/nnunet_gatea_probs/eval_ssa: 50/60 cases
+00:52:43 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/nnunet_gatea_probs/eval_ssa: 60/60 cases
+00:52:44 | INFO     | __main__ | wrote realised: /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/realised.csv
+00:52:44 | INFO     | __main__ | wrote gate_cells: /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/gate_cells.csv
+00:52:44 | INFO     | __main__ | wrote detection: /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/detection.csv
+00:52:44 | INFO     | __main__ | wrote detection_family: /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/detection_family.csv
+00:52:44 | INFO     | __main__ | wrote signals: /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/signals.csv
+00:52:44 | INFO     | __main__ | wrote run_meta: /Users/amish/NeuroVision-X/outputs/lockbox_bridge_ssa60/run_meta.json

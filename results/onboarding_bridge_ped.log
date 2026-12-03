@@ -1,0 +1,41 @@
+01:28:49 | INFO     | neurovision.utils.seed | Seed set to 42 (cudnn.benchmark=True)
+01:29:01 | INFO     | conformal_script | extract: processed 25/99 case(s) from /Users/amish/NeuroVision-X/outputs/eval_ped_neurovision
+01:29:12 | INFO     | conformal_script | extract: processed 50/99 case(s) from /Users/amish/NeuroVision-X/outputs/eval_ped_neurovision
+01:29:24 | INFO     | conformal_script | extract: processed 75/99 case(s) from /Users/amish/NeuroVision-X/outputs/eval_ped_neurovision
+01:29:36 | INFO     | conformal_script | extract: built loss curves for 99/99 case(s) x 3 region(s) from /Users/amish/NeuroVision-X/outputs/eval_ped_neurovision.
+01:29:36 | INFO     | conformal_script | extract: wrote /Users/amish/NeuroVision-X/outputs/onboarding/bridge_ped_cache/neurovision/eval_ped_neurovision/curves.npz and /Users/amish/NeuroVision-X/outputs/onboarding/bridge_ped_cache/neurovision/eval_ped_neurovision/curves_manifest.json.
+01:29:48 | INFO     | neurovision.onboarding.site_cohort | site cohort neurovision: k=99, excluded-empty {'WT': 0, 'TC': 0, 'ET': 0}
+01:29:48 | INFO     | __main__ | stage M1_site_cohort took 59.4 s
+01:30:14 | INFO     | neurovision.onboarding.shift_check | ood_check: n=99, caution-or-worse 0.505 (higher than BraTS val), refuse 0.101 (higher than BraTS val).
+01:30:14 | INFO     | __main__ | stage M2_ood_check took 25.5 s
+01:30:14 | INFO     | __main__ | stage M2_frozen_bound took 0.0 s
+01:30:22 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.0500 for region TC (n=99); smallest-grid adjusted risk 0.3628.
+01:30:22 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.0500 for region TC (n=99); smallest-grid adjusted risk 0.3628.
+01:30:22 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_rcps: infeasible at alpha=0.0500 delta=0.100 for region TC (n=99); UCB at the lowest grid tau is 0.4253.
+01:30:22 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.1000 for region TC (n=99); smallest-grid adjusted risk 0.3628.
+01:30:22 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.1000 for region TC (n=99); smallest-grid adjusted risk 0.3628.
+01:30:22 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_rcps: infeasible at alpha=0.1000 delta=0.100 for region TC (n=99); UCB at the lowest grid tau is 0.4253.
+01:30:23 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.2000 for region TC (n=99); smallest-grid adjusted risk 0.3628.
+01:30:23 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.2000 for region TC (n=99); smallest-grid adjusted risk 0.3628.
+01:30:23 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_rcps: infeasible at alpha=0.2000 delta=0.100 for region TC (n=99); UCB at the lowest grid tau is 0.4253.
+01:30:23 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.0500 for region ET (n=99); smallest-grid adjusted risk 0.3030.
+01:30:23 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.0500 for region ET (n=99); smallest-grid adjusted risk 0.3030.
+01:30:23 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_rcps: infeasible at alpha=0.0500 delta=0.100 for region ET (n=99); UCB at the lowest grid tau is 0.3844.
+01:30:23 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.1000 for region ET (n=99); smallest-grid adjusted risk 0.3030.
+01:30:23 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.1000 for region ET (n=99); smallest-grid adjusted risk 0.3030.
+01:30:23 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_rcps: infeasible at alpha=0.1000 delta=0.100 for region ET (n=99); UCB at the lowest grid tau is 0.3844.
+01:30:24 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.2000 for region ET (n=99); smallest-grid adjusted risk 0.3030.
+01:30:24 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_crc: infeasible at alpha=0.2000 for region ET (n=99); smallest-grid adjusted risk 0.3030.
+01:30:24 | WARNING  | neurovision.uncertainty.conformal | fit_threshold_rcps: infeasible at alpha=0.2000 delta=0.100 for region ET (n=99); UCB at the lowest grid tau is 0.3844.
+01:30:24 | INFO     | __main__ | stage M3_recalibrate took 9.9 s
+01:30:24 | INFO     | neurovision.onboarding.site_gate | site gate beta=0.05: keep the shipped gate
+01:30:24 | INFO     | neurovision.onboarding.site_gate | site gate beta=0.10: keep the shipped gate
+01:30:24 | INFO     | __main__ | stage M4_site_gate took 0.1 s
+01:30:24 | INFO     | neurovision.onboarding.site_report | site report written to /Users/amish/NeuroVision-X/outputs/onboarding/bridge_ped
+01:30:24 | INFO     | __main__ | stage M5_report took 0.0 s
+01:30:24 | INFO     | __main__ | wrote report: /Users/amish/NeuroVision-X/outputs/onboarding/bridge_ped/site_report.md
+01:30:24 | INFO     | __main__ | wrote thresholds: /Users/amish/NeuroVision-X/outputs/onboarding/bridge_ped/site_thresholds.json
+01:30:24 | INFO     | __main__ | wrote frozen_bound: /Users/amish/NeuroVision-X/outputs/onboarding/bridge_ped/frozen_bound.csv
+01:30:24 | INFO     | __main__ | wrote recalibration: /Users/amish/NeuroVision-X/outputs/onboarding/bridge_ped/recalibration.csv
+01:30:24 | INFO     | __main__ | wrote gate: /Users/amish/NeuroVision-X/outputs/onboarding/bridge_ped/gate.csv
+01:30:24 | INFO     | __main__ | wrote ood_cases: /Users/amish/NeuroVision-X/outputs/onboarding/bridge_ped/ood_cases.csv

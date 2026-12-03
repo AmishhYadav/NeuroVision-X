@@ -1,0 +1,3 @@
+signal,cohort,target,metric,estimable,delta,lo,hi,p,n,n_pos,n_boot_valid,p_holm,verdict
+ENS-PD,ssa,T-Dice,auroc,True,-0.20138888888888884,-0.3923611111111111,-0.046875,0.0064,60,12,10000,0.0128,worse
+ENS-ENT,ssa,T-Dice,auroc,True,-0.04166666666666663,-0.09201388888888895,-0.00347222222222221,0.0394,60,12,10000,0.0394,worse

@@ -1,0 +1,6 @@
+cohort,target,signal,status,reason,estimable,n,n_unusable,auroc,aurc,oracle_aurc,random_aurc
+ssa,T-Dice,ENT,measured,,True,60.0,12.0,0.921875,0.04060224409923852,0.023141409689904892,0.2
+ssa,T-Dice,QC,not_measured,qc_csv not configured: no per-case QC-model prediction for this cohort,,,,,,,
+ssa,T-Dice,ENS-PD,measured,,True,60.0,12.0,0.7204861111111112,0.14085394196950168,0.023141409689904892,0.2
+ssa,T-Dice,ENS-ENT,measured,,True,60.0,12.0,0.8802083333333334,0.05128477937442254,0.023141409689904892,0.2
+ssa,T-Dice,OOD,not_measured,ood_csv not configured: no per-case OOD score for this cohort,,,,,,,

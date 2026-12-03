@@ -116,6 +116,25 @@ preceding step (the runbook pattern of `docs/research_docs/lockbox_runbook.md`),
 - **Simulated small sites:** random subsets of SSA and PED at k ∈ {10, 20, 40} (100 draws each):
   how often the kit's recommendation, read on the cases *not* given to it, keeps its promise. This is
   the capstone's main table.
+- **Simulated small sites result (2026-12-03, EXPLORATORY; `results/onboarding_sim/`, driver
+  `scripts/simulate_onboarding.py`, `neurovision`, 100 draws per k, ~2 min CPU):**
+  - **PED TC (label-definition change): never given a threshold.** UNRESTORABLE in 94–100 of 100
+    draws at every k and α, NEEDS_MORE_CASES in the rest.
+  - **Where restorable, CRC keeps its promise:** mean held-out miss ≤ α in every feasible WT/TC CRC
+    cell except SSA TC α 0.05 at k 40 (0.062 ± 0.005, 44 feasible draws).
+  - **False "fixable" in truly unrestorable cells, 3–6% of draws:** SSA ET α 0.10 (k 20, 40) and PED ET
+    α 0.20 (k 10, 20). Every one of those thresholds missed more than α on held-out cases.
+  - **False "unrestorable" at small k:** up to 28% of draws (SSA TC α 0.05, k 10), because the sample
+    floor of a few cases can exceed α by chance. Costs a site extra labelling, not a broken promise.
+    Candidate v2 fix: say UNRESTORABLE only when a lower confidence bound on the floor exceeds α.
+  - **RCPS check is unfair at small held-out n:** SSA k 40 leaves 20 held-out cases, so their mean
+    exceeds α often even when the population risk does not (SSA ET α 0.20 and TC α 0.10 "fail" at
+    0.25 / 0.20 > δ). PED k 40 (59 held-out) kept every RCPS promise. Also, success is judged only over
+    draws the kit accepted, a selection that flatters the calibration set (winner's curse).
+  - **Frozen shift check agrees with the full-cohort verdict:** 70–75% at k 10, 81–87% at k 20,
+    88–92% at k 40.
+  - **Site gate never certifiable at k ≤ 40:** always "keep the shipped gate". Expected: zero-failure
+    Learn-then-Test needs about 45 accepted cases at β 0.05.
 - **Lockbox as a simulated site:** only after the W3.1 one pass is committed, with the kit's code
   frozen at a tag before the run. Labelled exploratory; it adds nothing to the W3.1 confirmatory result.
 
