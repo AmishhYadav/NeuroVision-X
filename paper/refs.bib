@@ -172,16 +172,19 @@
   doi     = {10.1016/j.neuroimage.2010.09.025}
 }
 
-% UNVERIFIED (holm1979simple): doi and issue number, both left out. Volume 6, pp. 65-70, 1979 agree in
-% OpenAlex and zbMATH (Zbl 0402.62058, checked 2026-11-30). OpenAlex lists 10.2307/4615733, but that
-% handle is not registered (doi.org handle API: not found), so it must not be given as a DOI.
+% holm1979simple, checked 2026-12-03 (W5.1): volume 6, pp. 65-70, 1979 agree in OpenAlex, zbMATH
+% (Zbl 0402.62058) and the zbMATH API. Issue 2 from the Wikipedia citation that also gives MR 538597 and
+% JSTOR 4615733 (secondary source; JSTOR blocks automated reads). No DOI is registered: OpenAlex's
+% 10.2307/4615733 does not resolve (doi.org handle API, 2026-11-30), so the JSTOR stable URL is given.
 @article{holm1979simple,
   title   = {A Simple Sequentially Rejective Multiple Test Procedure},
   author  = {Holm, Sture},
   journal = {Scandinavian Journal of Statistics},
   volume  = {6},
+  number  = {2},
   pages   = {65--70},
-  year    = {1979}
+  year    = {1979},
+  url     = {https://www.jstor.org/stable/4615733}
 }
 
 % --- Added 2026-11-30 (related_work.md 4.7, rows 16-35) ---

@@ -1,0 +1,49 @@
+# Number registry for paper/main_text/03_setting.tex (condensed main text, 2026-12-03).
+# Entries carried over verbatim from the long-form registries (id prefix = source registry).
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/main_text/03_setting.tex --registry paper/number_registry/main_03_setting.yaml
+numbers:
+- id: 03_setting__s_nn_et
+  text: 0.8879 against
+  claim: C29
+  file: results/compare_family/gatea/family.csv
+  decimals: 4
+  where:
+    cohort: test_nv_minus_nnunet
+    metric: dice_ET
+  column: mean_B
+- id: 03_setting__s_nv_et
+  text: 0.8709 for
+  claim: C29
+  file: results/compare_family/gatea/family.csv
+  decimals: 4
+  where:
+    cohort: test_nv_minus_nnunet
+    metric: dice_ET
+  column: mean_A
+- id: 03_setting__s_ped_ncr
+  text: median 0.84
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_ncr_share
+- id: 03_setting__s_ped_ed
+  text: oedema is 0.00
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_ed_share
+- id: 03_setting__s_ped_tcwt
+  text: TC/WT 1.00
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_tc_wt

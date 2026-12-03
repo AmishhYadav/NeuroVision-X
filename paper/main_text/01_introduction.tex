@@ -1,0 +1,22 @@
+\section{Introduction}
+\label{sec:intro}
+% Condensed 2026-12-03 by Claude (orchestrator) from paper/sections/01_introduction.tex for the
+% IEEE JBHI length (MasterPlan W5.3/W5.9: main text <= 10 pages; the long text is the supplement).
+% Every number is copied verbatim from an audited sentence (number_registry/main_01_introduction.yaml).
+% Drafted by Claude at the author's request: disclose in paper/submission/ai_assistance.md.
+
+A tumour segmentation model that leaves the site where it was trained meets other scanners, other protocols, other patients and, sometimes, other annotation conventions. Conformal risk control (CRC) \cite{angelopoulos2024crc} and risk-controlling prediction sets (RCPS) \cite{bates2021rcps} turn a model's voxel scores into a mask with a finite-sample bound on a chosen risk, here the fraction of tumour missed, without assumptions about the model. The bound has one condition: the cases it is applied to must be exchangeable with the cases it was calibrated on. Deployment is precisely where that condition is in doubt.
+
+Exchangeability can fail in more than one way. The acquisition can change, so that the same patient produces a different image. The population can change, so that the tumours themselves differ. Or the label definition can change, so that the same tissue is called something else in the reference. Theory covers some of these cases if the shift is known and bounded \cite{tibshirani2019covariate,barber2023beyond}; it does not say how far the bound moves on real cohorts, whether a stronger model moves it less, or how many local labels put it back. Recent preprints measured parts of this between hospitals within one adult glioma population \cite{shahid2026fedcrc} and for organs in CT under domain transfer \cite{adhikary2026recall}. None separates the three kinds of change, and none asks what a new site needs to do.
+
+We audit a conformal miss-rate bound and a refusal gate around three brain-tumour segmentation models trained on BraTS 2021 \cite{baid2021brats}: a baseline 3D U-Net, a dual-encoder network, and nnU-Net \cite{isensee2021nnunet}. The models are the inputs to the audit, not its subject. Each kind of change is realised once: acquisition by a controlled ladder of five image corruptions on the BraTS test split, population by an adult sub-Saharan African cohort (SSA, $n=60$) \cite{adewole2023braTSafrica}, and label definition by a paediatric cohort (PED, $n=99$) whose reference counts non-enhancing tumour as core \cite{kazerooni2023bratspeds}. The analyses were registered before they were run. Our contributions, each at the strength of its evidence:
+\begin{enumerate}
+	\item In distribution CRC and RCPS held in 50 of 54 re-split cells across three models, three regions and three risk levels, with the mask cost reported beside each.
+	\item Under controlled acquisition change the frozen miss rate rose with severity for four of five corruption kinds; under thick slices the models over-segmented, an error a miss-rate bound does not register.
+	\item Under real cohort change CRC was violated in 7 of 12 shifted whole-tumour and tumour-core cells for each of the three models; the stronger model changed the size of the violation cell by cell, not the count.
+	\item Where the label definition changed, PED tumour core was violated at every risk level for every model, with a miss-rate floor of 0.356 to 0.486 that no threshold removes.
+	\item Refitting on a site's own cases restored the whole-tumour bound with about 5, 15 to 20 and 25 to 40 labelled cases at $\alpha=0.20$, 0.10 and 0.05, at a mask cost that grew as $\alpha$ fell.
+	\item No label-free failure signal was the best detector in every cohort, and a refusal gate certified on BraTS was violated on every PED cell; on original DICOM the front end refused 39\% of studies for slice thickness, and 18 of the 20 refused studies that could be scored would have been usable.
+\end{enumerate}
+We claim no architecture advance, no clinically validated tool, and no result on a cohort unseen during development: both external cohorts were examined earlier (Section~\ref{sec:limitations}). The architecture study that preceded this work, and the full-length methods, results and limitations, are in the supplementary material.
+% claims: C34 (50/54; 7/12 every model; size not count, review M4), C36 (4 of 5 graded; thick slices), C14, C30 (PED TC floor 0.356 dual / 0.486 nnU-Net), C39 (5 / 15-20 / 25-40), C35, C37, C25 (39% refused; 18/20 usable), C29; limitations: SSA n 60, lockbox pending (review M5)

@@ -1,0 +1,43 @@
+\section{Methods}
+% Condensed 2026-12-03 from paper/sections/04_methods.tex (Supplement S-III: every rule in full, with
+% its protocol source). Each analysis is confirmatory (pre-registered verdict rule) or descriptive.
+
+\subsection{Risk, CRC and RCPS}
+\label{sec:crc}
+For case $i$ and region $r\in\{\mathrm{ET},\mathrm{TC},\mathrm{WT}\}$, let $p_i(v)\in[0,1]$ be a model's sigmoid probability at voxel $v$, $G_i$ the reference mask, and $M_i(\tau)=\{v: p_i(v)\ge\tau\}$ the mask at threshold $\tau$. The loss is the per-case false-negative rate,
+\begin{equation}
+  L_i(\tau)=|G_i\setminus M_i(\tau)|\,/\,|G_i|\in[0,1],
+  \label{eq:fnr}
+\end{equation}
+non-decreasing in $\tau$, with empirical risk $\hat R(\tau)=n^{-1}\sum_i L_i(\tau)$ on $n$ calibration cases. For ET an empty reference has $L_i=0$; for TC and WT such cases are excluded and counted. The threshold grid $\mathcal T$ has 73 points from $10^{-4}$ to $0.9999$. CRC \cite{angelopoulos2024crc} selects
+\begin{equation}
+  \hat\tau_{\mathrm{CRC}}=\max\Big\{\tau\in\mathcal T:\ \frac{n\,\hat R(\tau)+1}{n+1}\le\alpha\Big\},
+  \label{eq:crc}
+\end{equation}
+which under exchangeability gives $\mathbb{E}[L_{\mathrm{test}}(\hat\tau_{\mathrm{CRC}})]\le\alpha$, an average over calibration draws. RCPS \cite{bates2021rcps} selects the largest $\tau$ such that the Waudby-Smith--Ramdas betting upper confidence bound $\hat R^{+}_{\delta}(\tau')$ \cite{waudbysmith2024betting} is below $\alpha$ for every $\tau'\le\tau$, which promises $P\big(R(\hat\tau_{\mathrm{RCPS}})>\alpha\big)\le\delta$ with $\delta=0.1$. If no $\tau$ qualifies the fit is reported as infeasible, never clipped. The \emph{floor} of a cell is the miss rate at the lowest threshold; no threshold can promise a risk below it.
+
+Thresholds were fitted on BraTS validation ($n=187$) for each model, region, $\alpha\in\{0.05,0.10,0.20\}$ and guarantee, from saved fp16 logits, and applied frozen to BraTS test, SSA and PED. \emph{Frozen application} (confirmatory): a cell is \textsc{violated} if the lower bound of the 95\% bootstrap interval (10{,}000 resamples) of the realised risk exceeds $\alpha$, \textsc{holds} if its upper bound is at most $\alpha$, and \textsc{inconclusive} otherwise. \emph{Re-splits} (confirmatory): validation and test were pooled (376 cases) and halved at random 1{,}000 times; CRC holds in a cell if the mean realised risk on the held-out halves is at most $\alpha+2\,\mathrm{MCSE}$, and RCPS if the fraction of halvings exceeding $\alpha$ is at most $\delta+2\,\mathrm{MCSE}$. Beside each threshold we report the mask cost: precision, Dice and the volume ratio to the reference (descriptive).
+
+\subsection{Severity ladder}
+\label{sec:ladder}
+On the 189 test cases, five corruption kinds (thick slices, Rician noise, bias field, gamma, k-space motion; levels in supplementary Section S-III) were applied at levels 0 (clean), 2, 3 and 4 to the preprocessed images, with labels unchanged and deterministic per-case seeds. The frozen CRC thresholds at $\alpha=0.10$ were applied for all three models; nnU-Net ran with test-time augmentation on, and every model had to reproduce its saved clean Dice before any corrupted number was read. Because the projected cost exceeded 20 GPU-hours, a cut made before the main run in the protocol's registered order (Amendment~3) dropped level 1, and the baseline U-Net for bias and gamma. \emph{Primary} (confirmatory): per (kind, model, region), the per-case miss rate was tested for an increasing trend with Page's $L$ test \cite{page1963ordered}; a cell is \textsc{graded} if Holm-adjusted $p<0.05$ (26 cells) and the paired bootstrap interval of level 4 minus level 0 excludes zero. \emph{Secondary} (confirmatory, separate Holm family): the paired difference in per-case slope between models; a model is \textsc{flatter} when the interval lies below zero.
+
+\subsection{Local recalibration}
+\label{sec:recal}
+This counterfactual, descriptive analysis asks what a new site would need: for each model, cohort, region, $\alpha$ and guarantee, and calibration size $k\in\{5,10,15,20,25,30,40,50,\lfloor n/2\rfloor\}$ with at least ten held-out cases, 1{,}000 random within-cohort splits refitted the threshold on $k$ cases and read the miss rate and mask quality on the rest. The \emph{k needed} is the smallest $k$ whose mean held-out risk is at most $\alpha$ with a feasible threshold in at least 90\% of splits. Annotation time is $k$ times 60 minutes per case, a literature rate \cite{lotan2022segmentation}, not a measurement.
+
+\subsection{Failure detectors and gates}
+\label{sec:detect}
+Five label-free signals were compared on the deployed dual encoder's masks: mean foreground entropy (ENT), a SegQC model's predicted Dice (QC, trained on validation only), pairwise Dice disagreement among three dual-encoder members (seed 42, seed 43, heavy augmentation; ENS-PD), the entropy of their mean probability (ENS-ENT), and an input-statistics OOD score. A mask is \emph{unusable} if Dice is below 0.7 on WT or TC. The confirmatory family contrasts each signal's AUROC with ENT's on test, SSA and PED under two targets (the second: volume error above 25\% on WT or ET), at most 24 contrasts under one Holm correction, with a stratified paired bootstrap; \textsc{better} or \textsc{worse} needs a Holm-significant interval excluding zero, otherwise \textsc{inconclusive}.
+\label{sec:gates}
+
+The deployed gate refuses at the 2\% and cautions at the 10\% quantile of its signals on validation. It makes no promise about accepted masks. Every study falls in one of four cells: correct accept, \emph{silent failure} (accepted and unusable), over-refusal, correct refusal. A second, risk-targeted gate uses Learn-then-Test \cite{angelopoulos2025ltt}: on validation, fixed-sequence binomial tests over 11 coverage levels select the threshold on one signal so that, with probability at least $1-\delta=0.9$, $P(\text{unusable}\mid\text{accepted})\le\beta$ for $\beta\in\{0.05,0.10\}$. It was audited for three pipelines (dual encoder with ENT or ENS-PD; nnU-Net with ENT) and applied frozen; a cell is \textsc{violated} or \textsc{holds} by its 95\% Clopper--Pearson interval \cite{clopper1934use}. A rule fixed in advance replaced the deployed gate only if a new gate matched it on BraTS test in both coverage and selective risk.
+
+\subsection{The front end on real DICOM}
+\label{sec:dicom}
+The clinical path (DICOM ingest, input quality control, co-registration to the SRI24 atlas with skull stripping, segmentation, gate) was run on the original RSNA-MICCAI DICOM \cite{baid2021brats} of 90 BraTS 2021 test-split patients; these are research-path patients, so this isolates the front end and is not external validation. Because atlas-space scoring mixes segmentation loss with disagreement between two registrations, the BraTS reference was also carried into our atlas space by rigid registration (ANTs \cite{avants2011ants}), with a quality check excluding poor carries. E1 (confirmatory) is the median paired WT Dice difference, carried reference minus research path, against a $-0.05$ margin. E2 (confirmatory) is the fraction of thick-slice refusals that are usable when the refusal is overridden, against 0.5.
+
+\subsection{Registration and statistics}
+\label{sec:prereg}
+Each confirmatory analysis was written down with its endpoints, decision rules and a power line before any of its numbers existed, within a budget of six confirmatory families, and deposited on Zenodo (DOIs 10.5281/zenodo.24491280, 10.5281/zenodo.24498229 and 10.5281/zenodo.24519277); the timeline of every protocol is in supplementary Appendix~A. Multiplicity was handled with Holm's procedure \cite{holm1979simple} within each named family; conformal, gate and DICOM cells are per-cell checks. Paired differences use a case-resampling percentile bootstrap (10{,}000 resamples, seed 42). \textsc{Inconclusive} means ``not resolved at this $n$''; it is never read as equal or as a hold.
+% src: as paper/sections/04_methods.tex (protocol files listed in each subsection's src comment there)

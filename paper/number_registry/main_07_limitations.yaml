@@ -1,0 +1,4 @@
+# Number registry for paper/main_text/07_limitations.tex (condensed main text, 2026-12-03).
+# Entries carried over verbatim from the long-form registries (id prefix = source registry).
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/main_text/07_limitations.tex --registry paper/number_registry/main_07_limitations.yaml
+numbers: []

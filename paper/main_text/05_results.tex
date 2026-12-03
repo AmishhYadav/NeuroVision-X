@@ -1,0 +1,70 @@
+\section{Results}
+% Condensed 2026-12-03 from paper/sections/05_results.tex (Supplement S-IV: every subsection in full,
+% with E3/E4, the nnU-Net error budget and the volume endpoint). Numbers copied verbatim; registry
+% number_registry/main_05_results.yaml.
+``Dual encoder'' is the deployed model (seed 42), ``baseline U-Net'' the 3D U-Net, and nnU-Net the \texttt{3d\_fullres} model. Every threshold was fitted on BraTS validation and applied frozen unless stated.
+
+\subsection{In distribution}
+\label{sec:res-indist}
+Across three models, three regions (ET included), three $\alpha$ and two guarantees, CRC and RCPS held in 50 of 54 in-distribution re-split cells. Four cells failed: three ET cells at $\alpha=0.05$ (the dual encoder under CRC and RCPS, nnU-Net under RCPS) and one RCPS cell for the baseline U-Net on TC at $\alpha=0.10$, where the exceedance probability was 0.124 against an allowed 0.121. We read the ET failures, after the fact, as $\alpha$ sitting at or below the model's own ET miss floor. Table~\ref{tab:indist} gives the frozen application to BraTS test at $\alpha=0.10$. Every point estimate lay below $\alpha$, but four CRC intervals reached above 0.100, so those cells are inconclusive on test alone; the in-distribution claim rests on the re-splits. Median Dice of the conformal mask was 0.951 to 0.967 for WT and TC and 0.851 to 0.931 for ET. The cost in mask size was small: the median volume ratio of the conformal mask to the default 0.5-threshold mask was 1.08 to 1.12 for CRC at $\alpha=0.05$, 0.97 to 0.99 at $\alpha=0.10$ and 0.88 to 0.92 at $\alpha=0.20$.
+% claims: C34, C15; files: results/conformal_v2{,_nnunet}/resplits.csv, realised.csv
+
+\input{tables/tab_indist}
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.7\textwidth]{figures/fig_realised_vs_nominal.pdf}
+	\caption{Realised mean miss rate at the frozen BraTS-validation threshold against the nominal $\alpha$, by region (rows) and cohort (columns). Filled markers: CRC; open: RCPS. Dashed line: $y=x$; points above it violate the nominal $\alpha$. Error bars: 95\% bootstrap intervals over cases (10{,}000 resamples). A cross at the bottom marks an $\alpha$ with no feasible threshold. Source: \texttt{results/conformal\_v2/realised.csv}; \texttt{results/conformal\_v2\_nnunet/realised.csv}.}
+	\label{fig:realised-vs-nominal}
+\end{figure*}
+
+\subsection{Acquisition change: the severity ladder}
+\label{sec:res-ladder}
+Holding patients and labels fixed and degrading only the image, the frozen CRC miss rate at $\alpha=0.10$ rose with severity for four of the five corruption kinds (Fig.~\ref{fig:severity}). Bias field and gamma were \textsc{graded} on WT and TC for the two models measured. Rician noise and motion were \textsc{graded} on WT for all three models; on TC, Rician was not graded for nnU-Net (Holm $p=1$) and motion not for the dual encoder (Holm $p=0.256$). Four of six registered directional predictions were not met. Bias did the most damage: the level-4 minus level-0 rise in miss rate was 0.115 to 0.149 across the four measured bias cells, against 0.015 to 0.028 for gamma, and for the dual encoder bias raised the silent-failure rate from 4\% to 38\% while the refusal rate went from 4\% to 12\%.
+% claims: C36; files: results/severity_ladder_analysis/{kind_verdicts,primary,descriptive}.csv
+
+Thick slices were not graded, and the reason is not robustness. Under thick slices the models over-segmented (WT volume $\times1.09$ to $\times1.14$, Dice lower by 0.04 to 0.08), and the miss rate fell on WT. A bound on the false-negative rate cannot see over-segmentation. On the secondary family, nnU-Net was flatter than the dual encoder on Rician noise (WT and TC) and on gamma (WT), and steeper on motion (WT and TC); the dual encoder was never flatter than the baseline U-Net.
+% claims: C36; files: results/severity_ladder_analysis/{primary,secondary}.csv; results/paper_provenance/thick_slice_volume.csv
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.7\textwidth]{figures/fig_severity_dose_response.pdf}
+	\caption{Realised miss rate of the frozen CRC threshold (nominal $\alpha=0.10$, dashed) on test cases corrupted at increasing severity, by corruption kind (columns) and region (rows); level 0 is clean. Error bars: 95\% intervals. Colour: model. Panel label: the registered verdict (GRADED: the miss rate rises with severity for every measured model). The baseline U-Net was not run for bias and gamma (Amendment~3). Source: \texttt{results/severity\_ladder\_analysis/descriptive.csv}; \texttt{kind\_verdicts.csv}.}
+	\label{fig:severity}
+\end{figure*}
+
+\subsection{Population change: SSA and PED}
+\label{sec:res-cohorts}
+Under real cohort change the bound was violated for every model. Across the 12 shifted WT and TC cells (two cohorts, two regions, three $\alpha$), CRC was \textsc{violated} in 7 for the dual encoder, 7 for the baseline U-Net and 7 for nnU-Net, and RCPS in 5, 4 and 5 (Fig.~\ref{fig:realised-vs-nominal}). At $\alpha=0.10$ under CRC, SSA WT read 0.107 [0.080, 0.146] for the dual encoder, which is \textsc{inconclusive}; PED WT read 0.139 [0.108, 0.176], \textsc{violated}. SSA TC read 0.171, 0.181 and 0.182 (dual encoder, baseline U-Net, nnU-Net), all \textsc{violated}. nnU-Net's CRC miss rate was lower than the dual encoder's in all six PED cells and higher in four of the six SSA cells. The stronger model therefore changed the size of the violation cell by cell and did not change the count. The cohorts differ in site, population and label definition at once, so these cells do not rank shifts by size.
+% claims: C34, C30, C14; files: results/conformal_v2{,_nnunet}/realised.csv
+
+\subsection{Label-definition change: PED tumour core}
+\label{sec:res-label}
+The largest failure was where the label definition differs. For PED tumour core the CRC miss rate under the frozen thresholds was 0.533 to 0.734 across the three models and three $\alpha$ (RCPS 0.472 to 0.707), and no threshold repaired it. The frozen dual encoder's predicted TC-to-WT volume ratio was 0.27, and 0.95 after fine-tuning. The PED TC floor, the miss rate at the lowest threshold, was higher for nnU-Net (0.486) than for the dual encoder (0.356), so the stronger model did not lower the part that no threshold removes. Fine-tuning the deployed model on half of each cohort and scoring the other half (cross-fitted, single seed, not external validation) raised PED \texttt{dice\_TC} by $+0.3676$ [0.2952, 0.4375] (0.4394 to 0.8070, $n=99$), and SSA by $+0.0433$ [0.0094, 0.0785]. We read the PED gain as the model learning the paediatric label definition, consistent with a label mismatch; the cause was not tested separately. The four-label decomposition of the failure is not yet available.
+% claims: C14, C30, C27; files: results/conformal_v2{,_nnunet}/realised.csv, curves/ (floors)
+
+\subsection{What a site needs}
+\label{sec:res-site}
+This is a counterfactual, not external validation (Section~\ref{sec:recal}). Under CRC, restoring the bound on SSA and PED whole tumour needed about 5, 15 to 20 and 25 to 40 labelled cases at $\alpha=0.20$, 0.10 and 0.05, across the three models; tumour core on SSA needed up to 50, and for whole tumour RCPS needed 2 to 2.7 times as many cases at $\alpha=0.10$ and 3 to 4 times as many at $\alpha=0.20$ (Fig.~\ref{fig:recal}). At 1 hour per case (a literature rate, not a measurement) that is 5 to 50 annotator-hours. nnU-Net needed as many or more cases in 12 of 14 comparable cells against the dual encoder. The low-$\alpha$ guarantee was bought by over-segmenting: at $\alpha=0.05$ the recalibrated mask had a median volume of about 2.2 times the tumour and a median Dice of 0.63 against 0.89 at the frozen threshold; at $\alpha=0.20$ mask quality was unchanged. PED tumour core could not be restored at any $k$, for any model or method; after the fine-tune it became restorable at $\alpha=0.10$ (minimum $k$ 18, floor 9) and 0.20 (minimum $k$ 6, floor 4).
+% claims: C39, C24, C27; files: results/recalibration_cost/{k_needed.csv,cost_table.md}
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.7\textwidth]{figures/fig_recalibration_cost.pdf}
+	\caption{Counterfactual, not external validation: $k$ of a cohort's own cases refit the threshold (1{,}000 random splits) and the held-out remainder is scored. Top: mean held-out miss rate against $k$ (dashed: $\alpha=0.10$). Bottom: median Dice of the recalibrated mask (thin lines: frozen threshold). Colour: model; solid: CRC; dashed: RCPS. Hollow points: feasible in fewer than 90\% of splits. Vertical ticks: smallest $k$ that restores the bound. Source: \texttt{results/recalibration\_cost/splits\_summary.csv}; \texttt{k\_needed.csv}.}
+	\label{fig:recal}
+\end{figure*}
+
+\subsection{Failure detection and gates}
+\label{sec:res-gates}
+No label-free signal was the best detector of an unusable mask in every cohort. On the dual encoder's masks, ensemble disagreement had the highest AUROC on test (0.957), plain entropy on SSA (0.922) and the SegQC model on PED (0.833). On PED, where the label definition changes, entropy was near chance (0.588) and SegQC ($+0.244$ [0.124, 0.371]) and ensemble disagreement ($+0.199$ [0.099, 0.306]) beat it, both Holm-significant. The input OOD score was worse than entropy in three cells. Eighteen of the 24 contrasts were \textsc{inconclusive}.
+% claims: C35; files: results/failure_detection/{family,metrics}.csv
+
+The deployed refusal gate had decent precision and poor recall, and it did not see cohort-level shift. On SSA it refused 2 of 60 studies while passing 11 of the 12 unusable masks. On PED, 23 of its 26 refusals were correct (precision 0.88) but recall on unusable masks was 0.32. The risk-targeted gate held on BraTS test in all 5 feasible cells and was \textsc{violated} on PED in all 5 (selective risk 0.55 to 0.69 whatever the threshold); on SSA all 5 cells were \textsc{inconclusive} at $n=60$ (per-case outcomes of every gate: supplementary Section S-IV). In distribution the guarantee cost coverage: at $\beta=0.05$ dual-encoder entropy refused 42\% of test and ensemble disagreement 15\%. By the registered rule the deployed gate stayed. End to end with that gate, the pipeline returned a usable mask for 85.2\% [79.9, 89.9] of BraTS test studies, 78.3\% [66.7, 88.3] of SSA studies and 24.2\% [16.2, 33.3] of PED studies, with silent failure 4.2\% [1.6, 7.4], 18.3\% [8.3, 28.3] and 49.5\% [39.4, 59.6]. For nnU-Net (exploratory) silent failure was 2.6\%, 11.7\% and 40.4\%, so the PED failure is not an artefact of a weak model.
+% claims: C21, C37, C20, C33; files: results/error_budget/summary.csv, results/risk_gate/{cells,deployed}.csv, results/error_budget_nnunet/summary.csv
+
+
+\subsection{The front end on real DICOM}
+\label{sec:res-dicom}
+No study failed. The deployed pipeline completed 52 studies, refused 35 (39\%) at input quality control for thick slices and refused 3 at the gate. For E1, carry QC excluded 18 of the 55 studies with a mask, leaving 37. The median paired WT Dice difference, carried reference minus research path, was $-0.034$ [$-0.056$, $-0.025$]; the interval straddled the $-0.05$ margin, so E1 was \textsc{inconclusive}. On the same 37 studies the median WT Dice was 0.97 on the research path, 0.73 in atlas space and 0.91 against the carried reference, consistent with much of the atlas-space loss being disagreement between two rigid registrations. For E2, 18 of the remaining 20 thick-slice refusals were usable against the carried reference (0.90, Clopper--Pearson 95\% [0.68, 0.99]), so the registered verdict was \textsc{refuses usable studies}; counting the 15 studies excluded by carry QC as unusable gives $18/35=0.51$ [0.34, 0.69], which would read \textsc{inconclusive}. The front-end registration was unseeded in this run, so each figure is one draw (supplementary Section S-IV).
+% claims: C25, C40; files: results/real_dicom_v2/{e1.json,e2.json,e3_table.csv,per_case.csv}

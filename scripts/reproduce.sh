@@ -44,7 +44,7 @@
 #   pipeline    localisation -> burden -> report, for one segmentation LOCAL
 #   phase5      report agreement + population anatomy                 LOCAL
 #   figures     regenerate every paper figure and table               LOCAL
-#   paper       paper + report figures, tables, then the PDF          LOCAL
+#   paper       paper + report figures, tables, then main + supplement PDFs  LOCAL
 #
 # The last three are the interpretable pipeline. They consume saved
 # predictions, run entirely on CPU, and cost zero GPU hours.
@@ -555,7 +555,7 @@ step_paper() {
   echo "  With both present: $PY scripts/plot_semester_figures.py analysis.semester_figures.only=examples"
   echo "Report figures not regenerated: report_diagrams/ (frozen scripts). Committed copies are kept."
   if command -v latexmk >/dev/null 2>&1 || command -v tectonic >/dev/null 2>&1; then
-    make -C paper pdf
+    make -C paper pdf supplement
   else
     echo "PDF step skipped: neither latexmk nor tectonic is on PATH (figures and tables were built)."
   fi

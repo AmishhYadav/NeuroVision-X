@@ -62,3 +62,17 @@ The script reads one CSV or JSON file, one row or one aggregate. It cannot read 
 | 05:64, 06:8 | PED TC RCPS max 0.707 | `conformal_v2/realised.csv` 0.707488 (printed 0.708 before) | fixed 2026-12-01 |
 | 05:97, 06:14 | PED entropy AUROC 0.588 | `failure_detection/metrics.csv` 0.588477 (printed 0.589 before) | fixed 2026-12-01 |
 | 05:149 | BraTS test usable CI [79.9, 89.9] | `volume_endpoint/end_to_end_gate.csv` 0.89947 (printed 90.0 before); SSA and PED bounds and all silent-failure bounds checked, match | fixed 2026-12-01 |
+
+## C. Condensed main text (`paper/main_text/`, 2026-12-03)
+
+The JBHI main text was cut from the long sections, which are now the supplement. Its registries
+(`main_*.yaml`) carry the long-form entries whose exact text survives the cut; audit: 0 mismatches in
+every file. Numbers the script reports as unregistered, each checked by hand on 2026-12-03:
+
+| File:line (`paper/main_text/`) | Number | Check | Result |
+|---|---|---|---|
+| 01:17, 01:22, 05:43, 06:6 | PED TC floor 0.356 and 0.486 | as section B above (curves.npz, lowest threshold) | ok |
+| 05:9 | allowed 0.121; four CRC intervals above 0.100 | as section B above | ok |
+| 05:43 | SSA fine-tune upper CI 0.0785 | `results/compare_family/d3_finetune_crossfit/family.csv`, ssa dice_TC `ci_hi` 0.07848 | ok |
+| 05:69 | E1 WT $-0.034$ [$-0.056$, $-0.025$] | `results/real_dicom_v2/e1.json`, WT median_diff -0.03423 [-0.05646, -0.02504] | ok |
+| 04:12, 04:42 | 0.9999 (grid end); Zenodo DOIs | protocol constant; identifiers | n/a |

@@ -3,9 +3,10 @@
 Draft for MasterPlan W5.8. Written 2026-11-30 by an AI assistant from what the repository records.
 It claims no verification by the author unless the repository records it. Every `TODO(author)` is a
 fact only the author can supply. Check the chosen IEEE journal's current policy on AI use before submitting
-(TODO(author); venue not yet chosen). Recorded 2026-12-03: the author asked the assistant to write the
+(TODO(author); working venue IEEE JBHI since 2026-12-03). Recorded 2026-12-03: the author asked the assistant to write the
 Introduction and abstract and chose not to read the neighbouring papers in full (W5.1); the text below
-must not say otherwise.
+must not say otherwise. Also 2026-12-03: the assistant condensed the full draft into the 8-page JBHI
+main text (`paper/main_text/`); the full-length text became the supplement unchanged.
 
 ## Part 1. Proposed text for the manuscript
 

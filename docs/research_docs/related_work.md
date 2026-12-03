@@ -472,3 +472,9 @@ above did not do. Sources read: arXiv HTML/PDF text of 2208.02814, 2101.02703, 2
 **issue null**. Crossref has no record in journal 0303-6898 for 1979 (0 results), and the JSTOR stable page
 (4615733) did not load for the fetch tool. DOI 10.2307/4615733 and the issue number remain unverified; the bib
 entry is unchanged (no DOI, no issue).
+
+**Holm 1979, closed (2026-12-03).** zbMATH API (Zbl 0402.62058): Scand. J. Stat. 6, 65–70 (1979),
+issue not given. Wikipedia's citation (Holm–Bonferroni method) gives volume 6, issue 2, pp. 65–70,
+MR 538597, JSTOR 4615733; that is a secondary source and JSTOR still blocks automated reads, so the
+issue number rests on it. No DOI is registered, so the bib entry gives the JSTOR stable URL instead
+(`paper/refs.bib`). The citation audit has no open entry left.

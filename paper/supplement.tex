@@ -1,0 +1,50 @@
+% Supplementary material for the IEEE JBHI submission (MasterPlan W5.3/W5.9, 2026-12-03).
+% It is the full-length text the condensed main text (main.tex, paper/main_text/) was cut from, plus
+% Appendices A-D. Every number here is audited by its registry in paper/number_registry/ (files named
+% after the section, e.g. 05_results.yaml). Build: make -C paper supplement.
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+% Supplementary numbering: sections S-I, S-II, ...; tables and figures S-I, S-1, ... (the appendices
+% reset tables to A-I, B-I, ... themselves).
+\renewcommand{\thesection}{S-\Roman{section}}
+\renewcommand{\thetable}{S-\Roman{table}}
+\renewcommand{\thefigure}{S-\arabic{figure}}
+
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+
+\title{Supplementary material for: Where a conformal guarantee breaks: acquisition, population and label-definition change around a brain-tumour segmentation model}
+
+\author{Amish Yadav}
+
+\markboth{IEEE Journal of Biomedical and Health Informatics (submitted): supplementary material}%
+{Yadav: Where a conformal guarantee breaks (supplement)}
+
+\maketitle
+
+\noindent This supplement holds the full-length text from which the main text was condensed: extended related work (S-I), setting (S-II), methods with every decision rule (S-III), results including the end-to-end error budget, the second definition of a usable mask and the remaining real-DICOM endpoints (S-IV), discussion including the architecture study's summary (S-V), and the complete numbered limitations (S-VI). Appendix~A lists every protocol with its timeline, Appendix~B reports the architecture study as a worked example, Appendix~C records engineering traps, and Appendix~D gives the full per-cell tables. The numbers are the same as in the main text; where the two differ in detail, this supplement is complete. Identifiers in parentheses such as (C34) refer to the rows of the project's claims record, archived with the code.
+
+\input{sections/02_related_work}
+\input{sections/03_setting}
+\input{sections/04_methods}
+\input{sections/05_results}
+\input{sections/06_discussion}
+\input{sections/07_limitations}
+
+\appendices
+\input{sections/appendix_a}
+\input{sections/appendix_b}
+\input{sections/appendix_c}
+\input{sections/appendix_d}
+
+\bibliographystyle{IEEEtran}
+\bibliography{IEEEcontrol,refs}
+
+\end{document}

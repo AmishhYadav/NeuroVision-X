@@ -1,7 +1,7 @@
 # Model card — NeuroVision-X (`neurovision`, seed 42)
 
 **Status:** research artifact. **Not a medical device. Not for diagnosis.**
-**Last updated:** 2026-11-30 · **Authoritative numbers:** `docs/research_docs/claims_and_evidence.md`
+**Last updated:** 2026-12-03 · **Authoritative numbers:** `docs/research_docs/claims_and_evidence.md`
 (a claim not in that table does not belong here either) · **Runs:** `docs/research_docs/experiments.md`
 
 ---
@@ -158,6 +158,19 @@ for thick slices, where models over-segment and the false-negative bound cannot 
 
 Risk-targeted gate (note 72, C37, Learn-then-Test): the selective-risk bound holds on BraTS test in all
 5 feasible cells and is violated on PED in all 5; SSA is inconclusive (n=60). The deployed gate stays.
+
+Failure detection (note 70, C35, pre-registered): no label-free signal is the best detector of an
+unusable mask in every cohort — ensemble disagreement on BraTS test (AUROC 0.957), plain entropy on
+SSA (0.922), the QC model on PED (0.833), where entropy is near chance (0.588).
+
+**What a new site needs** (note 74, C39, counterfactual, not external validation): refitting the
+threshold on a site's own labelled cases restored the whole-tumour bound with about 5, 15 to 20 and
+25 to 40 cases at α 0.20, 0.10 and 0.05 under CRC, 2–4× as many under RCPS, at a mask cost that grows
+as α falls (about 2.2× the tumour volume at α 0.05). PED tumour core and PED ET cannot be restored at
+any number of cases for the frozen model. `scripts/onboard_site.py` packages this as one command for
+a site with k ≥ 10 labelled cases (capstone kit, spec `docs/research/capstone_onboarding_kit_spec.md`;
+it installs the RCPS threshold only where the floor check allows one; in simulation a 10-case site
+never got a threshold and was told to label more cases).
 
 Read the second bullet as the operating reality, not the first.
 

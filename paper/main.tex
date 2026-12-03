@@ -1,7 +1,9 @@
 % IEEE journal format (IEEEtran), chosen by the author 2026-12-03; replaces the MELBA class.
 % The MELBA version of this file is in git history (paper/main.tex and paper/melba.cls before 2026-12-03).
-% Target journal: not yet chosen (MasterPlan W5.9). IEEEtran's [journal] layout is the common base for
-% IEEE TMI, JBHI and Access; switch the class options only if the chosen journal's instructions say so.
+% Target journal: IEEE JBHI (MasterPlan W5.9, 2026-12-03): main text <= 10 pages incl. references.
+% This file is the condensed main text (paper/main_text/). The full-length sections in paper/sections/
+% and Appendices A-D are the supplementary material, built from supplement.tex. Fallback venue IEEE
+% Access has no page limit: there, main.tex would input paper/sections/ instead (git history shows how).
 \documentclass[journal]{IEEEtran}
 
 % T1 encoding: tectonic compiles with XeTeX, which otherwise cannot find the Times fonts IEEEtran asks for
@@ -11,16 +13,17 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
-\usepackage[hidelinks]{hyperref}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
 
 \begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
 
 \title{Where a conformal guarantee breaks: acquisition, population and label-definition change around a brain-tumour segmentation model}
 
 \author{Amish Yadav%
 \thanks{TODO(author): affiliation, address and e-mail.}}
 
-\markboth{TODO(author): journal name}%
+\markboth{IEEE Journal of Biomedical and Health Informatics (submitted)}%
 {Yadav: Where a conformal guarantee breaks}
 
 \maketitle
@@ -29,25 +32,26 @@
 	% Drafted by Claude 2026-12-03 at the author's request (disclose in ai_assistance.md). nnU-Net co-primary
 	% (outline.md); stronger-model wording per review M4; "both examined during development" per review M5
 	% until the W3.1 lockbox result exists. Numbers from audited Results sentences. ~240 words.
-	Conformal risk control gives a segmentation model a distribution-free bound on the fraction of tumour it misses, provided the calibration and test data are exchangeable. We measure where that proviso fails for brain-tumour segmentation, with three models trained on BraTS 2021: a baseline 3D U-Net, a dual-encoder network and nnU-Net. In distribution the expectation (CRC) and high-probability (RCPS) bounds held in 50 of 54 re-split cells. Under five controlled acquisition corruptions the frozen miss rate rose with severity for bias field, gamma, Rician noise and motion, but fell for thick slices, where the models over-segment and a miss-rate bound cannot see the error. On two external cohorts, both examined during development (sub-Saharan African adults, $n=60$; paediatric, $n=99$), CRC was violated in 7 of 12 whole-tumour and tumour-core cells for every model; the stronger nnU-Net changed the size of the violation cell by cell, not the count. Paediatric tumour core, whose reference labels non-enhancing tissue as core, failed at every risk level for every model, with a miss-rate floor (0.356 to 0.486) that no threshold removes. Elsewhere, refitting on a site's own cases restored the whole-tumour bound with about 5, 15 to 20 and 25 to 40 labelled cases at $\alpha=0.20$, 0.10 and 0.05. No label-free failure signal was best in every cohort, and a refusal gate certified on BraTS held on BraTS test but was violated on every paediatric cell. The bound holds where the data are exchangeable; a site has to check that they are.
+	Conformal risk control gives a segmentation model a distribution-free bound on the fraction of tumour it misses, provided calibration and test data are exchangeable. We measure where that proviso fails for brain-tumour segmentation, with three models trained on BraTS 2021: a baseline 3D U-Net, a dual-encoder network and nnU-Net. In distribution the expectation (CRC) and high-probability (RCPS) bounds held in 50 of 54 re-split cells. Under five controlled acquisition corruptions the frozen miss rate rose with severity for bias field, gamma, Rician noise and motion, but fell for thick slices, where the models over-segment and a miss-rate bound cannot see the error. On two external cohorts, both examined during development (sub-Saharan African adults, $n=60$; paediatric, $n=99$), CRC was violated in 7 of 12 whole-tumour and tumour-core cells for every model; the stronger nnU-Net changed the size of the violation cell by cell, not the count. Paediatric tumour core, whose reference labels non-enhancing tissue as core, failed at every risk level for every model, with a miss-rate floor (0.356 to 0.486) that no threshold removes. Elsewhere, refitting on a site's own cases restored the whole-tumour bound with about 5, 15 to 20 and 25 to 40 labelled cases at $\alpha=0.20$, 0.10 and 0.05. No label-free failure signal was best in every cohort, and a refusal gate certified on BraTS was violated on every paediatric cell. The bound holds where the data are exchangeable; a site has to check that they are.
 \end{abstract}
 
 \begin{IEEEkeywords}
 Conformal risk control, brain tumour segmentation, distribution shift, failure detection
 \end{IEEEkeywords}
 
-\input{sections/01_introduction}
-\input{sections/02_related_work}
-\input{sections/03_setting}
-\input{sections/04_methods}
-\input{sections/05_results}
-\input{sections/06_discussion}
-\input{sections/07_limitations}
+\input{main_text/01_introduction}
+\input{main_text/02_related_work}
+\input{main_text/03_setting}
+\input{main_text/04_methods}
+\input{main_text/05_results}
+\input{main_text/06_discussion}
+\input{main_text/07_limitations}
 
 % IEEE journals have no separate ethics or conflict-of-interest fields in the template; most ask for
 % them in the submission system. Kept here as unnumbered sections until the journal is chosen.
 \section*{Data use and ethics}
-% TODO(author): BraTS data-use terms; no clinical use.
+All data are public challenge releases. No new patient data were collected, and the work is not for clinical use.
+% TODO(author): add each dataset's data-use terms (paper/submission/availability.md lists what is missing).
 
 \section*{Conflict of interest}
 % TODO(author): declare conflicts of interest.
@@ -55,15 +59,9 @@ Conformal risk control, brain tumour segmentation, distribution shift, failure d
 \section*{Acknowledgment}
 % TODO(author): funding, compute access.
 
-\appendices
-\input{sections/appendix_a}
-\input{sections/appendix_b}
-\input{sections/appendix_c}
-\input{sections/appendix_d}
-
-% TODO: remove \nocite{*} once every reference is cited in the text.
-\nocite{*}
+% Appendices A-D are in the supplementary material (supplement.tex). The main text cites only the
+% references it uses; the supplement has its own reference list.
 \bibliographystyle{IEEEtran}
-\bibliography{refs}
+\bibliography{IEEEcontrol,refs}
 
 \end{document}

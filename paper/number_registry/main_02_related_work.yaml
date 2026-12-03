@@ -1,0 +1,4 @@
+# Number registry for paper/main_text/02_related_work.tex (condensed main text, 2026-12-03).
+# Entries carried over verbatim from the long-form registries (id prefix = source registry).
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/main_text/02_related_work.tex --registry paper/number_registry/main_02_related_work.yaml
+numbers: []

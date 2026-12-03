@@ -1,0 +1,47 @@
+# Number registry for paper/main_text/06_discussion.tex (condensed main text, 2026-12-03).
+# Entries carried over verbatim from the long-form registries (id prefix = source registry).
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/main_text/06_discussion.tex --registry paper/number_registry/main_06_discussion.yaml
+numbers:
+- id: 01_introduction__i_k_wt_20
+  text: about 5, 15
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: 05_results__d3_ped
+  text: $+0.3676$
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ped
+    metric: dice_TC
+  column: improvement
+  sign: true
+- id: 06_discussion__d_ratio_ft
+  text: ratio to 0.95
+  claim: C27
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: prediction
+    name: ped_finetuned
+  column: median_tc_wt
+- id: 06_discussion__d_k_wt_05_lo
+  text: 25 to 40 for
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
