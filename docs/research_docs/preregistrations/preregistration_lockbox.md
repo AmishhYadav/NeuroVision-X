@@ -6,8 +6,11 @@ this protocol becomes binding only when deposited (Zenodo snapshot of a release 
 W3.4) and the DOI is written on this line. Nothing in §Design may run on lockbox data before that
 (§B3 rule 3; `scripts/lockbox_apply.py` refuses to run without a `registration_id`).
 
-**Author decisions still open before deposit:** (1) which cohort is downloaded first (§Cohort);
-(2) acceptance of the power line below, which says most of this pass is descriptive.
+**Decisions taken before deposit (2026-12-03, by the orchestrator under the author's delegation):**
+(1) cohort: BraTS-Africa extra adult glioma, n = 35, only. UCSF-PDGM is not pursued for this paper
+(≈ 66 GB against 43 GiB free, and its SRI24 re-registration would be new, unbridged code); it stays
+available only through a registered amendment. (2) The power line below is accepted as written: TC
+and ET are confirmatory, WT, the gate and failure detection are descriptive.
 
 **What is already known, stated so it cannot be re-discovered as a result:** on the 60 SSA cases
 already used, at the frozen BraTS-val threshold and α = 0.10 under CRC, TC and ET read VIOLATED for all
@@ -61,6 +64,12 @@ re-registration step is new code with its own failure modes.
       crash, recorded in this file).
    d. `scripts/sync_results.py` the same day; note and claim before anything else is launched (§B3
       rules 1–2).
+   e. **Exploratory, capstone only, after (d) is committed:** the site onboarding kit
+      (`scripts/onboard_site.py`, `docs/research/capstone_onboarding_kit_spec.md`) run once on the
+      lockbox as a simulated new site, `neurovision` logits from (a). The kit's code and config are
+      frozen at this protocol's release tag (verdict rule `v2-floor-ci`, `install_guarantee: rcps`,
+      `configs/onboarding/default.yaml`); nothing in it changes after any lockbox output exists. It adds
+      nothing to L1–L3 and is never quoted as confirmatory.
 
 **Driver bridge (done 2026-12-03, before registration, on SSA-60 — not lockbox data).**
 `lockbox_apply.py` run with `cohort=ssa` on the 60 SSA cases reproduced the published tables: all 54
