@@ -15,10 +15,13 @@ const ReportPage = lazy(() =>
 
 // Four real destinations, no router dependency: the landing page at "/",
 // the precomputed-case viewer at "/app" (unchanged), the live clinical
-// upload page at "/clinical", and a printable plain-language report at
-// "/report/{case_id}". Plain pathname + pushState so all four are real,
-// bookmarkable, back-button-safe URLs - see Landing.tsx's ViewerLink, which
-// navigates the same way, and ClinicalPage's own back-to-landing link.
+// upload page at "/clinical", and the plain-language report - at
+// "/report/{case_id}" for a research case and "/report/job/{job_id}" for a
+// clinical job (same page, different source). Plain pathname + pushState so
+// all of them are real, bookmarkable, back-button-safe URLs - see
+// Landing.tsx's ViewerLink, which navigates the same way, and
+// ClinicalPage's own back-to-landing link.
+const JOB_REPORT_PREFIX = "/report/job/";
 function Root() {
   const [path, setPath] = useState(window.location.pathname);
 
@@ -31,8 +34,10 @@ function Root() {
   let page: ReactNode;
   if (path === "/app") page = <App />;
   else if (path === "/clinical") page = <ClinicalPage />;
+  else if (path.startsWith(JOB_REPORT_PREFIX))
+    page = <ReportPage source={{ kind: "job", id: decodeURIComponent(path.slice(JOB_REPORT_PREFIX.length)) }} />;
   else if (path.startsWith("/report/"))
-    page = <ReportPage caseId={decodeURIComponent(path.slice("/report/".length))} />;
+    page = <ReportPage source={{ kind: "case", id: decodeURIComponent(path.slice("/report/".length)) }} />;
   else page = <Landing />;
   return (
     <Suspense

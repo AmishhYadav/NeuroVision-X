@@ -24,8 +24,8 @@ type Viz =
 const STATS: { value: string; label: string; source: string; viz?: Viz }[] = [
   {
     value: "+0.0267",
-    label: "Enhancing-tumour Dice over a matched U-Net",
-    source: "n = 189 paired test cases, p_holm 1.4e-21",
+    label: "Enhancing-tumour Dice over a baseline U-Net (same data and schedule, not the same loss)",
+    source: "n = 189 paired, p_holm 1.4e-21 · +0.0165 on the 184 cases with enhancing tumour",
   },
   {
     value: "85.2%",
@@ -36,24 +36,28 @@ const STATS: { value: string; label: string; source: string; viz?: Viz }[] = [
   {
     value: "24.2%",
     label: "Same, on the paediatric cohort (PED)",
-    source: "Silent-failure rate 49.5%",
+    source: "Silent-failure rate 49.5% (SSA: 78.3% usable, 18.3% silent)",
     viz: { kind: "share", share: 0.242 },
   },
   {
     value: "0.64–0.96×",
     label: "Realised miss rate vs. nominal α, in distribution",
-    source: "Conformal bound holds on 6/6 cells; breaks under shift",
+    source: "WT and TC, 6/6 cells; registered re-run: 50 of 54 cells across three models",
     viz: { kind: "range", lo: 0.64, hi: 0.96, axisMax: 1.5 },
   },
 ];
 
 type Tone = "holds" | "caution" | "neutral";
 const FINDINGS: { tone: Tone; tag: string; text: string }[] = [
-  { tone: "holds", tag: "Holds", text: "Conformal bound holds in distribution for both models (6/6 cells)." },
+  {
+    tone: "holds",
+    tag: "Holds",
+    text: "The conformal bound holds in distribution: 50 of 54 cells across three models. Three of the four misses are enhancing tumour at α 0.05, at or below the model's own miss floor.",
+  },
   {
     tone: "caution",
     tag: "Breaks",
-    text: "Under shift the bound breaks in 7 of 12 cells — SSA whole tumour ~1.1× nominal, PED whole tumour 1.4–1.9×; worst on PED tumour core, mostly from a label-definition mismatch. nnU-Net fails the same way.",
+    text: "Under shift the bound breaks in 7 of 12 cells — SSA whole tumour ~1.1× nominal, PED whole tumour 1.4–1.9×; worst on PED tumour core, mostly from a label-definition mismatch. All three models break in the same number of cells; a stronger model changes the size of each violation, not the count.",
   },
   {
     tone: "caution",
@@ -66,6 +70,16 @@ const FINDINGS: { tone: Tone; tag: string; text: string }[] = [
     text: "The founding hypothesis — disagreement-conditioned gating — is a pre-registered null.",
   },
   {
+    tone: "caution",
+    tag: "Baseline wins",
+    text: "nnU-Net beats this model on enhancing tumour (Dice 0.8879 vs 0.8709), so no architecture claim is made.",
+  },
+  {
+    tone: "caution",
+    tag: "Graded",
+    text: "Degrading only the image — bias field, gamma, noise, motion — raises the miss rate step by step. Thick slices make the models over-segment, which a miss-rate bound cannot see.",
+  },
+  {
     tone: "neutral",
     tag: "Baseline wins",
     text: "Free single-pass predictive entropy is undefeated as an error localiser; MC-dropout is equivalent to it.",
@@ -73,7 +87,12 @@ const FINDINGS: { tone: Tone; tag: string; text: string }[] = [
   {
     tone: "neutral",
     tag: "Gate",
-    text: "The refusal gate has decent precision but poor recall, and is blind to cohort-level shift.",
+    text: "The refusal gate has decent precision but poor recall, and is blind to cohort-level shift. No single signal flags unusable masks best in every cohort.",
+  },
+  {
+    tone: "caution",
+    tag: "Gate",
+    text: "A gate fitted to certify its error rate holds on BraTS test and is violated on every paediatric cell, whatever the threshold.",
   },
 ];
 const DOT: Record<Tone, string> = {
@@ -86,6 +105,7 @@ const STATUS_WORD: Record<string, string> = {
   Breaks: "breaks",
   Negative: "negative",
   "Baseline wins": "baseline",
+  Graded: "graded",
   Gate: "gate",
 };
 

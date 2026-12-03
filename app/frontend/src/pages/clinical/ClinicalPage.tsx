@@ -72,8 +72,6 @@ function HowTheGateDecides() {
 export function ClinicalPage() {
   const [jobId, setJobId] = useState<string | null>(jobIdFromUrl);
   const { job, error } = useClinicalJob(jobId);
-  // The done-state "Pipeline & QC details" overlay (see the done branch below).
-  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const isDone = job?.state === "done";
 
@@ -130,57 +128,24 @@ export function ClinicalPage() {
   );
 
   if (isDone && job) {
-    const decision = job.gatekeeper_decision?.decision ?? null;
+    // The finished-study workspace owns its header (back link, id, verdict), so
+    // the shell gets no toolbar here. The pipeline / gate / QC panels are
+    // handed over as the content of its "Pipeline & QC" sheet.
     return (
-      <AppShell fullHeight toolbar={toolbar}>
-        <div className="flex h-full min-h-0 flex-col overflow-y-auto lg:overflow-hidden">
-          {/* Honest label first: above the slim status row (and so above the
-              PROCEED chip), never inside the collapsible details overlay. */}
-          <div className="shrink-0 px-2 pt-2 empty:hidden">
-            <TrainingOverlapBanner job={job} />
-          </div>
-          {/* One slim status row instead of the old tall status/stepper/QC
-              stack, so the viewer gets nearly the whole height. The pipeline
-              and QC detail is still one click away, in an overlay panel. */}
-          <div className="relative z-30 shrink-0 px-2 pt-2">
-            <div className="glass-panel flex min-h-12 flex-wrap items-center gap-3 px-4 py-2">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-gate-proceed" aria-hidden="true" />
-              <span className="font-heading text-sm font-semibold">Study complete</span>
-              <span className="chip">job {job.job_id.slice(0, 8)}</span>
-              {decision === "proceed" && (
-                <span className="chip border-gate-proceed/50 text-gate-proceed">PROCEED</span>
-              )}
-              {decision === "proceed_with_caution" && (
-                <span className="chip border-gate-caution/50 text-gate-caution">
-                  PROCEED WITH CAUTION
-                </span>
-              )}
-              <button
-                type="button"
-                className="btn-secondary ml-auto !px-3 !py-1 text-xs"
-                aria-expanded={detailsOpen}
-                onClick={() => setDetailsOpen((v) => !v)}
-              >
-                Pipeline &amp; QC details
-              </button>
-            </div>
-            {detailsOpen && (
-              <div className="glass-panel absolute inset-x-2 top-full mt-1 flex max-h-[50vh] flex-col gap-3 overflow-auto p-4 shadow-2xl">
+      <AppShell fullHeight>
+        <div className="flex h-full min-h-0 flex-col overflow-y-auto xl:overflow-hidden">
+          <ClinicalStudyViewer
+            job={job}
+            onBack={() => setJobId(null)}
+            details={
+              <>
                 <ClinicalJobStatus job={job} />
                 <PipelineStepper job={job} />
                 {verdictCards}
                 {outcome}
-              </div>
-            )}
-          </div>
-          {/* `flex flex-col` here is what lets the viewer's own `flex-1`
-              root actually fill this slot: a flex-1 child of a plain block
-              parent only ever gets its content height, which squashed the
-              twin canvas to ~150 px on a 1050 px window (seen 2026-09-18 in
-              the e2e screenshot, e2e/out/twin-*.png). */}
-          <div className="flex flex-none flex-col lg:min-h-0 lg:flex-1">
-            <ClinicalStudyViewer jobId={job.job_id} decision={decision} />
-          </div>
+              </>
+            }
+          />
         </div>
       </AppShell>
     );

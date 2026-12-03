@@ -1,0 +1,59 @@
+# Frontend backlog
+
+Logged 2026-12-04, after the revamp wave (twin director mode, clinical study workspace,
+scroll-linked report page, landing data re-check). Deferred by the author: do these later.
+Plan exception that allows this work: `docs/research/MasterPlan.md` §B3 rule 5.
+
+Status of the revamp itself: unit 465/465, `npm run build` OK, `npm run test:e2e` 90/90
+(2026-12-04). **Not yet committed** — the commit was blocked by auto mode; commit first.
+
+## 0. Commit and push the revamp
+
+Stage explicit paths only (never `git add docs/`): `e2e/smoke.mjs`, `src/main.tsx`,
+`src/components/{BrainTwinScene,TwinMidline,TwinShotRig}.tsx`,
+`src/lib/{twinShots,twinAppearance,reportShots}{,.test}.ts`, `src/lib/usePrefersReducedMotion.ts`,
+`src/pages/clinical/{ClinicalPage,ClinicalStudyViewer,StudySidebar,TrainingOverlapBanner,UncertaintyCard}.tsx`,
+`src/pages/clinical/workspace/`, `src/pages/report/`, `src/pages/landing/Ledger.tsx`,
+`docs/` (this folder), and `docs/research/MasterPlan.md`.
+
+## 1. Screens not yet redesigned (specs written)
+
+| # | Item | Spec |
+|---|---|---|
+| 1.1 | Clinical intake states: upload, processing (live pipeline), refused (calm, a correct outcome), failed, previous studies | `docs/specs/intake-screens.md` |
+| 1.2 | `/app` research case viewer in the workspace language (case rail, Compare control, Accuracy/Volume tabs); may move shared pieces to `src/components/workspace/` | `docs/specs/case-viewer.md` |
+
+Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per item.
+
+## 2. Decisions needed from the author
+
+| # | Item | Options / recommendation |
+|---|---|---|
+| 2.1 | Report "Where it is" chapter: the epicentre structure (putamen/caudate) sits behind the tumour and reads as a dark blob from the front | Recommended: oblique view toward the structure's side; loses the front view with the midline. Change is only view/opacity in `src/lib/reportShots.ts` |
+| 2.2 | Enhancing tumour renders slightly amber in 3D vs the legend's #D55E00 (R3F's default ACES tone mapping, every twin view) | Turning tone mapping off (`flat`) + lower lights was tried 2026-12-04: colours truer but the whole twin duller; reverted. Decide look vs. fidelity |
+| 2.3 | Report hero "fly in from far" is a short move | A long approach needs a start-pose option in `TwinShotRig.tsx` |
+
+## 3. Polish / known defects
+
+| # | Item | Where |
+|---|---|---|
+| 3.1 | While the twin meshes, `BrainTwinScene` still shows its own plain "Reconstructing this case's geometry…" text; the workspace's animated placeholder only covers the volume-loading phase | Add a `loadingSlot` prop to `BrainTwinScene` |
+| 3.2 | Clinical workspace: with a lens on, the legend appears twice (over the twin and in the Lens tab) | `pages/clinical/workspace/StageGrid.tsx` / twin `chrome` |
+| 3.3 | Worker and scene call the scene-X<0 hemisphere group "left"; it is the patient's RIGHT (+X = patient left per `twinGeometry.ts`). Cosmetic, nothing user-facing reads it | `workers/twinMesh.worker.ts` `splitMesh`, `BrainTwinScene.tsx` |
+| 3.4 | Build warns one chunk is over 500 kB | `vite.config.ts` manualChunks / check which page grew |
+| 3.5 | Pre-existing: AppShell nav truncates "Case viewer" to "Ca" at 820 px | `components/AppShell.tsx` |
+| 3.6 | Pre-existing: MolecularPanel selects use 12 px text, which zooms iOS Safari | `pages/clinical/MolecularPanel.tsx` (≥16 px on inputs) |
+| 3.7 | No `lint` script in `package.json` (no ESLint/Prettier for the frontend) | Ask before adding a dependency |
+
+## 4. Not yet checked by eye
+
+- Report page: very long case id / structure names; the "twin unavailable" state.
+- Clinical workspace below 768 px; `prefers-reduced-motion` run; real touch device.
+- Mouse-drag pausing the twin's turntable (unit-tested only).
+
+## Testing notes
+
+- Serve: see `docs/research_docs/reproducibility.md` §5 (backend on :8000 from `.venv-clinical`, `npm run dev` here).
+- Real data: research case `BraTS2021_00156`; clinical done job `9c2cc2946d4947dea7c30fd9bbf695c4` (PROCEED, training-set patient); refused job `67b67b1d6dbc4f988369c4766078ca7c`.
+- Chrome `--screenshot --virtual-time-budget` hangs on pages with infinite animations; use a CDP script (Node 22 global WebSocket, as `e2e/smoke.mjs` does). Always `pkill -f -- "--headless=new"` afterwards.
+- Do not upload a new study to test the processing state: each upload runs the full pipeline for minutes. Mock a `ClinicalJob` in a temporary harness.

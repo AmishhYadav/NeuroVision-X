@@ -533,6 +533,53 @@ check(
   consoleErrors.slice(consoleErrorsBeforeReport).join(" | "),
 );
 
+// The report page is a scroll-linked reading: chapters on one side, ONE twin
+// pinned on the other. Checked on the research route, then on the job route.
+{
+  const REPORT_JOB = "9c2cc2946d4947dea7c30fd9bbf695c4";
+  const jobProbe = await fetch(`http://localhost:8000/api/clinical/jobs/${REPORT_JOB}/report`);
+  if (!jobProbe.ok) {
+    console.log(`     skipped: clinical job ${REPORT_JOB} has no report on this backend`);
+  } else {
+    const consoleErrorsBeforeJob = consoleErrors.length;
+    await send("Page.navigate", { url: `${new URL(BASE).origin}/report/job/${REPORT_JOB}` });
+    await sleep(6000);
+    const jobText = await js(bodyText);
+    check("job report page shows the job id", jobText.includes(REPORT_JOB));
+    const jobBack = await js(
+      `(function(){const a=[...document.querySelectorAll('a')].find(a=>a.textContent.includes('Back to study'));return a ? a.getAttribute('href') : null;})()`,
+    );
+    check("job report links back to the study", jobBack === `/clinical?job=${REPORT_JOB}`, String(jobBack));
+    const jobHeadline = await js(
+      `(function(){const p=document.querySelector('#section-overview > p');return p ? p.innerText.trim() : null;})()`,
+    );
+    check("job report renders an overview headline", !!jobHeadline && jobHeadline.length > 20, JSON.stringify(jobHeadline));
+    check(
+      "job report has an Entered pathology chapter",
+      (await js(`!!document.querySelector('#section-pathology h2')`)) === true,
+    );
+    const twinCanvases = await js(`document.querySelectorAll('canvas').length`);
+    check("job report pins exactly one twin canvas", twinCanvases === 1, String(twinCanvases));
+    const railButtons = await js(`document.querySelectorAll('nav[aria-label="Report chapters"] button').length`);
+    check("chapter rail has a button per chapter", railButtons >= 10, String(railButtons));
+    // Scrolling to a later chapter must move the HUD: the live caption names it.
+    const captionBefore = await js(`document.querySelector('aside [role="status"]')?.textContent ?? ''`);
+    await js(`document.getElementById('section-regions')?.scrollIntoView({block:'start'});'ok'`);
+    await sleep(2000);
+    const captionAfter = await js(`document.querySelector('aside [role="status"]')?.textContent ?? ''`);
+    check(
+      "scrolling to a chapter updates the stage caption",
+      captionAfter !== captionBefore && captionAfter.includes("Which brain regions it touches"),
+      JSON.stringify(captionAfter),
+    );
+    check(
+      "no console errors from the job report page",
+      consoleErrors.length === consoleErrorsBeforeJob,
+      consoleErrors.slice(consoleErrorsBeforeJob).join(" | "),
+    );
+  }
+}
+
 console.log("\n11. Clinical upload page - refusal path");
 // Deliberately the FASTEST possible refusal, and the one requiring no
 // external stack (no dcm2niix, no ANTs, no HD-BET): a completely empty file
@@ -697,22 +744,24 @@ if (!clinicalViewerJobId) {
     check("no training-set banner on a job without training_overlap", overlapBanner === null);
   }
 
-  // --- 1. Twin button enables once all four volumes + mask have loaded ----
+  // --- 1. The twin tile has its scene once all four volumes + mask loaded --
+  // (the workspace's stage shows a placeholder until then, then mounts the
+  // one live twin: [data-testid="clinical-twin-host"]).
   let twinEnabled = false;
   for (let i = 0; i < 60; i++) {
-    twinEnabled = await js(
-      `(function(){const b=document.querySelector('[data-testid="clinical-view-twin"]');return b ? !b.disabled : false;})()`,
-    );
+    twinEnabled = await js(`!!document.querySelector('[data-testid="clinical-twin-host"]')`);
     if (twinEnabled) break;
     await sleep(1000);
   }
-  check("twin button enables once volumes are loaded", twinEnabled === true, String(twinEnabled));
+  check("twin scene mounts once volumes are loaded", twinEnabled === true, String(twinEnabled));
 
-  // --- 2. Switch to the twin, wait for the worker's mesh pass ------------
+  // --- 2. Put the twin on the stage, wait for the worker's mesh pass -----
+  // It is the stage by default; if a previous step moved it to the filmstrip,
+  // its thumbnail's swap button brings it back.
   const twinClickResult = await js(
-    `(function(){const b=document.querySelector('[data-testid="clinical-view-twin"]');if(!b)return 'MISSING';if(b.disabled)return 'DISABLED';b.click();return 'ok';})()`,
+    `(function(){const t=document.querySelector('[data-tile="twin"]');if(!t)return 'MISSING';if(t.dataset.mode==='stage')return 'ok';const b=document.querySelector('[data-testid="clinical-stage-swap-twin"]');if(!b)return 'NO_SWAP_BUTTON';b.click();return 'ok';})()`,
   );
-  check("3D twin button is clickable", twinClickResult === "ok", twinClickResult);
+  check("3D twin can be put on the stage", twinClickResult === "ok", twinClickResult);
 
   const clinicalMeshRe = new RegExp(`\\[twin\\] mesh ${clinicalViewerJobId}`);
   let clinicalMeshLine = null;
@@ -725,10 +774,13 @@ if (!clinicalViewerJobId) {
   if (clinicalMeshLine) console.log("     " + clinicalMeshLine);
   else console.log("     [cdp] attached targets seen so far: " + JSON.stringify(attachedTargets));
 
-  const twinPressedAfterClick = await js(
-    `(function(){const b=document.querySelector('[data-testid="clinical-view-twin"]');return b ? b.getAttribute('aria-pressed') : null;})()`,
-  );
-  check("twin view button is pressed after clicking", twinPressedAfterClick === "true", String(twinPressedAfterClick));
+  let twinStageMode = null;
+  for (let i = 0; i < 10; i++) {
+    twinStageMode = await js(`(function(){const t=document.querySelector('[data-tile="twin"]');return t ? t.dataset.mode : null;})()`);
+    if (twinStageMode === "stage") break;
+    await sleep(300);
+  }
+  check("twin tile is on the stage", twinStageMode === "stage", String(twinStageMode));
 
   // --- 3/4. Pixels: non-trivial and actually non-black -------------------
   // The viewer now opens in "Tri-plane + twin", so the mesh line above can
@@ -786,24 +838,24 @@ if (!clinicalViewerJobId) {
     canvasCentre ? `${d0} vs ${d1}` : "no twin canvas found to drag",
   );
 
-  // --- 6. Switching the heat layer repaints the twin ----------------------
+  // --- 6. Switching the lens repaints the twin ---------------------------
   const heatSwitchResult = await js(`(function(){
-    const group = document.querySelector('[role="group"][aria-label="Heat overlay"]');
+    const group = document.querySelector('[role="radiogroup"][aria-label="Lens"]');
     if (!group) return { status: 'MISSING_GROUP' };
-    const buttons = [...group.querySelectorAll('button')];
-    // The first enabled option that isn't already pressed and isn't the
-    // "off" state - labels come from the component's own heatOptions, never
-    // hardcoded here.
+    const buttons = [...group.querySelectorAll('[role="radio"]')];
+    // The first usable lens that isn't already selected and isn't the plain
+    // "Anatomy" (no overlay) state - labels come from the component, never
+    // hardcoded here. Disabled lenses use aria-disabled.
     const candidate = buttons.find(
-      (b) => !b.disabled && b.getAttribute('aria-pressed') !== 'true' && !/^(none|off)/i.test(b.textContent.trim()),
+      (b) => b.getAttribute('aria-disabled') !== 'true' && b.getAttribute('aria-checked') !== 'true' && !/^anatomy/i.test(b.textContent.trim()),
     );
     if (!candidate) {
       return {
         status: 'NO_CANDIDATE',
         labels: buttons.map((b) => ({
           label: b.textContent.trim(),
-          disabled: b.disabled,
-          pressed: b.getAttribute('aria-pressed'),
+          disabled: b.getAttribute('aria-disabled'),
+          checked: b.getAttribute('aria-checked'),
         })),
       };
     }
@@ -811,15 +863,15 @@ if (!clinicalViewerJobId) {
     return { status: 'ok', label: candidate.textContent.trim() };
   })()`);
   check(
-    "a heat overlay option is available to switch to",
+    "a lens other than Anatomy is available to switch to",
     heatSwitchResult.status === "ok",
     JSON.stringify(heatSwitchResult),
   );
   if (heatSwitchResult.status === "ok") {
-    console.log(`     switched heat overlay to "${heatSwitchResult.label}"`);
+    console.log(`     switched lens to "${heatSwitchResult.label}"`);
     await sleep(1500);
     const d2 = await js(TWIN_CANVAS_DATA_URL_LEN);
-    check("switching the heat layer repaints the twin", d2 !== d1, `${d1} vs ${d2}`);
+    check("switching the lens repaints the twin", d2 !== d1, `${d1} vs ${d2}`);
   }
 
   // --- 7. Badge mirrors the gatekeeper decision ---------------------------
@@ -853,47 +905,61 @@ if (!clinicalViewerJobId) {
     await fetch(`http://localhost:8000/api/clinical/jobs/${clinicalViewerJobId}/report`)
   ).json();
 
+  // The full report is its own page now: "Open report" navigates to
+  // /report/job/<id> (that route is built by a later step, so only the URL is
+  // asserted). Everything the old dialog checks proved - that this job's real
+  // report data is on screen - is re-checked against the Summary tab below.
   const reportToggleResult = await js(
     `(function(){const b=document.querySelector('[data-testid="clinical-report-toggle"]');if(!b)return 'MISSING';if(b.disabled)return 'DISABLED';b.click();return 'ok';})()`,
   );
-  check("report toggle opens the report", reportToggleResult === "ok", reportToggleResult);
+  check("Open report button is present and enabled", reportToggleResult === "ok", reportToggleResult);
+  await sleep(500);
+  const reportPathAfterClick = await js(`window.location.pathname`);
+  check(
+    "Open report navigates to this job's report route",
+    reportPathAfterClick === `/report/job/${clinicalViewerJobId}`,
+    String(reportPathAfterClick),
+  );
+  await send("Page.navigate", { url: `${CLINICAL_URL}?job=${clinicalViewerJobId}` });
+  await sleep(3000);
 
-  let clinicalDialogText = null;
+  // The study header names the job (first 8 characters of its id).
+  let headerText = null;
   for (let i = 0; i < 20; i++) {
-    clinicalDialogText = await js(
-      `(function(){const d=document.querySelector('[aria-label="Structured report"]');return d ? d.innerText : null;})()`,
-    );
-    if (clinicalDialogText) break;
+    headerText = await js(`document.body.innerText`);
+    if (headerText && headerText.includes(clinicalViewerJobId.slice(0, 8))) break;
     await sleep(500);
   }
-  check("structured report dialog opens", !!clinicalDialogText, "dialog never appeared");
   check(
-    "report dialog shows this job's case id",
-    !!clinicalDialogText && clinicalDialogText.includes(reportBeforeOpen.case_id),
-    reportBeforeOpen.case_id,
+    "study header shows this job's id",
+    !!headerText && headerText.includes(clinicalViewerJobId.slice(0, 8)),
+    clinicalViewerJobId.slice(0, 8),
   );
 
-  // The rendered structure NAME is a humanised, dictionary-mapped string
-  // (humanStructureName in lib/reportInterpretation.ts), not the atlas
-  // token this API returns - re-deriving that whole lookup table here would
-  // duplicate business logic this harness has no business owning. Instead,
-  // tie the check to structures[0]'s own NUMBERS, formatted the same simple
-  // way formatPercent does (one decimal, a trailing "%") - that still proves
-  // the row rendered is really this structure, at this index, from this
-  // job's real report, without hand-copying the name dictionary.
-  const firstStructure = reportBeforeOpen.anatomy?.structures?.[0] ?? null;
-  if (firstStructure) {
-    const expectedRegionPct = `${(firstStructure.frac_of_structure * 100).toFixed(1)}% of region`;
-    const expectedTumourPct = `${(firstStructure.frac_of_tumour * 100).toFixed(1)}% of tumour`;
+  // Summary tab (the default) renders anatomy.structures[0]'s own numbers.
+  // The old dialog showed "<pct>% of region" / "<pct>% of tumour"; the Summary
+  // atlas rows show "<pct> of structure" with the same one-decimal format.
+  const wtRows = (reportBeforeOpen.anatomy?.structures ?? []).filter((r) => r.region === "WT");
+  let summaryText = null;
+  for (let i = 0; i < 20; i++) {
+    summaryText = await js(`(function(){const p=document.querySelector('[role="tabpanel"]');return p ? p.innerText : null;})()`);
+    if (summaryText && /Atlas overlap/.test(summaryText)) break;
+    await sleep(500);
+  }
+  check("Summary tab shows the tumour volume section", !!summaryText && /Tumour volume/.test(summaryText), String(summaryText).slice(0, 80));
+  if (wtRows.length > 0) {
+    const top = [...wtRows].sort((a, b) => (b.volume_mm3 ?? -Infinity) - (a.volume_mm3 ?? -Infinity))[0];
+    const expectedPct = `${(top.frac_of_structure * 100).toFixed(1)}%`;
     check(
-      "report's regions list renders anatomy.structures[0]'s own numbers",
-      !!clinicalDialogText &&
-        clinicalDialogText.includes(expectedRegionPct) &&
-        clinicalDialogText.includes(expectedTumourPct),
-      `${expectedRegionPct} / ${expectedTumourPct}`,
+      "Summary atlas rows render the report's own structure numbers",
+      // The row shows a plain-English name; the raw atlas token is its title attribute.
+      !!summaryText &&
+        summaryText.includes(expectedPct) &&
+        (await js(`!!document.querySelector('[role="tabpanel"] [title=${JSON.stringify(top.structure)}]')`)),
+      `${top.structure} ${expectedPct}`,
     );
   } else {
-    console.log("     skipped: this job's report has no anatomy.structures entries");
+    console.log("     skipped: this job's report has no WT anatomy.structures entries");
   }
 
   // --- 9. Confirmed pathology -> CNS5 line, and it survives a reload -----
@@ -910,7 +976,10 @@ if (!clinicalViewerJobId) {
   const idhLabel = reportBeforeOpen.molecular?.markers?.IDH?.label ?? null;
   check("this job's report carries a molecular block with an IDH marker", !!idhLabel, JSON.stringify(reportBeforeOpen.molecular));
 
+  const openPathologyTab = `(function(){const t=[...document.querySelectorAll('[role="tab"]')].find((x)=>/^Pathology/.test(x.textContent.trim()));if(!t)return 'MISSING';t.click();return 'ok';})()`;
   if (idhLabel) {
+    check("Pathology tab opens", (await js(openPathologyTab)) === "ok");
+    await sleep(600);
     const setSelectValue = (label, value) => `(function(){
       const sel = document.querySelector('select[aria-label=${JSON.stringify(label)}]');
       if (!sel) return 'MISSING';
@@ -959,19 +1028,13 @@ if (!clinicalViewerJobId) {
     await send("Page.navigate", { url: `${CLINICAL_URL}?job=${clinicalViewerJobId}` });
     await sleep(3000);
 
-    let reloadReportToggleResult = "DISABLED";
+    let reloadTabResult = "MISSING";
     for (let i = 0; i < 20; i++) {
-      reloadReportToggleResult = await js(
-        `(function(){const b=document.querySelector('[data-testid="clinical-report-toggle"]');if(!b)return 'MISSING';if(b.disabled)return 'DISABLED';b.click();return 'ok';})()`,
-      );
-      if (reloadReportToggleResult === "ok") break;
+      reloadTabResult = await js(openPathologyTab);
+      if (reloadTabResult === "ok") break;
       await sleep(500);
     }
-    check(
-      "report toggle re-opens after reload",
-      reloadReportToggleResult === "ok",
-      reloadReportToggleResult,
-    );
+    check("Pathology tab re-opens after reload", reloadTabResult === "ok", reloadTabResult);
 
     let idhValueAfterReload = null;
     for (let i = 0; i < 20; i++) {
@@ -997,21 +1060,11 @@ if (!clinicalViewerJobId) {
   check("export button is present and enabled", exportButtonState === "ok", exportButtonState);
 
   // --- 11. Save an eyeball screenshot of the twin --------------------------
-  // Close the report dialog if this run left it open, and make sure the
-  // twin (not the slice grid a fresh mount defaults to) is the active view.
+  // Make sure the twin (the default stage) is the active stage view.
   await js(
-    `(function(){const c=document.querySelector('[aria-label="Close report"]');if(c)c.click();return 'ok';})()`,
+    `(function(){const t=document.querySelector('[data-tile="twin"]');if(t && t.dataset.mode!=='stage'){const b=document.querySelector('[data-testid="clinical-stage-swap-twin"]');if(b)b.click();}return 'ok';})()`,
   );
-  await sleep(300);
-  const twinReadyForShot = await js(
-    `(function(){const b=document.querySelector('[data-testid="clinical-view-twin"]');return b ? !b.disabled : false;})()`,
-  );
-  if (twinReadyForShot) {
-    await js(
-      `(function(){const b=document.querySelector('[data-testid="clinical-view-twin"]');if(b && b.getAttribute('aria-pressed')!=='true')b.click();return 'ok';})()`,
-    );
-    await sleep(1500);
-  }
+  await sleep(1500);
   const shotResponse = await send("Page.captureScreenshot", { format: "png" });
   const shotBase64 = shotResponse.result?.data ?? null;
   check("twin screenshot captured", !!shotBase64, "Page.captureScreenshot returned no data");

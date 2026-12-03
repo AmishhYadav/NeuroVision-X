@@ -59,7 +59,11 @@ function flattenProvenanceValue(v: unknown): string {
 export function TechnicalData({ report, number }: { report: ReportResponse; number: string }) {
   const provenance = Object.entries(report.provenance as ReportProvenance as unknown as Record<string, unknown>);
   return (
-    <details id="section-technical" className="group scroll-mt-6 border-t border-surface-seam py-8">
+    <details
+      id="section-technical"
+      data-chapter="technical"
+      className="group scroll-mt-6 border-t border-surface-seam py-8 max-lg:scroll-mt-[calc(42dvh+1.5rem)]"
+    >
       <summary className="flex cursor-pointer list-none items-baseline gap-3 rounded-md print:hidden [&::-webkit-details-marker]:hidden">
         <span className="font-mono tabular text-sm text-text-dim">{number}</span>
         <span className="font-heading text-xl font-semibold text-text-primary">Full technical data</span>

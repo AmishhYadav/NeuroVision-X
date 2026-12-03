@@ -91,6 +91,11 @@ New rules, each written against a loss recorded in Part A:
    W3.1, W3.2, W3.4). Anything else is labelled exploratory before it is run.
 5. **Feature freeze on the tool.** `app/` changes only to fix a defect a measurement exposed or to
    label something honestly. No new screens, viewers or panels.
+   *Exception, author-directed 2026-12-03:* a presentation revamp of the tool (`/clinical`, `/app`)
+   and a scroll-linked report page with the twin beside it. Frontend only: no backend change, no new
+   measurement, no number that is not already served by the API or in `claims_and_evidence.md`.
+   The landing page's design and animation are excluded (author's instruction); its data/copy was
+   corrected the same day against C1 (note 76 wording), C13/C34, C29, C33, C35–C37.
 6. **Power line.** Every protocol states the smallest effect it can resolve at its n and the
    plausible effect. If plausible < resolvable, the run does not launch (this would have stopped D0).
 7. **Fit and evaluate never share cases.** Anything fitted on validation is cross-fitted or fitted
@@ -195,6 +200,7 @@ condition (trap 9), results pulled and synced to `results/` the same day.
 | W6.2 | Honest labels: demo PROCEED case marked as a training-set patient; guarantee copy re-checked against the W0.3 wording | E2E assertion on the label |
 | W6.3 | Front-end policy change **only if** W3.4 shows it (thick-slice REFUSE → CAUTION), as a registered variant | Error budget re-run with and without |
 | W6.4 | Disk hygiene: remove the 60+ `outputs/ambiguity_*` directories and other caches listed in `reproducibility.md` §11 as regenerable, **after W0.1** and after listing them to the author; `brag-output-*` out of the repo root | ≥ 100 GiB free; list recorded in `reproducibility.md` |
+| W6.5 | Frontend revamp, remaining (deferred by the author 2026-12-04): commit the revamp, intake screens, `/app` viewer, three author decisions, polish list | Every item in `app/frontend/docs/BACKLOG.md` closed or explicitly dropped |
 
 ### W7 — Reproducibility and release
 

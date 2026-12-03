@@ -1,54 +1,47 @@
-// A plain-language, printable report document for one case.
+// The report as a scroll-linked reading of one case: the text on the left, the
+// digital twin pinned on the right, and as the reader moves from one chapter
+// (or one row of a table) to the next the brain turns, fades and lights up to
+// show exactly what is being talked about.
 //
-// Layout ("reading room" system, see index.css): a document, not a stack of
-// cards. A title block (case id, metadata, the basis sentence, the
-// disclaimer once), then numbered sections separated by hairlines, a sticky
-// contents rail on wide screens, and the raw technical data collapsed at the
-// end. Section bodies are laid out by ReportFacts.tsx; the raw panel lives
-// in TechnicalData.tsx.
+// Wide screens: two columns, the stage sticky and full height. Phones: the
+// stage sticks to the top (42% of the screen) and the chapters scroll under
+// it. Print: the stage is gone and the document prints as a plain report.
 //
-// Every sentence and figure comes from `interpretReport`
-// (lib/reportInterpretation.ts) as an already-formatted string - this page
-// decides placement and typesetting only, never how a number is worded.
+// Who does what:
+//  - lib/reportInterpretation.ts words every sentence and number (this page
+//    only places and animates them);
+//  - lib/reportShots.ts is the script: chapter / row -> camera, fades, caption;
+//  - useReportDirector.ts reads the scroll position; useReportTwin.ts loads
+//    the volumes, mask and atlas; TwinStage.tsx draws the one BrainTwinScene.
+//
+// Two routes land here (main.tsx): /report/<caseId> (a research test case) and
+// /report/job/<jobId> (a clinical job). Same page, different source.
 //
 // Contract with e2e/smoke.mjs (section 10), keep it when restyling:
 //  - each section is <section id="section-{id}"> whose FIRST direct <p> is
 //    the section's headline (checked on the overview);
 //  - the limits section lists its items as `ol > li`;
 //  - an <a> whose text includes "Back to viewer" returns to /app?case=<id>.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Info, Printer } from "lucide-react";
 import { AppShell } from "../../components/AppShell";
-import { fetchReport, type ReportResponse } from "../../api";
+import { fetchClinicalReport, fetchReport, type ReportResponse } from "../../api";
 import { classifyReportError } from "../../lib/reportStatus";
-import { navigateTo } from "../../lib/navigate";
-import { splitCode } from "../../lib/reportLayout";
-import { type InterpretedSection, interpretReport } from "../../lib/reportInterpretation";
-import { SectionFacts } from "./ReportFacts";
+import { humanStructureName, interpretReport, type InterpretedSection } from "../../lib/reportInterpretation";
+import { shotsForReport, viewNote, visibleClasses } from "../../lib/reportShots";
+import { structureName } from "../../lib/atlasSelection";
+import { MolecularPanel } from "../clinical/MolecularPanel";
+import { BackLink, backTarget } from "./BackLink";
+import { DirectorContext, type DirectorContextValue } from "./directorContext";
+import { GatePill } from "./GatePill";
+import { useReduce } from "./motion";
+import { PlainChapter, ReportChapter } from "./ReportChapter";
+import { StatusView, type LoadStatus } from "./ReportStatus";
+import type { RailItem } from "./StageHud";
 import { TechnicalData } from "./TechnicalData";
-
-type LoadStatus = "loading" | "loaded" | "not_found" | "server_error" | "unreachable" | "invalid";
-
-/** The message for each non-loaded status. `loading` needs the case id; the rest fall back to the classified message, which is null only for `unreachable`. */
-function statusMessage(status: LoadStatus, caseId: string, classifiedMessage: string | null): string {
-  switch (status) {
-    case "loading":
-      return `Loading report for ${caseId}…`;
-    case "not_found":
-      return "No report has been generated for this case — run `scripts/report.py`.";
-    case "unreachable":
-      return "No response from the API. Start it with `uvicorn app.backend.main:app --reload`.";
-    default:
-      return classifiedMessage ?? "Failed to load report.";
-  }
-}
-
-const STATUS_TITLE: Record<Exclude<LoadStatus, "loading" | "loaded">, string> = {
-  not_found: "No report for this case yet",
-  unreachable: "Can't reach the API",
-  server_error: "The report couldn't be loaded",
-  invalid: "The report couldn't be read",
-};
+import { TwinStage } from "./TwinStage";
+import { useReportDirector, useWide } from "./useReportDirector";
+import { useReportTwin, type TwinSource } from "./useReportTwin";
 
 /** `generated_utc` -> a locale date string; falls back to the raw string if it does not parse. */
 function formatGeneratedDate(iso: string): string {
@@ -57,8 +50,8 @@ function formatGeneratedDate(iso: string): string {
   return d.toLocaleString();
 }
 
-/** Two-digit section numbers: the report is an ordered document, cited by section. */
-function sectionNumber(i: number): string {
+/** Two-digit chapter numbers: the report is an ordered document, cited by chapter. */
+function chapterNumber(i: number): string {
   return String(i + 1).padStart(2, "0");
 }
 
@@ -85,45 +78,10 @@ const PRINT_CSS = `
   #report-doc { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #report-doc h2 { break-after: avoid-page; }
   #section-technical:not([open]) { display: none; }
+  /* Reveal animations may have left an element mid-fade; paper has no scroll. */
+  [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
 }
 `;
-
-// --------------------------------------------------------------------- //
-// Small pieces
-// --------------------------------------------------------------------- //
-
-function BackLink({ caseId, className, children }: { caseId: string; className?: string; children: ReactNode }) {
-  const href = `/app?case=${encodeURIComponent(caseId)}`;
-  return (
-    <a
-      href={href}
-      onClick={(e) => {
-        e.preventDefault();
-        navigateTo(href);
-      }}
-      className={className}
-    >
-      {children}
-    </a>
-  );
-}
-
-/** Renders `code` spans in a status message as <code>. */
-function WithCode({ text }: { text: string }) {
-  return (
-    <>
-      {splitCode(text).map((part, i) =>
-        i % 2 === 1 ? (
-          <code key={i} className="rounded bg-surface-raised px-1.5 py-0.5 font-mono text-[0.9em] text-text-primary">
-            {part}
-          </code>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </>
-  );
-}
 
 function Meta({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
@@ -134,236 +92,94 @@ function Meta({ label, value, mono }: { label: string; value: string; mono?: boo
   );
 }
 
-function Caveat({ text }: { text: string }) {
-  return (
-    <aside className="mt-6 rounded-lg border border-surface-seam bg-surface-panel px-4 py-3 break-inside-avoid">
-      <p className="flex items-center gap-2 text-xs font-semibold text-text-secondary">
-        <Info size={14} aria-hidden="true" className="text-text-dim" />
-        Caveat
-      </p>
-      {text.split("\n").map((line, i) => (
-        <p key={i} className="mt-1.5 text-sm leading-relaxed text-text-secondary">
-          {line}
-        </p>
-      ))}
-    </aside>
-  );
-}
-
-// --------------------------------------------------------------------- //
-// One section: number + title, the headline (first direct <p>), the
-// explanation, the facts, then any caveat.
-// --------------------------------------------------------------------- //
-
-function ReportSection({
-  section,
-  number,
-  report,
-}: {
-  section: InterpretedSection;
-  number: string;
+/** What sits above the overview headline: the way back, the case, its gate verdict (jobs), where the numbers come from. */
+function HeroTop({ source, report, caseId, basisSentence, basis }: {
+  source: TwinSource;
   report: ReportResponse;
+  caseId: string;
+  basisSentence: string;
+  basis: "prediction" | "label";
 }) {
-  const isOverview = section.id === "overview";
-  // The limits section's explanation is the disclaimer, already shown once
-  // under the title block; don't print it a second time.
-  const explanation = section.explanation && section.explanation !== report.disclaimer ? section.explanation : null;
-  const headingId = `heading-${section.id}`;
+  const back = backTarget(source);
   return (
-    <section id={`section-${section.id}`} aria-labelledby={headingId} className="scroll-mt-6 border-t border-surface-seam py-10">
-      <div className="flex items-baseline gap-3">
-        <span className="font-mono tabular text-sm text-text-dim">{number}</span>
-        <h2 id={headingId} className="font-heading text-xl font-semibold text-text-primary">
-          {section.title}
-        </h2>
-      </div>
-      <p
-        className={
-          isOverview
-            ? "mt-4 max-w-[60ch] text-xl leading-snug text-text-primary sm:text-[1.375rem]"
-            : "mt-3 max-w-[68ch] text-base leading-relaxed text-text-primary"
-        }
-      >
-        {section.headline}
-      </p>
-      {!isOverview && explanation && (
-        <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-text-secondary">{explanation}</p>
-      )}
-      <div className="mt-6">
-        <SectionFacts section={section} report={report} />
-      </div>
-      {isOverview && explanation && (
-        <p className="mt-4 max-w-[68ch] text-sm leading-relaxed text-text-secondary">{explanation}</p>
-      )}
-      {section.caveat && <Caveat text={section.caveat} />}
-    </section>
-  );
-}
-
-// --------------------------------------------------------------------- //
-// Contents: a sticky rail on wide screens, a scrolling chip row below.
-// --------------------------------------------------------------------- //
-
-interface NavItem {
-  id: string;
-  number: string;
-  title: string;
-}
-
-function ContentsRail({ items, activeId, caseId }: { items: NavItem[]; activeId: string | null; caseId: string }) {
-  return (
-    <div className="sticky top-6 flex flex-col gap-8">
-      <nav aria-label="Report contents">
-        <p className="eyebrow">Contents</p>
-        <ol className="m-0 mt-3 list-none border-l border-surface-seam p-0">
-          {items.map((n) => {
-            const active = activeId === n.id;
-            return (
-              <li key={n.id}>
-                <a
-                  href={`#${n.id}`}
-                  aria-current={active ? "location" : undefined}
-                  className={`-ml-px flex gap-2.5 border-l py-1.5 pl-3.5 text-[13px] leading-snug transition-colors duration-150 ${
-                    active
-                      ? "border-brand-primary text-text-primary"
-                      : "border-transparent text-text-secondary hover:border-text-dim hover:text-text-primary"
-                  }`}
-                >
-                  <span className={`font-mono tabular text-xs leading-[1.2rem] ${active ? "text-brand-primary" : "text-text-dim"}`}>
-                    {n.number}
-                  </span>
-                  <span>{n.title}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-      <div className="flex flex-col items-start gap-1 border-t border-surface-seam pt-4 text-[13px]">
+    <div>
+      <div className="flex items-center justify-between gap-4 print:hidden">
+        <BackLink back={back} className="-ml-1 inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm text-text-secondary transition-colors duration-150 hover:text-text-primary">
+          <ArrowLeft size={15} aria-hidden="true" />
+          {back.label}
+        </BackLink>
         <button
           type="button"
           onClick={() => window.print()}
-          className="flex items-center gap-2 rounded-md py-1 text-text-secondary transition-colors duration-150 hover:text-text-primary"
+          className="inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm text-text-secondary transition-colors duration-150 hover:text-text-primary"
         >
-          <Printer size={14} aria-hidden="true" />
-          Print report
+          <Printer size={15} aria-hidden="true" />
+          Print
         </button>
-        <BackLink
-          caseId={caseId}
-          className="flex items-center gap-2 rounded-md py-1 text-text-secondary transition-colors duration-150 hover:text-text-primary"
-        >
-          <ArrowLeft size={14} aria-hidden="true" />
-          Back to viewer
-        </BackLink>
       </div>
+      <p className="eyebrow mt-10 lg:mt-14">Structured report</p>
+      <h1 className="mt-1.5 font-mono text-[1.5rem] leading-tight font-semibold break-all text-text-primary sm:text-[1.75rem]">
+        {caseId}
+      </h1>
+      {source.kind === "job" && (
+        <div className="mt-3">
+          <GatePill jobId={source.id} />
+        </div>
+      )}
+      <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+        <Meta label="Generated" value={formatGeneratedDate(report.generated_utc)} mono />
+        <Meta label="Measured on" value={basis === "prediction" ? "Model segmentation" : "Reference label"} />
+        <Meta label="Atlas" value={`${report.anatomy.atlas.name} ${report.anatomy.atlas.version}`} mono />
+        <Meta label="Report schema" value={`v${report.report_version}`} mono />
+      </dl>
+      <p className="mt-4 max-w-[60ch] text-sm leading-relaxed text-text-secondary">{basisSentence}</p>
     </div>
   );
 }
 
-function ContentsChips({ items, activeId }: { items: NavItem[]; activeId: string | null }) {
+/** Under the key figures: the disclaimer (once) and the cue to keep scrolling. */
+function HeroBottom({ disclaimer }: { disclaimer: string }) {
   return (
-    <nav aria-label="Report contents" className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:px-6 lg:hidden print:hidden">
-      {items.map((n) => {
-        const active = activeId === n.id;
-        return (
-          <a
-            key={n.id}
-            href={`#${n.id}`}
-            aria-current={active ? "location" : undefined}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors duration-150 ${
-              active ? "border-brand-primary text-text-primary" : "border-surface-seam text-text-secondary"
-            }`}
-          >
-            <span className="font-mono tabular text-xs text-text-dim">{n.number}</span>
-            {n.title}
-          </a>
-        );
-      })}
-    </nav>
-  );
-}
-
-// --------------------------------------------------------------------- //
-// Loading and error states
-// --------------------------------------------------------------------- //
-
-function Skeleton() {
-  const bar = "animate-pulse rounded bg-surface-raised";
-  return (
-    <div className="mx-auto max-w-[47rem]" aria-hidden="true">
-      <div className={`${bar} h-3 w-28`} />
-      <div className={`${bar} mt-3 h-8 w-72`} />
-      <div className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i}>
-            <div className={`${bar} h-2.5 w-16`} />
-            <div className={`${bar} mt-2 h-4 w-24`} />
-          </div>
-        ))}
-      </div>
-      <div className={`${bar} mt-8 h-14 w-full`} />
-      <div className="mt-10 border-t border-surface-seam pt-10">
-        <div className={`${bar} h-5 w-40`} />
-        <div className={`${bar} mt-4 h-5 w-full`} />
-        <div className={`${bar} mt-2 h-5 w-4/5`} />
-      </div>
-    </div>
-  );
-}
-
-function StatusView({ status, caseId, message }: { status: LoadStatus; caseId: string; message: string | null }) {
-  if (status === "loading") {
-    return (
-      <div role="status" aria-live="polite">
-        <p className="sr-only">{statusMessage(status, caseId, message)}</p>
-        <Skeleton />
-      </div>
-    );
-  }
-  if (status === "loaded") return null;
-  return (
-    <div className="mx-auto max-w-[36rem] py-12" role="alert">
-      <p className="eyebrow">
-        Structured report · <span className="font-mono">{caseId}</span>
+    <>
+      <p className="mt-8 flex max-w-[60ch] gap-2.5 rounded-lg border border-surface-seam bg-surface-panel px-4 py-3 text-sm leading-relaxed text-text-secondary">
+        <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-text-dim" />
+        <span>{disclaimer}</span>
       </p>
-      <h1 className="mt-2 font-heading text-2xl font-semibold text-text-primary">{STATUS_TITLE[status]}</h1>
-      <p className="mt-3 leading-relaxed text-text-secondary">
-        <WithCode text={statusMessage(status, caseId, message)} />
-      </p>
-      <BackLink caseId={caseId} className="btn-secondary mt-6">
-        <ArrowLeft size={16} aria-hidden="true" />
-        Back to viewer
-      </BackLink>
-    </div>
+      <div className="mt-10 flex items-center gap-3 text-xs text-text-dim print:hidden" aria-hidden="true">
+        <span className="relative h-8 w-px overflow-hidden bg-surface-seam">
+          <span className="scroll-cue absolute inset-x-0 top-0 h-3 bg-brand-primary motion-reduce:hidden" />
+        </span>
+        Scroll to read
+      </div>
+    </>
   );
 }
 
-// --------------------------------------------------------------------- //
-// Page
-// --------------------------------------------------------------------- //
-
-export function ReportPage({ caseId }: { caseId: string }) {
+export function ReportPage({ source }: { source: TwinSource }) {
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [message, setMessage] = useState<string | null>(null);
   const [report, setReport] = useState<ReportResponse | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [hoverStepId, setHoverStepId] = useState<string | null>(null);
+  const reduce = useReduce();
+  const wide = useWide();
 
   // Restore the previous document title on unmount so navigating away (a
   // no-router SPA, see main.tsx) doesn't leave a stale title behind.
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `Report · ${caseId}`;
+    document.title = `Report · ${source.id}`;
     return () => {
       document.title = previousTitle;
     };
-  }, [caseId]);
+  }, [source.id]);
 
   useEffect(() => {
     const controller = new AbortController();
     setStatus("loading");
     setMessage(null);
     setReport(null);
-    fetchReport(caseId, controller.signal)
+    const load = source.kind === "job" ? fetchClinicalReport : fetchReport;
+    load(source.id, controller.signal)
       .then((r) => {
         setReport(r);
         setStatus("loaded");
@@ -375,95 +191,122 @@ export function ReportPage({ caseId }: { caseId: string }) {
         setMessage(classified.message);
       });
     return () => controller.abort();
-  }, [caseId]);
+  }, [source.kind, source.id]);
 
   const interpreted = useMemo(() => (report ? interpretReport(report) : null), [report]);
+  const twin = useReportTwin(source, report);
 
-  // Every section in page order, then the technical-data panel.
-  const navItems: NavItem[] = useMemo(() => {
+  // The chapters in reading order: every interpreted section, a job's entered
+  // pathology just before the limits, then the raw technical data.
+  const sections: InterpretedSection[] = useMemo(() => interpreted?.sections ?? [], [interpreted]);
+  const withPathology = source.kind === "job" && Boolean(report?.molecular);
+  const rail: RailItem[] = useMemo(() => {
     if (!interpreted) return [];
-    const items = interpreted.sections.map((s, i) => ({ id: `section-${s.id}`, number: sectionNumber(i), title: s.title }));
-    items.push({ id: "section-technical", number: sectionNumber(items.length), title: "Full technical data" });
-    return items;
-  }, [interpreted]);
-
-  // Mark the contents entry for the section nearest the top of the viewport.
-  // Skipped where IntersectionObserver does not exist (tests).
-  useEffect(() => {
-    if (navItems.length === 0 || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting);
-        if (visible.length === 0) return;
-        visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        setActiveId(visible[0].target.id);
-      },
-      { rootMargin: "0px 0px -65% 0px" },
-    );
-    for (const item of navItems) {
-      const el = document.getElementById(item.id);
-      if (el) observer.observe(el);
+    const items: Omit<RailItem, "number">[] = [];
+    for (const s of sections) {
+      if (s.id === "limits" && withPathology) items.push({ id: "pathology", title: "Entered pathology" });
+      items.push({ id: s.id, title: s.title });
     }
-    return () => observer.disconnect();
-  }, [navItems]);
+    items.push({ id: "technical", title: "Full technical data" });
+    return items.map((it, i) => ({ ...it, number: chapterNumber(i) }));
+  }, [interpreted, sections, withPathology]);
+  const numberOf = (id: string) => rail.find((r) => r.id === id)?.number ?? "";
+
+  // The script. Atlas steps exist only if the atlas shells will really be there.
+  const table = twin.atlas?.table ?? null;
+  const shots = useMemo(() => (report && interpreted ? shotsForReport(report, interpreted, table) : []), [report, interpreted, table]);
+
+  const position = useReportDirector(status === "loaded" && shots.length > 0, wide, shots);
+  const chapterShot = shots.find((c) => c.sectionId === position.chapterId) ?? shots[0] ?? null;
+  const activeStepId = hoverStepId ?? position.stepId;
+  const step = activeStepId ? shots.flatMap((c) => c.steps ?? []).find((s) => s.id === activeStepId) : undefined;
+  const shot = step?.shot ?? chapterShot?.shot ?? null;
+  const caption = step?.caption ?? chapterShot?.caption ?? "";
+
+  const director = useMemo<DirectorContextValue>(
+    () => ({ activeStepId, hover: setHoverStepId, chapters: shots }),
+    [activeStepId, shots],
+  );
+
+  const jump = useCallback(
+    (id: string) => {
+      const el = document.getElementById(`section-${id}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      el.focus({ preventScroll: true });
+    },
+    [reduce],
+  );
+
+  const litStructure =
+    shot && typeof shot.highlightStructure === "number"
+      ? (() => {
+          const raw = structureName(table, shot.highlightStructure);
+          return raw ? { index: shot.highlightStructure, name: humanStructureName(raw) } : null;
+        })()
+      : null;
 
   return (
     <AppShell>
       <style>{PRINT_CSS}</style>
-      <div className="mx-auto max-w-[1180px] px-4 py-10 sm:px-6 md:py-14">
-        {status !== "loaded" && <StatusView status={status} caseId={caseId} message={message} />}
-
-        {status === "loaded" && report && interpreted && (
-          <div className="lg:grid lg:grid-cols-[12.5rem_minmax(0,47rem)] lg:justify-center lg:gap-16 print:block">
-            <aside className="hidden lg:block print:hidden">
-              <ContentsRail items={navItems} activeId={activeId} caseId={caseId} />
-            </aside>
-
-            <article id="report-doc" className="min-w-0">
-              {/* Title block */}
-              <div className="pb-8">
-                <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-                  <div className="min-w-0">
-                    <p className="eyebrow">Structured report</p>
-                    <h1 className="mt-1.5 font-mono text-[1.75rem] leading-tight font-semibold break-all text-text-primary sm:text-3xl">
-                      {interpreted.caseId}
-                    </h1>
-                  </div>
-                  <div className="flex shrink-0 gap-2 print:hidden">
-                    <BackLink caseId={caseId} className="btn-secondary !px-3 !py-1.5 text-sm">
-                      <ArrowLeft size={15} aria-hidden="true" />
-                      Back to viewer
-                    </BackLink>
-                    <button type="button" onClick={() => window.print()} className="btn-secondary !px-3 !py-1.5 text-sm">
-                      <Printer size={15} aria-hidden="true" />
-                      Print
-                    </button>
-                  </div>
-                </div>
-                <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-                  <Meta label="Generated" value={formatGeneratedDate(report.generated_utc)} mono />
-                  <Meta label="Measured on" value={interpreted.basis === "prediction" ? "Model segmentation" : "Reference label"} />
-                  <Meta label="Atlas" value={`${report.anatomy.atlas.name} ${report.anatomy.atlas.version}`} mono />
-                  <Meta label="Report schema" value={`v${report.report_version}`} mono />
-                </dl>
-                <p className="mt-5 max-w-[68ch] text-sm leading-relaxed text-text-secondary">{interpreted.basisSentence}</p>
-                <p className="mt-5 flex gap-2.5 rounded-lg border border-surface-seam bg-surface-panel px-4 py-3 text-sm leading-relaxed text-text-secondary">
-                  <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-text-dim" />
-                  <span>{report.disclaimer}</span>
-                </p>
-              </div>
-
-              <ContentsChips items={navItems} activeId={activeId} />
-
-              {interpreted.sections.map((section, i) => (
-                <ReportSection key={section.id} section={section} number={sectionNumber(i)} report={report} />
+      {status !== "loaded" || !report || !interpreted || !shot ? (
+        <div className="mx-auto max-w-[1180px] px-4 py-10 sm:px-6 md:py-14">
+          <StatusView status={status === "loaded" ? "loading" : status} id={source.id} message={message} back={backTarget(source)} />
+        </div>
+      ) : (
+        <DirectorContext.Provider value={director}>
+          {/* lg:-mt-14 slides the two columns up under the 3.5rem app header (it is z-10 and paints over them), so the
+              stage can be a full-height sticky column from the very top of the page. */}
+          <div className="flex flex-col lg:-mt-14 lg:grid lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] print:mt-0 print:block">
+            <article
+              id="report-doc"
+              className="min-w-0 px-4 sm:px-6 lg:col-start-1 lg:row-start-1 lg:px-12 lg:pt-14 xl:px-16"
+            >
+              {sections.map((section) => (
+                <Fragment key={section.id}>
+                  {section.id === "limits" && withPathology && report.molecular && (
+                    <PlainChapter id="pathology" number={numberOf("pathology")} title="Entered pathology">
+                      <MolecularPanel jobId={source.id} molecular={report.molecular} />
+                    </PlainChapter>
+                  )}
+                  <ReportChapter
+                    section={section}
+                    number={numberOf(section.id)}
+                    report={report}
+                    heroTop={
+                      section.id === "overview" ? (
+                        <HeroTop
+                          source={source}
+                          report={report}
+                          caseId={interpreted.caseId}
+                          basisSentence={interpreted.basisSentence}
+                          basis={interpreted.basis}
+                        />
+                      ) : undefined
+                    }
+                    heroBottom={section.id === "overview" ? <HeroBottom disclaimer={report.disclaimer} /> : undefined}
+                  />
+                </Fragment>
               ))}
-
-              <TechnicalData report={report} number={sectionNumber(interpreted.sections.length)} />
+              <TechnicalData report={report} number={numberOf("technical")} />
             </article>
+
+            <TwinStage
+              twin={twin}
+              shot={shot}
+              hud={{
+                chapter: rail.find((r) => r.id === (position.chapterId ?? shots[0]?.sectionId)) ?? null,
+                caption,
+                orientation: viewNote(shot),
+                classes: visibleClasses(shot),
+                structure: litStructure,
+                rail,
+                onJump: jump,
+              }}
+            />
           </div>
-        )}
-      </div>
+        </DirectorContext.Provider>
+      )}
     </AppShell>
   );
 }

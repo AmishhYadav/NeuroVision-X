@@ -22,6 +22,12 @@
 // Interaction: drag to orbit, scroll/pinch to zoom (drei OrbitControls),
 // click a hemisphere to slide the brain apart, click a tumour
 // sub-structure to dolly in and read its real volume for this case.
+//
+// DIRECTED mode (the optional `shot` prop, see lib/twinShots.ts): a parent -
+// the scroll-driven report page - scripts the camera and what is visible, and
+// the scene animates to each shot. With no shot (or null) none of that code
+// runs and the scene behaves exactly as described above. `chrome="minimal"`
+// hides the scene's own overlay UI so the parent can draw its own.
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
@@ -32,6 +38,25 @@ import { scalarsToColors, type VertexLayerKind } from "../lib/vertexColors";
 import { structureRow } from "../lib/atlasSelection";
 import { Opaque, opaque } from "../lib/opaque";
 import { structureColor } from "../lib/structureColors";
+import {
+  applyStructure,
+  applyTumour,
+  createAppearanceState,
+  createRegistry,
+  restoreAppearance,
+  stepAppearance,
+} from "../lib/twinAppearance";
+import {
+  FLIGHT_LAMBDA,
+  boundsCenterRadius,
+  dampAngle,
+  focusKey,
+  resolveFocusBounds,
+  unionBounds,
+  type Bounds,
+  type TwinShot,
+} from "../lib/twinShots";
+import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
 import type {
   TwinMeshRequest,
   TwinMeshResult,
@@ -41,6 +66,8 @@ import type {
   TwinStructuresResult,
 } from "../workers/twinMesh.worker";
 import { Legend } from "./Legend";
+import { SHOT_MAX_DISTANCE, SHOT_MIN_DISTANCE, TwinShotRig } from "./TwinShotRig";
+import { TwinMidline } from "./TwinMidline";
 
 export type ClassName = "necrotic" | "oedema" | "enhancing";
 
@@ -464,6 +491,12 @@ interface TwinModelProps {
   highlightedStructure?: number | null;
   /** Fired on a shell click (its index) or on empty space (null, via the canvas's onPointerMissed). */
   onStructureSelect?: (index: number | null) => void;
+  /** Directed mode: the shot whose opacities / glow / midline the model fades toward; absent = today's static look. */
+  shot?: TwinShot | null;
+  /** prefers-reduced-motion: directed fades jump instead of animating. */
+  reducedMotion?: boolean;
+  /** Brain bounding box, for sizing the mid-sagittal plane (directed mode only). */
+  brainBounds?: Bounds | null;
 }
 
 const HEMISPHERE_GAP = 0.55;
@@ -483,6 +516,9 @@ function TwinModel({
   structureGeometries: structureHandle,
   highlightedStructure = null,
   onStructureSelect,
+  shot = null,
+  reducedMotion = false,
+  brainBounds = null,
 }: TwinModelProps) {
   const geometries = geometriesHandle.value;
   const colorsByClass = colorsHandle?.value ?? null;
@@ -492,9 +528,34 @@ function TwinModel({
   const rightRef = useRef<THREE.Group>(null);
   const userInteractedRef = useRef(false);
 
+  // Directed mode only. `registry` lists the meshes the director fades;
+  // `appearance` holds the values currently on screen (see twinAppearance.ts).
+  const directed = shot !== null;
+  const [registry] = useState(createRegistry);
+  const [appearance] = useState(createAppearanceState);
+
   useFrame((_, delta) => {
-    if (groupRef.current && !userInteractedRef.current) {
-      groupRef.current.rotation.y += delta * 0.15;
+    if (groupRef.current) {
+      if (directed) {
+        // A directed shot's anatomical views assume the model has not been
+        // spun, so ease any leftover turntable rotation back to zero (the
+        // short way round) and leave the turning to the camera.
+        groupRef.current.rotation.y = reducedMotion
+          ? 0
+          : dampAngle(groupRef.current.rotation.y, 0, FLIGHT_LAMBDA, delta);
+      } else if (!userInteractedRef.current) {
+        groupRef.current.rotation.y += delta * 0.15;
+      }
+    }
+    if (shot) {
+      stepAppearance(registry, appearance, shot, {
+        shellBack: shellBackMaterial,
+        shellFront: shellFrontMaterial,
+        selected,
+        highlighted: highlightedStructure,
+        dt: delta,
+        snap: reducedMotion,
+      });
     }
     const targetShift = separated ? HEMISPHERE_GAP : 0;
     if (leftRef.current) {
@@ -546,6 +607,25 @@ function TwinModel({
   useEffect(() => () => shellBackMaterial.dispose(), [shellBackMaterial]);
   useEffect(() => () => shellFrontMaterial.dispose(), [shellFrontMaterial]);
 
+  // Leaving directed mode: hand every mesh back to its undirected look. The
+  // JSX below does not re-apply props that did not change, so without this a
+  // faded tumour would stay faded after the shot is removed.
+  const latestRef = useRef({ selected, highlightedStructure });
+  useEffect(() => {
+    latestRef.current = { selected, highlightedStructure };
+  });
+  useEffect(() => {
+    if (!directed) return;
+    return () => {
+      restoreAppearance(registry, appearance, {
+        shellBack: shellBackMaterial,
+        shellFront: shellFrontMaterial,
+        selected: latestRef.current.selected,
+        highlighted: latestRef.current.highlightedStructure,
+      });
+    };
+  }, [directed, registry, appearance, shellBackMaterial, shellFrontMaterial]);
+
   // Clipping plane at the mid-sagittal plane (scene X = 0): when the brain
   // is separated, this clips the tumour meshes so the cross-section of all
   // three classes is visible through the gap. The plane normal points +X,
@@ -560,9 +640,12 @@ function TwinModel({
   const tumorClasses = Object.keys(geometries.tumor) as ClassName[];
 
   // Which hemisphere group each structure shell belongs to, so it slides
-  // apart WITH that hemisphere when the brain is separated (same rule
-  // splitMesh above uses for the brain itself: scene X < 0 is patient LEFT -
-  // see twinMesh.worker.ts's axis-convention comment). Computed once per
+  // apart WITH that hemisphere when the brain is separated (same rule the
+  // worker's splitMesh uses for the brain itself: scene X < 0 goes in the
+  // group named "left" here). NOTE: twinGeometry.ts defines +X = patient LEFT,
+  // so that X < 0 group is anatomically the patient's RIGHT hemisphere. The
+  // names are historical and only the grouping matters here; directed shots
+  // never use them (they get anatomical directions from lib/twinShots.ts). Computed once per
   // structureGeometries change via computeBoundingBox() rather than on every
   // frame - a structure shell's geometry never moves once meshed, only the
   // group it sits in does.
@@ -600,6 +683,17 @@ function TwinModel({
       <mesh
         key={`structure-${index}`}
         geometry={geom}
+        ref={(mesh) => {
+          // Directed mode fades shells imperatively; register this one and put
+          // it on the value the director is at right now (a shell that meshes
+          // late starts invisible and fades in rather than popping).
+          if (!mesh) return;
+          registry.structure.set(index, mesh);
+          if (directed) applyStructure(registry, appearance, index);
+          return () => {
+            if (registry.structure.get(index) === mesh) registry.structure.delete(index);
+          };
+        }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
           onStructureSelect?.(index);
@@ -650,11 +744,17 @@ function TwinModel({
       <group ref={leftRef}>
         {/* Back-side pass first (far wall), then front-side (near wall). */}
         <mesh
+          ref={(m) => {
+            registry.shell[0] = m;
+          }}
           geometry={geometries.brainLeft}
           material={shellBackMaterial}
           renderOrder={0}
         />
         <mesh
+          ref={(m) => {
+            registry.shell[1] = m;
+          }}
           geometry={geometries.brainLeft}
           material={shellFrontMaterial}
           renderOrder={1}
@@ -667,11 +767,17 @@ function TwinModel({
       </group>
       <group ref={rightRef}>
         <mesh
+          ref={(m) => {
+            registry.shell[2] = m;
+          }}
           geometry={geometries.brainRight}
           material={shellBackMaterial}
           renderOrder={0}
         />
         <mesh
+          ref={(m) => {
+            registry.shell[3] = m;
+          }}
           geometry={geometries.brainRight}
           material={shellFrontMaterial}
           renderOrder={1}
@@ -698,6 +804,14 @@ function TwinModel({
             // material via remount.
             key={`${cls}-${painted}-${separated}`}
             geometry={geometries.tumor[cls]}
+            ref={(mesh) => {
+              if (!mesh) return;
+              registry.tumour.set(cls, mesh);
+              if (directed) applyTumour(registry, appearance, cls);
+              return () => {
+                if (registry.tumour.get(cls) === mesh) registry.tumour.delete(cls);
+              };
+            }}
             onClick={(e: ThreeEvent<MouseEvent>) => {
               e.stopPropagation();
               onSelect(selected === cls ? null : cls);
@@ -716,6 +830,10 @@ function TwinModel({
           </mesh>
         );
       })}
+
+      {directed && brainBounds && (
+        <TwinMidline bounds={brainBounds} registry={registry} state={appearance} />
+      )}
     </group>
   );
 }
@@ -740,6 +858,21 @@ function CameraDolly({
 
 const DEFAULT_TARGET = new THREE.Vector3(0, 0, 0);
 
+// A tiny atlas shell would otherwise zoom the camera onto its surface.
+const MIN_FOCUS_RADIUS = 0.15;
+
+/**
+ * A geometry's bounding box as plain numbers, shifted along X by `dx`.
+ * three caches the box on the geometry after the first computeBoundingBox, so
+ * this is computed once per geometry, not once per call.
+ */
+function boundsOf(geom: THREE.BufferGeometry, dx = 0): Bounds | null {
+  if (!geom.boundingBox) geom.computeBoundingBox();
+  const b = geom.boundingBox;
+  if (!b || b.isEmpty()) return null;
+  return { min: [b.min.x + dx, b.min.y, b.min.z], max: [b.max.x + dx, b.max.y, b.max.z] };
+}
+
 export interface BrainTwinSceneProps {
   input: BrainTwinInput | null;
   /** Short text rendered top-left over the canvas (e.g. "PROCEED WITH CAUTION"). Absent → nothing rendered. */
@@ -756,6 +889,21 @@ export interface BrainTwinSceneProps {
   onStructureSelect?: (index: number | null) => void;
   /** Per-structure detail the parent computes from the report (e.g. overlap fractions). Absent → the card shows name/laterality/lobe/eloquence only. */
   structureDetail?: (index: number) => { fracOfStructure: number | null; fracOfTumour: number | null } | null;
+  /**
+   * Directed mode: a parent-scripted camera + visibility state (see
+   * lib/twinShots.ts). A change of `shot.id` starts a smooth transition.
+   * Absent or null = the scene's normal self-directed behaviour, unchanged.
+   */
+  shot?: TwinShot | null;
+  /** "minimal" hides the scene's own overlay UI (badge, hint, legends, detail cards) so a parent can draw its own HUD. Default "full". */
+  chrome?: "full" | "minimal";
+  /**
+   * Whether the wheel / pinch zooms the camera (default true). A page that
+   * scrolls past the canvas passes false: OrbitControls would otherwise eat
+   * every wheel tick over the stage, and set touch-action:none so a finger
+   * on the canvas could not scroll the page either. Drag-to-orbit stays.
+   */
+  allowZoom?: boolean;
 }
 
 export function BrainTwinScene({
@@ -767,15 +915,29 @@ export function BrainTwinScene({
   highlightedStructure = null,
   onStructureSelect,
   structureDetail,
+  shot = null,
+  chrome = "full",
+  allowZoom = true,
 }: BrainTwinSceneProps) {
   const { result, geometries, computing, activeLayerScalars, structureGeometries } = useTwinMesh(
     input,
     activeLayer,
     atlas,
   );
-  const [separated, setSeparated] = useState(false);
+  const [separatedState, setSeparated] = useState(false);
   const [selected, setSelected] = useState<ClassName | null>(null);
   const controlsRef = useRef<import("three-stdlib").OrbitControls | null>(null);
+
+  // Directed mode: the shot, not the user's clicks, decides whether the
+  // hemispheres are apart and which shell is emphasised.
+  const directed = shot !== null;
+  const showChrome = chrome === "full";
+  const separated = shot ? Boolean(shot.separated) : separatedState;
+  const activeHighlight = shot ? (shot.highlightStructure ?? null) : highlightedStructure;
+  const reducedMotion = usePrefersReducedMotion();
+  // Set by OrbitControls' onStart when the user grabs the camera; the shot rig
+  // reads it (pauses the turntable, stops a flight) and clears it on a new id.
+  const userControlRef = useRef(false);
 
   // In a short host (the clinical 2x2 tile) the Structures list starts
   // collapsed so it cannot crowd out the layer legend.
@@ -798,6 +960,42 @@ export function BrainTwinScene({
     setSeparated(false);
     setSelected(null);
   }, [input?.caseId]);
+
+  // Directed mode: what the camera frames. Computed from the real meshed
+  // geometry (bounding boxes), so it is right for THIS case's brain and tumour.
+  const brainBounds = useMemo(() => {
+    if (!geometries) return null;
+    const parts = [boundsOf(geometries.brainLeft), boundsOf(geometries.brainRight)];
+    return unionBounds(parts.filter((b): b is Bounds => b !== null));
+  }, [geometries]);
+
+  const focusId = shot ? focusKey(shot.focus) : null;
+  const focusFrame = useMemo(() => {
+    if (!geometries || focusId === null || !shot) return null;
+    const tumour: Partial<Record<ClassName, Bounds>> = {};
+    for (const cls of Object.keys(geometries.tumor) as ClassName[]) {
+      const geom = geometries.tumor[cls];
+      const b = geom ? boundsOf(geom) : null;
+      if (b) tumour[cls] = b;
+    }
+    // A shell lives inside a hemisphere group that slides sideways when the
+    // brain is separated (X < 0 group moves -GAP, the other +GAP), so its
+    // world position is its mesh position plus that slide. Same side rule as
+    // TwinModel's structureSides.
+    const structures = new Map<number, Bounds>();
+    for (const [index, geom] of structureGeometries ?? []) {
+      const local = boundsOf(geom);
+      if (!local) continue;
+      const side = (local.min[0] + local.max[0]) / 2 < 0 ? -1 : 1;
+      const shifted = boundsOf(geom, separated ? side * HEMISPHERE_GAP : 0);
+      if (shifted) structures.set(index, shifted);
+    }
+    const bounds = resolveFocusBounds(shot.focus, { brain: brainBounds, tumour, structures });
+    return bounds ? boundsCenterRadius(bounds, MIN_FOCUS_RADIUS) : null;
+    // `shot.focus` is read through its stable key (focusId): a parent that
+    // builds a fresh focus object every render must not look like a new focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geometries, structureGeometries, brainBounds, focusId, separated]);
 
   const dollyTarget = useMemo(() => {
     if (selected && result?.tumorCentroidScene) {
@@ -829,7 +1027,10 @@ export function BrainTwinScene({
       : null;
 
   return (
-    <div ref={hostRef} className="relative h-full w-full">
+    // OrbitControls writes an inline touch-action:none on the canvas when it
+    // connects, so a plain style prop would lose; an !important class wins.
+    // pan-y keeps a vertical swipe scrolling the page, a horizontal one orbits.
+    <div ref={hostRef} className={`relative h-full w-full ${allowZoom ? "" : "[&_canvas]:touch-pan-y!"}`}>
       <Canvas
         camera={{ position: [0, 0.3, 2.6], fov: 42 }}
         onPointerMissed={() => {
@@ -854,30 +1055,50 @@ export function BrainTwinScene({
               <TwinModel
                 geometries={opaque(geometries)}
                 separated={separated}
-                onToggleSeparate={() => setSeparated((v) => !v)}
+                onToggleSeparate={() => {
+                  if (!directed) setSeparated((v) => !v);
+                }}
                 selected={selected}
                 onSelect={setSelected}
                 colorsByClass={opaque(colorsByClass)}
                 structureGeometries={opaque(structureGeometries)}
-                highlightedStructure={highlightedStructure}
+                highlightedStructure={activeHighlight}
                 onStructureSelect={onStructureSelect}
+                shot={shot}
+                reducedMotion={reducedMotion}
+                brainBounds={brainBounds}
               />
-              <CameraDolly controlsRef={controlsRef} target={dollyTarget} />
+              {shot && focusFrame ? (
+                <TwinShotRig
+                  controlsRef={controlsRef}
+                  shot={shot}
+                  focus={focusFrame}
+                  reducedMotion={reducedMotion}
+                  userControlRef={userControlRef}
+                />
+              ) : (
+                !directed && <CameraDolly controlsRef={controlsRef} target={dollyTarget} />
+              )}
             </>
           )}
         </Suspense>
         <OrbitControls
           ref={controlsRef}
           enablePan={false}
-          enableZoom
-          minDistance={1.1}
-          maxDistance={4.5}
+          enableZoom={allowZoom}
+          // A directed shot may frame something small (a single atlas shell)
+          // or pull right back, so it needs a wider range than free orbit.
+          minDistance={directed ? SHOT_MIN_DISTANCE : 1.1}
+          maxDistance={directed ? SHOT_MAX_DISTANCE : 4.5}
+          onStart={() => {
+            userControlRef.current = true;
+          }}
           rotateSpeed={0.6}
           zoomSpeed={0.7}
         />
       </Canvas>
 
-      {badge && (
+      {showChrome && badge && (
         <div
           data-testid="twin-badge"
           role="status"
@@ -899,9 +1120,9 @@ export function BrainTwinScene({
         </div>
       )}
 
-      {geometries && (
+      {showChrome && geometries && (
         <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-18rem)] truncate text-xs text-text-dim">
-          Drag to orbit · scroll to zoom · click a hemisphere to separate
+          {directed ? "Drag to orbit · scroll to zoom" : "Drag to orbit · scroll to zoom · click a hemisphere to separate"}
           {structureGeometries && structureGeometries.size > 0 ? " · click a structure" : ""}
         </div>
       )}
@@ -910,7 +1131,7 @@ export function BrainTwinScene({
           open at once) stack in one flex column rather than two independently
           top-positioned cards, so a tall tumour card never overlaps the
           structure card beneath it. */}
-      {geometries && (selected || (highlightedStructure !== null && atlas)) && (
+      {showChrome && geometries && (selected || (activeHighlight !== null && atlas)) && (
         <div className="absolute top-3 right-3 flex w-56 flex-col gap-2">
           {selected && result && (
             <div className="glass-panel px-3 py-3">
@@ -945,12 +1166,12 @@ export function BrainTwinScene({
             </div>
           )}
 
-          {highlightedStructure !== null &&
+          {activeHighlight !== null &&
             atlas &&
             (() => {
-              const row = structureRow(atlas.table, highlightedStructure);
+              const row = structureRow(atlas.table, activeHighlight);
               if (!row) return null; // stale index (a report/atlas version mismatch) - nothing to show
-              const detail = structureDetail?.(highlightedStructure) ?? null;
+              const detail = structureDetail?.(activeHighlight) ?? null;
               return (
                 <div
                   data-testid="twin-structure-detail"
@@ -959,7 +1180,7 @@ export function BrainTwinScene({
                   <div className="mb-1 flex items-center gap-2">
                     <span
                       className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-                      style={{ backgroundColor: structureColorHex(highlightedStructure) }}
+                      style={{ backgroundColor: structureColorHex(activeHighlight) }}
                       aria-hidden="true"
                     />
                     <span className="font-mono text-xs text-text-primary">{row.name}</span>
@@ -995,7 +1216,7 @@ export function BrainTwinScene({
 
       {/* Bottom-right column holding BOTH overlays (structures above, layer
           legend below) so they can never overlap each other. */}
-      {(activeLayer || (structureGeometries && structureGeometries.size > 0)) && (
+      {showChrome && (activeLayer || (structureGeometries && structureGeometries.size > 0)) && (
         <div className="absolute right-3 bottom-3 flex max-h-[calc(100%-1.5rem)] flex-col items-end gap-2 overflow-hidden">
           {structureGeometries && structureGeometries.size > 0 && atlas && (
             <div

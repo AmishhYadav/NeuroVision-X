@@ -8,11 +8,20 @@
 // Layout vocabulary, matching the rest of the "reading room" system:
 // hairline rows instead of boxes; figures in the mono face, words in the
 // text face; tables where the data really is a table (WT/TC/ET x measure).
+//
+// Scroll-linked twin: a row that has a step (see lib/reportShots.ts) carries
+// data-step-id, lights up while its step is on the stage, and lights its step
+// on hover (useDirector). The rows only mark themselves; the page decides what
+// the brain does.
 import { useState } from "react";
+import { motion } from "motion/react";
 import type { AnatomyStructureRow, BurdenBlock, ReportResponse } from "../../api";
 import { formatPercent } from "../../lib/report";
 import { isFigure, regionTable, type RegionKey, type RegionTable } from "../../lib/reportLayout";
 import type { InterpretedFact, InterpretedSection } from "../../lib/reportInterpretation";
+import { COMPOSITION_STEP } from "../../lib/reportShots";
+import { stepIdFor, useDirector } from "./directorContext";
+import { CountUp, GrowIn, tween, useReduce } from "./motion";
 
 const REGION_NAME: Record<RegionKey, string> = {
   WT: "Whole tumour",
@@ -25,6 +34,23 @@ function valueClass(value: string): string {
   return isFigure(value) ? "font-mono tabular" : "";
 }
 
+/** The attributes that make a row (or a bar segment) a step: its id, whether it is lit, and hover. */
+function useStepAttrs(): (stepId: string | null) => Record<string, unknown> {
+  const { activeStepId, hover } = useDirector();
+  return (stepId) =>
+    stepId === null
+      ? {}
+      : {
+          "data-step-id": stepId,
+          "data-active": activeStepId === stepId,
+          onPointerEnter: () => hover(stepId),
+          onPointerLeave: () => hover(null),
+        };
+}
+
+/** A step row's lit state: a soft fill, no border accent. */
+const STEP_ROW = "-mx-3 rounded-md px-3 transition-colors duration-200 data-[active=true]:bg-surface-raised";
+
 // --------------------------------------------------------------------- //
 // Generic: a ledger of label / value rows
 // --------------------------------------------------------------------- //
@@ -32,22 +58,36 @@ function valueClass(value: string): string {
 /** Label left, value right, hairline between rows. One column: the facts
  * are ordered in related runs (ventricles, then deep white matter, ...),
  * and two columns read across rows and split those runs apart. */
-export function FactLedger({ facts }: { facts: InterpretedFact[] }) {
+export function FactLedger({ facts, sectionId }: { facts: InterpretedFact[]; sectionId?: string }) {
+  const { chapters } = useDirector();
+  const stepAttrs = useStepAttrs();
+  const reduce = useReduce();
   if (facts.length === 0) return null;
   return (
     <dl>
-      {facts.map((f, i) => (
-        <div
-          key={i}
-          className="flex items-baseline justify-between gap-6 border-t border-surface-seam py-2.5 break-inside-avoid"
-        >
-          <dt className="min-w-0 text-sm text-text-secondary">
-            {f.label}
-            {f.note && <span className="mt-0.5 block text-xs leading-snug text-text-dim">{f.note}</span>}
-          </dt>
-          <dd className={`shrink-0 text-right text-sm text-text-primary ${valueClass(f.value)}`}>{f.value}</dd>
-        </div>
-      ))}
+      {facts.map((f, i) => {
+        const stepId = sectionId ? stepIdFor(chapters, sectionId, f.label) : null;
+        return (
+          <motion.div
+            key={i}
+            data-reveal=""
+            {...stepAttrs(stepId)}
+            initial={reduce ? false : { opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "0px 0px -6% 0px" }}
+            transition={tween(reduce, 0.45, Math.min(i, 6) * 0.05)}
+            className={`flex items-baseline justify-between gap-6 border-t border-surface-seam break-inside-avoid ${
+              stepId ? `${STEP_ROW} py-4 lg:py-5` : "py-2.5"
+            }`}
+          >
+            <dt className="min-w-0 text-sm text-text-secondary">
+              {f.label}
+              {f.note && <span className="mt-0.5 block text-xs leading-snug text-text-dim">{f.note}</span>}
+            </dt>
+            <dd className={`shrink-0 text-right text-sm text-text-primary ${valueClass(f.value)}`}>{f.value}</dd>
+          </motion.div>
+        );
+      })}
     </dl>
   );
 }
@@ -113,11 +153,13 @@ function TabledFacts({ facts, caption }: { facts: InterpretedFact[]; caption: st
 export function KeyFigures({ facts }: { facts: InterpretedFact[] }) {
   if (facts.length === 0) return null;
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-surface-seam py-5 sm:grid-cols-3 md:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
       {facts.map((f, i) => (
-        <div key={i} className="min-w-0">
+        <div key={i} className="min-w-0 border-t border-surface-seam pt-3">
           <dt className="eyebrow">{f.label}</dt>
-          <dd className={`mt-1 text-xl text-text-primary ${valueClass(f.value)}`}>{f.value}</dd>
+          <dd className={`mt-1 text-2xl text-text-primary ${valueClass(f.value)}`}>
+            <CountUp text={f.value} delay={0.15 + i * 0.08} />
+          </dd>
         </div>
       ))}
     </dl>
@@ -132,29 +174,38 @@ interface Segment {
   value: unknown;
   color: string;
   label: string;
+  /** The twin step this segment lights (COMPOSITION_STEP). */
+  stepId: string;
 }
 
 function finite(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
-/** One stacked share bar with its legend. Null if any share is missing. */
+/** One stacked share bar with its legend. Null if any share is missing. The bar and its legend rows light the same step, so
+ * pointing at a coloured segment or reading down the legend peels the tumour the same way. */
 function ShareBar({ title, segments }: { title: string; segments: Segment[] }) {
+  const stepAttrs = useStepAttrs();
   if (!segments.every((s) => finite(s.value))) return null;
   return (
     <figure className="m-0 break-inside-avoid">
       <figcaption className="text-xs font-medium text-text-dim">{title}</figcaption>
-      <div className="mt-2 flex h-3 w-full gap-px overflow-hidden rounded-sm bg-surface-raised" aria-hidden="true">
+      <GrowIn className="mt-2 flex h-3 w-full gap-px overflow-hidden rounded-sm bg-surface-raised" delay={0.1}>
+        {segments.map((s) => {
+          const { "data-step-id": _id, "data-active": _active, ...handlers } = stepAttrs(s.stepId);
+          return <div key={s.label} {...handlers} className={s.color} style={{ width: `${(s.value as number) * 100}%` }} />;
+        })}
+      </GrowIn>
+      <ul className="mt-3 flex list-none flex-col p-0 text-sm text-text-secondary">
         {segments.map((s) => (
-          <div key={s.label} className={s.color} style={{ width: `${(s.value as number) * 100}%` }} />
-        ))}
-      </div>
-      <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 p-0 text-sm text-text-secondary">
-        {segments.map((s) => (
-          <li key={s.label} className="flex list-none items-center gap-2">
+          <li
+            key={s.label}
+            {...stepAttrs(s.stepId)}
+            className={`${STEP_ROW} flex items-center gap-2 py-2.5 lg:py-3`}
+          >
             <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${s.color}`} aria-hidden="true" />
             {s.label}
-            <span className="font-mono tabular text-text-primary">{formatPercent(s.value as number)}</span>
+            <span className="ml-auto font-mono tabular text-text-primary">{formatPercent(s.value as number)}</span>
           </li>
         ))}
       </ul>
@@ -164,13 +215,13 @@ function ShareBar({ title, segments }: { title: string; segments: Segment[] }) {
 
 function CompositionFacts({ facts, fractions }: { facts: InterpretedFact[]; fractions: BurdenBlock }) {
   const wt: Segment[] = [
-    { value: fractions.frac_edema_of_wt, color: "bg-data-oedema", label: "Swelling" },
-    { value: fractions.frac_enhancing_of_wt, color: "bg-data-enhancing", label: "Enhancing" },
-    { value: fractions.frac_necrotic_of_wt, color: "bg-data-necrotic", label: "Necrotic" },
+    { value: fractions.frac_edema_of_wt, color: "bg-data-oedema", label: "Swelling", stepId: COMPOSITION_STEP.wtOedema },
+    { value: fractions.frac_enhancing_of_wt, color: "bg-data-enhancing", label: "Enhancing", stepId: COMPOSITION_STEP.wtEnhancing },
+    { value: fractions.frac_necrotic_of_wt, color: "bg-data-necrotic", label: "Necrotic", stepId: COMPOSITION_STEP.wtNecrotic },
   ];
   const tc: Segment[] = [
-    { value: fractions.frac_enhancing_of_tc, color: "bg-data-enhancing", label: "Enhancing" },
-    { value: fractions.frac_necrotic_of_tc, color: "bg-data-necrotic", label: "Necrotic" },
+    { value: fractions.frac_enhancing_of_tc, color: "bg-data-enhancing", label: "Enhancing", stepId: COMPOSITION_STEP.tcEnhancing },
+    { value: fractions.frac_necrotic_of_tc, color: "bg-data-necrotic", label: "Necrotic", stepId: COMPOSITION_STEP.tcNecrotic },
   ];
   const wtDrawn = wt.every((s) => finite(s.value));
   const tcDrawn = tc.every((s) => finite(s.value));
@@ -180,7 +231,7 @@ function CompositionFacts({ facts, fractions }: { facts: InterpretedFact[]; frac
     (f) => !((wtDrawn && f.label.endsWith(" of WT")) || (tcDrawn && f.label.endsWith(" of TC"))),
   );
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <ShareBar title="Share of the whole marked region" segments={wt} />
       <ShareBar title="Within the solid core" segments={tc} />
       <FactLedger facts={rest} />
@@ -209,6 +260,8 @@ function RegionsFacts({
   nInvolved: number | null;
 }) {
   const [showAll, setShowAll] = useState(false);
+  const { chapters } = useDirector();
+  const stepAttrs = useStepAttrs();
   const summary = facts.slice(0, 2);
   const rowFacts = facts.slice(2);
   const n = Math.min(rowFacts.length, structures.length);
@@ -235,17 +288,19 @@ function RegionsFacts({
               const s = structures[i];
               const width = finite(s.frac_of_structure) ? Math.min(100, Math.max(0, s.frac_of_structure * 100)) : 0;
               const collapsed = collapsible && !showAll && i >= REGIONS_SHOWN;
+              const stepId = collapsed ? null : stepIdFor(chapters, "regions", rowFacts[i].label);
               return (
                 <li
                   key={i}
-                  className={`${collapsed ? "hidden print:grid" : "grid"} grid-cols-[minmax(0,1fr)_4rem_4.5rem] items-center sm:grid-cols-[minmax(0,1fr)_5rem_6.5rem] gap-x-4 border-b border-surface-seam/60 py-2 break-inside-avoid`}
+                  {...stepAttrs(stepId)}
+                  className={`${collapsed ? "hidden print:grid" : "grid"} ${STEP_ROW} grid-cols-[minmax(0,1fr)_4rem_4.5rem] items-center sm:grid-cols-[minmax(0,1fr)_5rem_6.5rem] gap-x-4 border-b border-surface-seam/60 py-3 break-inside-avoid lg:py-4`}
                 >
                   <span className="min-w-0">
                     <span className="block text-sm leading-snug text-text-primary">
                       {rowFacts[i].label}
                     </span>
                     <span className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-surface-raised" aria-hidden="true">
-                      <span className="block h-full rounded-full bg-brand-primary/80" style={{ width: `${width}%` }} />
+                      <GrowIn delay={Math.min(i, 8) * 0.04} className="h-full rounded-full bg-brand-primary/80" style={{ width: `${width}%` }} />
                     </span>
                   </span>
                   <span className="text-right font-mono tabular text-sm text-text-primary">
@@ -281,14 +336,23 @@ function RegionsFacts({
 /** One hairline row per limit: what is not claimed, then why. Rendered as
  * `ol > li` (the e2e smoke test counts them against the API). */
 function LimitsFacts({ facts }: { facts: InterpretedFact[] }) {
+  const reduce = useReduce();
   if (facts.length === 0) return null;
   return (
-    <ol className="m-0 grid list-none gap-x-10 p-0 sm:grid-cols-2">
+    <ol className="m-0 list-none p-0">
       {facts.map((f, i) => (
-        <li key={i} className="border-t border-surface-seam py-4 break-inside-avoid">
+        <motion.li
+          key={i}
+          data-reveal=""
+          initial={reduce ? false : { opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "0px 0px -6% 0px" }}
+          transition={tween(reduce, 0.45, Math.min(i, 6) * 0.05)}
+          className="border-t border-surface-seam py-4 break-inside-avoid"
+        >
           <p className="text-sm font-semibold text-text-primary first-letter:uppercase">{f.label}</p>
           {f.note && <p className="mt-1 text-sm leading-relaxed text-text-secondary">{f.note}</p>}
-        </li>
+        </motion.li>
       ))}
     </ol>
   );
@@ -319,6 +383,6 @@ export function SectionFacts({ section, report }: { section: InterpretedSection;
     case "connectivity":
       return <TabledFacts facts={section.facts} caption="Connected pieces by tumour region" />;
     default:
-      return <FactLedger facts={section.facts} />;
+      return <FactLedger facts={section.facts} sectionId={section.id} />;
   }
 }
