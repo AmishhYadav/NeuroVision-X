@@ -2,8 +2,10 @@
 
 Draft for MasterPlan W5.8. Written 2026-11-30 by an AI assistant from what the repository records.
 It claims no verification by the author unless the repository records it. Every `TODO(author)` is a
-fact only the author can supply. Check MELBA's current policy on AI use before submitting
-(TODO(author); not recorded in the repository).
+fact only the author can supply. Check the chosen IEEE journal's current policy on AI use before submitting
+(TODO(author); venue not yet chosen). Recorded 2026-12-03: the author asked the assistant to write the
+Introduction and abstract and chose not to read the neighbouring papers in full (W5.1); the text below
+must not say otherwise.
 
 ## Part 1. Proposed text for the manuscript
 
@@ -13,8 +15,9 @@ fact only the author can supply. Check MELBA's current policy on AI use before s
 > the assistant; in the working arrangement recorded in the repository, one AI session designed
 > modules and wrote their specifications, and other AI agents implemented and reviewed them.
 > TODO(author): state which research questions, experiments, decision rules and interpretations you
-> decided yourself. The Introduction and abstract are TODO(author): confirm that you wrote them, and
-> name any other section you rewrote. TODO(author): state what you checked yourself and how. The
+> decided yourself. Every section of the manuscript, including the Introduction and abstract, was
+> drafted by the assistant. TODO(author): name any section you later rewrote yourself, and state what
+> you checked yourself and how. The
 > author takes responsibility for the content, including errors introduced by the assistant that were
 > not caught.
 

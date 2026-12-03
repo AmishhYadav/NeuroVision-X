@@ -26,10 +26,10 @@
 \maketitle
 
 \begin{abstract}
-	% TODO: abstract (author writes). Decided 2026-12-03: nnU-Net is co-primary in the abstract (outline.md).
-	% Use the results wording for the stronger model (review M4): it changes the size of the violation
-	% cell by cell, not the count.
-	\textit{[Draft pending: abstract]}
+	% Drafted by Claude 2026-12-03 at the author's request (disclose in ai_assistance.md). nnU-Net co-primary
+	% (outline.md); stronger-model wording per review M4; "both examined during development" per review M5
+	% until the W3.1 lockbox result exists. Numbers from audited Results sentences. ~240 words.
+	Conformal risk control gives a segmentation model a distribution-free bound on the fraction of tumour it misses, provided the calibration and test data are exchangeable. We measure where that proviso fails for brain-tumour segmentation, with three models trained on BraTS 2021: a baseline 3D U-Net, a dual-encoder network and nnU-Net. In distribution the expectation (CRC) and high-probability (RCPS) bounds held in 50 of 54 re-split cells. Under five controlled acquisition corruptions the frozen miss rate rose with severity for bias field, gamma, Rician noise and motion, but fell for thick slices, where the models over-segment and a miss-rate bound cannot see the error. On two external cohorts, both examined during development (sub-Saharan African adults, $n=60$; paediatric, $n=99$), CRC was violated in 7 of 12 whole-tumour and tumour-core cells for every model; the stronger nnU-Net changed the size of the violation cell by cell, not the count. Paediatric tumour core, whose reference labels non-enhancing tissue as core, failed at every risk level for every model, with a miss-rate floor (0.356 to 0.486) that no threshold removes. Elsewhere, refitting on a site's own cases restored the whole-tumour bound with about 5, 15 to 20 and 25 to 40 labelled cases at $\alpha=0.20$, 0.10 and 0.05. No label-free failure signal was best in every cohort, and a refusal gate certified on BraTS held on BraTS test but was violated on every paediatric cell. The bound holds where the data are exchangeable; a site has to check that they are.
 \end{abstract}
 
 \begin{IEEEkeywords}

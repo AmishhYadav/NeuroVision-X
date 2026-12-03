@@ -1,0 +1,55 @@
+# Number registry for paper/sections/01_introduction.tex (entries copied from 05_results/06_discussion)
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/sections/01_introduction.tex --registry paper/number_registry/01_introduction.yaml
+numbers:
+- id: i_k_wt_20
+  text: about 5, 15
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: i_k_wt_05_lo
+  text: 25 to 40 labelled
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: i_k_wt_05_hi
+  text: to 40 labelled cases
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: i_d_ref_pct
+  text: 39\% of studies
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: 'completion: refused (input_qc (pre-preprocessing))'
+    column: atlas
+  column: value
+  scale: 100.0
+- id: i_d_e2_k
+  text: 18 of the 20
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: carried.k
