@@ -1,0 +1,109 @@
+site,k,region,alpha,guarantee,n_draws,n_FEASIBLE,n_NEEDS_MORE_CASES,n_UNRESTORABLE,n_recommended,mean_heldout_miss,mcse_heldout_miss,p_heldout_exceeds_alpha,share_broken_promise,heldout_n_min,judged,not_judged_reason,promise_kept,truly_unrestorable,unrestorable_said,unrestorable_correct,unrestorable_missed,frozen_agreement
+ssa,10,ET,0.05,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,True,0,0,0,1
+ssa,10,ET,0.05,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,True,0,0,0,1
+ssa,10,ET,0.1,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,True,0,0,0,0.68
+ssa,10,ET,0.1,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,True,0,0,0,0.85
+ssa,10,ET,0.2,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.85
+ssa,10,ET,0.2,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.75
+ssa,10,TC,0.05,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.86
+ssa,10,TC,0.05,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.71
+ssa,10,TC,0.1,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.33
+ssa,10,TC,0.1,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.88
+ssa,10,TC,0.2,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.83
+ssa,10,TC,0.2,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.32
+ssa,10,WT,0.05,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.75
+ssa,10,WT,0.05,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.66
+ssa,10,WT,0.1,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.83
+ssa,10,WT,0.1,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.69
+ssa,10,WT,0.2,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.79
+ssa,10,WT,0.2,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.79
+ssa,20,ET,0.05,crc,100,0,99,1,0,,,,0,,False,no threshold recommended,,True,1,1,0,1
+ssa,20,ET,0.05,rcps,100,0,99,1,0,,,,0,,False,no threshold recommended,,True,1,1,0,1
+ssa,20,ET,0.1,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,True,0,0,0,0.87
+ssa,20,ET,0.1,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,True,0,0,0,0.87
+ssa,20,ET,0.2,crc,100,22,78,0,22,0.241161416033,0.00757988641599,0.818181818182,0.18,40,True,,False,False,0,0,0,1
+ssa,20,ET,0.2,rcps,100,22,78,0,22,0.155781393414,0.00468452989451,0.0909090909091,0.02,40,True,,True,False,0,0,0,0.95
+ssa,20,TC,0.05,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.96
+ssa,20,TC,0.05,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.75
+ssa,20,TC,0.1,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.68
+ssa,20,TC,0.1,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.99
+ssa,20,TC,0.2,crc,100,89,11,0,89,0.159479650836,0.0046223222775,0.157303370787,0.14,40,True,,True,False,0,0,0,0.99
+ssa,20,TC,0.2,rcps,100,89,11,0,89,0.0720940713199,0.00436033063479,0,0,40,True,,True,False,0,0,0,0.7
+ssa,20,WT,0.05,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.89
+ssa,20,WT,0.05,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.52
+ssa,20,WT,0.1,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.93
+ssa,20,WT,0.1,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.81
+ssa,20,WT,0.2,crc,100,100,0,0,100,0.143008439391,0.00351302942053,0,0,40,True,,True,False,0,0,0,0.88
+ssa,20,WT,0.2,rcps,100,100,0,0,100,0.0650650724941,0.00394491874871,0,0,40,True,,True,False,0,0,0,0.89
+ssa,40,ET,0.05,crc,100,0,60,40,0,,,,0,,False,no threshold recommended,,True,40,40,0,1
+ssa,40,ET,0.05,rcps,100,0,60,40,0,,,,0,,False,no threshold recommended,,True,40,40,0,1
+ssa,40,ET,0.1,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,True,0,0,0,1
+ssa,40,ET,0.1,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,True,0,0,0,0.76
+ssa,40,ET,0.2,crc,100,48,52,0,48,0.201879798611,0.00979038013181,0.5625,0.27,20,False,held-out n < 30,,False,0,0,0,1
+ssa,40,ET,0.2,rcps,100,48,52,0,48,0.161779041667,0.00806464231761,0.25,0.12,20,False,held-out n < 30,,False,0,0,0,1
+ssa,40,TC,0.05,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.99
+ssa,40,TC,0.05,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.87
+ssa,40,TC,0.1,crc,100,55,45,0,55,0.0979947102324,0.00634893752371,0.527272727273,0.29,20,False,held-out n < 30,,False,0,0,0,0.97
+ssa,40,TC,0.1,rcps,100,55,45,0,55,0.0619660708694,0.00539308246288,0.2,0.11,20,False,held-out n < 30,,False,0,0,0,0.94
+ssa,40,TC,0.2,crc,100,100,0,0,100,0.168776208739,0.00510815163406,0.27,0.27,20,False,held-out n < 30,,False,0,0,0,1
+ssa,40,TC,0.2,rcps,100,100,0,0,100,0.115570470066,0.00563994641528,0.08,0.08,20,False,held-out n < 30,,False,0,0,0,0.99
+ssa,40,WT,0.05,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.9
+ssa,40,WT,0.05,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.69
+ssa,40,WT,0.1,crc,100,100,0,0,100,0.0739771286144,0.00408913615584,0.31,0.31,20,False,held-out n < 30,,False,0,0,0,0.93
+ssa,40,WT,0.1,rcps,100,100,0,0,100,0.0369729367523,0.00380196271128,0.08,0.08,20,False,held-out n < 30,,False,0,0,0,0.79
+ssa,40,WT,0.2,crc,100,100,0,0,100,0.168273355056,0.00435693200955,0.22,0.22,20,False,held-out n < 30,,False,0,0,0,0.87
+ssa,40,WT,0.2,rcps,100,100,0,0,100,0.122563255687,0.00461182408873,0.06,0.06,20,False,held-out n < 30,,False,0,0,0,0.87
+ped,10,ET,0.05,crc,100,0,76,24,0,,,,0,,False,no threshold recommended,,True,24,24,0,1
+ped,10,ET,0.05,rcps,100,0,76,24,0,,,,0,,False,no threshold recommended,,True,24,24,0,1
+ped,10,ET,0.1,crc,100,0,85,15,0,,,,0,,False,no threshold recommended,,True,15,15,0,0.69
+ped,10,ET,0.1,rcps,100,0,85,15,0,,,,0,,False,no threshold recommended,,True,15,15,0,0.48
+ped,10,ET,0.2,crc,100,0,97,3,0,,,,0,,False,no threshold recommended,,True,3,3,0,0.49
+ped,10,ET,0.2,rcps,100,0,97,3,0,,,,0,,False,no threshold recommended,,True,3,3,0,0.38
+ped,10,TC,0.05,crc,100,0,48,52,0,,,,0,,False,no threshold recommended,,True,52,52,0,1
+ped,10,TC,0.05,rcps,100,0,48,52,0,,,,0,,False,no threshold recommended,,True,52,52,0,1
+ped,10,TC,0.1,crc,100,0,67,33,0,,,,0,,False,no threshold recommended,,True,33,33,0,1
+ped,10,TC,0.1,rcps,100,0,67,33,0,,,,0,,False,no threshold recommended,,True,33,33,0,1
+ped,10,TC,0.2,crc,100,0,96,4,0,,,,0,,False,no threshold recommended,,True,4,4,0,1
+ped,10,TC,0.2,rcps,100,0,96,4,0,,,,0,,False,no threshold recommended,,True,4,4,0,1
+ped,10,WT,0.05,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.08
+ped,10,WT,0.05,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.01
+ped,10,WT,0.1,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.07
+ped,10,WT,0.1,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.89
+ped,10,WT,0.2,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.8
+ped,10,WT,0.2,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.8
+ped,20,ET,0.05,crc,100,0,10,90,0,,,,0,,False,no threshold recommended,,True,90,90,0,1
+ped,20,ET,0.05,rcps,100,0,10,90,0,,,,0,,False,no threshold recommended,,True,90,90,0,1
+ped,20,ET,0.1,crc,100,0,28,72,0,,,,0,,False,no threshold recommended,,True,72,72,0,0.92
+ped,20,ET,0.1,rcps,100,0,28,72,0,,,,0,,False,no threshold recommended,,True,72,72,0,0.8
+ped,20,ET,0.2,crc,100,0,85,15,0,,,,0,,False,no threshold recommended,,True,15,15,0,0.8
+ped,20,ET,0.2,rcps,100,0,85,15,0,,,,0,,False,no threshold recommended,,True,15,15,0,0.77
+ped,20,TC,0.05,crc,100,0,0,100,0,,,,0,,False,no threshold recommended,,True,100,100,0,1
+ped,20,TC,0.05,rcps,100,0,0,100,0,,,,0,,False,no threshold recommended,,True,100,100,0,1
+ped,20,TC,0.1,crc,100,0,3,97,0,,,,0,,False,no threshold recommended,,True,97,97,0,1
+ped,20,TC,0.1,rcps,100,0,3,97,0,,,,0,,False,no threshold recommended,,True,97,97,0,1
+ped,20,TC,0.2,crc,100,0,49,51,0,,,,0,,False,no threshold recommended,,True,51,51,0,1
+ped,20,TC,0.2,rcps,100,0,49,51,0,,,,0,,False,no threshold recommended,,True,51,51,0,1
+ped,20,WT,0.05,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.33
+ped,20,WT,0.05,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.09
+ped,20,WT,0.1,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.16
+ped,20,WT,0.1,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.88
+ped,20,WT,0.2,crc,100,100,0,0,100,0.15405522877,0.00408973652088,0.12,0.12,79,True,,True,False,0,0,0,0.92
+ped,20,WT,0.2,rcps,100,100,0,0,100,0.0734483685949,0.00378941997208,0,0,79,True,,True,False,0,0,0,0.92
+ped,40,ET,0.05,crc,100,0,0,100,0,,,,0,,False,no threshold recommended,,True,100,100,0,1
+ped,40,ET,0.05,rcps,100,0,0,100,0,,,,0,,False,no threshold recommended,,True,100,100,0,1
+ped,40,ET,0.1,crc,100,0,1,99,0,,,,0,,False,no threshold recommended,,True,99,99,0,1
+ped,40,ET,0.1,rcps,100,0,1,99,0,,,,0,,False,no threshold recommended,,True,99,99,0,1
+ped,40,ET,0.2,crc,100,0,54,46,0,,,,0,,False,no threshold recommended,,True,46,46,0,1
+ped,40,ET,0.2,rcps,100,0,54,46,0,,,,0,,False,no threshold recommended,,True,46,46,0,1
+ped,40,TC,0.05,crc,100,0,0,100,0,,,,0,,False,no threshold recommended,,True,100,100,0,1
+ped,40,TC,0.05,rcps,100,0,0,100,0,,,,0,,False,no threshold recommended,,True,100,100,0,1
+ped,40,TC,0.1,crc,100,0,0,100,0,,,,0,,False,no threshold recommended,,True,100,100,0,1
+ped,40,TC,0.1,rcps,100,0,0,100,0,,,,0,,False,no threshold recommended,,True,100,100,0,1
+ped,40,TC,0.2,crc,100,0,6,94,0,,,,0,,False,no threshold recommended,,True,94,94,0,1
+ped,40,TC,0.2,rcps,100,0,6,94,0,,,,0,,False,no threshold recommended,,True,94,94,0,1
+ped,40,WT,0.05,crc,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.72
+ped,40,WT,0.05,rcps,100,0,100,0,0,,,,0,,False,no threshold recommended,,False,0,0,0,0.16
+ped,40,WT,0.1,crc,100,100,0,0,100,0.0774793200854,0.00336696934456,0.25,0.25,59,True,,True,False,0,0,0,0.3
+ped,40,WT,0.1,rcps,100,100,0,0,100,0.0406546912251,0.00264094869653,0.02,0.02,59,True,,True,False,0,0,0,0.92
+ped,40,WT,0.2,crc,100,100,0,0,100,0.173934885721,0.00376899706333,0.23,0.23,59,True,,True,False,0,0,0,0.9
+ped,40,WT,0.2,rcps,100,100,0,0,100,0.12661463306,0.00414569939302,0.03,0.03,59,True,,True,False,0,0,0,0.89

@@ -44,6 +44,8 @@ guarantees: [crc, rcps]
 regions: [WT, TC, ET]
 empty: {ET: zero, TC: exclude, WT: exclude} # conformal v2 rule, same as the kit
 delta: 0.1
+install_guarantee: rcps # the guarantee the kit tells a site to install (configs/onboarding/default.yaml)
+min_heldout_n: 30 # a cell is judged only if at least this many held-out cases can be scored
 betas: [0.05, 0.10]
 dice_bar: 0.7
 

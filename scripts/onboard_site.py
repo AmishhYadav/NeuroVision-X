@@ -200,6 +200,7 @@ def run(cfg: DictConfig) -> dict[str, Path]:
             alphas=alphas,
             guarantees=guarantees,
             delta=float(cfg.delta),
+            delta_floor=float(cfg.delta_floor),
             empty=empty,
             n_splits=int(cfg.n_splits),
             calib_frac=float(cfg.calib_frac),
@@ -242,6 +243,7 @@ def run(cfg: DictConfig) -> dict[str, Path]:
             gate=gate,
             provenance=provenance,
             overwrite=bool(cfg.overwrite),
+            install_guarantee=str(cfg.install_guarantee),
         ),
     )
 

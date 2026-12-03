@@ -1,0 +1,305 @@
+{
+  "site": "bridge_ssa_v3",
+  "model": "neurovision",
+  "install_guarantee": "rcps",
+  "verdict_rule": "v2-floor-ci",
+  "thresholds": [
+    {
+      "region": "WT",
+      "alpha": 0.05,
+      "guarantee": "crc",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": 0.015848931925,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.0,
+      "floor_hi": 0.04505348205566406
+    },
+    {
+      "region": "WT",
+      "alpha": 0.05,
+      "guarantee": "rcps",
+      "install": true,
+      "threshold": 0.000398107171,
+      "fitted_threshold_not_for_install": 0.000398107171,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.0,
+      "floor_hi": 0.04505348205566406
+    },
+    {
+      "region": "WT",
+      "alpha": 0.1,
+      "guarantee": "crc",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": 0.45,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.0,
+      "floor_hi": 0.04505348205566406
+    },
+    {
+      "region": "WT",
+      "alpha": 0.1,
+      "guarantee": "rcps",
+      "install": true,
+      "threshold": 0.079432823472,
+      "fitted_threshold_not_for_install": 0.079432823472,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.0,
+      "floor_hi": 0.04505348205566406
+    },
+    {
+      "region": "WT",
+      "alpha": 0.2,
+      "guarantee": "crc",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": 0.96,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.0,
+      "floor_hi": 0.04505348205566406
+    },
+    {
+      "region": "WT",
+      "alpha": 0.2,
+      "guarantee": "rcps",
+      "install": true,
+      "threshold": 0.925,
+      "fitted_threshold_not_for_install": 0.925,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.0,
+      "floor_hi": 0.04505348205566406
+    },
+    {
+      "region": "TC",
+      "alpha": 0.05,
+      "guarantee": "crc",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": 0.000398107171,
+      "verdict": "NEEDS_MORE_CASES",
+      "floor_lo": 0.0,
+      "floor_hi": 0.0642404556274414
+    },
+    {
+      "region": "TC",
+      "alpha": 0.05,
+      "guarantee": "rcps",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": null,
+      "verdict": "NEEDS_MORE_CASES",
+      "floor_lo": 0.0,
+      "floor_hi": 0.0642404556274414
+    },
+    {
+      "region": "TC",
+      "alpha": 0.1,
+      "guarantee": "crc",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": 0.031622776602,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.0,
+      "floor_hi": 0.0642404556274414
+    },
+    {
+      "region": "TC",
+      "alpha": 0.1,
+      "guarantee": "rcps",
+      "install": true,
+      "threshold": 0.006309573445,
+      "fitted_threshold_not_for_install": 0.006309573445,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.0,
+      "floor_hi": 0.0642404556274414
+    },
+    {
+      "region": "TC",
+      "alpha": 0.2,
+      "guarantee": "crc",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": 0.7,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.0,
+      "floor_hi": 0.0642404556274414
+    },
+    {
+      "region": "TC",
+      "alpha": 0.2,
+      "guarantee": "rcps",
+      "install": true,
+      "threshold": 0.525,
+      "fitted_threshold_not_for_install": 0.525,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.0,
+      "floor_hi": 0.0642404556274414
+    },
+    {
+      "region": "ET",
+      "alpha": 0.05,
+      "guarantee": "crc",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": null,
+      "verdict": "UNRESTORABLE",
+      "floor_lo": 0.05028820037841797,
+      "floor_hi": 0.15004634857177734
+    },
+    {
+      "region": "ET",
+      "alpha": 0.05,
+      "guarantee": "rcps",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": null,
+      "verdict": "UNRESTORABLE",
+      "floor_lo": 0.05028820037841797,
+      "floor_hi": 0.15004634857177734
+    },
+    {
+      "region": "ET",
+      "alpha": 0.1,
+      "guarantee": "crc",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": null,
+      "verdict": "NEEDS_MORE_CASES",
+      "floor_lo": 0.05028820037841797,
+      "floor_hi": 0.15004634857177734
+    },
+    {
+      "region": "ET",
+      "alpha": 0.1,
+      "guarantee": "rcps",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": null,
+      "verdict": "NEEDS_MORE_CASES",
+      "floor_lo": 0.05028820037841797,
+      "floor_hi": 0.15004634857177734
+    },
+    {
+      "region": "ET",
+      "alpha": 0.2,
+      "guarantee": "crc",
+      "install": false,
+      "threshold": null,
+      "fitted_threshold_not_for_install": 0.007943282347,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.05028820037841797,
+      "floor_hi": 0.15004634857177734
+    },
+    {
+      "region": "ET",
+      "alpha": 0.2,
+      "guarantee": "rcps",
+      "install": true,
+      "threshold": 0.00316227766,
+      "fitted_threshold_not_for_install": 0.00316227766,
+      "verdict": "FEASIBLE",
+      "floor_lo": 0.05028820037841797,
+      "floor_hi": 0.15004634857177734
+    }
+  ],
+  "gates": [
+    {
+      "beta": 0.05,
+      "recommendation": "keep the shipped gate",
+      "lam": 0.1000703026851018,
+      "accept_all": false
+    },
+    {
+      "beta": 0.1,
+      "recommendation": "keep the shipped gate",
+      "lam": 0.2476740628480911,
+      "accept_all": false
+    }
+  ],
+  "provenance": {
+    "k": 60,
+    "n_case_ids": 60,
+    "git_sha": "6e1f2c08093f1a36d4231af95cf9a49d25646f20",
+    "utc_time": "2026-12-03T08:40:20.746433+00:00",
+    "frozen_hashes": {
+      "cohort: per_case_metrics.csv": "6669ccf96074d789a4c2b5f94dabadebd5b7467958862f64ea4440bccc5c7e12",
+      "cohort: logits_n_files": "60",
+      "cohort: logits_total_bytes": "1169760078",
+      "ood: model_sha256": "4cf22f4cee90f8a94ca7db64cc16aac2aaf72b109e511206c4cf384db133d461",
+      "ood: thresholds_sha256": "849565cd09ae23c3542bd94fbd20ff26d25d32be1977b7fc33b3e18bf3981dff",
+      "conformal_fits[neurovision]": "1b91ff01180508e6b2b1a406ffd206bc1e47339ea7d9bc59d081ae1f49e55d7f",
+      "risk_gate_fits": "2345768d1f957ee4f53d52aacd7ee88f3398f7fd7608f3dd2537cc40a5fdb57a",
+      "ood_model": "4cf22f4cee90f8a94ca7db64cc16aac2aaf72b109e511206c4cf384db133d461",
+      "ood_thresholds": "849565cd09ae23c3542bd94fbd20ff26d25d32be1977b7fc33b3e18bf3981dff",
+      "w35_table": "cab1ab8dcbcbf0817884c55e39ceece9cf95ca92a9755a88aaf00282395927b0"
+    },
+    "extra": {
+      "timings_s": {
+        "M1_site_cohort": 8.476,
+        "M2_ood_check": 14.727,
+        "M2_frozen_bound": 0.032,
+        "M3_recalibrate": 12.226,
+        "M4_site_gate": 0.058
+      },
+      "config": {
+        "site_name": "bridge_ssa_v3",
+        "site_prep_dir": "data/preprocessed/brats_ssa",
+        "eval_dir": "outputs/eval_ssa_neurovision",
+        "model_name": "neurovision",
+        "out_dir": "outputs/onboarding/bridge_ssa_v3",
+        "overwrite": false,
+        "dry_run": false,
+        "curves_cache_dir": "outputs/onboarding/bridge_ssa_cache",
+        "min_k": 10,
+        "alphas": [
+          0.05,
+          0.1,
+          0.2
+        ],
+        "guarantees": [
+          "crc",
+          "rcps"
+        ],
+        "regions": [
+          "WT",
+          "TC",
+          "ET"
+        ],
+        "empty": {
+          "ET": "zero",
+          "TC": "exclude",
+          "WT": "exclude"
+        },
+        "delta": 0.1,
+        "delta_floor": 0.1,
+        "install_guarantee": "rcps",
+        "betas": [
+          0.05,
+          0.1
+        ],
+        "dice_bar": 0.7,
+        "n_splits": 1000,
+        "calib_frac": 0.5,
+        "seed": 42,
+        "n_boot": 10000,
+        "annotation_minutes_per_case": 60.0,
+        "frozen": {
+          "conformal_fits": {
+            "neurovision": "results/conformal_v2/fits.csv",
+            "baseline_unet3d": "results/conformal_v2/fits.csv",
+            "nnunet_gatea": "results/conformal_v2_nnunet/fits.csv"
+          },
+          "risk_gate_fits": "results/risk_gate/fits.csv",
+          "ood_model": "outputs/ood/model.json",
+          "ood_thresholds": "outputs/ood/thresholds.json",
+          "w35_table": "results/recalibration_cost/k_needed.csv"
+        },
+        "gate_pipeline": {
+          "neurovision": "NV-ENT",
+          "nnunet_gatea": "NN-ENT"
+        }
+      }
+    }
+  }
+}

@@ -34,6 +34,7 @@ _BORDERLINE_FOOTNOTE = (
     "† fitted on all k cases it meets α; refitted on half the cases it does not reliably "
     "— treat as borderline."
 )
+_GUARANTEES = ("crc", "rcps")
 _LIMITATIONS = (
     "With k cases the intervals are wide; read them, not just the point estimates.",
     "Cross-fit estimates are retrospective, not prospective validation.",
@@ -175,7 +176,50 @@ def _interval_2(lo: Any, hi: Any) -> str:
     return f"[{_num(lo, 2)}, {_num(hi, 2)}]"
 
 
-def _q3_sentence(recal: pd.DataFrame) -> str:
+def _delta_from(provenance: Mapping[str, Any]) -> float | None:
+    """The RCPS delta, from `provenance["delta"]` or the logged config; None if absent."""
+    config = provenance.get("config")
+    value = provenance.get("delta")
+    if value is None and isinstance(config, Mapping):
+        value = config.get("delta")
+    return None if _is_missing(value) else float(value)
+
+
+def _is_install(recal: pd.DataFrame, install_guarantee: str) -> pd.Series:
+    """Rows a site should install: the chosen guarantee AND a FEASIBLE verdict."""
+    guarantee = recal["guarantee"].astype(str).str.lower()
+    return (guarantee == install_guarantee) & (recal["verdict"] == "FEASIBLE")
+
+
+def _install_sentence(recal: pd.DataFrame, install_guarantee: str, delta: float | None) -> str:
+    """Says plainly which rows to install (or that there are none yet)."""
+    name = install_guarantee.upper()
+    candidates = recal[recal["guarantee"].astype(str).str.lower() == install_guarantee]
+    chosen = recal[_is_install(recal, install_guarantee)]
+    if chosen.empty:
+        return (
+            f" No threshold to install yet: no {name} row is FEASIBLE. "
+            "See the k needed column for how many cases each row needs."
+        )
+    cells = ", ".join(f"{r.region}/{_num(r.alpha, 2)}" for r in chosen.itertuples(index=False))
+    promise = (
+        f"at most a {_num(delta, 2)}-chance"
+        if delta is not None
+        else "a small, bounded chance"  # delta unknown: do not invent a number
+    )
+    return (
+        f" Install the {name} thresholds marked FEASIBLE: {len(chosen)} of {len(candidates)} "
+        f"({cells}). They promise, for this site, {promise} that the miss rate exceeds alpha."
+        + (
+            " CRC rows are for reference: CRC promises the miss rate only on average over many "
+            "recalibrations, and with few cases its threshold can be optimistic."
+            if install_guarantee == "rcps"
+            else " RCPS rows are for reference: they are the stricter, high-probability promise."
+        )
+    )
+
+
+def _q3_sentence(recal: pd.DataFrame, install_guarantee: str, delta: float | None) -> str:
     """Q3: can recalibration restore it, and at what cost?"""
     counts = recal["verdict"].value_counts()
     tally = ", ".join(f"{n} {v}" for v, n in counts.items())
@@ -190,7 +234,7 @@ def _q3_sentence(recal: pd.DataFrame) -> str:
     needs = recal[recal["verdict"] == "NEEDS_MORE_CASES"]["k_needed"].dropna()
     if not needs.empty:
         sentence += f" Cells needing more cases need up to {_count(needs.max())}."
-    return sentence
+    return sentence + _install_sentence(recal, install_guarantee, delta)
 
 
 def _q4_sentence(gate: pd.DataFrame) -> str:
@@ -200,11 +244,16 @@ def _q4_sentence(gate: pd.DataFrame) -> str:
 
 
 def _summary_lines(
-    ood: OODCheck, frozen: pd.DataFrame, recal: pd.DataFrame, gate: pd.DataFrame
+    ood: OODCheck,
+    frozen: pd.DataFrame,
+    recal: pd.DataFrame,
+    gate: pd.DataFrame,
+    install_guarantee: str,
+    delta: float | None,
 ) -> list[str]:
     """The Summary bullets, plus the verbatim UNRESTORABLE message when any cell needs it."""
     lines = [f"- {f(x)}" for f, x in ((_q1_sentence, ood), (_q2_sentence, frozen))]
-    lines += [f"- {_q3_sentence(recal)}", f"- {_q4_sentence(gate)}"]
+    lines += [f"- {_q3_sentence(recal, install_guarantee, delta)}", f"- {_q4_sentence(gate)}"]
     if (recal["verdict"] == "UNRESTORABLE").any():
         regions = sorted(set(recal.loc[recal["verdict"] == "UNRESTORABLE", "region"]))
         lines.append(f"- UNRESTORABLE ({', '.join(regions)}): {UNRESTORABLE_MESSAGE}")
@@ -264,12 +313,25 @@ def _has_values(recal: pd.DataFrame, column: str) -> bool:
     return column in recal.columns and bool(recal[column].notna().any())
 
 
-def _recal_section(recal: pd.DataFrame) -> str:
+def _is_install_guarantee(recal: pd.DataFrame, install_guarantee: str) -> pd.Series:
+    """True for rows of the install guarantee (any verdict); used only to order the table."""
+    return recal["guarantee"].astype(str).str.lower() == install_guarantee
+
+
+def _floor_range(row: Mapping[str, Any]) -> str:
+    """`floor_lo–floor_hi` to 3 decimals; a dash if either column is missing or NaN."""
+    lo, hi = row.get("floor_lo"), row.get("floor_hi")
+    if _is_missing(lo) or _is_missing(hi):
+        return "-"
+    return f"{_num(lo)}–{_num(hi)}"
+
+
+def _recal_section(recal: pd.DataFrame, install_guarantee: str) -> str:
     show_hours = _has_values(recal, "hours_k_needed")
     show_ref = _has_values(recal, "reference_k_min")
     show_ref_hours = _has_values(recal, "reference_hours_min")
     headers = [
-        "Region", "α", "Guarantee", "Threshold", "Verdict", "k needed",
+        "Region", "α", "Guarantee", "Install", "Threshold", "Floor range", "Verdict", "k needed",
         "Held-out risk ± MCSE", "Restoration", "Dice", "Volume ratio",
     ]  # fmt: skip
     if show_hours:
@@ -280,14 +342,20 @@ def _recal_section(recal: pd.DataFrame) -> str:
         headers.append("Reference hours")
     footnote = False
     rows = []
-    for r in recal.to_dict("records"):
+    # Install-guarantee rows first; sort_values(kind="stable") keeps the original order otherwise.
+    flags = _is_install_guarantee(recal, install_guarantee)
+    ordered = recal.assign(_first=~flags).sort_values("_first", kind="stable")
+    installs = _is_install(ordered, install_guarantee)
+    for r, installable in zip(ordered.to_dict("records"), installs):
         borderline = r["verdict"] == "FEASIBLE" and r["restoration_class"] != "RESTORED"
         footnote = footnote or borderline
         row = [
             _text(r["region"]),
             _num(r["alpha"], 2),
             str(r["guarantee"]).upper(),
+            "yes" if installable else "no",
             _num(r["threshold"]),
+            _floor_range(r),
             _text(r["verdict"]),
             _count(r["k_needed"]),
             _pm(r["heldout_risk"], r["heldout_mcse"]),
@@ -369,6 +437,20 @@ def _provenance_section(
     return "\n".join(lines)
 
 
+def _limitations(install_guarantee: str) -> tuple[str, ...]:
+    """The fixed limitations plus the line saying which guarantee is installed."""
+    other = "RCPS" if install_guarantee == "crc" else "CRC"
+    kind = (
+        "high-probability, per site"
+        if install_guarantee == "rcps"
+        else "on average over many recalibrations"
+    )
+    return _LIMITATIONS + (
+        f"{other} thresholds are shown for reference only; the installed thresholds are "
+        f"{install_guarantee.upper()} ({kind}).",
+    )
+
+
 def _render_report(
     site_name: str,
     cohort: SiteCohort,
@@ -377,16 +459,19 @@ def _render_report(
     recal: pd.DataFrame,
     gate: pd.DataFrame,
     provenance: Mapping[str, Any],
+    install_guarantee: str,
 ) -> str:
     """Assembles the Markdown page in its fixed section order."""
+    delta = _delta_from(provenance)
     sections = [
         f"# Site onboarding report: {site_name}",
-        "## Summary\n\n" + "\n".join(_summary_lines(ood, frozen, recal, gate)),
+        "## Summary\n\n"
+        + "\n".join(_summary_lines(ood, frozen, recal, gate, install_guarantee, delta)),
         "## 1. Shift check\n\n" + _ood_section(ood),
         "## 2. Shipped bound\n\n" + _bound_section(frozen),
-        "## 3. Recalibration\n\n" + _recal_section(recal),
+        "## 3. Recalibration\n\n" + _recal_section(recal, install_guarantee),
         "## 4. Refusal gate\n\n" + _gate_section(gate),
-        "## Limitations\n\n" + "\n".join(f"- {t}" for t in _LIMITATIONS),
+        "## Limitations\n\n" + "\n".join(f"- {t}" for t in _limitations(install_guarantee)),
         "## Provenance\n\n" + _provenance_section(site_name, cohort, ood, provenance),
     ]
     return "\n\n".join(sections) + "\n"
@@ -407,24 +492,34 @@ def _build_thresholds(
     recal: pd.DataFrame,
     gate: pd.DataFrame,
     provenance: Mapping[str, Any],
+    install_guarantee: str,
 ) -> dict[str, Any]:
-    """The machine-readable bundle. `threshold` is the fit on all k cases, even when the verdict
-    is not FEASIBLE; consumers must read `verdict` before installing it."""
+    """The machine-readable bundle. `threshold` is set only on rows to install (the install
+    guarantee AND FEASIBLE); the fitted value of every row is in `fitted_threshold_not_for_install`.
+    """
+    rules = recal["verdict_rule"].dropna().unique() if "verdict_rule" in recal.columns else []
+    installs = _is_install(recal, install_guarantee).tolist()
     return {
         "site": site_name,
         "model": cohort.model,
+        "install_guarantee": install_guarantee,
+        "verdict_rule": str(rules[0]) if len(rules) else None,
         "thresholds": [
             {
                 "region": r["region"],
                 "alpha": r["alpha"],
                 "guarantee": r["guarantee"],
-                # Install-safety: only a FEASIBLE row exposes a threshold to install. The fitted
+                # Install-safety: only an install row exposes a threshold to install. The fitted
                 # value of any other row is kept under a name that says not to install it.
-                "threshold": r["threshold"] if r["verdict"] == "FEASIBLE" else None,
+                "install": bool(installable),
+                "threshold": r["threshold"] if installable else None,
                 "fitted_threshold_not_for_install": r["threshold"],
                 "verdict": r["verdict"],
+                # Older recal frames have no floor columns; None keeps the schema stable.
+                "floor_lo": r.get("floor_lo"),
+                "floor_hi": r.get("floor_hi"),
             }
-            for r in recal.to_dict("records")
+            for r, installable in zip(recal.to_dict("records"), installs)
         ],
         "gates": [
             {
@@ -465,6 +560,7 @@ def write_site_report(
     gate: pd.DataFrame,
     provenance: Mapping[str, Any],
     overwrite: bool = False,
+    install_guarantee: str = "rcps",
 ) -> dict[str, Path]:
     """Writes the Markdown report, the JSON bundle and the four input tables as CSV.
 
@@ -479,14 +575,21 @@ def write_site_report(
         provenance: `git_sha`, `utc_time` and optionally `frozen_files` (name -> SHA-256);
             anything else is copied into the JSON under `provenance.extra`.
         overwrite: Replace existing output files instead of raising.
+        install_guarantee: `"rcps"` (default) or `"crc"`: the guarantee whose FEASIBLE rows a
+            site should install. Other rows stay in the report for reference.
 
     Returns:
         Keys `report`, `thresholds`, `frozen_bound`, `recalibration`, `gate`, `ood_cases`
         mapped to the written paths.
 
     Raises:
+        ValueError: `install_guarantee` is not "crc" or "rcps".
         FileExistsError: An output file exists and `overwrite` is False. Nothing is written then.
     """
+    if install_guarantee not in _GUARANTEES:
+        raise ValueError(
+            f"install_guarantee must be one of {_GUARANTEES}, got {install_guarantee!r}"
+        )
     out_dir = Path(out_dir)
     paths = {key: out_dir / name for key, name in _FILES.items()}
     existing = [p for p in paths.values() if p.exists()]
@@ -497,10 +600,13 @@ def write_site_report(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     paths["report"].write_text(
-        _render_report(site_name, cohort, ood, frozen, recal, gate, provenance), encoding="utf-8"
+        _render_report(site_name, cohort, ood, frozen, recal, gate, provenance, install_guarantee),
+        encoding="utf-8",
     )
     # allow_nan=False makes any NaN that slipped past `_jsonable` an error instead of invalid JSON.
-    bundle = _jsonable(_build_thresholds(site_name, cohort, ood, recal, gate, provenance))
+    bundle = _jsonable(
+        _build_thresholds(site_name, cohort, ood, recal, gate, provenance, install_guarantee)
+    )
     paths["thresholds"].write_text(json.dumps(bundle, indent=2, allow_nan=False), encoding="utf-8")
     frozen.to_csv(paths["frozen_bound"], index=False)
     recal.to_csv(paths["recalibration"], index=False)

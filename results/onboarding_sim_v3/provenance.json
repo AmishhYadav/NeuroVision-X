@@ -1,0 +1,92 @@
+{
+  "cohorts": {
+    "ped": {
+      "n_cases": 99,
+      "sha256_inputs": {
+        "logits_n_files": "99",
+        "logits_total_bytes": "1865483454",
+        "per_case_metrics.csv": "05be48d7405e0be8e8b8f72b732e93eac362abe5c6d14e0ed364a0aa7d1d2c1f"
+      }
+    },
+    "ssa": {
+      "n_cases": 60,
+      "sha256_inputs": {
+        "logits_n_files": "60",
+        "logits_total_bytes": "1169760078",
+        "per_case_metrics.csv": "6669ccf96074d789a4c2b5f94dabadebd5b7467958862f64ea4440bccc5c7e12"
+      }
+    }
+  },
+  "config": {
+    "alphas": [
+      0.05,
+      0.1,
+      0.2
+    ],
+    "betas": [
+      0.05,
+      0.1
+    ],
+    "calib_frac": 0.5,
+    "delta": 0.1,
+    "dice_bar": 0.7,
+    "empty": {
+      "ET": "zero",
+      "TC": "exclude",
+      "WT": "exclude"
+    },
+    "frozen": {
+      "conformal_fits": {
+        "neurovision": "results/conformal_v2/fits.csv",
+        "nnunet_gatea": "results/conformal_v2_nnunet/fits.csv"
+      }
+    },
+    "guarantees": [
+      "crc",
+      "rcps"
+    ],
+    "install_guarantee": "rcps",
+    "ks": [
+      10,
+      20,
+      40
+    ],
+    "min_heldout_n": 30,
+    "min_k": 10,
+    "model_name": "neurovision",
+    "n_boot": 1000,
+    "n_draws": 100,
+    "n_splits_inner": 50,
+    "out_dir": "outputs/onboarding_sim_v3",
+    "overwrite": false,
+    "regions": [
+      "WT",
+      "TC",
+      "ET"
+    ],
+    "seed": 42,
+    "sites": [
+      {
+        "curves_cache_dir": "outputs/onboarding/bridge_ssa_cache",
+        "eval_dir": "outputs/eval_ssa_neurovision",
+        "name": "ssa",
+        "site_prep_dir": "data/preprocessed/brats_ssa"
+      },
+      {
+        "curves_cache_dir": "outputs/onboarding/bridge_ped_cache",
+        "eval_dir": "outputs/eval_ped_neurovision",
+        "name": "ped",
+        "site_prep_dir": "data/preprocessed/brats_ped"
+      }
+    ]
+  },
+  "frozen_fits_csv": {
+    "path": "/Users/amish/NeuroVision-X/results/conformal_v2/fits.csv",
+    "sha256": "1b91ff01180508e6b2b1a406ffd206bc1e47339ea7d9bc59d081ae1f49e55d7f"
+  },
+  "git_sha": "6e1f2c08093f1a36d4231af95cf9a49d25646f20",
+  "install_guarantee": "rcps",
+  "min_heldout_n": 30,
+  "utc_time": "2026-12-03T08:39:42.665898+00:00",
+  "wall_time_s": 124.388
+}

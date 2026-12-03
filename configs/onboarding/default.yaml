@@ -37,6 +37,12 @@ guarantees: [crc, rcps]
 regions: [WT, TC, ET]
 empty: {ET: zero, TC: exclude, WT: exclude} # how an empty reference is scored (conformal v2 rule)
 delta: 0.1 # RCPS / LTT confidence parameter
+delta_floor: 0.1 # one-sided confidence of each bound on the floor R_min (kit v2 verdict rule)
+# Which guarantee's threshold the kit tells a site to INSTALL. rcps: a high-probability promise for this
+# one site (P(installed threshold misses more than alpha) <= delta per attempt). CRC promises the miss
+# rate only on average over many recalibrations, and after the floor screen its threshold can be
+# optimistic at small k (simulation 2026-12-03, spec §5), so CRC rows are shown for reference only.
+install_guarantee: rcps
 betas: [0.05, 0.10] # refusal-gate unusable-rate levels
 dice_bar: 0.7 # a case is unusable iff dice_WT or dice_TC is below this (T-Dice)
 n_splits: 1000 # random calibrate/evaluate splits for the held-out estimates

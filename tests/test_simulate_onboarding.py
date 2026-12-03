@@ -102,7 +102,10 @@ def test_writes_all_files_with_expected_columns(tmp_path: Path, seen_levels: lis
     md = paths["summary_md"].read_text()
     assert md.startswith("# EXPLORATORY — capstone simulated small sites; not external validation")
     assert "## Site: siteA" in md and "## Site: siteB" in md and "## Site gate" in md
-    assert "n_NEEDS_MORE_CASES" in md and "frozen agreement" in md
+    assert "n_NEEDS_MORE_CASES" in md and "share broken per attempt" in md
+    assert "### What a site would install (rcps)" in md and "### Reference only (crc)" in md
+    assert "Installed threshold (rcps)" in md
+    assert prov["install_guarantee"] == "rcps" and prov["min_heldout_n"] == 30
 
 
 def test_nonempty_out_dir_refused_unless_overwrite(tmp_path: Path, seen_levels: list[int]) -> None:
@@ -150,3 +153,73 @@ def test_conformal_logger_restored_after_error(tmp_path: Path, seen_levels: list
         assert logger.level == logging.INFO
     finally:
         logger.setLevel(logging.NOTSET)
+
+
+def _summary_frame() -> pd.DataFrame:
+    """A hand-made summary: 3 rcps cells (2 judged) and 1 crc cell; region TC is hopeless."""
+
+    def row(guarantee, region, alpha, judged, broken, rec, truly):
+        return {
+            "k": 10, "region": region, "alpha": alpha, "guarantee": guarantee,
+            "n_draws": 10, "n_FEASIBLE": rec, "n_NEEDS_MORE_CASES": 10 - rec,
+            "n_UNRESTORABLE": 0, "n_recommended": rec, "mean_heldout_miss": 0.05,
+            "mcse_heldout_miss": 0.01, "p_heldout_exceeds_alpha": broken,
+            "share_broken_promise": broken, "heldout_n_min": 40.0, "judged": judged,
+            "not_judged_reason": "" if judged else "held-out n < 30",
+            "promise_kept": True if judged else float("nan"), "truly_unrestorable": truly,
+        }  # fmt: skip
+
+    return pd.DataFrame(
+        [
+            row("rcps", "WT", 0.1, True, 0.0, 10, False),
+            row("rcps", "ET", 0.1, True, 0.2, 10, False),  # 0.2 > delta 0.1: broken
+            row("rcps", "TC", 0.1, False, 0.3, 3, True),
+            row("rcps", "TC", 0.2, False, 0.0, 2, True),
+            row("crc", "WT", 0.1, True, 0.5, 10, False),
+        ]
+    )
+
+
+def test_headline_values_computed_from_frame() -> None:
+    lines = so._headline(_summary_frame(), "rcps", 0.1)
+    assert lines[0] == (
+        "Installed threshold (rcps): across judged cells, the share of site attempts that "
+        "installed a threshold missing more than α on unseen cases was at most 0.200 "
+        "(promise: ≤ δ = 0.1); 1 of 2 judged cells kept the promise."
+    )
+    # TC is truly unrestorable at every alpha: 3 + 2 thresholds given in 20 draws.
+    assert lines[1] == (
+        "Label-definition check: cells that cannot be fixed on the full cohort (TC) were "
+        "given a threshold in 5 of 20 draws."
+    )
+
+
+def test_table_one_holds_only_install_guarantee(tmp_path: Path) -> None:
+    out = tmp_path / "s.md"
+    so._write_summary_md(
+        out, {"x": _summary_frame()}, pd.DataFrame({"k": [10]}), install="rcps", delta=0.1,
+        min_heldout_n=30,
+    )  # fmt: skip
+    md = out.read_text()
+    t1 = md.split("### What a site would install (rcps)")[1].split("### Reference only (crc)")[0]
+    t2 = md.split("### Reference only (crc)")[1]
+    assert t1.count("\n| 10 |") == 4  # the four rcps rows
+    assert t2.split("A cell is judged")[0].count("\n| 10 |") == 1  # the one crc row
+    assert "held-out n < 30" in t1 and "at least 30 held-out" in md and "not a per-site" in md
+
+
+def test_missing_new_keys_use_defaults(tmp_path: Path, seen_levels: list[int]) -> None:
+    cfg = _cfg(tmp_path)
+    OmegaConf.set_struct(cfg, False)  # allow deleting keys
+    del cfg["install_guarantee"], cfg["min_heldout_n"]
+    paths = so.run(cfg)
+    prov = json.loads(paths["provenance"].read_text())
+    assert prov["install_guarantee"] == "rcps" and prov["min_heldout_n"] == 30
+    assert "Installed threshold (rcps)" in paths["summary_md"].read_text()
+
+
+def test_crc_install_flips_the_tables(tmp_path: Path, seen_levels: list[int]) -> None:
+    paths = so.run(_cfg(tmp_path, "install_guarantee=crc", "min_heldout_n=5"))
+    md = paths["summary_md"].read_text()
+    assert "### What a site would install (crc)" in md and "### Reference only (rcps)" in md
+    assert json.loads(paths["provenance"].read_text())["min_heldout_n"] == 5

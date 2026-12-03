@@ -1,0 +1,13 @@
+site,k,beta,n_draws,share_keep_shipped,n_fitted,mean_heldout_risk,share_risk_le_beta,mean_coverage
+ssa,10,0.05,100,1,0,,,
+ssa,10,0.1,100,1,0,,,
+ssa,20,0.05,100,1,0,,,
+ssa,20,0.1,100,1,0,,,
+ssa,40,0.05,100,1,0,,,
+ssa,40,0.1,100,1,0,,,
+ped,10,0.05,100,1,0,,,
+ped,10,0.1,100,1,0,,,
+ped,20,0.05,100,1,0,,,
+ped,20,0.1,100,1,0,,,
+ped,40,0.05,100,1,0,,,
+ped,40,0.1,100,1,0,,,

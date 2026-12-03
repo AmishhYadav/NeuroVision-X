@@ -52,9 +52,11 @@ def _frozen() -> pd.DataFrame:
     ])  # fmt: skip
 
 
-def _recal(verdict: str = "FEASIBLE", restoration: str = "RESTORED") -> pd.DataFrame:
+def _recal(
+    verdict: str = "FEASIBLE", restoration: str = "RESTORED", guarantee: str = "rcps"
+) -> pd.DataFrame:
     return pd.DataFrame([{
-        "region": "TC", "alpha": 0.10, "guarantee": "crc", "threshold": 0.3, "verdict": verdict,
+        "region": "TC", "alpha": 0.10, "guarantee": guarantee, "threshold": 0.3, "verdict": verdict,
         "k_needed": NAN, "heldout_risk": 0.09, "heldout_mcse": 0.01,
         "restoration_class": restoration, "dice_median": 0.8, "volume_ratio_median": 1.2,
         "hours_k_needed": NAN, "reference_k_min": NAN, "reference_k_max": NAN,
@@ -142,14 +144,76 @@ def test_csvs_written(tmp_path):
         assert paths[key].exists()
 
 
-def test_json_threshold_null_unless_feasible(tmp_path):
+def test_json_threshold_null_unless_install_row(tmp_path):
     parts = [_recal("UNRESTORABLE", "INFEASIBLE"), _recal("NEEDS_MORE_CASES", "INFEASIBLE")]
     recal = pd.concat([*parts, _recal()], ignore_index=True)
     rows = json.loads(_write(tmp_path, recal=recal)["thresholds"].read_text())["thresholds"]
     for row in rows[:2]:
-        assert row["threshold"] is None
+        assert row["threshold"] is None and row["install"] is False
         assert row["fitted_threshold_not_for_install"] == 0.3
-    assert rows[2]["threshold"] == 0.3
+    assert rows[2]["threshold"] == 0.3 and rows[2]["install"] is True
+
+
+def test_crc_feasible_not_installable_but_rcps_is(tmp_path):
+    recal = pd.concat([_recal(guarantee="crc"), _recal(guarantee="rcps")], ignore_index=True)
+    rows = json.loads(_write(tmp_path, recal=recal)["thresholds"].read_text())["thresholds"]
+    assert (rows[0]["install"], rows[0]["threshold"]) == (False, None)
+    assert rows[0]["fitted_threshold_not_for_install"] == 0.3
+    assert (rows[1]["install"], rows[1]["threshold"]) == (True, 0.3)
+
+
+def test_install_guarantee_crc_flips_it(tmp_path):
+    recal = pd.concat([_recal(guarantee="crc"), _recal(guarantee="rcps")], ignore_index=True)
+    paths = _write(tmp_path, recal=recal, install_guarantee="crc")
+    bundle = json.loads(paths["thresholds"].read_text())
+    assert bundle["install_guarantee"] == "crc"
+    assert [r["install"] for r in bundle["thresholds"]] == [True, False]
+    text = paths["report"].read_text()
+    assert "Install the CRC thresholds" in text
+    assert "the installed thresholds are CRC" in text
+
+
+def test_json_top_level_and_floor_columns(tmp_path):
+    recal = _recal().assign(floor_lo=0.01, floor_hi=0.05, verdict_rule="v2-floor-ci")
+    bundle = json.loads(_write(tmp_path, recal=recal)["thresholds"].read_text())
+    assert bundle["install_guarantee"] == "rcps" and bundle["verdict_rule"] == "v2-floor-ci"
+    assert (bundle["thresholds"][0]["floor_lo"], bundle["thresholds"][0]["floor_hi"]) == (
+        0.01,
+        0.05,
+    )
+
+
+def test_old_frame_without_floor_columns_still_renders(tmp_path):
+    paths = _write(tmp_path)
+    bundle = json.loads(paths["thresholds"].read_text())
+    assert bundle["verdict_rule"] is None
+    assert bundle["thresholds"][0]["floor_lo"] is None
+    assert "| - |" in paths["report"].read_text()
+
+
+def test_report_has_install_columns_sentence_and_limitation(tmp_path):
+    recal = pd.concat([_recal(guarantee="crc"), _recal(guarantee="rcps")], ignore_index=True)
+    recal = recal.assign(floor_lo=0.0123, floor_hi=0.0456)
+    prov = {"git_sha": "abc", "utc_time": "t", "config": {"delta": 0.1}}
+    text = _write(tmp_path, recal=recal, provenance=prov)["report"].read_text()
+    assert "| Install |" in text and "| Floor range |" in text
+    assert "0.012–0.046" in text
+    assert "Install the RCPS thresholds marked FEASIBLE: 1 of 1 (TC/0.10)" in text
+    assert "at most a 0.10-chance" in text
+    assert "CRC thresholds are shown for reference only" in text
+    # RCPS (install-guarantee) row is listed before the CRC row.
+    table = text.split("## 3. Recalibration")[1].split("## 4.")[0]
+    assert table.index("RCPS") < table.index("CRC")
+
+
+def test_no_install_row_says_so(tmp_path):
+    text = _write(tmp_path, recal=_recal("NEEDS_MORE_CASES", "INFEASIBLE"))["report"].read_text()
+    assert "No threshold to install yet" in text and "k needed" in text
+
+
+def test_invalid_install_guarantee_raises(tmp_path):
+    with pytest.raises(ValueError):
+        _write(tmp_path, install_guarantee="bogus")
 
 
 def test_infinite_lambda_is_accept_all(tmp_path):

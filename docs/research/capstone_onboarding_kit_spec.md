@@ -145,6 +145,21 @@ preceding step (the runbook pattern of `docs/research_docs/lockbox_runbook.md`),
   the same 22 draws held (0.156). Judging: cells with < 30 held-out cases not judged; 11 of 12 judged
   cells kept their promise. Bridge (`results/onboarding/bridge_*_v2/`): PED unchanged; SSA 3 cells to
   NEEDS_MORE_CASES (TC α 0.05 CRC; ET α 0.10 both); frozen-bound tables identical.
+- **Kit v3: install RCPS, show CRC for reference (2026-12-03, `configs/onboarding/default.yaml`
+  `install_guarantee: rcps`).** Why: a site gets one draw of cases, so it needs a per-site
+  (high-probability) promise; CRC's is an average over many recalibrations, and the v2 floor screen
+  selects lucky calibration sets for CRC. RCPS is unaffected by the screen: its own feasibility check
+  equals the floor's upper bound (`min_achievable == floor_hi` on every bridge row), so it remains one
+  valid procedure with P(install a threshold whose miss rate > α) ≤ δ per attempt.
+  `site_thresholds.json` exposes a threshold only on FEASIBLE RCPS rows (`install: true`); the report
+  says which rows to install and shows the floor range. Re-run (`results/onboarding_sim_v3/`,
+  `results/onboarding/bridge_*_v3/`): every RCPS cell with ≥ 30 held-out cases kept its promise —
+  broken in 0–3% of attempts against δ = 10% (6 cells: SSA k 20 WT/TC/ET α 0.20; PED k 20 WT α 0.20,
+  k 40 WT α 0.10/0.20). The five SSA k 40 cells (only 20 held-out cases) read 6–12%, not judged:
+  a 20-case mean is too noisy to read a 10% promise. Unrestorable cells given a threshold: 0 of 1800
+  draws on PED. At k 10 RCPS never installs (the floor's upper bound cannot fall below α with 10
+  cases): a 10-case site is told to label more. Bridge: SSA installs 6 of 9 RCPS cells, PED 3 (WT
+  only); frozen-bound tables unchanged.
   - **Site gate never certifiable at k ≤ 40:** always "keep the shipped gate". Expected: zero-failure
     Learn-then-Test needs about 45 accepted cases at β 0.05.
 - **Lockbox as a simulated site:** only after the W3.1 one pass is committed, with the kit's code
