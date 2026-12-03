@@ -1,6 +1,6 @@
 <!--
 Draft cover letter, MasterPlan W5.8. Machine-drafted 2026-11-30. Not approved, not signed, not sent.
-Every [AUTHOR: ...] marker is for the author. Check MELBA's current instructions before sending (W5.9).
+Every [AUTHOR: ...] marker is for the author. **Venue changed 2026-12-03: IEEE format, working target IEEE JBHI (MasterPlan W5.9); the MELBA wording below is to be rewritten for JBHI at submission.**
 Result sentences are held to the strength of docs/research_docs/claims_and_evidence.md rows
 C34, C14, C36, C37, C21, C39, C29, C25. Re-check them against the final manuscript.
 -->

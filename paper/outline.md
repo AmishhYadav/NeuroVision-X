@@ -4,7 +4,7 @@
 did not read it and asked the orchestrator to decide and treat it as approved. Decisions taken are listed
 under "Decided" at the end. Rule 9 is not met by this approval: the author still owes the explain-back
 for every section (W8.3) before submission.
-**Format:** IEEE journal, `IEEEtran` (author's decision 2026-12-03; MELBA dropped because its template is mandatory). **Venue:** an IEEE journal, not yet chosen (W5.9). IEEE journals are usually shorter than MELBA's ~20 pages: plan for cutting to the chosen journal's limit, with detail moved to appendices or supplementary material.
+**Format:** IEEE journal, `IEEEtran` (author's decision 2026-12-03; MELBA dropped because its template is mandatory). **Venue:** working target IEEE JBHI (W5.9, 2026-12-03; author confirms before submission): main text ≤ 10 published pages (no fee to 8, $250/page for 9–10), appendices A–D as supplementary material; fallback IEEE Access (no page limit, APC ≈ $2,100). IEEE journals are usually shorter than MELBA's ~20 pages: plan for cutting to the chosen journal's limit, with detail moved to appendices or supplementary material.
 **Working title:** *Where a conformal guarantee breaks: acquisition, population and label-definition
 change around a brain-tumour segmentation model*
 
