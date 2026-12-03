@@ -30,13 +30,17 @@ Model: dual encoder (3D CNN + Swin Transformer) → adaptive gated cross-attenti
 decoder → three heads (segmentation, confidence, boundary). Plus MC-dropout uncertainty, calibration,
 explainability, an atlas-based anatomical report, and a demo viewer with live upload.
 
-**The thesis (rewritten 2026-11-15, `MasterPlan.md` §B1):**
+**The thesis (rewritten 2026-11-15, `MasterPlan.md` §B1; second clause corrected 2026-12-03):**
 
 > A conformal bound and a refusal gate around a tumour segmentation model hold where the data are
 > exchangeable with the calibration set. Under acquisition and population change the bound degrades
-> and a stronger model shrinks the damage; where the label definition changes it fails outright for
-> every model and no threshold repairs it. The gate sees bad masks, not changed cohorts. We measure
-> each failure, and what local data restores.
+> for every model, and a stronger model changes the size of the violation cell by cell, not the
+> count. Where the label definition changes it fails outright for every model and no threshold
+> repairs it. The gate sees bad masks, not changed cohorts. We measure each failure, and what local
+> data restores.
+
+**Not** "a stronger model shrinks the damage" — retired 2026-12-03 (internal review M4): all three
+models violate 7 of 12 shifted WT/TC cells; nnU-Net is lower in 6/6 PED cells but higher in 4/6 SSA cells.
 
 **Not** "fails in proportion to the shift" — the 2026-09-26 wording. Three cohorts cannot order
 shifts by size, and the largest failure (PED tumour core) is mostly a label-definition mismatch.
@@ -224,7 +228,7 @@ while one is unread, lockbox for new cohorts, tool feature freeze (`app/` change
 measured defect or to label something honestly), no further `neurovision` training.
 
 **Where the science stands** (authority: `docs/research_docs/claims_and_evidence.md`, read it before writing
-anything). One clean positive: ET Dice **+0.0267** over a matched U-Net (p_holm 1.4e-21, n=189; **+0.0165** on the 184 ET-present cases — quote both),
+anything). One clean positive: ET Dice **+0.0267** over a baseline U-Net (p_holm 1.4e-21, n=189; **+0.0165** on the 184 ET-present cases — quote both),
 ~79–80% of it not explained by parameter count (two draws, note 60). **The comparison arms did not share a loss (note 76,
 2026-11-30): U-Nets used `dice_ce` without deep supervision, `neurovision` the multitask loss with it. Never write
 "matched recipe" or attribute the margin to architecture.** Checked against a measured seed noise floor (D1, note 49:
@@ -246,7 +250,7 @@ molecular panel, DICOM-SEG and zip export. A `"refused"` job is a successful out
 2,641 tests passing, 36 skipped, ~71 s (verified 2026-10-11). Serving command:
 `docs/research_docs/reproducibility.md` §5.
 
-**Open author actions:** eyeball the twin on job `9c2cc294` (P0.7). The Kaggle RSNA-MICCAI rules
+**Open author actions:** P0.7 twin eyeball done 2026-12-03 (OK). The Kaggle RSNA-MICCAI rules
 are accepted (2026-09-26), so T0.4 is unblocked (P1.2).
 
 **Data on disk.** `data/preprocessed/{brats,brats_ssa,brats_ped}` — `brats` is backed only by the live

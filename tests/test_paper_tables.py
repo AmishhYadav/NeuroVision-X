@@ -94,7 +94,7 @@ def test_nan_cell_prints_dashes():
 
 def test_simple_table_layout_and_cell_count():
     text = mod.build_simple_table("@{}lr@{}", ["A", "$n$"], [["x", "3"]], "cap", "tab:y", ["src"])
-    assert "% src\n\\begin{table}[t]\n" in text and text.endswith("\\end{table}\n")
+    assert "% src\n\\begin{table*}[t]\n" in text and text.endswith("\\end{table*}\n")
     assert r"\caption{cap}" in text and r"\label{tab:y}" in text
     assert "A & $n$ \\\\\n\\midrule\nx & 3 \\\\\n\\bottomrule" in text
     with pytest.raises(ValueError, match="2 cells"):

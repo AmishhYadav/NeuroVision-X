@@ -230,7 +230,7 @@ def thick_slice_volume_table(files: list[Path]) -> pd.DataFrame:
     """(c) Median per-case predicted/reference WT volume ratio for each per_case.csv.
 
     The ratio is taken per case first and the median second (a median of ratios, not a ratio
-    of medians: the two differ, e.g. 1.14 vs 1.25 for the matched U-Net at 7 mm). Cases with an
+    of medians: the two differ, e.g. 1.14 vs 1.25 for the baseline U-Net at 7 mm). Cases with an
     empty reference WT are dropped, since the ratio is undefined there.
 
     Args:

@@ -36,7 +36,7 @@ realised_vs_nominal:
   # Legend text per model key.
   model_labels:
     neurovision: Dual encoder
-    baseline_unet3d: Matched U-Net
+    baseline_unet3d: Baseline U-Net
     nnunet_gatea: nnU-Net
   cohorts: [test, ssa, ped]
   regions: [WT, TC, ET]
@@ -83,7 +83,7 @@ recalibration_cost:
   models: [neurovision, baseline_unet3d, nnunet_gatea]
   model_labels:
     neurovision: Dual encoder
-    baseline_unet3d: Matched U-Net
+    baseline_unet3d: Baseline U-Net
     nnunet_gatea: nnU-Net
   # One column per entry.
   panels:
@@ -103,7 +103,7 @@ severity_dose_response:
   models: [neurovision, baseline_unet3d, nnunet_gatea]
   model_labels:
     neurovision: Dual encoder
-    baseline_unet3d: Matched U-Net
+    baseline_unet3d: Baseline U-Net
     nnunet_gatea: nnU-Net
   kinds: [thick_slice, rician, bias, gamma, motion]
   kind_labels:

@@ -1,34 +1,40 @@
-\documentclass{melba}
-% Class options (see melba.cls): none for submission; 'arxiv' for the arXiv preprint (no line numbers);
-% 'accepted' (+ 'specialissue') only after acceptance. Do not change for submission.
+% IEEE journal format (IEEEtran), chosen by the author 2026-12-03; replaces the MELBA class.
+% The MELBA version of this file is in git history (paper/main.tex and paper/melba.cls before 2026-12-03).
+% Target journal: not yet chosen (MasterPlan W5.9). IEEEtran's [journal] layout is the common base for
+% IEEE TMI, JBHI and Access; switch the class options only if the chosen journal's instructions say so.
+\documentclass[journal]{IEEEtran}
 
-% often used packages (as in the MELBA sample)
+% T1 encoding: tectonic compiles with XeTeX, which otherwise cannot find the Times fonts IEEEtran asks for
+% and falls back to Latin Modern. pdflatex gives Times either way.
+\usepackage[T1]{fontenc}
 \usepackage{amsmath,amsfonts}
-
-% Header and footer (filled by the publishing editor at publication)
-\melbaid{YYYY:NNN}
-\melbaauthors{Amish Yadav}
-\ShortHeadings{Where a conformal guarantee breaks}{Yadav}
-
-\title{Where a conformal guarantee breaks: acquisition, population and label-definition change around a brain-tumour segmentation model}
-
-\author{
-	\name Amish Yadav\aff{1}
-}
-\affiliations{%
-	% TODO: affiliation (author to supply)
-	\num 1 \addr TODO: affiliation
-}
-
-\abstract{%
-	% TODO: abstract (author writes; decide whether nnU-Net is co-primary, outline.md "Open for the author" item 3).
-	\textit{[Draft pending: abstract]}}
-
-\keywords{Conformal risk control, Brain tumour segmentation, Distribution shift, Failure detection}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
 
 \begin{document}
 
-\twocolumn[\maketitle]
+\title{Where a conformal guarantee breaks: acquisition, population and label-definition change around a brain-tumour segmentation model}
+
+\author{Amish Yadav%
+\thanks{TODO(author): affiliation, address and e-mail.}}
+
+\markboth{TODO(author): journal name}%
+{Yadav: Where a conformal guarantee breaks}
+
+\maketitle
+
+\begin{abstract}
+	% TODO: abstract (author writes). Decided 2026-12-03: nnU-Net is co-primary in the abstract (outline.md).
+	% Use the results wording for the stronger model (review M4): it changes the size of the violation
+	% cell by cell, not the count.
+	\textit{[Draft pending: abstract]}
+\end{abstract}
+
+\begin{IEEEkeywords}
+Conformal risk control, brain tumour segmentation, distribution shift, failure detection
+\end{IEEEkeywords}
 
 \input{sections/01_introduction}
 \input{sections/02_related_work}
@@ -38,24 +44,26 @@
 \input{sections/06_discussion}
 \input{sections/07_limitations}
 
-% TODO: remove \nocite{*} once real \cite commands exist (it only keeps the skeleton's bibliography non-empty).
-\nocite{*}
+% IEEE journals have no separate ethics or conflict-of-interest fields in the template; most ask for
+% them in the submission system. Kept here as unnumbered sections until the journal is chosen.
+\section*{Data use and ethics}
+% TODO(author): BraTS data-use terms; no clinical use.
 
-\acks{% TODO: acknowledgements (funding, compute access)
-}
+\section*{Conflict of interest}
+% TODO(author): declare conflicts of interest.
 
-\ethics{% TODO: author to write ethics and data-use statement (BraTS data-use terms, no clinical use)
-}
+\section*{Acknowledgment}
+% TODO(author): funding, compute access.
 
-\coi{% TODO: author to declare conflicts of interest
-}
-
-\bibliography{refs}
-
-\appendix
+\appendices
 \input{sections/appendix_a}
 \input{sections/appendix_b}
 \input{sections/appendix_c}
 \input{sections/appendix_d}
+
+% TODO: remove \nocite{*} once every reference is cited in the text.
+\nocite{*}
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
 
 \end{document}

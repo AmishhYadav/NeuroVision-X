@@ -83,13 +83,13 @@ set.
 | Dice WT | 0.9321 | 0.9276 |
 | HD95 ET (mm) | 4.20 | 4.91 |
 
-The ET margin over the matched U-Net (same data and schedule, different loss) is +0.0267 (CI [0.0143, 0.0432], p_holm 1.4e-21, n=189 paired); on the 184 cases with reference ET it is +0.0165 [0.0125, 0.0211] — two empty-ET cases carry ~40% of the full-set margin. Quote both. Seed-to-seed noise on test ET is +0.0021 (D1, note 49), and the margin replicates at a second seed pair (+0.0247).
+The ET margin over the baseline U-Net (same data and schedule, different loss) is +0.0267 (CI [0.0143, 0.0432], p_holm 1.4e-21, n=189 paired); on the 184 cases with reference ET it is +0.0165 [0.0125, 0.0211] — two empty-ET cases carry ~40% of the full-set margin. Quote both. Seed-to-seed noise on test ET is +0.0021 (D1, note 49), and the margin replicates at a second seed pair (+0.0247).
 
 **nnU-Net beats this model** (C29, note 61, Gate A RETIRED): voxel ET Dice 0.8879 vs 0.8709
 (−0.0170 [−0.0309, −0.0069], p_holm 1.0e-07) and lesion-wise ET −0.0309 [−0.0605, −0.0020]
 (p_holm 4.2e-05), n=189. **The architecture claim is withdrawn.** C1 is quoted only as "over a U-Net
 trained on the same data and schedule with a plainer loss", with nnU-Net's 0.8879 beside it, never as
-an architecture advance. nnU-Net also beats the matched U-Net by +0.0437 ET, so the weak link is this
+an architecture advance. nnU-Net also beats the baseline U-Net by +0.0437 ET, so the weak link is this
 project's 80-epoch/64³ recipe. The comparison is not cost-matched (nnU-Net ~59 GPU-h vs 23.1).
 
 A width-matched capacity control, trained with the U-Net's loss, shows that about 80% (0.79–0.80 over
@@ -143,7 +143,7 @@ individual study can miss far more.
 - **In distribution it holds**: realised risk lands at 0.64×–0.96× of nominal α in 6 of 6 cells, for
   this model and for the baseline. It is a theorem, so it holds for an arbitrarily bad model too.
 - **Under shift it breaks**: SSA WT ~1.1× nominal, PED WT 1.4–1.9×, PED TC **3.5×–11.5×**. 7 of 12
-  cells violated, and the same count for the matched U-Net and nnU-Net (C14). No ordering by size of
+  cells violated, and the same count for the baseline U-Net and nnU-Net (C14). No ordering by size of
   shift is claimed: three cohorts cannot order shifts, and the PED TC failure is largely a label
   mismatch.
 

@@ -901,7 +901,7 @@ def run_severity_dose_response(cfg: DictConfig) -> list[Path]:
         "Colour: model. "
         "The label in each panel is the registered verdict of the severity-ladder analysis "
         "(GRADED: the miss rate rises with severity in that region for every measured model). "
-        "The matched U-Net was not run for bias and gamma (cut by Amendment 3), so those panels "
+        "The baseline U-Net was not run for bias and gamma (cut by Amendment 3), so those panels "
         "show two models by design. Thick slices are not graded: the models over-segment under "
         "that corruption, which the miss-rate bound cannot see. Source: "
         + "; ".join(sources)

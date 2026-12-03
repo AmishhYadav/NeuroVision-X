@@ -1,8 +1,10 @@
-# Paper outline: DRAFT for author approval (MasterPlan W5.2)
+# Paper outline (MasterPlan W5.2): APPROVED 2026-12-03
 
-**Status:** drafted 2026-11-30 by the orchestrator. **Not approved.** W5.2 is done only once the author
-approves it (rule 9: the author must be able to explain each section back).
-**Target:** MELBA, LaTeX (`github.com/melba-journal/submission`), about 20 pages plus appendix.
+**Status:** drafted 2026-11-30 by the orchestrator. **Approved 2026-12-03 by delegation:** the author
+did not read it and asked the orchestrator to decide and treat it as approved. Decisions taken are listed
+under "Decided" at the end. Rule 9 is not met by this approval: the author still owes the explain-back
+for every section (W8.3) before submission.
+**Format:** IEEE journal, `IEEEtran` (author's decision 2026-12-03; MELBA dropped because its template is mandatory). **Venue:** an IEEE journal, not yet chosen (W5.9). IEEE journals are usually shorter than MELBA's ~20 pages: plan for cutting to the chosen journal's limit, with detail moved to appendices or supplementary material.
 **Working title:** *Where a conformal guarantee breaks: acquisition, population and label-definition
 change around a brain-tumour segmentation model*
 
@@ -22,7 +24,7 @@ to restore the bound?
 |---|---|---|---|
 | H1 | The conformal bound holds in distribution for all three models, under CRC and RCPS | Holds in 50/54 cells; 3 of the 4 failures are ET at α 0.05, at or below the model's miss floor, the fourth is the U-Net's TC at α 0.10 (RCPS) | C34, C13, C30 |
 | H2 | The realised risk rises with controlled acquisition severity | GRADED for bias, gamma, Rician and motion; NOT for thick slices (over-segmentation) | C36 |
-| H3 | Under real cohort change the bound degrades, and a stronger model degrades less | Violated in 7/12 WT+TC shifted cells for **all three** models; the stronger model is not uniformly better | C34, C14 |
+| H3 | Under real cohort change the bound degrades, and a stronger model degrades less | Violated in 7/12 WT+TC shifted cells for **all three** models. nnU-Net changes the size of the violation cell by cell, not the count: lower in 6/6 PED cells, higher in 4/6 SSA cells (review M4) | C34, C14 |
 | H4 | A label-definition change breaks the bound for every model at a floor no threshold removes, and local labels do not repair it | PED TC fails at every α and every model; it cannot be restored at any k | C14, C30, C39, C31 |
 
 Retired and not used as hypotheses: the architecture claim (now Appendix B), "fails in proportion to
@@ -36,8 +38,8 @@ the shift", and "safe to deploy".
    2024; Bates 2021); conformal methods for segmentation; failure detection (Zenk 2025); Shahid
    (per-institution shift); nnU-Net Revisited; the BraTS-Africa and BraTS-PEDs cohorts. Source: `related_work.md` §4.
 3. **Setting.**
-   - 3.1 The models: matched U-Net, dual encoder, nnU-Net (C29, given as context, not as a contribution).
-     "Matched" means data and schedule, not the training loss (note 76); say so where the model is introduced.
+   - 3.1 The models: baseline U-Net, dual encoder, nnU-Net (C29, given as context, not as a contribution).
+     "Baseline" (renamed from "matched", review M2): same data and schedule, not the same training loss (note 76); say so where the model is introduced.
    - 3.2 The cohorts: BraTS 2021 split, SSA (n 60), PED (n 99). PED's TC label composition (note 58).
    - 3.3 A taxonomy of change: acquisition (the severity ladder, real DICOM); population (SSA); label
      definition (PED).
@@ -64,7 +66,7 @@ the shift", and "safe to deploy".
 7. **Limitations.** Numbered and specific: single-author tool with no clinician; SSA n 60 is
    underpowered; synthetic corruptions; one front end; SegQC trained on one model; no per-site
    analysis (W2.2 dropped, cite Shahid); the lockbox cohort is pending (W3.1); the real-DICOM study is
-   not external validation; the matched U-Net and capacity controls did not share the dual encoder's loss
+   not external validation; the baseline U-Net and capacity controls did not share the dual encoder's loss
    (note 76).
 
 **Appendix.**
@@ -89,8 +91,16 @@ the shift", and "safe to deploy".
 | 6.5–6.10 | §5 |
 | 6.11 | App. A |
 
-## Open for the author
+## Decided (2026-12-03, delegated by the author)
 
-1. Approve or edit the four hypotheses.
-2. Approve the title.
-3. Decide whether nnU-Net is "co-primary" in the abstract (W2.6 says yes).
+1. **Hypotheses H1–H4 approved as written**, with H3's outcome in the review-M4 wording above. Each one
+   maps to a registered result, and the cut from nine to four drops only what the ledger cannot support.
+2. **Title approved.** It names the three kinds of change the paper measures and makes no claim
+   the results do not support.
+3. **nnU-Net is co-primary in the abstract.** It is the stronger model that H3 tests, and leaving it out
+   would hide that the project's own model is not the strongest (C29).
+4. **"Baseline U-Net"** replaces "matched U-Net" in the paper, tables, figures and live ledger (review M2).
+   Historical notes and pre-registrations keep the old name.
+5. **Format: IEEEtran** (author). Venue still open.
+6. **Usable-mask volume threshold** described as a project choice, not a published standard (W2.5;
+   `volume_threshold_sources.md`).

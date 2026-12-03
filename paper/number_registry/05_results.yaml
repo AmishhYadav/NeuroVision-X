@@ -200,7 +200,7 @@ numbers:
     region: WT
   column: diff
 - id: thick_base
-  text: $-0.019$ matched
+  text: $-0.019$ baseline
   claim: C36
   file: results/severity_ladder_analysis/primary.csv
   decimals: 3

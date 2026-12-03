@@ -1,13 +1,10 @@
-# MELBA template provenance
+# Paper template
 
-- Source: https://github.com/melba-journal/submission (cloned 2026-11-30)
-- Commit: 44b4072c4eb698816def6645c23173f23fc6f9a2 (2026-09-11, "Add MIDL 2025 special issue")
-- Copied: `latex/melba.cls` -> `paper/melba.cls` (class v2.03, 2025/03/17). Nothing else: the template
-  has no `.sty` (the README's "melba.sty" is stale) and no `.bst`; the class itself sets
-  `\bibliographystyle{plainnat}` (or `abbrvnat` with option `abbrvbib`) and loads natbib.
-- Not copied: `melba-sample.tex`, `sample.bib`, sample PDFs, `logo.png`, `orcid.png`, CROSSMARK files, `.tools/`.
-- Licence: the repository has no LICENSE file, and neither `melba.cls` nor the README states a licence
-  for the template. The only licence text is the README's arXiv upload instruction for accepted papers
-  (`CC-BY 4.0`), which is about the paper, not the template. Treat the redistribution terms as unspecified.
-- Submission rule (README): the supplied template is mandatory, any other results in a desk reject; do not
-  change the class options for submission.
+- **Format: IEEE journal, `IEEEtran` class, `[journal]` option.** Chosen by the author on 2026-12-03,
+  replacing the MELBA class (`melba.cls`, from github.com/melba-journal/submission@44b4072, removed
+  the same day; recover with `git show <commit before 2026-12-03>:paper/melba.cls`).
+- `IEEEtran.cls` and `IEEEtran.bst` are not vendored: they ship with TeX Live and with tectonic's bundle.
+- Bibliography: `\bibliographystyle{IEEEtran}` (numeric). The sections use only `\cite`, so no natbib.
+- Consequence: MELBA requires its own template (its README says any other gets a desk reject), so the
+  paper can no longer go to MELBA as is. The target journal is open (MasterPlan W5.9).
+- Build: `make -C paper pdf` (latexmk, else tectonic).

@@ -32,7 +32,7 @@ indist:
   stem: tab_indist
   label: tab:indist
   sources:
-    - results/conformal_v2/realised.csv          # dual encoder, matched U-Net
+    - results/conformal_v2/realised.csv          # dual encoder, baseline U-Net
     - results/conformal_v2_nnunet/realised.csv   # nnU-Net
   cohort: test
   alpha: 0.10
@@ -46,13 +46,13 @@ indist:
   models: [neurovision, baseline_unet3d, nnunet_gatea]
   model_labels:
     neurovision: Dual encoder
-    baseline_unet3d: Matched U-Net
+    baseline_unet3d: Baseline U-Net
     nnunet_gatea: nnU-Net
   regions: [WT, TC, ET]
   # The verdict is RECOMPUTED here under the registered rule (holds iff ci_hi <= alpha,
   # VIOLATED iff ci_lo > alpha, else inconclusive), never read from the CSV's `verdict`
   # column: for the test cohort the script applied a different rule (claims C34).
-  caption: 'Frozen application to BraTS test at $\alpha=0.10$, $n=189$. Realised miss rate with 95\% bootstrap interval, verdict, and median Dice of the conformal mask, for CRC and RCPS. Rows taken from \texttt{results/conformal\_v2/realised.csv} (dual encoder, matched U-Net) and \texttt{results/conformal\_v2\_nnunet/realised.csv} (nnU-Net), with cohort \texttt{test}, $\alpha=0.1$, grid \texttt{extended}, empty convention \texttt{exclude} for WT and TC and \texttt{zero} for ET. Values rounded to three decimals. Verdict is CRC / RCPS.'
+  caption: 'Frozen application to BraTS test at $\alpha=0.10$, $n=189$. Realised miss rate with 95\% bootstrap interval, verdict, and median Dice of the conformal mask, for CRC and RCPS. Rows taken from \texttt{results/conformal\_v2/realised.csv} (dual encoder, baseline U-Net) and \texttt{results/conformal\_v2\_nnunet/realised.csv} (nnU-Net), with cohort \texttt{test}, $\alpha=0.1$, grid \texttt{extended}, empty convention \texttt{exclude} for WT and TC and \texttt{zero} for ET. Values rounded to three decimals. Verdict is CRC / RCPS.'
 
 # n is counted from each frozen split file; {seed} is that file's meta.seed. Role and notes are prose.
 cohorts:
@@ -166,7 +166,7 @@ ladder:
     bias: [neurovision, nnunet_gatea]
     gamma: [neurovision, nnunet_gatea]
     motion: [neurovision, baseline_unet3d, nnunet_gatea]
-  caption: 'Confirmatory (pre-registered): severity-ladder primary family, {n_cells} cells, $n={n}$ BraTS test cases, {n_levels} severity levels, frozen $\alpha=0.10$ conformal threshold. Page''s trend statistic $L$, mean miss rate at levels 0 and 4, their paired difference with 95\% bootstrap interval, and the Holm-adjusted $p$. A cell is \textsc{graded} if $p_{\mathrm{Holm}}<0.05$ and the interval excludes zero; \textsc{not graded} means not resolved at this $n$, not robustness. A kind is graded in a region only if every model measured on it is graded there. The matched U-Net was not run for \texttt{bias} and \texttt{gamma} (Amendment~3).'
+  caption: 'Confirmatory (pre-registered): severity-ladder primary family, {n_cells} cells, $n={n}$ BraTS test cases, {n_levels} severity levels, frozen $\alpha=0.10$ conformal threshold. Page''s trend statistic $L$, mean miss rate at levels 0 and 4, their paired difference with 95\% bootstrap interval, and the Holm-adjusted $p$. A cell is \textsc{graded} if $p_{\mathrm{Holm}}<0.05$ and the interval excludes zero; \textsc{not graded} means not resolved at this $n$, not robustness. A kind is graded in a region only if every model measured on it is graded there. The baseline U-Net was not run for \texttt{bias} and \texttt{gamma} (Amendment~3).'
 
 # C35: the family is confirmatory; the single-signal metrics are descriptive.
 detection:

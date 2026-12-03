@@ -3,7 +3,7 @@
 % source: results/conformal_v2_nnunet/realised.csv  sha256=fa36079e3f44ef648dbfb2370eaca5810d5e4401ca010a442a8d89d456b2ef0d
 \begin{table*}[t]
 \centering\small
-\caption{Frozen application to BraTS test at $\alpha=0.10$, $n=189$. Realised miss rate with 95\% bootstrap interval, verdict, and median Dice of the conformal mask, for CRC and RCPS. Rows taken from \texttt{results/conformal\_v2/realised.csv} (dual encoder, matched U-Net) and \texttt{results/conformal\_v2\_nnunet/realised.csv} (nnU-Net), with cohort \texttt{test}, $\alpha=0.1$, grid \texttt{extended}, empty convention \texttt{exclude} for WT and TC and \texttt{zero} for ET. Values rounded to three decimals. Verdict is CRC / RCPS.}
+\caption{Frozen application to BraTS test at $\alpha=0.10$, $n=189$. Realised miss rate with 95\% bootstrap interval, verdict, and median Dice of the conformal mask, for CRC and RCPS. Rows taken from \texttt{results/conformal\_v2/realised.csv} (dual encoder, baseline U-Net) and \texttt{results/conformal\_v2\_nnunet/realised.csv} (nnU-Net), with cohort \texttt{test}, $\alpha=0.1$, grid \texttt{extended}, empty convention \texttt{exclude} for WT and TC and \texttt{zero} for ET. Values rounded to three decimals. Verdict is CRC / RCPS.}
 \label{tab:indist}
 \begin{tabular}{@{}llllccc@{}}
 \toprule
@@ -13,9 +13,9 @@ Dual encoder & WT & 0.083 [0.072, 0.095] & 0.068 [0.057, 0.079] & holds / holds 
 Dual encoder & TC & 0.091 [0.072, 0.112] & 0.069 [0.051, 0.090] & inconclusive / holds & 0.962 & 0.961 \\
 Dual encoder & ET & 0.075 [0.057, 0.096] & 0.044 [0.031, 0.061] & holds / holds & 0.908 & 0.851 \\
 \addlinespace
-Matched U-Net & WT & 0.080 [0.069, 0.093] & 0.062 [0.052, 0.073] & holds / holds & 0.951 & 0.953 \\
-Matched U-Net & TC & 0.096 [0.076, 0.118] & 0.070 [0.052, 0.090] & inconclusive / holds & 0.959 & 0.953 \\
-Matched U-Net & ET & 0.078 [0.062, 0.096] & 0.058 [0.044, 0.076] & holds / holds & 0.902 & 0.881 \\
+Baseline U-Net & WT & 0.080 [0.069, 0.093] & 0.062 [0.052, 0.073] & holds / holds & 0.951 & 0.953 \\
+Baseline U-Net & TC & 0.096 [0.076, 0.118] & 0.070 [0.052, 0.090] & inconclusive / holds & 0.959 & 0.953 \\
+Baseline U-Net & ET & 0.078 [0.062, 0.096] & 0.058 [0.044, 0.076] & holds / holds & 0.902 & 0.881 \\
 \addlinespace
 nnU-Net & WT & 0.075 [0.064, 0.087] & 0.057 [0.048, 0.068] & holds / holds & 0.961 & 0.964 \\
 nnU-Net & TC & 0.094 [0.076, 0.115] & 0.067 [0.051, 0.087] & inconclusive / holds & 0.965 & 0.967 \\

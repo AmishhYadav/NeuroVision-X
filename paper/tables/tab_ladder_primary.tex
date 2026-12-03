@@ -4,7 +4,7 @@
 \begin{table*}[!tp]
 \centering\scriptsize
 \setlength{\tabcolsep}{3pt}
-\caption{Confirmatory (pre-registered): severity-ladder primary family, 26 cells, $n=189$ BraTS test cases, 4 severity levels, frozen $\alpha=0.10$ conformal threshold. Page's trend statistic $L$, mean miss rate at levels 0 and 4, their paired difference with 95\% bootstrap interval, and the Holm-adjusted $p$. A cell is \textsc{graded} if $p_{\mathrm{Holm}}<0.05$ and the interval excludes zero; \textsc{not graded} means not resolved at this $n$, not robustness. A kind is graded in a region only if every model measured on it is graded there. The matched U-Net was not run for \texttt{bias} and \texttt{gamma} (Amendment~3).}
+\caption{Confirmatory (pre-registered): severity-ladder primary family, 26 cells, $n=189$ BraTS test cases, 4 severity levels, frozen $\alpha=0.10$ conformal threshold. Page's trend statistic $L$, mean miss rate at levels 0 and 4, their paired difference with 95\% bootstrap interval, and the Holm-adjusted $p$. A cell is \textsc{graded} if $p_{\mathrm{Holm}}<0.05$ and the interval excludes zero; \textsc{not graded} means not resolved at this $n$, not robustness. A kind is graded in a region only if every model measured on it is graded there. The baseline U-Net was not run for \texttt{bias} and \texttt{gamma} (Amendment~3).}
 \label{tab:ladder-primary}
 \begin{tabular}{@{}llrccccl@{}}
 \toprule
@@ -13,16 +13,16 @@ Model & Region & Page's $L$ & Miss, level 0 & Miss, level 4 & Level 4 $-$ 0 [95\
 \multicolumn{8}{@{}l}{\emph{\texttt{thick\_slice}: NOT GRADED (3 models; graded regions: none)}} \\
 Dual encoder & WT & 4419.0 & 0.0829 & 0.0647 & -0.0182 [-0.0236, -0.0133] & 1.000 & NOT GRADED \\
 Dual encoder & TC & 4727.5 & 0.0909 & 0.0890 & -0.0019 [-0.0094, 0.0056] & 1.000 & NOT GRADED \\
-Matched U-Net & WT & 4334.5 & 0.0801 & 0.0607 & -0.0194 [-0.0246, -0.0146] & 1.000 & NOT GRADED \\
-Matched U-Net & TC & 4588.0 & 0.0956 & 0.0893 & -0.0063 [-0.0123, -0.0000] & 1.000 & NOT GRADED \\
+Baseline U-Net & WT & 4334.5 & 0.0801 & 0.0607 & -0.0194 [-0.0246, -0.0146] & 1.000 & NOT GRADED \\
+Baseline U-Net & TC & 4588.0 & 0.0956 & 0.0893 & -0.0063 [-0.0123, -0.0000] & 1.000 & NOT GRADED \\
 nnU-Net & WT & 4579.0 & 0.0749 & 0.0672 & -0.0076 [-0.0133, -0.0023] & 1.000 & NOT GRADED \\
 nnU-Net & TC & 4707.0 & 0.0944 & 0.0970 & 0.0026 [-0.0059, 0.0118] & 1.000 & NOT GRADED \\
 \addlinespace
 \multicolumn{8}{@{}l}{\emph{\texttt{rician}: GRADED (3 models; graded regions: WT)}} \\
 Dual encoder & WT & 5670.0 & 0.0829 & 0.1394 & 0.0565 [0.0476, 0.0668] & $3.3\times10^{-124}$ & GRADED \\
 Dual encoder & TC & 5590.0 & 0.0909 & 0.1099 & 0.0190 [0.0138, 0.0254] & $2.9\times10^{-104}$ & GRADED \\
-Matched U-Net & WT & 5667.0 & 0.0801 & 0.1195 & 0.0394 [0.0333, 0.0464] & $1.9\times10^{-123}$ & GRADED \\
-Matched U-Net & TC & 5593.0 & 0.0956 & 0.1122 & 0.0166 [0.0127, 0.0211] & $5.8\times10^{-105}$ & GRADED \\
+Baseline U-Net & WT & 5667.0 & 0.0801 & 0.1195 & 0.0394 [0.0333, 0.0464] & $1.9\times10^{-123}$ & GRADED \\
+Baseline U-Net & TC & 5593.0 & 0.0956 & 0.1122 & 0.0166 [0.0127, 0.0211] & $5.8\times10^{-105}$ & GRADED \\
 nnU-Net & WT & 5536.0 & 0.0749 & 0.0839 & 0.0090 [0.0072, 0.0110] & $8.9\times10^{-92}$ & GRADED \\
 nnU-Net & TC & 4637.5 & 0.0944 & 0.0970 & 0.0026 [0.0003, 0.0058] & 1.000 & NOT GRADED \\
 \addlinespace
@@ -41,8 +41,8 @@ nnU-Net & TC & 5023.0 & 0.0944 & 0.1092 & 0.0148 [0.0075, 0.0233] & $4.2\times10
 \multicolumn{8}{@{}l}{\emph{\texttt{motion}: GRADED (3 models; graded regions: WT)}} \\
 Dual encoder & WT & 4857.0 & 0.0829 & 0.0881 & 0.0052 [0.0005, 0.0101] & 0.005 & GRADED \\
 Dual encoder & TC & 4798.5 & 0.0909 & 0.0979 & 0.0070 [-0.0004, 0.0151] & 0.256 & NOT GRADED \\
-Matched U-Net & WT & 4857.5 & 0.0801 & 0.0856 & 0.0054 [0.0011, 0.0099] & 0.005 & GRADED \\
-Matched U-Net & TC & 4857.5 & 0.0956 & 0.1047 & 0.0091 [0.0014, 0.0172] & 0.005 & GRADED \\
+Baseline U-Net & WT & 4857.5 & 0.0801 & 0.0856 & 0.0054 [0.0011, 0.0099] & 0.005 & GRADED \\
+Baseline U-Net & TC & 4857.5 & 0.0956 & 0.1047 & 0.0091 [0.0014, 0.0172] & 0.005 & GRADED \\
 nnU-Net & WT & 5072.5 & 0.0749 & 0.0920 & 0.0172 [0.0125, 0.0221] & $1.7\times10^{-17}$ & GRADED \\
 nnU-Net & TC & 4913.0 & 0.0944 & 0.1138 & 0.0194 [0.0115, 0.0287] & $1.4\times10^{-5}$ & GRADED \\
 \bottomrule
