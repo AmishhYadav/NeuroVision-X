@@ -384,19 +384,39 @@ def simulate_site(
     return pd.DataFrame(draw_rows), pd.DataFrame(gate_rows)
 
 
-def summarise(per_draw: pd.DataFrame, delta: float) -> pd.DataFrame:
+def summarise(per_draw: pd.DataFrame, delta: float, *, min_heldout_n: int = 30) -> pd.DataFrame:
     """Collapses the draws into one row per k x region x alpha x guarantee.
 
-    `promise_kept` is judged only over draws where the kit recommended a threshold:
-    CRC promises the AVERAGE held-out miss rate is <= alpha, so it is kept iff
-    `mean_heldout_miss <= alpha`; RCPS promises that a draw's miss rate exceeds alpha with
-    probability at most `delta`, so it is kept iff `p_heldout_exceeds_alpha <= delta`.
-    NaN when no draw recommended a threshold.
+    Two different views of "did the kit keep its promise" are reported, and they answer
+    different questions:
+
+    * `promise_kept` is judged over ACCEPTED draws only, meaning draws where the kit
+      recommended a threshold. This is what a site experiences once it installs a threshold.
+      CRC promises the AVERAGE held-out miss rate is <= alpha, so it is kept iff
+      `mean_heldout_miss <= alpha`; RCPS promises that a draw's miss rate exceeds alpha with
+      probability at most `delta`, so it is kept iff `p_heldout_exceeds_alpha <= delta`.
+      NaN when no draw recommended a threshold.
+    * `share_broken_promise` is per site ATTEMPT, so it does not condition on acceptance:
+      (draws where a threshold was recommended AND the held-out miss rate exceeded alpha)
+      divided by `n_draws`. A refusal (NEEDS_MORE_CASES or UNRESTORABLE) never breaks a
+      promise, because no threshold was handed out.
+
+    `promise_kept` is only trustworthy when enough cases are held out. With few held-out
+    cases (for example 20) the sample mean miss rate exceeds alpha often by chance even if
+    the true risk does not, so the cell would "fail" from evaluation noise rather than kit
+    error. When the smallest held-out count among recommended draws is below `min_heldout_n`,
+    `promise_kept` is set to NaN and `judged` is False, with the reason in `not_judged_reason`.
+
+    Args:
+        per_draw: Output of `simulate_site`, one row per draw.
+        delta: RCPS failure probability.
+        min_heldout_n: Fewest held-out scorable cases for which `promise_kept` is judged.
 
     Returns:
         Columns: `k, region, alpha, guarantee, n_draws, n_FEASIBLE, n_NEEDS_MORE_CASES,
         n_UNRESTORABLE, n_recommended, mean_heldout_miss, mcse_heldout_miss` (Monte Carlo
-        standard error over draws), `p_heldout_exceeds_alpha, promise_kept, truly_unrestorable,
+        standard error over draws), `p_heldout_exceeds_alpha, share_broken_promise,
+        heldout_n_min, judged, not_judged_reason, promise_kept, truly_unrestorable,
         unrestorable_said, unrestorable_correct, unrestorable_missed, frozen_agreement`.
     """
     keys = ["k", "region", "alpha", "guarantee"]
@@ -413,6 +433,18 @@ def summarise(per_draw: pd.DataFrame, delta: float) -> pd.DataFrame:
             kept = bool(mean_miss <= alpha + _TOL)
         else:
             kept = bool(p_exceed <= delta + _TOL)
+        # Unconditional view: refusals have a NaN held-out miss, so they never count as broken.
+        n_broken = int((g["heldout_miss"] > alpha + _TOL).sum())
+        heldout_n = g.loc[g["kit_threshold"].notna(), "heldout_n"]
+        heldout_n_min = float(heldout_n.min()) if len(heldout_n) else float("nan")
+        if math.isnan(heldout_n_min):
+            judged, reason = False, "no threshold recommended"
+        elif heldout_n_min < min_heldout_n:
+            judged, reason = False, f"held-out n < {min_heldout_n}"
+        else:
+            judged, reason = True, ""
+        if not judged:
+            kept = float("nan")  # too few held-out cases to tell kit error from noise
         said = g["kit_verdict"] == "UNRESTORABLE"
         truly = g["truly_unrestorable"].astype(bool)
         rows.append(
@@ -429,6 +461,10 @@ def summarise(per_draw: pd.DataFrame, delta: float) -> pd.DataFrame:
                 "mean_heldout_miss": mean_miss,
                 "mcse_heldout_miss": mcse,
                 "p_heldout_exceeds_alpha": p_exceed,
+                "share_broken_promise": n_broken / len(g),
+                "heldout_n_min": heldout_n_min,
+                "judged": judged,
+                "not_judged_reason": reason,
                 "promise_kept": kept,
                 "truly_unrestorable": bool(truly.iloc[0]),
                 "unrestorable_said": int(said.sum()),

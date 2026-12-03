@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 from neurovision.analysis.local_recalibration import min_feasible_k
-from neurovision.onboarding.recalibrate import UNRESTORABLE_MESSAGE, recalibrate_site
+from neurovision.onboarding.recalibrate import UNRESTORABLE_MESSAGE, VERDICT_RULE, recalibrate_site
 from neurovision.onboarding.site_cohort import SiteCohort
 from neurovision.uncertainty.conformal import CaseLossCurve
 
@@ -63,7 +63,8 @@ def test_crc_recommendation_matches_hand_computation():
     loose = _row(df, "WT", 0.20, "crc")
     assert loose.threshold == 0.5  # (10 * .09 + 1) / 11 = .1727 <= .2 < .2545 at 0.7
     assert loose.calibrated_risk == pytest.approx(0.09)
-    assert loose.verdict == "FEASIBLE"
+    # v2: the fit is feasible, but 10 cases cannot rule out a floor above 0.20 (floor_hi ~ 0.26).
+    assert loose.verdict == "NEEDS_MORE_CASES"
 
 
 def test_too_few_cases_needs_more_cases_with_right_k():
@@ -78,9 +79,10 @@ def test_too_few_cases_needs_more_cases_with_right_k():
     assert row.structural_floor_k == 19
     # The same arithmetic as the library's own rule where it applies (exclude).
     assert row.k_needed == min_feasible_k(cohort.curves["WT"], 0.05, k_max=1000)
-    # With 19+ cases the same data pattern is feasible.
+    assert "cannot tell" in row.message
+    # With enough cases to pin the floor below alpha too (100 cases: floor_hi ~ 0.024), feasible.
     big = recalibrate_site(
-        _cohort({"WT": _graded(20)}),
+        _cohort({"WT": _graded(100)}),
         alphas=(0.05,),
         guarantees=("crc",),
         empty={"WT": "exclude"},
@@ -89,19 +91,77 @@ def test_too_few_cases_needs_more_cases_with_right_k():
     assert _row(big, "WT", 0.05, "crc").verdict == "FEASIBLE"
 
 
-def test_miss_at_every_threshold_is_unrestorable():
-    # One of 8 cases misses half its tissue even at the lowest threshold: R_min = 0.0625 >= 0.05.
-    curves = [_curve(f"c{i}", (0,) * 5) for i in range(7)] + [_curve("c7", (50,) * 5)]
+def _high_floor(n_bad: int, n: int) -> list[CaseLossCurve]:
+    """`n_bad` cases miss half their tissue even at the lowest threshold; the rest miss nothing."""
+    return [_curve(f"c{i:02d}", (50,) * 5 if i < n_bad else (0,) * 5) for i in range(n)]
+
+
+def test_clearly_high_floor_many_cases_is_unrestorable():
+    # 12 of 40 cases miss half: R_min = 0.15, and the lower bound is well above 0.05.
     df = recalibrate_site(
-        _cohort({"WT": curves}), alphas=(0.05, 0.20), empty={"WT": "exclude"}, **KW
+        _cohort({"WT": _high_floor(12, 40)}), alphas=(0.05, 0.20), empty={"WT": "exclude"}, **KW
     )
     for guarantee in ("crc", "rcps"):
         row = _row(df, "WT", 0.05, guarantee)
         assert row.verdict == "UNRESTORABLE"
+        assert row.floor_lo > 0.05
         assert row.message == UNRESTORABLE_MESSAGE
         assert math.isnan(row.k_needed) and not row.feasible
-    # At alpha 0.20 the floor is not the problem; it is just a matter of case count.
+    # At alpha 0.20 the floor (0.15) is below alpha, so it is not UNRESTORABLE.
     assert _row(df, "WT", 0.20, "crc").verdict != "UNRESTORABLE"
+
+
+def test_point_floor_above_alpha_but_lower_bound_not_is_needs_more_cases():
+    # One of 8 cases misses half: R_min = 0.0625 >= 0.05, but 8 cases cannot be sure (floor_lo = 0).
+    df = recalibrate_site(
+        _cohort({"WT": _high_floor(1, 8)}), alphas=(0.05,), empty={"WT": "exclude"}, **KW
+    )
+    for guarantee in ("crc", "rcps"):
+        row = _row(df, "WT", 0.05, guarantee)
+        assert row.r_min >= 0.05 and row.floor_lo <= 0.05
+        assert row.verdict == "NEEDS_MORE_CASES"  # v1 said UNRESTORABLE here
+        assert math.isnan(row.k_needed)  # R_min >= alpha: the arithmetic is undefined
+        assert "cannot tell" in row.message
+
+
+def test_point_floor_below_alpha_but_upper_bound_above_is_not_feasible():
+    # All-zero floor on 10 cases: R_min = 0 < 0.20, fit is feasible, but floor_hi ~ 0.26 > 0.20.
+    df = recalibrate_site(
+        _cohort({"WT": _graded(10)}), alphas=(0.20,), empty={"WT": "exclude"}, **KW
+    )
+    for guarantee in ("crc", "rcps"):
+        row = _row(df, "WT", 0.20, guarantee)
+        assert row.r_min < 0.20 < row.floor_hi
+        assert row.verdict == "NEEDS_MORE_CASES"  # v1 said FEASIBLE for CRC
+
+
+def test_clearly_low_floor_is_feasible_with_unchanged_threshold():
+    df = recalibrate_site(
+        _cohort({"WT": _graded(100)}),
+        alphas=(0.10,),
+        guarantees=("crc",),
+        empty={"WT": "exclude"},
+        **KW,
+    )
+    row = _row(df, "WT", 0.10, "crc")
+    assert row.verdict == "FEASIBLE" and row.floor_hi <= 0.10
+    # Same threshold the plain CRC fit picks (lowest grid point passes only: see hand test).
+    from neurovision.uncertainty.conformal import fit_threshold_crc
+
+    assert row.threshold == fit_threshold_crc(_graded(100), 0.10, empty="exclude").threshold
+
+
+def test_floor_interval_brackets_point_floor_and_is_deterministic():
+    cohort = _cohort({"WT": _high_floor(3, 30)})
+    kwargs = dict(alphas=(0.05, 0.2), empty={"WT": "exclude"}, **KW)
+    a = recalibrate_site(cohort, **kwargs)
+    b = recalibrate_site(cohort, **kwargs)
+    pd.testing.assert_frame_equal(a, b)
+    assert (a.floor_lo <= a.r_min).all() and (a.r_min <= a.floor_hi).all()
+    assert (a.verdict_rule == VERDICT_RULE).all()
+    # delta_floor is honoured: a looser level gives a tighter interval.
+    loose = recalibrate_site(cohort, delta_floor=0.4, **kwargs)
+    assert (loose.floor_hi <= a.floor_hi).all() and (loose.floor_lo >= a.floor_lo).all()
 
 
 def test_heldout_estimate_is_deterministic_and_never_shares_cases():

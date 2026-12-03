@@ -133,6 +133,18 @@ preceding step (the runbook pattern of `docs/research_docs/lockbox_runbook.md`),
     draws the kit accepted, a selection that flatters the calibration set (winner's curse).
   - **Frozen shift check agrees with the full-cohort verdict:** 70–75% at k 10, 81–87% at k 20,
     88–92% at k 40.
+- **Kit v2 verdict rule (2026-12-03, `VERDICT_RULE = "v2-floor-ci"`; designed AFTER seeing the v1
+  simulation, so SSA/PED no longer test it independently — the lockbox does):** a two-sided WSR
+  confidence interval on the floor; UNRESTORABLE only if its lower end > α, FEASIBLE only if the fit
+  works and its upper end ≤ α, otherwise NEEDS_MORE_CASES. Re-run (`results/onboarding_sim_v2/`):
+  false "fixable" 18 → 0 draws, false "unrestorable" 134 → 0, PED TC still never given a threshold
+  (UNRESTORABLE 1262/1800, rest NEEDS_MORE_CASES). Cost: FEASIBLE share in restorable cells 0.27 /
+  0.52 / 0.77 → 0.00 / 0.31 / 0.60 at k 10 / 20 / 40. New problem: screening on the same cases used to
+  calibrate selects lucky calibration sets, so CRC can break its promise after acceptance — SSA ET
+  α 0.20 at k 20: held-out miss 0.241 ± 0.008 on the 22 accepted draws (v1 on all 82: 0.177). RCPS on
+  the same 22 draws held (0.156). Judging: cells with < 30 held-out cases not judged; 11 of 12 judged
+  cells kept their promise. Bridge (`results/onboarding/bridge_*_v2/`): PED unchanged; SSA 3 cells to
+  NEEDS_MORE_CASES (TC α 0.05 CRC; ET α 0.10 both); frozen-bound tables identical.
   - **Site gate never certifiable at k ≤ 40:** always "keep the shipped gate". Expected: zero-failure
     Learn-then-Test needs about 45 accepted cases at β 0.05.
 - **Lockbox as a simulated site:** only after the W3.1 one pass is committed, with the kit's code

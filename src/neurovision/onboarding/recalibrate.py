@@ -21,22 +21,32 @@ For every region x alpha x guarantee this module returns one row answering five 
 (d) MASK COST at the recommended threshold: precision, Dice, mask size.
 (e) MORE CASES: the k at which the W3.5 reference cohorts were restored, and annotation hours.
 
-## UNRESTORABLE vs NEEDS_MORE_CASES (the rule, reused from W3.5 / local_recalibration)
+## UNRESTORABLE vs NEEDS_MORE_CASES (kit v2 verdict rule, "v2-floor-ci")
 
-`local_recalibration.min_feasible_k` (C24 / note 74) looks at `R_min`, the site's mean miss rate at
-the SMALLEST grid threshold (the biggest mask the grid can make). The CRC inequality at `n` cases
-is `(n * R_min + 1) / (n + 1) <= alpha`, i.e. `n >= (1 - alpha) / (alpha - R_min)`:
+`R_min` is the site's mean miss rate at the SMALLEST grid threshold (the biggest mask the grid can
+make). It is the FLOOR: no threshold on the grid can do better. If the true floor is >= alpha, no
+number of labelled cases can help (UNRESTORABLE); if it is below alpha, more cases will eventually
+make the fit feasible. The CRC inequality at `n` cases is `(n * R_min + 1) / (n + 1) <= alpha`,
+i.e. `n >= (1 - alpha) / (alpha - R_min)` (same arithmetic as `local_recalibration.min_feasible_k`).
 
-- `R_min >= alpha`: the left side only grows with `n`, so NO number of cases helps. The model
-  misses tissue at every threshold. Verdict UNRESTORABLE (min_feasible_k's "never").
-- `R_min < alpha` but the fit on the `k` cases is infeasible: more cases would help. Verdict
-  NEEDS_MORE_CASES with `k_needed = ceil((1 - alpha) / (alpha - R_min))`.
-- Otherwise the fit is feasible: verdict FEASIBLE.
+Kit v1 treated the k-case R_min as exact. A simulation of small sites (10-40 cases, see
+`results/onboarding_sim/`) showed that is wrong in both directions:
 
-`min_feasible_k` only supports the "exclude" empty-reference rule, so the same arithmetic is done
-here on the fit's own `R_min` (which respects the "zero" rule for ET); a test checks the two agree
-where both apply. For RCPS the arithmetic gives only a LOWER bound on `k_needed` (the confidence
-bound is stricter than CRC), so `k_needed` is left NaN if that bound is already below `k`.
+1. FALSE FEASIBLE (3-6% of draws in truly unrestorable cells): by luck the k cases had a floor
+   below alpha, the fit succeeded, and the installed threshold then missed more than alpha on new
+   cases.
+2. FALSE UNRESTORABLE (up to 28% of draws at k = 10): by luck the k cases had a floor above alpha
+   although the full cohort's floor is below it, so the kit told the site to give up.
+
+v2 puts a two-sided confidence interval `[floor_lo, floor_hi]` on the floor, using the
+Waudby-Smith-Ramdas betting bound (the one RCPS uses) on the per-case miss rates at the smallest
+threshold, each side one-sided at `delta_floor`. Verdict:
+
+- `floor_lo > alpha`: confident the floor is above alpha. UNRESTORABLE.
+- else if the fit is feasible AND `floor_hi <= alpha`: confident the floor is below alpha. FEASIBLE.
+- else NEEDS_MORE_CASES: with this many cases the kit cannot tell whether the target is reachable.
+  `k_needed` comes from the arithmetic above when `R_min < alpha`, and is NaN otherwise. For RCPS
+  the arithmetic is only a LOWER bound, so `k_needed` is left NaN if it is not above what we have.
 
 This is a counterfactual read of the site's own data, never a guarantee for a future case.
 """
@@ -62,14 +72,18 @@ from neurovision.analysis.recalibration_cost import (
 from neurovision.onboarding.site_cohort import SiteCohort, _load_script
 from neurovision.uncertainty.conformal import (
     CaseLossCurve,
+    _prepare_calibration,
     fit_threshold_crc,
     fit_threshold_rcps,
     mask_quality,
+    wsr_upper_bound,
 )
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["recalibrate_site", "UNRESTORABLE_MESSAGE"]
+__all__ = ["recalibrate_site", "UNRESTORABLE_MESSAGE", "VERDICT_RULE"]
+
+VERDICT_RULE = "v2-floor-ci"  # written into every row so reports show which rule decided
 
 UNRESTORABLE_MESSAGE = (
     "No threshold reaches this alpha: even its largest mask misses this much of the reference "
@@ -129,11 +143,27 @@ def _hours(k: float, minutes: float | None) -> float:
     return annotation_hours(k, minutes)
 
 
-def _message(verdict: str, guarantee: str, k: int, threshold: float | None, k_needed: float) -> str:
+def _message(
+    verdict: str,
+    guarantee: str,
+    k: int,
+    threshold: float | None,
+    k_needed: float,
+    floor_unclear: bool = False,
+) -> str:
     """The one-sentence human reading of a verdict."""
     if verdict == "UNRESTORABLE":
         return UNRESTORABLE_MESSAGE
     if verdict == "NEEDS_MORE_CASES":
+        if floor_unclear:
+            text = (
+                f"With {k} cases the kit cannot tell whether this alpha is reachable; "
+                "label more cases."
+            )
+            if not math.isnan(k_needed):
+                qualifier = "at least " if guarantee == "rcps" else ""
+                text += f" If it is, about {qualifier}{int(k_needed)} cases are needed."
+            return text
         if math.isnan(k_needed):
             return (
                 f"Infeasible with {k} cases and {guarantee.upper()} needs more cases than CRC; "
@@ -150,6 +180,7 @@ def recalibrate_site(
     alphas: Sequence[float] = (0.05, 0.10, 0.20),
     guarantees: Sequence[str] = ("crc", "rcps"),
     delta: float = 0.1,
+    delta_floor: float | None = None,
     empty: Mapping[str, str],
     n_splits: int = 1000,
     calib_frac: float = 0.5,
@@ -164,6 +195,8 @@ def recalibrate_site(
         alphas: Target miss-rate levels.
         guarantees: Subset of ("crc", "rcps").
         delta: RCPS confidence parameter (guarantee holds with probability >= 1 - delta).
+        delta_floor: Confidence level of each one-sided bound on the floor `R_min`; None means
+            use `delta`.
         empty: region -> "zero" | "exclude": how an empty reference is scored (must cover every
             region in `cohort.curves`; pass the same rules the cohort was built with).
         n_splits: Random calibrate/evaluate splits for the honest estimate.
@@ -175,9 +208,10 @@ def recalibrate_site(
 
     Returns:
         One row per region x alpha x guarantee with columns: `region, alpha, guarantee, k, n_used,
-        threshold, feasible, calibrated_risk, ucb, min_achievable, r_min, structural_floor_k,
-        verdict, k_needed, message` (recommendation, floor, verdict; `ucb` is RCPS only,
-        `min_achievable` is the smallest adjusted risk on the grid: CRC `(n R + 1)/(n + 1)` or
+        threshold, feasible, calibrated_risk, ucb, min_achievable, r_min, floor_lo, floor_hi,
+        structural_floor_k, verdict, verdict_rule, k_needed, message` (recommendation, floor,
+        verdict; `ucb` is RCPS only, `min_achievable` is the smallest adjusted risk on the grid:
+        CRC `(n R + 1)/(n + 1)` or
         RCPS UCB); `heldout_risk, heldout_mcse, restoration_class, feasible_rate, n_feasible,
         n_splits, k_calibration` (honest estimate); `precision_median, dice_median,
         volume_ratio_median, inflation_vs_0.5_median, dice_median_at_0.5` (mask cost, in-sample on
@@ -229,7 +263,9 @@ def recalibrate_site(
             for alpha in alphas:
                 for guarantee in guarantees:
                     conformal_logger.setLevel(old_level)
-                    row = _recommend(curves, region, float(alpha), guarantee, delta, rule, seed)
+                    row = _recommend(
+                        curves, region, float(alpha), guarantee, delta, rule, seed, delta_floor
+                    )
                     conformal_logger.setLevel(logging.ERROR)
                     row["structural_floor_k"] = structural_floor(float(alpha))
                     row.update(
@@ -263,9 +299,11 @@ def _recommend(
     delta: float,
     rule: str,
     seed: int,
+    delta_floor: float | None = None,
 ) -> dict[str, Any]:
-    """Fits on ALL site cases and decides the verdict (recommendation + floor)."""
+    """Fits on ALL site cases and decides the verdict (recommendation + floor interval)."""
     nan = float("nan")
+    delta_floor = delta if delta_floor is None else delta_floor
     # CRC is always fitted too: its risk curve gives R_min, the quantity the verdict rests on.
     crc = fit_threshold_crc(curves, alpha, empty=rule)
     r_min = crc.risk_curve[0]  # mean miss rate at the smallest grid threshold (biggest mask)
@@ -279,16 +317,32 @@ def _recommend(
         ucb = rcps.ucb_at_threshold if rcps.ucb_at_threshold is not None else nan
         min_achievable = rcps.min_ucb
 
+    # Floor interval from the per-case miss rates at the smallest threshold (same scorable cases
+    # and empty rule as the fit). WSR depends on case order, so shuffle with a seeded generator
+    # after sorting by case_id (the convention of fit_threshold_rcps).
+    _, _, used, _, losses, _ = _prepare_calibration(curves, alpha, rule, 1e-9, "recalibrate_site")
+    by_id = np.argsort(np.asarray([c.case_id for c in used]), kind="stable")
+    x = losses[by_id][np.random.default_rng(seed).permutation(len(used)), 0]
+    floor_hi = wsr_upper_bound(x, delta_floor)
+    floor_lo = 1.0 - wsr_upper_bound(1.0 - x, delta_floor)  # lower bound = mirror of the upper
+
     n_needed = _k_needed_arithmetic(r_min, alpha)
     k_needed = nan
-    if fit_feasible:
+    floor_unclear = False
+    if floor_lo > alpha:
+        verdict = "UNRESTORABLE"  # confident the floor is above alpha: more cases cannot help
+    elif fit_feasible and floor_hi <= alpha:
         verdict = "FEASIBLE"
-    elif n_needed is None:
-        verdict = "UNRESTORABLE"  # R_min >= alpha: no number of cases can help
     else:
         verdict = "NEEDS_MORE_CASES"
-        # For RCPS the arithmetic is only a lower bound; it is useful only if above what we have.
-        if guarantee == "crc" or n_needed > crc.n_calibration:
+        # Reason is the floor when we cannot rule out floor >= alpha, or the point floor is
+        # already above alpha (so the fit failed because of it, not because of the case count).
+        floor_unclear = floor_hi > alpha or n_needed is None
+        # k_needed only when informative: above what we already have (always true for an
+        # infeasible CRC fit; only a lower bound for RCPS).
+        if n_needed is not None and (
+            (guarantee == "crc" and not fit_feasible) or n_needed > crc.n_calibration
+        ):
             k_needed = float(n_needed)
     return {
         "region": region,
@@ -302,9 +356,12 @@ def _recommend(
         "ucb": ucb,
         "min_achievable": min_achievable,
         "r_min": float(r_min),
+        "floor_lo": float(floor_lo),
+        "floor_hi": float(floor_hi),
         "verdict": verdict,
+        "verdict_rule": VERDICT_RULE,
         "k_needed": k_needed,
-        "message": _message(verdict, guarantee, len(curves), threshold, k_needed),
+        "message": _message(verdict, guarantee, len(curves), threshold, k_needed, floor_unclear),
     }
 
 

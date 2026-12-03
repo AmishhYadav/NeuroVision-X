@@ -194,6 +194,7 @@ def _per_draw(rows: list[tuple]) -> pd.DataFrame:
     cols = ["kit_verdict", "kit_threshold", "heldout_miss", "truly_unrestorable"]
     df = pd.DataFrame(rows, columns=cols)
     df["k"], df["region"], df["alpha"] = 10, "WT", 0.2
+    df["heldout_n"] = 59
     df["frozen_verdict_k"] = ["holds", "VIOLATED"] + ["holds"] * (len(df) - 2)
     df["frozen_verdict_full"] = "holds"
     return df
@@ -236,6 +237,27 @@ def test_summarise_unrestorable_bookkeeping_and_no_recommendation() -> None:
         _per_draw([("UNRESTORABLE", np.nan, np.nan, True)] * 2).assign(guarantee="rcps"), 0.1
     ).iloc[0]
     assert none["n_recommended"] == 0 and np.isnan(none["promise_kept"])
+
+
+def test_summarise_judged_threshold_and_share_broken() -> None:
+    rows = [
+        ("FEASIBLE", 0.3, 0.10, False),  # accepted, kept
+        ("FEASIBLE", 0.3, 0.30, False),  # accepted, broken
+        ("NEEDS_MORE_CASES", np.nan, np.nan, False),  # refused
+        ("UNRESTORABLE", np.nan, np.nan, False),  # refused
+    ]
+    small = _per_draw(rows).assign(guarantee="crc", heldout_n=20)
+    big = _per_draw(rows).assign(guarantee="rcps", heldout_n=59)
+    out = sim.summarise(pd.concat([small, big]), delta=0.1, min_heldout_n=30)
+    out = out.set_index("guarantee")
+    assert np.isnan(out.loc["crc", "promise_kept"]) and not out.loc["crc", "judged"]
+    assert out.loc["crc", "not_judged_reason"] == "held-out n < 30"
+    assert out.loc["crc", "heldout_n_min"] == 20
+    assert out.loc["rcps", "judged"] and out.loc["rcps", "not_judged_reason"] == ""
+    assert out.loc["rcps", "promise_kept"] == False  # noqa: E712  (1/2 > delta)
+    # 1 broken draw out of 4 attempts, refusals included in the denominator
+    assert out.loc["crc", "share_broken_promise"] == pytest.approx(0.25)
+    assert out.loc["rcps", "share_broken_promise"] == pytest.approx(0.25)
 
 
 def test_summarise_gate() -> None:
