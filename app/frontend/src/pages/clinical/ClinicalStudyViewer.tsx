@@ -2,12 +2,20 @@ import { LayoutGrid } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ClinicalJob, Modality, Plane } from "../../api";
 import { BrainTwinScene, type BrainTwinInput, type TwinAtlasInput } from "../../components/BrainTwinScene";
-import { MODALITY_ORDER } from "../../components/ControlBar";
 import { Legend } from "../../components/Legend";
+import { DisplayPopover } from "../../components/workspace/DisplayPopover";
+import { Inspector } from "../../components/workspace/Inspector";
+import { Entrance } from "../../components/workspace/motionKit";
+import { Segmented } from "../../components/workspace/Segmented";
+import { Sheet } from "../../components/workspace/Sheet";
+import { SliceCanvas } from "../../components/workspace/SliceCanvas";
+import { StageGrid, type StageItem, type StageLayout } from "../../components/workspace/StageGrid";
+import { TwinPlaceholder } from "../../components/workspace/TwinPlaceholder";
 import { SliceRibbon } from "../../components/SliceRibbon";
 import { useClinicalJobVolumes } from "../../hooks/useClinicalJobVolumes";
 import { useClinicalReport } from "../../hooks/useClinicalReport";
 import { selectStructures, structureIndexForName, structureRow } from "../../lib/atlasSelection";
+import { MODALITY_ORDER } from "../../lib/modalities";
 import { navigateTo } from "../../lib/navigate";
 import { opaque } from "../../lib/opaque";
 import { sliceIndexer } from "../../lib/slicing";
@@ -16,18 +24,10 @@ import { tumourProfile } from "../../lib/tumourProfile";
 import { StudySidebar } from "./StudySidebar";
 import { TrainingOverlapBanner } from "./TrainingOverlapBanner";
 import { UncertaintyCard } from "./UncertaintyCard";
-import { DisplayPopover } from "./workspace/DisplayPopover";
 import { FirstRunTip } from "./workspace/FirstRunTip";
-import { Inspector, type InspectorTab } from "./workspace/Inspector";
 import { LensBar } from "./workspace/LensBar";
 import { type Lens, type Region } from "./workspace/lens";
-import { Entrance } from "./workspace/motionKit";
-import { Segmented } from "./workspace/Segmented";
-import { Sheet } from "./workspace/Sheet";
-import { SliceCanvas } from "./workspace/SliceCanvas";
-import { StageGrid, type StageItem, type StageLayout } from "./workspace/StageGrid";
 import { StudyHeader } from "./workspace/StudyHeader";
-import { TwinPlaceholder } from "./workspace/TwinPlaceholder";
 import { useStudyExport } from "./workspace/useStudyExport";
 import { useStudyHeat } from "./workspace/useStudyHeat";
 import { MolecularPanel } from "./MolecularPanel";
@@ -38,6 +38,8 @@ const PLANES: Plane[] = ["axial", "coronal", "sagittal"];
 // Fixed, not a slider - matches App.tsx's own choice so both viewers render
 // heat identically.
 const UNCERTAINTY_OPACITY = 0.6;
+
+type InspectorTabId = "summary" | "lens" | "pathology";
 
 interface ClinicalStudyViewerProps {
   job: ClinicalJob;
@@ -79,7 +81,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
   const [overlayOpacity, setOverlayOpacity] = useState(0.55);
   const [lens, setLens] = useState<Lens>("anatomy");
   const [wantedRegion, setWantedRegion] = useState<Region>("WT");
-  const [tab, setTab] = useState<InspectorTab>("summary");
+  const [tab, setTab] = useState<InspectorTabId>("summary");
   const [detailsOpen, setDetailsOpen] = useState(false);
   // The atlas structure lit in the twin: written by a shell click/hover in the
   // scene and by the Summary tab's rows, so it lives here.
@@ -388,6 +390,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
                   <span className="max-md:sr-only">3 slices</span>
                 </button>
                 <DisplayPopover
+                  testId="clinical-atlas-structures-toggle"
                   overlayOpacity={overlayOpacity}
                   onOpacity={setOverlayOpacity}
                   atlasTable={atlasTable}
@@ -440,7 +443,12 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
           <Inspector
             tab={tab}
             onTab={setTab}
-            lensActive={lens !== "anatomy"}
+            label="Study details"
+            tabs={[
+              { id: "summary", label: "Summary" },
+              { id: "lens", label: "Lens", marker: lens !== "anatomy" ? "a lens is active" : undefined },
+              { id: "pathology", label: "Pathology" },
+            ]}
             panels={{
               summary: (
                 <StudySidebar

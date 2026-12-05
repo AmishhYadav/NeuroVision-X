@@ -12,8 +12,8 @@ import {
   type LensAvailability,
   type Region,
 } from "./lens";
-import { tween, useReduce } from "./motionKit";
-import { Segmented } from "./Segmented";
+import { tween, useReduce } from "../../../components/workspace/motionKit";
+import { Segmented } from "../../../components/workspace/Segmented";
 
 interface LensBarProps {
   lens: Lens;

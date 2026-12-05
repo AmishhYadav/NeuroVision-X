@@ -3,7 +3,7 @@ import { CONFORMAL_BAND, GRADCAM, PREDICTIVE_ENTROPY_SINGLE_PASS, type Conformal
 import { bandSummary, type BandStats, type EntropyStats, type GradcamStats } from "../../lib/heatStats";
 import { formatPercent, formatVolumeMl } from "../../lib/report";
 import { lensCopy } from "./workspace/lens";
-import { tween, useReduce } from "./workspace/motionKit";
+import { tween, useReduce } from "../../components/workspace/motionKit";
 
 /** What the viewer hands the card: the active buffer's kind, region and precomputed stats. */
 export interface UncertaintyCardProps {

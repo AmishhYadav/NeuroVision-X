@@ -9,13 +9,15 @@ interface SheetProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** Which edge it slides from. Default "right"; the case rail uses "left". */
+  side?: "left" | "right";
 }
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 /**
- * A right-hand modal sheet. Slides in over a dimmed backdrop; Esc, the close
+ * A modal sheet (right-hand by default). Slides in over a dimmed backdrop; Esc, the close
  * button and a backdrop click all close it. Focus moves into the sheet on
  * open, is trapped while it is open, and returns to whatever opened it.
  *
@@ -24,7 +26,8 @@ const FOCUSABLE =
  * `position: fixed` panel and pin it to the header instead of the window.
  * Reduced motion: opacity only, no slide.
  */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, children, side = "right" }: SheetProps) {
+  const slideFrom = side === "right" ? "100%" : "-100%";
   const reduce = useReduce();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -85,10 +88,12 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="absolute inset-y-0 right-0 flex w-full max-w-[28rem] flex-col border-l border-surface-seam bg-surface-page shadow-2xl"
-            initial={reduce ? { opacity: 0 } : { x: "100%" }}
+            className={`absolute inset-y-0 flex w-full max-w-[28rem] flex-col border-surface-seam bg-surface-page shadow-2xl ${
+              side === "right" ? "right-0 border-l" : "left-0 border-r"
+            }`}
+            initial={reduce ? { opacity: 0 } : { x: slideFrom }}
             animate={reduce ? { opacity: 1 } : { x: 0 }}
-            exit={reduce ? { opacity: 0 } : { x: "100%" }}
+            exit={reduce ? { opacity: 0 } : { x: slideFrom }}
             transition={tween(reduce, 0.34)}
           >
             <div className="flex shrink-0 items-center gap-3 border-b border-surface-seam px-4 py-3">

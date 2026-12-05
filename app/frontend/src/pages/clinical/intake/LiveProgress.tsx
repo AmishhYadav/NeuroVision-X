@@ -1,6 +1,6 @@
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useEffect } from "react";
-import { useReduce } from "../workspace/motionKit";
+import { useReduce } from "../../../components/workspace/motionKit";
 
 /** Matches `useClinicalJob`'s poll interval, so the bar is still gliding when the next real number lands. */
 const GLIDE_SECONDS = 1.5;

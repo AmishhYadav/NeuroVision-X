@@ -2,7 +2,7 @@ import { TriangleAlert } from "lucide-react";
 import type { ClinicalJob } from "../../../api";
 import { PIPELINE_STEPS, stepIndexForStage, stepStatuses } from "../../../lib/pipelineSteps";
 import { TrainingOverlapBanner } from "../TrainingOverlapBanner";
-import { Entrance } from "../workspace/motionKit";
+import { Entrance } from "../../../components/workspace/motionKit";
 import { DrawnRing } from "./DrawnRing";
 import { IntakeNav } from "./IntakeNav";
 import { PipelineTrack } from "./PipelineTrack";

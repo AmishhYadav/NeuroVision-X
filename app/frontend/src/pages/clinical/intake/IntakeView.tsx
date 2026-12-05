@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import type { ClinicalJob } from "../../../api";
-import { Sheet } from "../workspace/Sheet";
-import { tween, useReduce } from "../workspace/motionKit";
+import { Sheet } from "../../../components/workspace/Sheet";
+import { tween, useReduce } from "../../../components/workspace/motionKit";
 import { FailedView } from "./FailedView";
 import { OpeningView } from "./OpeningView";
 import { PipelineDetails } from "./PipelineDetails";

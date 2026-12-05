@@ -1,7 +1,7 @@
 import { Check, Minus, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import type { ClinicalJob } from "../../api";
-import { tween, useReduce } from "./workspace/motionKit";
+import { tween, useReduce } from "../../components/workspace/motionKit";
 
 // Backend ROLES = ("t1", "t1ce", "t2", "flair") in app/backend/clinical_jobs.py.
 const ROLES: { key: string; label: string }[] = [

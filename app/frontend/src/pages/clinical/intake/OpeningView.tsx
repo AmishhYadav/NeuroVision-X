@@ -1,4 +1,4 @@
-import { Entrance } from "../workspace/motionKit";
+import { Entrance } from "../../../components/workspace/motionKit";
 import { GHOST_BUTTON, SECONDARY_BUTTON } from "./ui";
 
 /**

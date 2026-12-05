@@ -1,7 +1,7 @@
 import { ClinicalUploadPanel } from "../ClinicalUploadPanel";
 import { PreviousStudies } from "../PreviousStudies";
 import { SeriesMatrix } from "../SeriesMatrix";
-import { Entrance } from "../workspace/motionKit";
+import { Entrance } from "../../../components/workspace/motionKit";
 import { GateGuide } from "./GateGuide";
 import { PipelineTrack } from "./PipelineTrack";
 

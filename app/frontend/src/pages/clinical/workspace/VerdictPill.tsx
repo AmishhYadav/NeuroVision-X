@@ -1,6 +1,6 @@
 import { Check, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
-import { tween, useReduce } from "./motionKit";
+import { tween, useReduce } from "../../../components/workspace/motionKit";
 import type { VerdictCopy } from "./verdict";
 
 const TONE = {

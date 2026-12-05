@@ -2,7 +2,7 @@ import type { ClinicalJob } from "../../../api";
 import { InputQCPanel } from "../InputQCPanel";
 import { RefusalBanner } from "../RefusalBanner";
 import { TrainingOverlapBanner } from "../TrainingOverlapBanner";
-import { Entrance } from "../workspace/motionKit";
+import { Entrance } from "../../../components/workspace/motionKit";
 import { IntakeNav } from "./IntakeNav";
 import { SignalList } from "./SignalList";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./ui";

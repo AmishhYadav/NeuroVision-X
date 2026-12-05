@@ -1,6 +1,6 @@
 import type { ClinicalJob, GatekeeperSignalVerdict } from "../../../api";
 import { SIGNAL_LABEL } from "../GatekeeperPanel";
-import { Rise } from "../workspace/motionKit";
+import { Rise } from "../../../components/workspace/motionKit";
 import { thresholdRows } from "./signals";
 import { ThresholdBar } from "./ThresholdBar";
 import { VerdictTag, type TagTone } from "./VerdictTag";

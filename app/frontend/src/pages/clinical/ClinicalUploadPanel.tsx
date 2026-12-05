@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState, type DragEvent } from "react";
 import { useStudyUpload } from "./intake/useStudyUpload";
 import { PRIMARY_BUTTON, GHOST_BUTTON } from "./intake/ui";
-import { tween, useReduce } from "./workspace/motionKit";
+import { tween, useReduce } from "../../components/workspace/motionKit";
 
 interface ClinicalUploadPanelProps {
   onJobCreated: (jobId: string, file: File) => void;

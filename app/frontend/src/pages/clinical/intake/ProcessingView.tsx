@@ -3,7 +3,7 @@ import { PIPELINE_STEPS, stepIndexForStage, stepStatuses } from "../../../lib/pi
 import { InputQCPanel } from "../InputQCPanel";
 import { SeriesMatrix } from "../SeriesMatrix";
 import { TrainingOverlapBanner } from "../TrainingOverlapBanner";
-import { Entrance, Rise } from "../workspace/motionKit";
+import { Entrance, Rise } from "../../../components/workspace/motionKit";
 import { IntakeNav } from "./IntakeNav";
 import { LiveProgress } from "./LiveProgress";
 import { PipelineTrack } from "./PipelineTrack";

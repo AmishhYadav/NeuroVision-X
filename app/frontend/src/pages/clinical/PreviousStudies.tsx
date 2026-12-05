@@ -4,7 +4,7 @@ import { ApiUnreachableError, listClinicalJobs, type ClinicalJob } from "../../a
 import { formatRelativeTime } from "../../lib/relativeTime";
 import { VerdictTag, type TagTone } from "./intake/VerdictTag";
 import { GHOST_BUTTON } from "./intake/ui";
-import { Rise } from "./workspace/motionKit";
+import { Rise } from "../../components/workspace/motionKit";
 
 interface PreviousStudiesProps {
   onOpen: (jobId: string) => void;

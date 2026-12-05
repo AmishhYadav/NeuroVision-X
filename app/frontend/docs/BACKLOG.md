@@ -21,7 +21,7 @@ Stage explicit paths only (never `git add docs/`): `e2e/smoke.mjs`, `src/main.ts
 | # | Item | Spec |
 |---|---|---|
 | 1.1 | **DONE 2026-12-05** — Clinical intake states: upload, processing (live pipeline), refused (calm, a correct outcome), failed, previous studies | `docs/specs/intake-screens.md` |
-| 1.2 | `/app` research case viewer in the workspace language (case rail, Compare control, Accuracy/Volume tabs); may move shared pieces to `src/components/workspace/` | `docs/specs/case-viewer.md` |
+| 1.2 | **DONE 2026-12-05** — `/app` research case viewer in the workspace language (case rail, Compare control, Accuracy/Volume/Legend tabs); shared workspace pieces now live in `src/components/workspace/`, the viewer in `src/pages/viewer/` | `docs/specs/case-viewer.md` |
 
 Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per item.
 
@@ -44,6 +44,8 @@ Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per 
 | 3.5 | Pre-existing: AppShell nav truncates "Case viewer" to "Ca" at 820 px | `components/AppShell.tsx` |
 | 3.6 | Pre-existing: MolecularPanel selects use 12 px text, which zooms iOS Safari | `pages/clinical/MolecularPanel.tsx` (≥16 px on inputs) |
 | 3.7 | No `lint` script in `package.json` (no ESLint/Prettier for the frontend) | Ask before adding a dependency |
+| 3.8 | After 1.2, `Viewport`, `ViewportGrid`, `Header`, `useResponsiveLayout` look unused by `/app` (`ViewportGrid` still imported by `ReportPanel.tsx` — check whether that is itself live). Delete what is dead | `src/components/`, `src/hooks/` |
+| 3.9 | `/app` at 390 px: Compare, lens and View controls stack on three ragged rows | `src/pages/viewer/CaseWorkspace.tsx` |
 
 ## 4. Not yet checked by eye
 

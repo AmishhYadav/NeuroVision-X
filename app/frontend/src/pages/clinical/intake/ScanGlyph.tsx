@@ -1,6 +1,6 @@
 import { Brain } from "lucide-react";
 import { motion } from "motion/react";
-import { useReduce } from "../workspace/motionKit";
+import { useReduce } from "../../../components/workspace/motionKit";
 
 /**
  * An outline brain with a single scan line sweeping down it while the pipeline

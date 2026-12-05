@@ -147,8 +147,11 @@ export function prefetchCase(caseId: string): Promise<void> {
  * Every case switch gets its own AbortController so a fast switch cannot
  * land a stale buffer on top of the current case - in-flight requests from
  * the previous case are aborted rather than raced.
+ *
+ * `reloadToken` exists for the error state's "Try again": changing it reloads
+ * the same case.
  */
-export function useCaseData(caseId: string | null): CaseDataState {
+export function useCaseData(caseId: string | null, reloadToken = 0): CaseDataState {
   const [state, setState] = useState<CaseDataState>(EMPTY_STATE);
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -207,7 +210,8 @@ export function useCaseData(caseId: string | null): CaseDataState {
     return () => {
       controller.abort();
     };
-  }, [caseId]);
+  // reloadToken is only a trigger: bumping it re-runs the load (a failed case is never cached).
+  }, [caseId, reloadToken]);
 
   return state;
 }

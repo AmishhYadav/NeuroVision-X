@@ -1,7 +1,7 @@
 import { Check, Hand, X } from "lucide-react";
 import { motion } from "motion/react";
 import { PIPELINE_STEPS, type StepStatus } from "../../../lib/pipelineSteps";
-import { EASE_OUT, tween, useReduce } from "../workspace/motionKit";
+import { EASE_OUT, tween, useReduce } from "../../../components/workspace/motionKit";
 
 // A refusal is a correct outcome, so its step reads "declined", not "error".
 const STATUS_WORD: Record<StepStatus, string> = {

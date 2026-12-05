@@ -1,21 +1,29 @@
 import { SlidersHorizontal } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
-import type { AtlasStructureRow } from "../../../api";
-import { MAX_ATLAS_STRUCTURES } from "../../../lib/atlasSelection";
+import type { AtlasStructureRow } from "../../api";
+import { MAX_ATLAS_STRUCTURES } from "../../lib/atlasSelection";
 import { tween, useReduce } from "./motionKit";
 
 interface DisplayPopoverProps {
   overlayOpacity: number;
   onOpacity: (v: number) => void;
-  /** Atlas rows, or null until they load. Structures are listed only while the twin is mounted (slices never draw shells). */
-  atlasTable: AtlasStructureRow[] | null;
-  twinOn: boolean;
+  /**
+   * The atlas-structure list is clinical-only: it appears when ALL of these are
+   * given (the research case viewer passes none and gets just the opacity).
+   * Atlas rows, or null until they load. Structures are listed only while the twin is mounted (slices never draw shells).
+   */
+  atlasTable?: AtlasStructureRow[] | null;
+  twinOn?: boolean;
   /** Indices currently shown as shells (report's own + user-added). */
-  shown: number[];
+  shown?: number[];
   /** Indices that came from the report: shown, labelled, and not removable here. */
-  fromReport: Set<number>;
-  onToggleStructure: (index: number, checked: boolean) => void;
+  fromReport?: Set<number>;
+  onToggleStructure?: (index: number, checked: boolean) => void;
+  /** Test id of the trigger button. */
+  testId?: string;
+  /** Icon-only trigger on a phone (the word stays for screen readers). Default: the word always shows. */
+  compact?: boolean;
 }
 
 /**
@@ -25,7 +33,7 @@ interface DisplayPopoverProps {
  * the button.
  */
 export function DisplayPopover(props: DisplayPopoverProps) {
-  const { overlayOpacity, onOpacity, atlasTable, twinOn, shown, fromReport, onToggleStructure } = props;
+  const { overlayOpacity, onOpacity, atlasTable, twinOn, shown, fromReport, onToggleStructure, testId, compact = false } = props;
   const reduce = useReduce();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -58,14 +66,14 @@ export function DisplayPopover(props: DisplayPopoverProps) {
       <button
         ref={buttonRef}
         type="button"
-        data-testid="clinical-atlas-structures-toggle"
+        data-testid={testId}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
         className="btn-secondary min-h-9 touch-manipulation !px-3 !py-1.5 text-[13px] pointer-coarse:min-h-11"
       >
         <SlidersHorizontal size={14} aria-hidden="true" />
-        Display
+        <span className={compact ? "max-sm:sr-only" : undefined}>Display</span>
       </button>
       <AnimatePresence>
         {open && (
@@ -94,7 +102,7 @@ export function DisplayPopover(props: DisplayPopoverProps) {
               aria-label="Overlay opacity"
             />
 
-            {twinOn && atlasTable && (
+            {twinOn && atlasTable && shown && fromReport && onToggleStructure && (
               <div className="mt-4 border-t border-surface-seam pt-3">
                 <p className="flex items-baseline justify-between text-[13px] text-text-secondary">
                   <span>Structures in the 3D twin</span>

@@ -2,30 +2,32 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { tween, useReduce } from "./motionKit";
 
-export type InspectorTab = "summary" | "lens" | "pathology";
+export interface InspectorTabDef<T extends string> {
+  id: T;
+  label: string;
+  /** When set, the tab shows a small dot and this text for screen readers (e.g. "a lens is active"), so its content is discoverable. */
+  marker?: string;
+}
 
-const TABS: { id: InspectorTab; label: string }[] = [
-  { id: "summary", label: "Summary" },
-  { id: "lens", label: "Lens" },
-  { id: "pathology", label: "Pathology" },
-];
-
-interface InspectorProps {
-  tab: InspectorTab;
-  onTab: (tab: InspectorTab) => void;
-  /** True while a lens other than Anatomy is active: the Lens tab shows a dot so its numbers are discoverable. */
-  lensActive: boolean;
-  panels: Record<InspectorTab, ReactNode>;
+interface InspectorProps<T extends string> {
+  tab: T;
+  onTab: (tab: T) => void;
+  tabs: InspectorTabDef<T>[];
+  /** Names the tablist ("Study details"). */
+  label: string;
+  panels: Record<T, ReactNode>;
 }
 
 /**
- * The right-hand column: three tabs (Summary, Lens, Pathology) with a sliding
- * underline and a cross-fading panel. Standard tabs semantics - one tab stop,
- * arrows move between tabs, each tab names its panel.
+ * The right-hand column: a few tabs with a sliding underline and a
+ * cross-fading panel. Standard tabs semantics - one tab stop, arrows move
+ * between tabs, each tab names its panel. Generic over the tab ids so the
+ * clinical study (Summary, Lens, Pathology) and the research case viewer
+ * (Accuracy, Volume, Legend) share it.
  */
-export function Inspector({ tab, onTab, lensActive, panels }: InspectorProps) {
+export function Inspector<T extends string>({ tab, onTab, tabs: TABS, label, panels }: InspectorProps<T>) {
   const reduce = useReduce();
-  const refs = useRef<Map<InspectorTab, HTMLButtonElement>>(new Map());
+  const refs = useRef<Map<T, HTMLButtonElement>>(new Map());
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -43,7 +45,7 @@ export function Inspector({ tab, onTab, lensActive, panels }: InspectorProps) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         role="tablist"
-        aria-label="Study details"
+        aria-label={label}
         onKeyDown={onKeyDown}
         className="flex shrink-0 gap-1 border-b border-surface-seam px-3"
       >
@@ -68,10 +70,10 @@ export function Inspector({ tab, onTab, lensActive, panels }: InspectorProps) {
               }`}
             >
               {t.label}
-              {t.id === "lens" && lensActive && (
+              {t.marker && (
                 <>
                   <span className="h-1.5 w-1.5 rounded-full bg-brand-primary" aria-hidden="true" />
-                  <span className="sr-only">(a lens is active)</span>
+                  <span className="sr-only">({t.marker})</span>
                 </>
               )}
               {selected && (

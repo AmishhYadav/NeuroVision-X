@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import type { GateDecisionValue } from "../../../api";
-import { tween, useReduce } from "../workspace/motionKit";
+import { tween, useReduce } from "../../../components/workspace/motionKit";
 import type { ThresholdRow } from "./signals";
 import { VerdictTag, type TagTone } from "./VerdictTag";
 

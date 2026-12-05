@@ -2,7 +2,7 @@ import { humanStructureName } from "../../lib/reportInterpretation";
 import type { BurdenBlock, ReportResponse } from "../../api";
 import type { ReportPanelStatus } from "../../components/ReportPanel";
 import { formatPercent, formatVolumeMl } from "../../lib/report";
-import { CountUp, GrowIn, Rise } from "./workspace/motionKit";
+import { CountUp, GrowIn, Rise } from "../../components/workspace/motionKit";
 
 interface StudySidebarProps {
   report: ReportResponse | null;

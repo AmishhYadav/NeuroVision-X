@@ -1,8 +1,8 @@
 import { motion } from "motion/react";
 import { useEffect, useRef } from "react";
-import type { Plane } from "../../../api";
-import type { Opaque } from "../../../lib/opaque";
-import { renderSlice } from "../../../lib/render";
+import type { Plane } from "../../api";
+import type { Opaque } from "../../lib/opaque";
+import { renderSlice, type OverlayMode } from "../../lib/render";
 import { useReduce } from "./motionKit";
 
 interface SliceCanvasProps {
@@ -12,7 +12,12 @@ interface SliceCanvasProps {
   shape: [number, number, number] | null;
   image: Opaque<Uint8Array> | null;
   predictionMask: Opaque<Uint8Array> | null;
+  /** Ground truth, for the research viewer's Truth / Disagreement modes and the outline. The clinical study has none. */
+  labelMask?: Opaque<Uint8Array> | null;
   uncertainty: Opaque<Uint8Array> | null;
+  /** Default "prediction" (the clinical study only ever shows the model's mask). */
+  overlayMode?: OverlayMode;
+  showTruthOutline?: boolean;
   overlayOpacity: number;
   showUncertainty: boolean;
   uncertaintyOpacity: number;
@@ -25,7 +30,8 @@ interface SliceCanvasProps {
  * box. The pixel work is `renderSlice` (the same function `Viewport` uses) so
  * a slice here is pixel-identical to the research viewer's; this component
  * exists only because `Viewport` carries its own header bar, which the
- * workspace's stage and filmstrip replace with their own chrome.
+ * workspace's stage and filmstrip replace with their own chrome. Shared by the
+ * clinical study and the research case viewer.
  *
  * Until the volume arrives it shows a slowly pulsing placeholder (static under
  * reduced motion) rather than an empty black box.
@@ -37,7 +43,10 @@ export function SliceCanvas({
   shape,
   image,
   predictionMask,
+  labelMask = null,
   uncertainty,
+  overlayMode = "prediction",
+  showTruthOutline = false,
   overlayOpacity,
   showUncertainty,
   uncertaintyOpacity,
@@ -84,11 +93,11 @@ export function SliceCanvas({
       sliceIndex,
       image: image.value,
       predictionMask: predictionMask?.value ?? null,
-      labelMask: null,
+      labelMask: labelMask?.value ?? null,
       uncertainty: uncertainty?.value ?? null,
-      overlayMode: "prediction",
+      overlayMode,
       overlayOpacity,
-      showTruthOutline: false,
+      showTruthOutline,
       showUncertainty,
       uncertaintyOpacity,
     });
@@ -99,7 +108,7 @@ export function SliceCanvas({
     off.getContext("2d")?.putImageData(imgData, 0, 0);
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plane, shape, sliceIndex, image, predictionMask, uncertainty, overlayOpacity, showUncertainty, uncertaintyOpacity]);
+  }, [plane, shape, sliceIndex, image, predictionMask, labelMask, uncertainty, overlayMode, showTruthOutline, overlayOpacity, showUncertainty, uncertaintyOpacity]);
 
   // Redraw (no recompute) whenever the box resizes - which includes the end of
   // a stage/filmstrip swap.

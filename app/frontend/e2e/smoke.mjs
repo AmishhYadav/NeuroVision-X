@@ -176,6 +176,26 @@ const FINGERPRINT = `(function(i){
   return { sum, nonBlack, colored, w: c.width, h: c.height };
 })`;
 
+// Same fingerprint for the canvas inside the first element matching `sel`.
+// The workspace layout keeps a 3D canvas (WebGL, no 2D context) in the DOM
+// beside the slices whenever a slice is enlarged, so "the Nth canvas" no
+// longer names a slice there; the stage tile is found by its data attributes.
+const FINGERPRINT_IN = (sel) => `(function(){
+  const c = document.querySelector(${JSON.stringify(sel)} + ' canvas');
+  if (!c) return null;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+  let sum = 0, nonBlack = 0, colored = 0;
+  for (let p = 0; p < d.length; p += 4) {
+    const r = d[p], g = d[p+1], b = d[p+2];
+    sum += r + g + b;
+    if (r + g + b > 12) nonBlack++;
+    if (Math.abs(r-g) > 18 || Math.abs(g-b) > 18) colored++;
+  }
+  return { sum, nonBlack, colored, w: c.width, h: c.height };
+})()`;
+
 const clickText = (t) =>
   `(function(){const b=[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===${JSON.stringify(t)});if(!b)return 'MISSING';if(b.disabled)return 'DISABLED';b.click();return 'ok';})()`;
 
@@ -236,8 +256,10 @@ check("twin worker meshed the selected case", !!twinMeshLine, twinMeshLine ?? "n
 if (twinMeshLine) console.log("     " + twinMeshLine);
 else console.log("     [cdp] attached targets seen so far: " + JSON.stringify(attachedTargets));
 
+// The View switch is a segmented radio group now (aria-checked), not a
+// toggle button (aria-pressed); the check's intent is unchanged.
 const twinPressed = await js(
-  `(function(){const b=[...document.querySelectorAll('button')].find(e=>e.textContent.includes('3D twin'));return b ? b.getAttribute('aria-pressed') : null;})()`,
+  `(function(){const b=[...document.querySelectorAll('button')].find(e=>e.textContent.includes('3D twin'));return b ? b.getAttribute('aria-checked') : null;})()`,
 );
 check("3D twin button is pressed by default", twinPressed === "true", String(twinPressed));
 
@@ -249,8 +271,8 @@ check("a WebGL canvas is present with non-zero size", twinCanvasPresent === true
 // Switch to the flat scan view for the rest of this section and sections
 // 3-8 below, which all assert on canvas pixels in the three-viewport grid -
 // the twin is a single WebGL canvas with none of that structure. The
-// choice persists across case switches (App.tsx keeps twinOpen out of the
-// per-case reset effect), so this one click carries through the rest of
+// choice persists across case switches (CaseWorkspace keeps the layout out
+// of any per-case reset), so this one click carries through the rest of
 // the file.
 check("Scan view button switches the active view", (await js(clickText("Scan view"))) === "ok");
 await sleep(3000);
@@ -316,7 +338,8 @@ await sleep(1200);
 
 console.log("\n5. Predictive entropy layer");
 const beforeEnt = await js(`${FINGERPRINT}(0)`);
-const entResult = await js(clickText("Predictive entropy"));
+// "Predictive entropy" toggle -> the Uncertainty lens (and Anatomy to turn it off).
+const entResult = await js(clickText("Uncertainty"));
 check("entropy toggle is enabled for a case with logits", entResult === "ok", entResult);
 await sleep(2000);
 const afterEnt = await js(`${FINGERPRINT}(0)`);
@@ -326,7 +349,7 @@ const entText = await js(bodyText);
 check("entropy is labelled as single pass", /single pass/.test(entText));
 check("entropy is NOT called epistemic-only or MC-dropout",
   !/MC-dropout/i.test(entText) && !/epistemic uncertainty/i.test(entText));
-await js(clickText("Predictive entropy"));
+await js(clickText("Anatomy"));
 await sleep(800);
 
 console.log("\n6. Slice navigation");
@@ -354,10 +377,15 @@ console.log("\n7. Expand a plane");
 const expandResult = await js(clickText("Sagittal"));
 check("plane label expands the viewport", expandResult === "ok", expandResult);
 await sleep(1500);
-const expandedCanvases = await js(`document.querySelectorAll('canvas').length`);
-check("expanded view shows one plane plus the ribbon", expandedCanvases === 2, `${expandedCanvases}`);
-const expandedFp = await js(`${FINGERPRINT}(0)`);
-check("expanded viewport still renders", expandedFp.nonBlack > 1000);
+// Enlarging a slice puts it on the stage and the others (the twin included)
+// in the filmstrip, so the old "exactly 2 canvases" no longer holds; the
+// intent - that plane is the big one and still draws - is checked directly.
+const stageTile = await js(
+  `(function(){const t=document.querySelector('[data-mode="stage"]');return t ? t.dataset.tile : null;})()`,
+);
+check("expanded view puts the clicked plane on the stage", stageTile === "sagittal", String(stageTile));
+const expandedFp = await js(FINGERPRINT_IN('[data-tile="sagittal"][data-mode="stage"]'));
+check("expanded viewport still renders", expandedFp && expandedFp.nonBlack > 1000, JSON.stringify(expandedFp));
 
 console.log("\n8. Case switching does not strand stale data");
 // Two quick clicks on whichever cases the showcase list holds (2nd, then 3rd),
@@ -372,7 +400,8 @@ await js(
 await sleep(10000);
 const switched = await js(bodyText);
 check("rapid case switch settles without an error banner", !/No response from the API/.test(switched));
-const finalFp = await js(`${FINGERPRINT}(0)`);
+// The stage tile (a slice here: section 7 left sagittal on the stage).
+const finalFp = await js(FINGERPRINT_IN('[data-mode="stage"]'));
 check("viewport renders after a fast double switch", finalFp && finalFp.nonBlack > 500,
   JSON.stringify(finalFp));
 
@@ -397,7 +426,7 @@ await js(
 // guessing a sleep long enough for the slowest run.
 let reportButtonResult = "DISABLED";
 for (let i = 0; i < 20; i++) {
-  reportButtonResult = await js(clickText("Report"));
+  reportButtonResult = await js(clickText("Open report"));
   if (reportButtonResult === "ok") break;
   await sleep(1000);
 }

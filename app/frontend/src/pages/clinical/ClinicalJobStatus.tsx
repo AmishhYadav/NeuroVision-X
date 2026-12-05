@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import type { ClinicalJob, ClinicalJobState } from "../../api";
-import { tween, useReduce } from "./workspace/motionKit";
+import { tween, useReduce } from "../../components/workspace/motionKit";
 
 interface ClinicalJobStatusProps {
   job: ClinicalJob;

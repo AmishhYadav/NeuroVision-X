@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
-import { tween, useReduce } from "./motionKit";
+import { tween, useReduce } from "../../../components/workspace/motionKit";
 
 const STORAGE_KEY = "nvx.clinical.workspaceTip.v1";
 
