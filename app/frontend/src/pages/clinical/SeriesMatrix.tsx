@@ -1,5 +1,7 @@
 import { Check, Minus, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import type { ClinicalJob } from "../../api";
+import { tween, useReduce } from "./workspace/motionKit";
 
 // Backend ROLES = ("t1", "t1ce", "t2", "flair") in app/backend/clinical_jobs.py.
 const ROLES: { key: string; label: string }[] = [
@@ -11,8 +13,20 @@ const ROLES: { key: string; label: string }[] = [
 
 type RoleState = "unknown" | "missing" | "assigned";
 
-/** Everything shown here comes from `job.ingest_result`; with none, every row is "—". */
+/**
+ * The four required series. Everything shown comes from `job.ingest_result`.
+ *
+ * - With a job, each chip shows "—" until ingest has run, then flips to
+ *   "assigned" (or "missing") with a short slide, so a running job visibly
+ *   fills in as series are placed.
+ * - Without a job (the upload page) it is only a listing of what is needed,
+ *   with no status line, because there is nothing to report yet.
+ *
+ * "Missing" is amber, not a fault colour: a study without a required series is
+ * an input problem the gate reports, not something that broke.
+ */
 export function SeriesMatrix({ job }: { job: ClinicalJob | null }) {
+  const reduce = useReduce();
   const ingest = job?.ingest_result ?? null;
 
   function roleState(key: string): RoleState {
@@ -22,42 +36,65 @@ export function SeriesMatrix({ job }: { job: ClinicalJob | null }) {
     return "unknown";
   }
 
-  const chipText = !job
-    ? "awaiting upload"
-    : !ingest
-      ? "awaiting ingest"
-      : `${4 - ingest.missing_roles.length}/4 assigned`;
+  // The first reason the matcher gave for each role, kept as a tooltip: useful
+  // detail, but too technical to put on the face of the chip.
+  function reasonFor(key: string): string | undefined {
+    const hit = ingest && Object.values(ingest.assignments).find((a) => a.role === key);
+    return hit?.reasons.join("; ");
+  }
+
+  const summary = !job ? null : !ingest ? "awaiting ingest" : `${4 - ingest.missing_roles.length}/4 assigned`;
 
   return (
-    <section className="glass-panel p-5" aria-label="Required series">
+    <section aria-label="Required series">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-heading text-base font-semibold">Required series</h2>
-        <span className="chip">{chipText}</span>
+        {summary && <span className="chip">{summary}</span>}
       </div>
 
-      <ul className="mt-4 flex flex-col gap-2">
+      <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {ROLES.map(({ key, label }) => {
           const s = roleState(key);
           return (
             <li
               key={key}
-              className="flex items-center justify-between rounded-lg border border-surface-seam bg-surface-raised/40 px-3 py-2"
+              title={reasonFor(key)}
+              className={`flex min-h-16 flex-col justify-between gap-1.5 rounded-lg border px-3 py-2.5 transition-colors duration-300 ${
+                s === "assigned" ? "border-brand-teal/40 bg-brand-teal/5" : "border-surface-seam"
+              }`}
             >
               <span className="font-mono text-sm text-text-primary">{label}</span>
-              {s === "assigned" && (
-                <span className="flex items-center gap-1.5 text-xs text-brand-teal">
-                  <Check className="h-4 w-4" aria-hidden="true" /> assigned
-                </span>
-              )}
-              {s === "missing" && (
-                <span className="flex items-center gap-1.5 text-xs text-gate-refuse">
-                  <X className="h-4 w-4" aria-hidden="true" /> missing
-                </span>
-              )}
-              {s === "unknown" && (
-                <span className="flex items-center gap-1.5 text-xs text-text-dim">
-                  <Minus className="h-4 w-4" aria-hidden="true" />
-                  <span className="sr-only">not yet known</span>
+              {job && (
+                <span className="relative flex h-5 items-center overflow-hidden text-xs">
+                  <AnimatePresence initial={false} mode="wait">
+                    <motion.span
+                      key={s}
+                      initial={reduce ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={tween(reduce, 0.2)}
+                      className={`flex items-center gap-1.5 ${
+                        s === "assigned" ? "text-brand-teal" : s === "missing" ? "text-gate-caution" : "text-text-dim"
+                      }`}
+                    >
+                      {s === "assigned" && (
+                        <>
+                          <Check size={14} aria-hidden="true" /> assigned
+                        </>
+                      )}
+                      {s === "missing" && (
+                        <>
+                          <X size={14} aria-hidden="true" /> missing
+                        </>
+                      )}
+                      {s === "unknown" && (
+                        <>
+                          <Minus size={14} aria-hidden="true" />
+                          <span className="sr-only">not yet known</span>
+                        </>
+                      )}
+                    </motion.span>
+                  </AnimatePresence>
                 </span>
               )}
             </li>

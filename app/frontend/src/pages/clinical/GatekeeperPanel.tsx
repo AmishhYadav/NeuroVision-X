@@ -1,4 +1,6 @@
 import type { ClinicalJob, GatekeeperSignalVerdict } from "../../api";
+import { thresholdRows } from "./intake/signals";
+import { ThresholdBar } from "./intake/ThresholdBar";
 
 interface GatekeeperPanelProps {
   job: ClinicalJob;
@@ -9,7 +11,7 @@ interface GatekeeperPanelProps {
 // signal (see `configs/clinical/default.yaml`'s `gatekeeper.enabled_signals`
 // - `ood_score` is measured but not yet trusted), so a label is supplied for
 // every signal regardless of which are enabled here.
-const SIGNAL_LABEL: Record<string, string> = {
+export const SIGNAL_LABEL: Record<string, string> = {
   input_qc: "Input QC",
   predicted_dice: "Predicted Dice (QC estimate)",
   conformal_band: "Conformal band width",
@@ -41,6 +43,9 @@ function VerdictRow({ verdict }: { verdict: GatekeeperSignalVerdict }) {
   const detailEntries = Object.entries(verdict.detail).filter(
     ([, v]) => typeof v !== "object" || v === null,
   );
+  // A value against its threshold, drawn as a bar, only for a signal the gate
+  // actually consulted and could measure.
+  const bars = verdict.enabled && verdict.available ? thresholdRows(verdict) : [];
 
   return (
     <div className="flex flex-col gap-1 border-t border-surface-seam pt-3 first:border-t-0 first:pt-0">
@@ -63,6 +68,13 @@ function VerdictRow({ verdict }: { verdict: GatekeeperSignalVerdict }) {
       >
         {verdict.message}
       </p>
+      {bars.length > 0 && (
+        <div className="flex flex-col gap-3 py-1">
+          {bars.map((row) => (
+            <ThresholdBar key={row.id} row={row} />
+          ))}
+        </div>
+      )}
       {detailEntries.length > 0 && (
         <dl className="flex flex-wrap gap-x-4 gap-y-0.5">
           {detailEntries.map(([k, v]) => (
@@ -108,7 +120,7 @@ export function GatekeeperPanel({ job }: GatekeeperPanelProps) {
   const pillText = isRefuse ? "REFUSE" : isCaution ? "PROCEED WITH CAUTION" : "PROCEED";
 
   return (
-    <div className="glass-panel flex flex-col gap-4 p-5">
+    <div className="flex flex-col gap-4 border-t border-surface-seam pt-5">
       <div className="flex flex-wrap items-center gap-3">
         <span className="eyebrow">Gatekeeper decision</span>
         <span

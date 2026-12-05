@@ -1,0 +1,38 @@
+import { useState } from "react";
+import { ApiError, ApiUnreachableError, createClinicalJob } from "../../../api";
+
+/**
+ * Uploading one study `.zip`: the busy flag, the error text, and the call.
+ *
+ * A rejected upload (empty file, oversized, not a zip, a zip-slip attempt)
+ * never creates a job at all - the backend answers with a plain 400 before
+ * anything is queued - so the only thing to show on failure is the error
+ * message itself, not a job state. Shared by the upload hero and the failed
+ * screen's "Try again", so both report errors and block double submits alike.
+ */
+export function useStudyUpload(onCreated: (jobId: string, file: File) => void) {
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(file: File) {
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const job = await createClinicalJob(file);
+      onCreated(job.job_id, file);
+    } catch (err) {
+      if (err instanceof ApiUnreachableError) {
+        setError("No response from the API. Start it with `uvicorn app.backend.main:app --reload`.");
+      } else if (err instanceof ApiError) {
+        setError(err.message);
+      } else {
+        setError(err instanceof Error ? err.message : "Upload failed.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return { submitting, error, setError, submit };
+}

@@ -640,7 +640,7 @@ check(
 );
 check(
   "no job/progress UI appears for a rejected upload (it never became a job)",
-  !/Declined — not segmented/.test(clinicalErrorText),
+  !/Declined — not segmented|Study declined by the gate/.test(clinicalErrorText),
 );
 
 console.log("\n12. Clinical study viewer - twin, layers, report, pathology");

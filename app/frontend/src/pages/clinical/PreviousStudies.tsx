@@ -1,37 +1,34 @@
+import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import { ApiUnreachableError, listClinicalJobs, type ClinicalJob, type ClinicalJobState } from "../../api";
+import { ApiUnreachableError, listClinicalJobs, type ClinicalJob } from "../../api";
 import { formatRelativeTime } from "../../lib/relativeTime";
+import { VerdictTag, type TagTone } from "./intake/VerdictTag";
+import { GHOST_BUTTON } from "./intake/ui";
+import { Rise } from "./workspace/motionKit";
 
 interface PreviousStudiesProps {
   onOpen: (jobId: string) => void;
 }
 
-const STATE_LABEL: Record<ClinicalJobState, string> = {
-  queued: "Queued",
-  running: "Running",
-  done: "Done",
-  refused: "Declined",
-  failed: "Failed",
-};
+/**
+ * What to call a job in the list. A job that reached the gate shows the gate's
+ * own word (PROCEED / CAUTION / REFUSE); one refused earlier, by input QC, has
+ * no decision but is still a REFUSE; the rest show their plain state. Refuse is
+ * amber, never the fault colour: it is a correct outcome.
+ */
+function tagFor(job: ClinicalJob): { tone: TagTone; label: string } {
+  const decision = job.gatekeeper_decision?.decision;
+  if (decision === "proceed") return { tone: "proceed", label: "PROCEED" };
+  if (decision === "proceed_with_caution") return { tone: "caution", label: "CAUTION" };
+  if (decision === "refuse" || job.state === "refused") return { tone: "refuse", label: "REFUSE" };
+  if (job.state === "failed") return { tone: "fault", label: "Failed" };
+  if (job.state === "running") return { tone: "running", label: "Running" };
+  if (job.state === "queued") return { tone: "neutral", label: "Queued" };
+  return { tone: "neutral", label: "Done" };
+}
 
-// Same "refused is not a fault" framing as ClinicalJobStatus's dot colours -
-// teal for a normal completion, amber for a correct refusal, gate-refuse only
-// for a genuine failure.
-const STATE_TAG_CLASS: Record<ClinicalJobState, string> = {
-  queued: "text-text-secondary",
-  running: "text-brand-primary",
-  done: "text-brand-teal",
-  refused: "text-gate-caution",
-  failed: "text-gate-refuse",
-};
-
-// Shown whenever the gatekeeper ran, including for refused jobs. Refuse is
-// amber like caution: a refusal is a correct outcome, not an alarm.
-const DECISION_DISPLAY = {
-  proceed: { text: "proceed", cls: "text-gate-proceed" },
-  proceed_with_caution: { text: "caution", cls: "text-gate-caution" },
-  refuse: { text: "refuse", cls: "text-gate-caution" },
-} as const;
+/** Rows past this index appear together; staggering a long list would only make it slow. */
+const MAX_STAGGER = 8;
 
 /**
  * Lists every clinical job the backend still has on disk, so a study that
@@ -39,90 +36,107 @@ const DECISION_DISPLAY = {
  * its job id - see `listClinicalJobs` in `api.ts` for why this exists.
  *
  * Fetches once per mount, on an `AbortController` cleaned up on unmount.
- * `ClinicalPage` re-mounts this component whenever the upload panel comes
- * back into view (going from a selected job to `jobId === null`), which is
- * enough to keep it fresh - no shared state or manual refetch trigger needed.
+ * `ClinicalPage` re-mounts this component whenever the upload screen comes
+ * back into view, which is enough to keep it fresh - no shared state needed.
+ * "Try again" after an error just bumps a counter that re-runs the fetch.
  */
 export function PreviousStudies({ onOpen }: PreviousStudiesProps) {
   const [jobs, setJobs] = useState<ClinicalJob[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     listClinicalJobs(controller.signal)
-      .then((res) => setJobs(res.jobs))
+      .then((res) => {
+        setError(null);
+        setJobs(res.jobs);
+      })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setError(
-          err instanceof ApiUnreachableError
-            ? "No response from the API."
-            : "Could not load previous studies.",
+          err instanceof ApiUnreachableError ? "No response from the API." : "Could not load previous studies.",
         );
       });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
 
   return (
-    <section className="glass-panel p-5">
-      <h2 className="font-heading text-base font-semibold">Previous studies</h2>
+    <section aria-labelledby="previous-heading">
+      <h2 id="previous-heading" className="font-heading text-base font-semibold">
+        Previous studies
+      </h2>
 
-      {error && <p className="mt-3 text-xs text-text-secondary">{error}</p>}
+      {error && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <p className="text-sm text-text-secondary">{error}</p>
+          <button
+            type="button"
+            className={`${GHOST_BUTTON} -ml-1`}
+            onClick={() => {
+              setError(null);
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
-      {!error && jobs === null && <p className="mt-3 text-xs text-text-dim">Loading…</p>}
+      {!error && jobs === null && (
+        // Rows shaped like the real ones, so nothing shifts when they arrive.
+        <ul className="mt-3 flex flex-col gap-1" aria-busy="true" aria-label="Loading previous studies">
+          {[0, 1].map((i) => (
+            <li key={i} className="flex h-12 items-center gap-3 px-3">
+              <span className="h-2.5 w-16 rounded bg-surface-raised motion-safe:animate-pulse" />
+              <span className="h-2.5 w-14 rounded bg-surface-raised motion-safe:animate-pulse" />
+            </li>
+          ))}
+        </ul>
+      )}
 
       {!error && jobs !== null && jobs.length === 0 && (
-        <p className="mt-3 text-xs text-text-dim">No previous studies on this server.</p>
+        <p className="mt-3 text-sm text-text-dim">No previous studies on this server.</p>
       )}
 
       {jobs && jobs.length > 0 && (
-        <ul className="mt-3 flex flex-col">
-          <li className="eyebrow hidden grid-cols-[88px_96px_minmax(0,1fr)_140px_90px] gap-3 px-3 pb-2 sm:grid">
-            <span>Job</span>
-            <span>State</span>
-            <span>Stage</span>
-            <span>Decision</span>
-            <span className="text-right">Created</span>
-          </li>
-          {jobs.map((job) => (
-            <li key={job.job_id} className="border-t border-surface-seam">
-              <button
-                type="button"
-                data-testid="previous-study-row"
-                onClick={() => onOpen(job.job_id)}
-                className="grid w-full grid-cols-[88px_96px_minmax(0,1fr)] items-center gap-3 px-3 py-2.5 text-left text-xs transition-colors duration-[120ms] hover:bg-surface-raised/60 sm:grid-cols-[88px_96px_minmax(0,1fr)_140px_90px]"
-              >
-                <span className="font-mono text-text-secondary">{job.job_id.slice(0, 8)}</span>
-                <span className={`font-heading text-xs font-semibold ${STATE_TAG_CLASS[job.state]}`}>
-                  {STATE_LABEL[job.state]}
-                </span>
-                <span className="flex min-w-0 items-center gap-2 text-text-secondary">
-                  <span className="truncate">{job.stage}</span>
-                  {job.training_overlap && (
-                    <span
-                      data-testid="training-overlap-tag"
-                      className="chip shrink-0 border-gate-caution/50 font-sans text-gate-caution"
-                    >
-                      training patient
+        <ul className="mt-2 flex flex-col">
+          {jobs.map((job, i) => {
+            const tag = tagFor(job);
+            return (
+              <li key={job.job_id} className="border-t border-surface-seam first:border-t-0">
+                <Rise delay={Math.min(i, MAX_STAGGER) * 0.05}>
+                  <button
+                    type="button"
+                    data-testid="previous-study-row"
+                    onClick={() => onOpen(job.job_id)}
+                    className="group grid min-h-12 w-full touch-manipulation grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 rounded-lg px-3 py-3 text-left transition-colors duration-150 hover:bg-surface-raised/60"
+                  >
+                    <VerdictTag tone={tag.tone} label={tag.label} />
+                    <span className="tabular text-xs text-text-dim">{formatRelativeTime(job.created_at)}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="font-mono text-sm text-text-secondary" title={`Study ${job.job_id}`}>
+                        {job.job_id.slice(0, 8)}
+                      </span>
+                      {job.training_overlap && (
+                        <span
+                          data-testid="training-overlap-tag"
+                          className="chip border-gate-caution/50 font-sans text-gate-caution"
+                        >
+                          training patient
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
-                <span
-                  className={`hidden truncate sm:block ${
-                    job.gatekeeper_decision
-                      ? DECISION_DISPLAY[job.gatekeeper_decision.decision].cls
-                      : "text-text-dim"
-                  }`}
-                >
-                  {job.gatekeeper_decision
-                    ? DECISION_DISPLAY[job.gatekeeper_decision.decision].text
-                    : "—"}
-                </span>
-                <span className="tabular hidden text-right text-text-dim sm:block">
-                  {formatRelativeTime(job.created_at)}
-                </span>
-              </button>
-            </li>
-          ))}
+                    {/* Revealed on hover/focus; always shown on touch, where there is no hover. */}
+                    <span className="flex items-center gap-1 text-xs text-text-secondary opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100">
+                      Open
+                      <ArrowRight size={13} aria-hidden="true" />
+                    </span>
+                  </button>
+                </Rise>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

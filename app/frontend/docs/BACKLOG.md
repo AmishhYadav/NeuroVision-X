@@ -5,9 +5,9 @@ scroll-linked report page, landing data re-check). Deferred by the author: do th
 Plan exception that allows this work: `docs/research/MasterPlan.md` §B3 rule 5.
 
 Status of the revamp itself: unit 465/465, `npm run build` OK, `npm run test:e2e` 90/90
-(2026-12-04). **Not yet committed** — the commit was blocked by auto mode; commit first.
+(2026-12-04). Committed and pushed in `295ce4e`.
 
-## 0. Commit and push the revamp
+## 0. Commit and push the revamp — DONE (`295ce4e`, 2026-12-04)
 
 Stage explicit paths only (never `git add docs/`): `e2e/smoke.mjs`, `src/main.tsx`,
 `src/components/{BrainTwinScene,TwinMidline,TwinShotRig}.tsx`,
@@ -20,7 +20,7 @@ Stage explicit paths only (never `git add docs/`): `e2e/smoke.mjs`, `src/main.ts
 
 | # | Item | Spec |
 |---|---|---|
-| 1.1 | Clinical intake states: upload, processing (live pipeline), refused (calm, a correct outcome), failed, previous studies | `docs/specs/intake-screens.md` |
+| 1.1 | **DONE 2026-12-05** — Clinical intake states: upload, processing (live pipeline), refused (calm, a correct outcome), failed, previous studies | `docs/specs/intake-screens.md` |
 | 1.2 | `/app` research case viewer in the workspace language (case rail, Compare control, Accuracy/Volume tabs); may move shared pieces to `src/components/workspace/` | `docs/specs/case-viewer.md` |
 
 Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per item.
