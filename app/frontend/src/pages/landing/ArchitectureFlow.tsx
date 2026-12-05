@@ -142,7 +142,13 @@ function LitNode({ p, node }: { p: MotionValue<number>; node: Node }) {
   const haloScale = useTransform(p, [node.at, node.at + 0.1], [1, 2.6]);
   return (
     <>
-      <motion.circle cx={node.x} cy={node.y} r="7" className="fill-brand-primary" style={{ opacity: halo, scale: haloScale }} />
+      <motion.circle
+        cx={node.x}
+        cy={node.y}
+        r="7"
+        className="fill-brand-primary"
+        style={{ opacity: halo, scale: haloScale }}
+      />
       <motion.circle cx={node.x} cy={node.y} r="3.5" className="fill-brand-primary" style={{ scale }} />
     </>
   );

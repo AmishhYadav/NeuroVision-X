@@ -23,9 +23,20 @@ const PREDICTED_DICE = verdict({
 
 function job(over: Partial<ClinicalJob>): ClinicalJob {
   return {
-    job_id: "j", state: "refused", stage: "gatekeeper", progress: 0.85, case_id: "c", error: null,
-    ingest_result: null, input_qc_pre: null, input_qc_post: null, preprocess_warnings: null,
-    gatekeeper_decision: null, created_at: 0, updated_at: 0, ...over,
+    job_id: "j",
+    state: "refused",
+    stage: "gatekeeper",
+    progress: 0.85,
+    case_id: "c",
+    error: null,
+    ingest_result: null,
+    input_qc_pre: null,
+    input_qc_post: null,
+    preprocess_warnings: null,
+    gatekeeper_decision: null,
+    created_at: 0,
+    updated_at: 0,
+    ...over,
   };
 }
 
@@ -48,8 +59,12 @@ describe("thresholdRows", () => {
 
   it("returns nothing for a verdict with no known numeric shape", () => {
     expect(thresholdRows(verdict({ signal: "conformal_band", detail: {} }))).toEqual([]);
-    expect(thresholdRows(verdict({ signal: "predicted_dice", detail: { per_region: { WT: { value: "x" } } } }))).toEqual([]);
-    expect(thresholdRows(verdict({ signal: "intended_use", detail: { age_years: null, min_age_years: 18 } }))).toEqual([]);
+    expect(
+      thresholdRows(verdict({ signal: "predicted_dice", detail: { per_region: { WT: { value: "x" } } } })),
+    ).toEqual([]);
+    expect(thresholdRows(verdict({ signal: "intended_use", detail: { age_years: null, min_age_years: 18 } }))).toEqual(
+      [],
+    );
   });
 });
 

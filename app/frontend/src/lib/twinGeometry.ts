@@ -137,11 +137,7 @@ export function extentCenter(positions: Float32Array): {
  * need to flip index order to compensate, unlike a genuinely mirrored
  * mapping would require.
  */
-export function voxelToScene(
-  positions: Float32Array,
-  center: [number, number, number],
-  scale: number,
-): Float32Array {
+export function voxelToScene(positions: Float32Array, center: [number, number, number], scale: number): Float32Array {
   const out = new Float32Array(positions.length);
   const [cd, ch, cw] = center;
   for (let i = 0; i < positions.length; i += 3) {

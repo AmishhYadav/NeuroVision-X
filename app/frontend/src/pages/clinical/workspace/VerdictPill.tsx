@@ -4,8 +4,16 @@ import { tween, useReduce } from "../../../components/workspace/motionKit";
 import type { VerdictCopy } from "./verdict";
 
 const TONE = {
-  proceed: { text: "text-gate-proceed", stroke: "stroke-gate-proceed", pill: "border-gate-proceed/40 bg-gate-proceed/10" },
-  caution: { text: "text-gate-caution", stroke: "stroke-gate-caution", pill: "border-gate-caution/40 bg-gate-caution/10" },
+  proceed: {
+    text: "text-gate-proceed",
+    stroke: "stroke-gate-proceed",
+    pill: "border-gate-proceed/40 bg-gate-proceed/10",
+  },
+  caution: {
+    text: "text-gate-caution",
+    stroke: "stroke-gate-caution",
+    pill: "border-gate-caution/40 bg-gate-caution/10",
+  },
 } as const;
 
 /**

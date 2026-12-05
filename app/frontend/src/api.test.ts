@@ -33,9 +33,7 @@ const VALID_REPORT: ReportResponse = {
   report_version: 1,
   case_id: "BraTS2021_00002",
   generated_utc: "2026-08-18T15:08:03.013692+00:00",
-  disclaimer:
-    "This report is a research and educational decision-support artifact. It is not a " +
-    "diagnostic tool.",
+  disclaimer: "This report is a research and educational decision-support artifact. It is not a " + "diagnostic tool.",
   not_claimed: [
     ["cell type", "MRI resolves millimetre-scale tissue, not individual cells."],
     ["WHO grade", "WHO CNS5 grading needs histology and molecular markers."],
@@ -51,9 +49,7 @@ const VALID_REPORT: ReportResponse = {
   },
   anatomy: {
     atlas: { name: "tzo116plus", version: "2.0" },
-    caveat:
-      "This atlas describes healthy-brain anatomy. A tumour physically displaces the " +
-      "tissue around it.",
+    caveat: "This atlas describes healthy-brain anatomy. A tumour physically displaces the " + "tissue around it.",
     coverage_line: "23 of 122 structures classified eloquent, 99 unclassified.",
     region: "WT",
     structures: [
@@ -77,11 +73,8 @@ const VALID_REPORT: ReportResponse = {
     classification: "Sawaya eloquence grading",
     citation: "Sawaya R, et al. Neurosurgery. 1998.",
     evidence: "Eloquent locations in the Sawaya study are the motor/sensory cortices.",
-    source_owns_claim:
-      "This eloquence classification is a lookup into a named, published source.",
-    involved: [
-      { structure: "Caudate_L", laterality: "L", frac_of_tumour: 0.02552, frac_of_structure: 0.98501 },
-    ],
+    source_owns_claim: "This eloquence classification is a lookup into a named, published source.",
+    involved: [{ structure: "Caudate_L", laterality: "L", frac_of_tumour: 0.02552, frac_of_structure: 0.98501 }],
     distance_mm: 0.0,
     near_eloquent_threshold_mm: 10.0,
     near_eloquent: true,
@@ -187,10 +180,7 @@ describe("createClinicalJob", () => {
   });
 
   it("treats a 502 from the dev proxy as unreachable, not a normal API error", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }));
 
     await expect(createClinicalJob(new Blob(["x"]))).rejects.toBeInstanceOf(ApiUnreachableError);
   });
@@ -202,10 +192,7 @@ describe("getClinicalJob", () => {
   });
 
   it("throws ApiError with status 404 for an unknown job id", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }));
 
     const err = await getClinicalJob("nope").catch((e) => e);
     expect(err).toBeInstanceOf(ApiError);
@@ -250,10 +237,7 @@ describe("listClinicalJobs", () => {
   });
 
   it("treats a 502 from the dev proxy as unreachable", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }));
 
     await expect(listClinicalJobs()).rejects.toBeInstanceOf(ApiUnreachableError);
   });
@@ -346,10 +330,7 @@ describe("getClinicalJobUncertainty", () => {
   // "no cached logits for this job", a normal outcome, not an error - same
   // as the demo viewer's own getUncertainty.
   it("resolves to null on 404 rather than throwing", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }));
 
     const result = await getClinicalJobUncertainty("job1", [1, 1, 1]);
     expect(result).toBeNull();
@@ -472,10 +453,7 @@ describe("getClinicalJobConformalBand", () => {
   // threshold is available for this region yet, a normal outcome, not an
   // error.
   it("resolves to null on 404 rather than throwing", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }));
 
     const result = await getClinicalJobConformalBand("job1", "WT", [1, 1, 1]);
     expect(result).toBeNull();
@@ -549,10 +527,7 @@ describe("getClinicalJobGradcam", () => {
   // job predates this feature or that region's Grad-CAM computation failed
   // and was skipped, a normal outcome, not an error.
   it("resolves to null on 404 rather than throwing", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }));
 
     const result = await getClinicalJobGradcam("job1", "WT", [1, 1, 1]);
     expect(result).toBeNull();
@@ -607,10 +582,7 @@ describe("getClinicalJobGeometry", () => {
   });
 
   it("throws ApiError with status 409 when the job isn't done yet", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 409, statusText: "Conflict" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 409, statusText: "Conflict" }));
 
     const err = await getClinicalJobGeometry("job1").catch((e) => e);
     expect(err).toBeInstanceOf(ApiError);
@@ -618,10 +590,7 @@ describe("getClinicalJobGeometry", () => {
   });
 
   it("throws ApiError with status 404 for an unknown job id", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }));
 
     const err = await getClinicalJobGeometry("nope").catch((e) => e);
     expect(err).toBeInstanceOf(ApiError);
@@ -669,10 +638,7 @@ describe("fetchClinicalReport", () => {
   });
 
   it("treats a 502 from the dev proxy as unreachable, not a normal API error", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }));
 
     await expect(fetchClinicalReport("job1")).rejects.toBeInstanceOf(ApiUnreachableError);
   });
@@ -728,10 +694,7 @@ describe("getAtlasStructures", () => {
   });
 
   it("treats a 502 from the dev proxy as unreachable", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }));
 
     await expect(getAtlasStructures()).rejects.toBeInstanceOf(ApiUnreachableError);
   });
@@ -769,10 +732,7 @@ describe("getClinicalJobAtlas / getCaseAtlas", () => {
   // Same convention as getClinicalJobGradcam: a 404 means no saved case
   // meta for this job, a normal outcome, not an error.
   it("getClinicalJobAtlas resolves to null on 404 rather than throwing", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }));
 
     const result = await getClinicalJobAtlas("job1", [1, 1, 1]);
     expect(result).toBeNull();
@@ -781,10 +741,7 @@ describe("getClinicalJobAtlas / getCaseAtlas", () => {
   // A job that hasn't finished yet 409s, same as every other clinical
   // volume route - the gate is "the job is done", not "the atlas exists".
   it("getClinicalJobAtlas still surfaces a non-404 error status (409) as an ApiError", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 409, statusText: "Conflict" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 409, statusText: "Conflict" }));
 
     const err = await getClinicalJobAtlas("job1", [1, 1, 1]).catch((e) => e);
     expect(err).toBeInstanceOf(ApiError);
@@ -792,10 +749,7 @@ describe("getClinicalJobAtlas / getCaseAtlas", () => {
   });
 
   it("getCaseAtlas hits the demo case atlas route and resolves to null on 404", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" }));
 
     const result = await getCaseAtlas("case1", [1, 1, 1]);
     expect(result).toBeNull();
@@ -866,7 +820,8 @@ describe("putClinicalPathology", () => {
         status: 400,
         statusText: "Bad Request",
         json: async () => ({
-          detail: "validate_entered: 'IDH' was set to 'Positive', which is not in its allowed values ['Mutant', 'Wildtype', 'Not tested', 'Not entered'].",
+          detail:
+            "validate_entered: 'IDH' was set to 'Positive', which is not in its allowed values ['Mutant', 'Wildtype', 'Not tested', 'Not entered'].",
         }),
       }),
     );
@@ -879,14 +834,9 @@ describe("putClinicalPathology", () => {
   });
 
   it("treats a 502 from the dev proxy as unreachable, not a normal API error", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }));
 
-    await expect(putClinicalPathology("job1", { IDH: "Wildtype" })).rejects.toBeInstanceOf(
-      ApiUnreachableError,
-    );
+    await expect(putClinicalPathology("job1", { IDH: "Wildtype" })).rejects.toBeInstanceOf(ApiUnreachableError);
   });
 });
 
@@ -968,10 +918,7 @@ describe("exportClinicalJob", () => {
   });
 
   it("treats a 502 from the dev proxy as unreachable, not a normal API error", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" }));
 
     await expect(exportClinicalJob("job1", [])).rejects.toBeInstanceOf(ApiUnreachableError);
   });
@@ -987,7 +934,17 @@ describe("getCases", () => {
 
   it("requests ?showcase=5 and passes the new fields through", async () => {
     const body = {
-      cases: [{ case_id: "c1", dice_mean: 0.9, dice: null, has_label: true, has_logits: true, has_report: false, wt_volume_ml: 2.8 }],
+      cases: [
+        {
+          case_id: "c1",
+          dice_mean: 0.9,
+          dice: null,
+          has_label: true,
+          has_logits: true,
+          has_report: false,
+          wt_volume_ml: 2.8,
+        },
+      ],
       total: 189,
       showcase: 5,
       selection: "ground-truth whole-tumour volume (label > 0), evenly spaced ranks from smallest to largest",

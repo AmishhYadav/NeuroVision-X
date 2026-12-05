@@ -50,10 +50,11 @@ export function FailedView({ job, onBack, onOpenDetails, onRetry, retrying, retr
               )}
             </div>
           </div>
-          <h1 className="font-heading text-3xl leading-tight font-semibold sm:text-4xl">The study could not be processed</h1>
+          <h1 className="font-heading text-3xl leading-tight font-semibold sm:text-4xl">
+            The study could not be processed
+          </h1>
           <p className="max-w-prose text-base leading-relaxed text-text-secondary">
-            Something failed inside the pipeline. This is a fault in the system, not a decision about the
-            study.
+            Something failed inside the pipeline. This is a fault in the system, not a decision about the study.
           </p>
           <p className="rounded-lg border border-surface-seam bg-surface-panel px-4 py-3 font-mono text-xs leading-relaxed break-words text-text-primary">
             {job.error ?? "The job failed for an unspecified reason."}

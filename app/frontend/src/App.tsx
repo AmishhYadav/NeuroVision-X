@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Brain, PanelLeftOpen } from "lucide-react";
-import {
-  ApiUnreachableError,
-  getCases,
-  getHealth,
-  type CaseSummary,
-  type HealthResponse,
-} from "./api";
+import { ApiUnreachableError, getCases, getHealth, type CaseSummary, type HealthResponse } from "./api";
 import { dataForSelection } from "./lib/caseConsistency";
 import { navigateTo } from "./lib/navigate";
 import { splitLabel } from "./lib/splitLabel";
@@ -56,8 +50,8 @@ export default function App() {
   // Initialised from the URL so a link like /app?case=BraTS2021_00123 (e.g.
   // the report page's "back to viewer" link) reopens on that case rather
   // than the empty "pick a case" state.
-  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(
-    () => new URLSearchParams(window.location.search).get("case"),
+  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get("case"),
   );
   const [railSheetOpen, setRailSheetOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
@@ -295,11 +289,7 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <CaseWorkspace
-              data={shown}
-              loading={loading}
-              keysEnabled={!railSheetOpen}
-            />
+            <CaseWorkspace data={shown} loading={loading} keysEnabled={!railSheetOpen} />
           )}
         </div>
       </div>

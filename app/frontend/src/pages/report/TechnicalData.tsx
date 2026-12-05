@@ -41,7 +41,10 @@ function GeometryTable({ title, block }: { title: string; block: BurdenBlock | u
   return (
     <KvTable
       title={title}
-      rows={Object.entries(block).map(([k, v]) => [geometryLabel(k), formatGeometryValue(k, typeof v === "number" ? v : null)])}
+      rows={Object.entries(block).map(([k, v]) => [
+        geometryLabel(k),
+        formatGeometryValue(k, typeof v === "number" ? v : null),
+      ])}
     />
   );
 }

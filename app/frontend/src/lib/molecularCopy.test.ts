@@ -11,9 +11,7 @@ const FORBIDDEN = /\bgrade\b|\bstage\b|prognos|deficit|impair|will experience|ma
 
 describe("requiresHint", () => {
   it("builds the expected hint for a list of still-needed keys", () => {
-    expect(requiresHint(["IDH", "histology"])).toBe(
-      "No integrated classification yet — needs: IDH, histology",
-    );
+    expect(requiresHint(["IDH", "histology"])).toBe("No integrated classification yet — needs: IDH, histology");
   });
 
   it("returns the empty string when nothing is still needed", () => {

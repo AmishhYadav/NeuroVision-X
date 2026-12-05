@@ -33,7 +33,17 @@ interface DisplayPopoverProps {
  * the button.
  */
 export function DisplayPopover(props: DisplayPopoverProps) {
-  const { overlayOpacity, onOpacity, atlasTable, twinOn, shown, fromReport, onToggleStructure, testId, compact = false } = props;
+  const {
+    overlayOpacity,
+    onOpacity,
+    atlasTable,
+    twinOn,
+    shown,
+    fromReport,
+    onToggleStructure,
+    testId,
+    compact = false,
+  } = props;
   const reduce = useReduce();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);

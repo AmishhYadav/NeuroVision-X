@@ -8,13 +8,7 @@
 import { ApiError, ApiUnreachableError } from "../api";
 
 /** Where a clinical report fetch stands: the status `useClinicalReport` exposes and the sidebar renders. */
-export type ReportPanelStatus =
-  | "loading"
-  | "loaded"
-  | "not_found"
-  | "server_error"
-  | "unreachable"
-  | "invalid";
+export type ReportPanelStatus = "loading" | "loaded" | "not_found" | "server_error" | "unreachable" | "invalid";
 
 export interface ClassifiedReportError {
   status: Exclude<ReportPanelStatus, "loading" | "loaded">;

@@ -182,8 +182,18 @@ function makeReport(overrides: Partial<ReportResponse> = {}): ReportResponse {
         "This eloquence classification is a lookup into a named, published source; our own " +
         "contribution is only the mapping from an atlas structure to that source's list.",
       involved: [
-        { structure: "Caudate_L", laterality: "L", frac_of_tumour: 0.0294790972026481, frac_of_structure: 0.8683677602268125 },
-        { structure: "Putamen_L", laterality: "L", frac_of_tumour: 0.0254229714215002, frac_of_structure: 0.7770540029417945 },
+        {
+          structure: "Caudate_L",
+          laterality: "L",
+          frac_of_tumour: 0.0294790972026481,
+          frac_of_structure: 0.8683677602268125,
+        },
+        {
+          structure: "Putamen_L",
+          laterality: "L",
+          frac_of_tumour: 0.0254229714215002,
+          frac_of_structure: 0.7770540029417945,
+        },
       ],
       distance_mm: 0.0,
       near_eloquent_threshold_mm: 10.0,

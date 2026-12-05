@@ -39,7 +39,11 @@ function Item({ item }: { item: (typeof NOT_CLAIMED)[number] }) {
   const whyY = useTransform(p, [0, 1], [10, 0]);
   return (
     <div ref={ref} className="relative py-5">
-      <motion.span aria-hidden="true" className="absolute inset-x-0 top-0 h-px origin-left bg-surface-seam" style={{ scaleX: p }} />
+      <motion.span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-px origin-left bg-surface-seam"
+        style={{ scaleX: p }}
+      />
       <dt className="font-semibold text-text-primary">
         <motion.span
           className="bg-no-repeat [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
@@ -52,7 +56,10 @@ function Item({ item }: { item: (typeof NOT_CLAIMED)[number] }) {
           {item.what}
         </motion.span>
       </dt>
-      <motion.dd className="mt-1.5 text-sm leading-relaxed text-text-secondary" style={{ opacity: whyOpacity, y: whyY }}>
+      <motion.dd
+        className="mt-1.5 text-sm leading-relaxed text-text-secondary"
+        style={{ opacity: whyOpacity, y: whyY }}
+      >
         {item.why}
       </motion.dd>
     </div>

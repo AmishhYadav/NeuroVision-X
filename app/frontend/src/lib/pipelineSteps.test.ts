@@ -44,15 +44,36 @@ describe("stepStatuses", () => {
   });
   it("marks the refusing step refused: at ingest and at the gatekeeper", () => {
     expect(stepStatuses({ state: "refused", stage: "ingest" })).toEqual([
-      "refused", "pending", "pending", "pending", "pending", "pending", "pending", "pending",
+      "refused",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
     ]);
     expect(stepStatuses({ state: "refused", stage: "gatekeeper" })).toEqual([
-      "done", "done", "done", "done", "done", "done", "refused", "pending",
+      "done",
+      "done",
+      "done",
+      "done",
+      "done",
+      "done",
+      "refused",
+      "pending",
     ]);
   });
   it("marks the failing step failed mid-run", () => {
     expect(stepStatuses({ state: "failed", stage: "clinical_preprocessing" })).toEqual([
-      "done", "done", "failed", "pending", "pending", "pending", "pending", "pending",
+      "done",
+      "done",
+      "failed",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
     ]);
   });
   it("is all pending for a refused job with an unknown stage", () => {

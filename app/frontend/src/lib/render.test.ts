@@ -79,9 +79,7 @@ describe("renderSlice - class colours", () => {
     predictionMask[IDX_01] = 2; // oedema -> #009E73 (0,158,115)
     predictionMask[IDX_11] = 3; // enhancing tumour -> #D55E00 (213,94,0)
 
-    const out = renderSlice(
-      baseParams({ image, predictionMask, overlayMode: "prediction", overlayOpacity: 0.5 }),
-    );
+    const out = renderSlice(baseParams({ image, predictionMask, overlayMode: "prediction", overlayOpacity: 0.5 }));
 
     // v=100, o=0.5. Hand computed: v*(1-o) + c*o = 50 + c*0.5, then rounded
     // by Uint8ClampedArray (round-half-to-even where the fraction is .5).
@@ -346,29 +344,21 @@ describe("renderSlice - entropy colour is on a FIXED scale, independent of other
 describe("renderSlice - null safety", () => {
   it("prediction mode with predictionMask=null renders greyscale without throwing", () => {
     const image = new Uint8Array(8).fill(77);
-    expect(() =>
-      renderSlice(
-        baseParams({ image, predictionMask: null, overlayMode: "prediction" }),
-      ),
-    ).not.toThrow();
+    expect(() => renderSlice(baseParams({ image, predictionMask: null, overlayMode: "prediction" }))).not.toThrow();
     const out = renderSlice(baseParams({ image, predictionMask: null, overlayMode: "prediction" }));
     expect(px(out, 0, 0)).toEqual([77, 77, 77, 255]);
   });
 
   it("truth mode with labelMask=null renders greyscale without throwing", () => {
     const image = new Uint8Array(8).fill(88);
-    expect(() =>
-      renderSlice(baseParams({ image, labelMask: null, overlayMode: "truth" })),
-    ).not.toThrow();
+    expect(() => renderSlice(baseParams({ image, labelMask: null, overlayMode: "truth" }))).not.toThrow();
     const out = renderSlice(baseParams({ image, labelMask: null, overlayMode: "truth" }));
     expect(px(out, 0, 0)).toEqual([88, 88, 88, 255]);
   });
 
   it("showUncertainty=true with uncertainty=null renders greyscale without throwing", () => {
     const image = new Uint8Array(8).fill(99);
-    expect(() =>
-      renderSlice(baseParams({ image, uncertainty: null, showUncertainty: true })),
-    ).not.toThrow();
+    expect(() => renderSlice(baseParams({ image, uncertainty: null, showUncertainty: true }))).not.toThrow();
     const out = renderSlice(baseParams({ image, uncertainty: null, showUncertainty: true }));
     expect(px(out, 0, 0)).toEqual([99, 99, 99, 255]);
   });

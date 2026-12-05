@@ -86,8 +86,7 @@ describe("entropyProfile", () => {
       expect(got).toHaveLength(ix.count);
       for (let i = 0; i < ix.count; i++) {
         let sum = 0;
-        for (let r = 0; r < ix.height; r++)
-          for (let c = 0; c < ix.width; c++) sum += e[ix.at(r, c, i)];
+        for (let r = 0; r < ix.height; r++) for (let c = 0; c < ix.width; c++) sum += e[ix.at(r, c, i)];
         expect(got[i]).toBeCloseTo(sum / 255 / (ix.width * ix.height), 12);
       }
     }

@@ -27,9 +27,7 @@ describe("settleSupplementary", () => {
     const warnings: string[] = [];
     const result = await settleSupplementary(
       "Conformal band (WT)",
-      Promise.reject(
-        new ApiError(500, "500 Internal Server Error on /clinical/jobs/x/conformal-band/WT"),
-      ),
+      Promise.reject(new ApiError(500, "500 Internal Server Error on /clinical/jobs/x/conformal-band/WT")),
       warnings,
     );
     expect(result).toBeNull();
@@ -60,9 +58,7 @@ describe("settleSupplementary", () => {
   it("rethrows AbortError - a cancelled switch, not a failed fetch", async () => {
     const warnings: string[] = [];
     const abortError = new DOMException("The operation was aborted.", "AbortError");
-    await expect(
-      settleSupplementary("Uncertainty", Promise.reject(abortError), warnings),
-    ).rejects.toBe(abortError);
+    await expect(settleSupplementary("Uncertainty", Promise.reject(abortError), warnings)).rejects.toBe(abortError);
     expect(warnings).toEqual([]);
   });
 

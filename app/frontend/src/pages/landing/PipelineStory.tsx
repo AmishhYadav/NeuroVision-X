@@ -54,7 +54,11 @@ function Step({ phase }: { phase: (typeof PHASES)[number] }) {
   return (
     <li ref={ref} className="relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-4 pb-9 last:pb-0">
       <span className="relative z-10 flex h-9 w-9 items-center justify-center self-start rounded-full border border-surface-seam bg-surface-page">
-        <motion.span aria-hidden="true" className="absolute -inset-px rounded-full border border-brand-primary" style={{ opacity: ring }} />
+        <motion.span
+          aria-hidden="true"
+          className="absolute -inset-px rounded-full border border-brand-primary"
+          style={{ opacity: ring }}
+        />
         <motion.span className="font-mono text-[13px] text-brand-primary" style={{ opacity: numberOpacity }}>
           {phase.n}
         </motion.span>
@@ -73,7 +77,9 @@ export function PipelineStory() {
   const scan = useRevealProgress(listRef, ["start 0.7", "end 0.45"]);
   return (
     <section id="pipeline" data-brain-pose="pipeline" className="mx-auto max-w-[1180px] px-4 py-24 sm:px-6 md:py-32">
-      <h2 className="font-heading text-3xl font-semibold text-text-primary md:text-4xl">From DICOM zip to a decision</h2>
+      <h2 className="font-heading text-3xl font-semibold text-text-primary md:text-4xl">
+        From DICOM zip to a decision
+      </h2>
       <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:gap-16">
         <ol ref={listRef} className="relative m-0 list-none p-0">
           {/* The timeline rule (1px, through the node centres), and its fill. */}

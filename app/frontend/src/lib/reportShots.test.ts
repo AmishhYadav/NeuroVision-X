@@ -174,8 +174,18 @@ describe("shotsForReport", () => {
   it("makes one chapter per section, plus pathology and technical", () => {
     const ids = shots.map((s) => s.sectionId);
     expect(ids).toEqual([
-      "overview", "size", "composition", "location", "regions", "shape", "connectivity",
-      "surroundings", "eloquence", "limits", "pathology", "technical",
+      "overview",
+      "size",
+      "composition",
+      "location",
+      "regions",
+      "shape",
+      "connectivity",
+      "surroundings",
+      "eloquence",
+      "limits",
+      "pathology",
+      "technical",
     ]);
   });
 
@@ -197,7 +207,9 @@ describe("shotsForReport", () => {
     // A left-sided tumour (view azimuth +) is approached from the front side, so the sweep ends on the left.
     expect(fly?.swingDeg).toBeLessThan(0);
     expect(chapter(script(makeReport("right")), "overview").shot.flyIn?.swingDeg).toBeGreaterThan(0);
-    const others = shots.flatMap((c) => [c, ...(c.steps ?? []).map((s) => ({ ...c, shot: s.shot }))]).filter((c) => c.sectionId !== "overview");
+    const others = shots
+      .flatMap((c) => [c, ...(c.steps ?? []).map((s) => ({ ...c, shot: s.shot }))])
+      .filter((c) => c.sectionId !== "overview");
     for (const c of others) expect(c.shot.flyIn).toBeUndefined();
   });
 
@@ -210,7 +222,13 @@ describe("shotsForReport", () => {
 
   it("size: one step per volume row, in row order, peeling the right class", () => {
     const steps = chapter(shots, "size").steps ?? [];
-    expect(steps.map((s) => s.match)).toEqual(["Whole tumour", "Tumour core", "Enhancing tumour", "Necrotic core", "Oedema"]);
+    expect(steps.map((s) => s.match)).toEqual([
+      "Whole tumour",
+      "Tumour core",
+      "Enhancing tumour",
+      "Necrotic core",
+      "Oedema",
+    ]);
     const [wt, tc, et, ncr, ed] = steps.map((s) => s.shot);
     expect(wt.classOpacity).toEqual({});
     expect(tc.classOpacity?.oedema).toBeLessThanOrEqual(0.1);
@@ -293,9 +311,9 @@ describe("shotsForReport", () => {
   });
 
   it("every structure-focused shot keeps the tumour faded to 0.3 and the zoom at or below 1 (occlusion rule)", () => {
-    const focused: TwinShot[] = shots.flatMap((c) => (c.steps ?? []).map((s) => s.shot)).filter(
-      (s) => typeof s.focus === "object" && "structure" in s.focus,
-    );
+    const focused: TwinShot[] = shots
+      .flatMap((c) => (c.steps ?? []).map((s) => s.shot))
+      .filter((s) => typeof s.focus === "object" && "structure" in s.focus);
     expect(focused.length).toBeGreaterThan(0);
     for (const s of focused) {
       expect(s.zoom ?? 1).toBeLessThanOrEqual(1);
@@ -357,7 +375,9 @@ describe("viewNote", () => {
   });
   it("puts the patient's front to the left of a left-side view and to the right of a right-side view", () => {
     expect(note("left")).toBe("Seen from the patient's left side: the patient's front is on the left of the picture.");
-    expect(note("right")).toBe("Seen from the patient's right side: the patient's front is on the right of the picture.");
+    expect(note("right")).toBe(
+      "Seen from the patient's right side: the patient's front is on the right of the picture.",
+    );
   });
   it("from above with the front at the top, the patient's left is on the left", () => {
     expect(note("top")).toBe("Seen from above: the patient's left is on the left of the picture.");

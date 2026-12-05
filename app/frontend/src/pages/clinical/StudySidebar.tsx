@@ -53,13 +53,7 @@ function Section({ title, delay, children }: { title: string; delay: number; chi
 }
 
 /** One stacked bar; segments are fractions (any finite, non-negative), drawn proportionally and revealed left to right. */
-function StackedBar({
-  segments,
-  label,
-}: {
-  segments: { color: string; value: number }[];
-  label: string;
-}) {
+function StackedBar({ segments, label }: { segments: { color: string; value: number }[]; label: string }) {
   return (
     <GrowIn delay={0.15}>
       <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-raised" role="img" aria-label={label}>
@@ -176,8 +170,18 @@ export function StudySidebar({ report, reportStatus, onHoverStructure, highlight
               </div>
             )}
             <div className="mt-3 flex flex-col gap-1.5">
-              <VolumeRow swatch="bg-data-enhancing" label="Enhancing (ET)" mm3={num(volumes, "vol_ET_mm3")} fraction={fracEt} />
-              <VolumeRow swatch="bg-data-necrotic" label="Necrotic core" mm3={num(volumes, "vol_NCR_mm3")} fraction={fracNcr} />
+              <VolumeRow
+                swatch="bg-data-enhancing"
+                label="Enhancing (ET)"
+                mm3={num(volumes, "vol_ET_mm3")}
+                fraction={fracEt}
+              />
+              <VolumeRow
+                swatch="bg-data-necrotic"
+                label="Necrotic core"
+                mm3={num(volumes, "vol_NCR_mm3")}
+                fraction={fracNcr}
+              />
               <VolumeRow swatch="bg-data-oedema" label="Oedema" mm3={num(volumes, "vol_ED_mm3")} fraction={fracEd} />
               <VolumeRow label="Tumour core (TC)" mm3={num(volumes, "vol_TC_mm3")} />
             </div>
@@ -262,8 +266,12 @@ export function StudySidebar({ report, reportStatus, onHoverStructure, highlight
                           }`}
                         >
                           <span className="flex items-baseline justify-between gap-2">
-                            <span className="truncate text-xs text-text-primary" title={row.structure}>{humanStructureName(row.structure)}</span>
-                            {row.laterality && <span className="shrink-0 text-[11px] text-text-dim">{row.laterality}</span>}
+                            <span className="truncate text-xs text-text-primary" title={row.structure}>
+                              {humanStructureName(row.structure)}
+                            </span>
+                            {row.laterality && (
+                              <span className="shrink-0 text-[11px] text-text-dim">{row.laterality}</span>
+                            )}
                           </span>
                           <span className="mt-1 flex justify-between text-xs text-text-secondary">
                             <span className="font-mono">{formatVolumeMl(row.volume_mm3)}</span>
@@ -271,8 +279,15 @@ export function StudySidebar({ report, reportStatus, onHoverStructure, highlight
                               <span className="font-mono">{formatPercent(row.frac_of_structure)}</span> of structure
                             </span>
                           </span>
-                          <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-seam" aria-hidden="true">
-                            <GrowIn delay={0.2 + i * 0.04} className="h-1 rounded-full bg-brand-primary/70" style={{ width: `${share * 100}%` }} />
+                          <span
+                            className="mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-seam"
+                            aria-hidden="true"
+                          >
+                            <GrowIn
+                              delay={0.2 + i * 0.04}
+                              className="h-1 rounded-full bg-brand-primary/70"
+                              style={{ width: `${share * 100}%` }}
+                            />
                           </span>
                         </button>
                       </li>

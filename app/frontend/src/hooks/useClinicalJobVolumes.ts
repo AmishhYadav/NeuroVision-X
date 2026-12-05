@@ -137,10 +137,7 @@ const EMPTY_STATE: ClinicalJobVolumesState = {
  * `job?.state === "done"`) - fetching against a job that is still running,
  * or was refused, would just 409.
  */
-export function useClinicalJobVolumes(
-  jobId: string | null,
-  ready: boolean,
-): ClinicalJobVolumesState {
+export function useClinicalJobVolumes(jobId: string | null, ready: boolean): ClinicalJobVolumesState {
   const [state, setState] = useState<ClinicalJobVolumesState>(EMPTY_STATE);
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -239,25 +236,21 @@ export function useClinicalJobVolumes(
         // are named against. Not job-specific (same atlas for every job),
         // but fetched alongside everything else so the viewer never has to
         // juggle a second loading state for it.
-        const atlasTablePromise = settleSupplementary(
-          "Atlas structures",
-          getAtlasStructures(signal),
-          warnings,
-        ).then((result) => {
-          if (signal.aborted) return;
-          setState((prev) => ({ ...prev, atlasTable: result ? result.structures : null }));
-        });
+        const atlasTablePromise = settleSupplementary("Atlas structures", getAtlasStructures(signal), warnings).then(
+          (result) => {
+            if (signal.aborted) return;
+            setState((prev) => ({ ...prev, atlasTable: result ? result.structures : null }));
+          },
+        );
 
         // Geometry feeds the 3D twin, but a failure to fetch it is still
         // classified as supplementary - it must not blank the slice viewer.
-        const geometryPromise = settleSupplementary(
-          "Geometry",
-          getClinicalJobGeometry(jobId, signal),
-          warnings,
-        ).then((geometry) => {
-          if (signal.aborted) return;
-          setState((prev) => ({ ...prev, geometry }));
-        });
+        const geometryPromise = settleSupplementary("Geometry", getClinicalJobGeometry(jobId, signal), warnings).then(
+          (geometry) => {
+            if (signal.aborted) return;
+            setState((prev) => ({ ...prev, geometry }));
+          },
+        );
 
         await Promise.all([
           ...volumePromises,

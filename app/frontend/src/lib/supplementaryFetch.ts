@@ -33,11 +33,7 @@ import { ApiError, ApiUnreachableError } from "../api";
  * @param warnings - Mutated in place: a warning line is pushed onto it when
  *   this fetch fails with anything other than a 404.
  */
-export async function settleSupplementary<T>(
-  label: string,
-  p: Promise<T>,
-  warnings: string[],
-): Promise<T | null> {
+export async function settleSupplementary<T>(label: string, p: Promise<T>, warnings: string[]): Promise<T | null> {
   try {
     return await p;
   } catch (err) {

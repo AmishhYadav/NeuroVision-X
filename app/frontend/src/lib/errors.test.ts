@@ -18,12 +18,8 @@ describe("responseError", () => {
   });
 
   it("treats 503 and 504 the same way", () => {
-    expect(responseError(res(503, "Service Unavailable"), "/health")).toBeInstanceOf(
-      ApiUnreachableError,
-    );
-    expect(responseError(res(504, "Gateway Timeout"), "/health")).toBeInstanceOf(
-      ApiUnreachableError,
-    );
+    expect(responseError(res(503, "Service Unavailable"), "/health")).toBeInstanceOf(ApiUnreachableError);
+    expect(responseError(res(504, "Gateway Timeout"), "/health")).toBeInstanceOf(ApiUnreachableError);
   });
 
   it("keeps a 404 as a normal API error, since the server DID answer", () => {

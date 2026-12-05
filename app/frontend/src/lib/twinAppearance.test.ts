@@ -57,10 +57,7 @@ describe("stepAppearance", () => {
 
   it("a hidden tumour class cannot intercept a click; it can again once it fades back", () => {
     const { reg, state, ctx } = setup();
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshStandardMaterial(),
-    );
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial());
     reg.tumour.set("necrotic", mesh);
     const hit = () => {
       mesh.updateMatrixWorld();

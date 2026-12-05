@@ -74,7 +74,11 @@ export function CaseRail({
       <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {loading &&
           Array.from({ length: SKELETON_COUNT }, (_, i) => (
-            <li key={i} aria-hidden="true" className="flex min-h-[3.75rem] flex-col justify-center gap-2.5 rounded-lg px-3">
+            <li
+              key={i}
+              aria-hidden="true"
+              className="flex min-h-[3.75rem] flex-col justify-center gap-2.5 rounded-lg px-3"
+            >
               <span className="h-3 w-3/4 animate-pulse rounded bg-surface-raised motion-reduce:animate-none" />
               <span className="h-1 w-full animate-pulse rounded-full bg-surface-raised motion-reduce:animate-none" />
             </li>

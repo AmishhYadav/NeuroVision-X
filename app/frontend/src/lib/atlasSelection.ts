@@ -116,10 +116,7 @@ export function structureIndexForName(table: AtlasStructureRow[] | null, name: s
  * null/has no such index. A linear scan - `table` has at most ~122 rows
  * (one full atlas), so this is not worth indexing.
  */
-export function structureRow(
-  table: AtlasStructureRow[] | null,
-  index: number,
-): AtlasStructureRow | null {
+export function structureRow(table: AtlasStructureRow[] | null, index: number): AtlasStructureRow | null {
   if (!table) return null;
   return table.find((row) => row.index === index) ?? null;
 }

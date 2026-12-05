@@ -40,9 +40,7 @@ function VerdictRow({ verdict }: { verdict: GatekeeperSignalVerdict }) {
   // Only flat (non-object) detail entries are worth a one-line readout here;
   // anything nested stays available in the raw JSON below rather than being
   // recursively flattened into a summary that was never meant to hold it.
-  const detailEntries = Object.entries(verdict.detail).filter(
-    ([, v]) => typeof v !== "object" || v === null,
-  );
+  const detailEntries = Object.entries(verdict.detail).filter(([, v]) => typeof v !== "object" || v === null);
   // A value against its threshold, drawn as a bar, only for a signal the gate
   // actually consulted and could measure.
   const bars = verdict.enabled && verdict.available ? thresholdRows(verdict) : [];
@@ -50,11 +48,7 @@ function VerdictRow({ verdict }: { verdict: GatekeeperSignalVerdict }) {
   return (
     <div className="flex flex-col gap-1 border-t border-surface-seam pt-3 first:border-t-0 first:pt-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span
-          className={`text-xs ${verdict.enabled ? "text-text-primary" : "text-text-dim"}`}
-        >
-          {label}
-        </span>
+        <span className={`text-xs ${verdict.enabled ? "text-text-primary" : "text-text-dim"}`}>{label}</span>
         <span className="eyebrow">
           {!verdict.enabled
             ? "informational"
@@ -63,9 +57,7 @@ function VerdictRow({ verdict }: { verdict: GatekeeperSignalVerdict }) {
               : verdict.decision.replace(/_/g, " ")}
         </span>
       </div>
-      <p
-        className={`text-xs leading-relaxed ${verdict.enabled ? "text-text-secondary" : "text-text-dim"}`}
-      >
+      <p className={`text-xs leading-relaxed ${verdict.enabled ? "text-text-secondary" : "text-text-dim"}`}>
         {verdict.message}
       </p>
       {bars.length > 0 && (
@@ -80,9 +72,7 @@ function VerdictRow({ verdict }: { verdict: GatekeeperSignalVerdict }) {
           {detailEntries.map(([k, v]) => (
             <div key={k} className="flex items-baseline gap-1.5">
               <dt className="font-mono text-[10px] text-text-dim">{k}</dt>
-              <dd className="tabular font-mono text-[10px] text-text-secondary">
-                {formatDetailValue(v)}
-              </dd>
+              <dd className="tabular font-mono text-[10px] text-text-secondary">{formatDetailValue(v)}</dd>
             </div>
           ))}
         </dl>
@@ -109,14 +99,11 @@ export function GatekeeperPanel({ job }: GatekeeperPanelProps) {
   const isRefuse = decision.decision === "refuse";
   // Refusal is amber (a correct outcome) drawn as a hollow ring so it differs
   // from CAUTION's filled dot.
-  const pillClass = isRefuse || isCaution
-    ? "border-gate-caution/50 bg-gate-caution/10 text-gate-caution"
-    : "border-gate-proceed/50 bg-gate-proceed/10 text-gate-proceed";
-  const dotClass = isRefuse
-    ? "border-2 border-gate-caution"
-    : isCaution
-      ? "bg-gate-caution"
-      : "bg-gate-proceed";
+  const pillClass =
+    isRefuse || isCaution
+      ? "border-gate-caution/50 bg-gate-caution/10 text-gate-caution"
+      : "border-gate-proceed/50 bg-gate-proceed/10 text-gate-proceed";
+  const dotClass = isRefuse ? "border-2 border-gate-caution" : isCaution ? "bg-gate-caution" : "bg-gate-proceed";
   const pillText = isRefuse ? "REFUSE" : isCaution ? "PROCEED WITH CAUTION" : "PROCEED";
 
   return (

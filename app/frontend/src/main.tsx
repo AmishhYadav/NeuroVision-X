@@ -6,12 +6,8 @@ import "./index.css";
 // 3D code and vice versa.
 const App = lazy(() => import("./App.tsx"));
 const Landing = lazy(() => import("./pages/landing/Landing.tsx").then((m) => ({ default: m.Landing })));
-const ClinicalPage = lazy(() =>
-  import("./pages/clinical/ClinicalPage.tsx").then((m) => ({ default: m.ClinicalPage })),
-);
-const ReportPage = lazy(() =>
-  import("./pages/report/ReportPage.tsx").then((m) => ({ default: m.ReportPage })),
-);
+const ClinicalPage = lazy(() => import("./pages/clinical/ClinicalPage.tsx").then((m) => ({ default: m.ClinicalPage })));
+const ReportPage = lazy(() => import("./pages/report/ReportPage.tsx").then((m) => ({ default: m.ReportPage })));
 
 // Four real destinations, no router dependency: the landing page at "/",
 // the precomputed-case viewer at "/app" (unchanged), the live clinical
@@ -42,9 +38,7 @@ function Root() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen items-center justify-center bg-surface-page text-sm text-text-dim">
-          Loading…
-        </div>
+        <div className="flex h-screen items-center justify-center bg-surface-page text-sm text-text-dim">Loading…</div>
       }
     >
       {page}

@@ -32,8 +32,7 @@ const CHROME_CANDIDATES = [
 const CHROME = CHROME_CANDIDATES.find((p) => existsSync(p));
 if (!CHROME) {
   console.error(
-    "No Chrome found. Set CHROME_PATH to a Chrome or Chromium binary.\nLooked in:\n  " +
-      CHROME_CANDIDATES.join("\n  "),
+    "No Chrome found. Set CHROME_PATH to a Chrome or Chromium binary.\nLooked in:\n  " + CHROME_CANDIDATES.join("\n  "),
   );
   process.exit(2);
 }
@@ -139,8 +138,12 @@ async function js(expression) {
     awaitPromise: true,
   });
   if (res.result?.exceptionDetails) {
-    throw new Error("JS threw: " + res.result.exceptionDetails.text + " " +
-      (res.result.exceptionDetails.exception?.description ?? ""));
+    throw new Error(
+      "JS threw: " +
+        res.result.exceptionDetails.text +
+        " " +
+        (res.result.exceptionDetails.exception?.description ?? ""),
+    );
   }
   return res.result?.result?.value;
 }
@@ -224,20 +227,30 @@ const health = await js(bodyText);
 const healthJson = await js(`fetch('/api/health').then(r=>r.json())`);
 check("header shows the experiment name", health.includes(healthJson.experiment), healthJson.experiment);
 check("header shows a split label", /(test|val) split/.test(health), health.split("\n")[0]);
-check("header does NOT mislabel test as val", !/val split/.test(health) || !/eval_test/.test(await js(`fetch('/api/health').then(r=>r.json()).then(h=>h.eval_dir)`)));
+check(
+  "header does NOT mislabel test as val",
+  !/val split/.test(health) ||
+    !/eval_test/.test(await js(`fetch('/api/health').then(r=>r.json()).then(h=>h.eval_dir)`)),
+);
 check("empty state invites an action", /Pick a case to begin/.test(health));
 const caseCount = await js(
   `[...document.querySelectorAll('button')].filter(e=>/^BraTS2021_/.test(e.textContent.trim())).length`,
 );
 // The viewer shows a size-spread showcase (App.tsx SHOWCASE_CASE_COUNT), not
 // all evaluated cases - compare against what the API actually served.
-const showcaseCount = await js(
-  `fetch('/api/cases?showcase=5').then(r=>r.json()).then(d=>d.cases.length)`,
+const showcaseCount = await js(`fetch('/api/cases?showcase=5').then(r=>r.json()).then(d=>d.cases.length)`);
+check(
+  "case list shows the showcase cases",
+  caseCount > 0 && caseCount === showcaseCount,
+  `${caseCount} shown, ${showcaseCount} served`,
 );
-check("case list shows the showcase cases", caseCount > 0 && caseCount === showcaseCount, `${caseCount} shown, ${showcaseCount} served`);
 
 console.log("\n2. Load a case and confirm pixels actually render");
-await js(clickText.length ? `(function(){[...document.querySelectorAll('button')].find(e=>e.textContent.includes('BraTS2021_00156')).click();return 'ok';})()` : "");
+await js(
+  clickText.length
+    ? `(function(){[...document.querySelectorAll('button')].find(e=>e.textContent.includes('BraTS2021_00156')).click();return 'ok';})()`
+    : "",
+);
 await sleep(9000);
 
 console.log("\n2a. 3D twin is the default view");
@@ -294,12 +307,8 @@ for (let i = 0; i < 3; i++) {
 // coronal tumour spans slices 2-74, and the view opens at 85). Ask the
 // profile which slices have tumour and assert the overlay agrees.
 const planes = ["axial", "coronal", "sagittal"];
-const planeProfile = await js(
-  `fetch('/api/cases/BraTS2021_00156/profile').then(r=>r.json()).then(p=>p.planes)`,
-);
-const shown = await js(
-  `[...document.body.innerText.matchAll(/(\\d+) \\/ (\\d+)/g)].map(m=>Number(m[1]))`,
-);
+const planeProfile = await js(`fetch('/api/cases/BraTS2021_00156/profile').then(r=>r.json()).then(p=>p.planes)`);
+const shown = await js(`[...document.body.innerText.matchAll(/(\\d+) \\/ (\\d+)/g)].map(m=>Number(m[1]))`);
 for (let i = 0; i < 3; i++) {
   const tumourHere = (planeProfile[planes[i]]?.tumor ?? [])[shown[i]] ?? 0;
   const hasColour = fp[i] && fp[i].colored > 200;
@@ -315,8 +324,7 @@ const beforeMod = await js(`${FINGERPRINT}(0)`);
 check("FLAIR button responds", (await js(clickText("FLAIR"))) === "ok");
 await sleep(2500);
 const afterMod = await js(`${FINGERPRINT}(0)`);
-check("switching to FLAIR changes the pixels", beforeMod.sum !== afterMod.sum,
-  `${beforeMod.sum} vs ${afterMod.sum}`);
+check("switching to FLAIR changes the pixels", beforeMod.sum !== afterMod.sum, `${beforeMod.sum} vs ${afterMod.sum}`);
 await js(clickText("T1CE"));
 await sleep(2000);
 
@@ -325,8 +333,11 @@ const predFp = await js(`${FINGERPRINT}(0)`);
 check("Truth mode selectable", (await js(clickText("Truth"))) === "ok");
 await sleep(1200);
 const truthFp = await js(`${FINGERPRINT}(0)`);
-check("truth overlay differs from prediction", predFp.sum !== truthFp.sum,
-  "identical sums would mean one mask is being drawn for both");
+check(
+  "truth overlay differs from prediction",
+  predFp.sum !== truthFp.sum,
+  "identical sums would mean one mask is being drawn for both",
+);
 check("Disagreement mode selectable", (await js(clickText("Disagreement"))) === "ok");
 await sleep(1200);
 const disFp = await js(`${FINGERPRINT}(0)`);
@@ -343,12 +354,17 @@ const entResult = await js(clickText("Uncertainty"));
 check("entropy toggle is enabled for a case with logits", entResult === "ok", entResult);
 await sleep(2000);
 const afterEnt = await js(`${FINGERPRINT}(0)`);
-check("entropy layer visibly changes the render", beforeEnt.sum !== afterEnt.sum,
-  `${beforeEnt.sum} vs ${afterEnt.sum} - equal means the layer is invisible`);
+check(
+  "entropy layer visibly changes the render",
+  beforeEnt.sum !== afterEnt.sum,
+  `${beforeEnt.sum} vs ${afterEnt.sum} - equal means the layer is invisible`,
+);
 const entText = await js(bodyText);
 check("entropy is labelled as single pass", /single pass/.test(entText));
-check("entropy is NOT called epistemic-only or MC-dropout",
-  !/MC-dropout/i.test(entText) && !/epistemic uncertainty/i.test(entText));
+check(
+  "entropy is NOT called epistemic-only or MC-dropout",
+  !/MC-dropout/i.test(entText) && !/epistemic uncertainty/i.test(entText),
+);
 await js(clickText("Anatomy"));
 await sleep(800);
 
@@ -363,9 +379,11 @@ check("slice ribbon is focusable", ribbonFocus === true, String(ribbonFocus));
 const ribbonAria = await js(
   `(function(){const r=document.querySelector('[role="slider"]');return r?{now:r.getAttribute('aria-valuenow'),max:r.getAttribute('aria-valuemax'),label:r.getAttribute('aria-label')}:null;})()`,
 );
-check("ribbon exposes its slice position to assistive tech",
+check(
+  "ribbon exposes its slice position to assistive tech",
   ribbonAria && ribbonAria.now !== null && ribbonAria.max !== null,
-  JSON.stringify(ribbonAria));
+  JSON.stringify(ribbonAria),
+);
 await js(
   `(function(){const r=document.querySelector('[role="slider"]');for(let i=0;i<8;i++)r.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));return 'ok';})()`,
 );
@@ -402,12 +420,10 @@ const switched = await js(bodyText);
 check("rapid case switch settles without an error banner", !/No response from the API/.test(switched));
 // The stage tile (a slice here: section 7 left sagittal on the stage).
 const finalFp = await js(FINGERPRINT_IN('[data-mode="stage"]'));
-check("viewport renders after a fast double switch", finalFp && finalFp.nonBlack > 500,
-  JSON.stringify(finalFp));
+check("viewport renders after a fast double switch", finalFp && finalFp.nonBlack > 500, JSON.stringify(finalFp));
 
 console.log("\n9. Console hygiene");
-check("no console errors or uncaught exceptions", consoleErrors.length === 0,
-  consoleErrors.slice(0, 3).join(" | "));
+check("no console errors or uncaught exceptions", consoleErrors.length === 0, consoleErrors.slice(0, 3).join(" | "));
 
 console.log("\n10. Plain-language report page");
 // Load a known case explicitly rather than relying on whatever section 8
@@ -437,11 +453,7 @@ const apiReport = await (await fetch(`http://localhost:8000/api/report/${REPORT_
 // this is the check that actually covers the report page's interactions.
 const consoleErrorsBeforeReport = consoleErrors.length;
 
-check(
-  "Report button is present and enabled for a case with a report",
-  reportButtonResult === "ok",
-  reportButtonResult,
-);
+check("Report button is present and enabled for a case with a report", reportButtonResult === "ok", reportButtonResult);
 // The button now navigates (pushState to /report/<caseId>) instead of
 // opening a side panel - give the new page's own effect (its own fetch of
 // the same report, plus render) a moment to settle before reading the DOM.
@@ -460,11 +472,7 @@ check("report page shows the case id", pageText.includes(REPORT_CASE));
 const heroHeadline = await js(
   `(function(){const p=document.querySelector('#section-overview > p');return p ? p.innerText.trim() : null;})()`,
 );
-check(
-  "overview hero renders a headline",
-  !!heroHeadline && heroHeadline.length > 20,
-  JSON.stringify(heroHeadline),
-);
+check("overview hero renders a headline", !!heroHeadline && heroHeadline.length > 20, JSON.stringify(heroHeadline));
 
 // Every category section's title, in the order ReportPage renders them.
 // "Ventricles, white matter and tissue type" is the one optional section
@@ -497,9 +505,7 @@ check("every category section present", missingTitles.length === 0, JSON.stringi
 const expectedWtMl = `${(apiReport.burden.volumes.vol_WT_mm3 / 1000).toFixed(1)} mL`;
 check("whole-tumour volume from the API appears on the page", pageText.includes(expectedWtMl), expectedWtMl);
 
-const notClaimedCount = await js(
-  `document.querySelectorAll('#section-limits ol > li').length`,
-);
+const notClaimedCount = await js(`document.querySelectorAll('#section-limits ol > li').length`);
 check(
   "Not Claimed list renders every entry the API returned",
   notClaimedCount === apiReport.not_claimed.length,
@@ -582,7 +588,11 @@ check(
     const jobHeadline = await js(
       `(function(){const p=document.querySelector('#section-overview > p');return p ? p.innerText.trim() : null;})()`,
     );
-    check("job report renders an overview headline", !!jobHeadline && jobHeadline.length > 20, JSON.stringify(jobHeadline));
+    check(
+      "job report renders an overview headline",
+      !!jobHeadline && jobHeadline.length > 20,
+      JSON.stringify(jobHeadline),
+    );
     check(
       "job report has an Entered pathology chapter",
       (await js(`!!document.querySelector('#section-pathology h2')`)) === true,
@@ -623,17 +633,11 @@ await send("Page.navigate", { url: CLINICAL_URL });
 await sleep(1500);
 
 const clinicalLoadedText = await js(bodyText);
-check(
-  "clinical page loads with an upload panel",
-  /Drop a DICOM study/.test(clinicalLoadedText),
-);
+check("clinical page loads with an upload panel", /Drop a DICOM study/.test(clinicalLoadedText));
 // Case-insensitive: the header link carries Tailwind's `uppercase`, which
 // Chrome's innerText reflects (unlike textContent) - the same trap section
 // 10's badge-text check below already documents.
-check(
-  "back-to-landing link is present",
-  /neurovision-x/i.test(clinicalLoadedText),
-);
+check("back-to-landing link is present", /neurovision-x/i.test(clinicalLoadedText));
 
 // Drive the REAL <input type="file"> the same way a user would: construct a
 // File in-page (0 bytes - the empty-upload case), attach it via a
@@ -663,7 +667,7 @@ for (let i = 0; i < 20; i++) {
   await sleep(500);
 }
 check(
-  "backend's actual refusal reason (\"dicom_zip is empty\") is shown, not a generic message",
+  'backend\'s actual refusal reason ("dicom_zip is empty") is shown, not a generic message',
   /dicom_zip is empty/.test(clinicalErrorText),
   clinicalErrorText.slice(0, 200),
 );
@@ -687,9 +691,7 @@ let clinicalViewerOverlap = null;
 if (clinicalViewerJobId) {
   // A job id was pinned via the env var - still need its decision for the
   // badge/caution-strip checks below, so look it up rather than guessing.
-  const pinnedJob = await (
-    await fetch(`http://localhost:8000/api/clinical/jobs/${clinicalViewerJobId}`)
-  ).json();
+  const pinnedJob = await (await fetch(`http://localhost:8000/api/clinical/jobs/${clinicalViewerJobId}`)).json();
   clinicalViewerDecision = pinnedJob.gatekeeper_decision?.decision ?? null;
   clinicalViewerOverlap = pinnedJob.training_overlap ?? null;
 } else {
@@ -764,9 +766,7 @@ if (!clinicalViewerJobId) {
   if (clinicalViewerOverlap) {
     check(
       "training-set patient banner is visible without scrolling, with its headline",
-      !!overlapBanner &&
-        overlapBanner.visible &&
-        /Training-set patient — illustration only/.test(overlapBanner.text),
+      !!overlapBanner && overlapBanner.visible && /Training-set patient — illustration only/.test(overlapBanner.text),
       JSON.stringify(overlapBanner),
     );
   } else {
@@ -805,7 +805,9 @@ if (!clinicalViewerJobId) {
 
   let twinStageMode = null;
   for (let i = 0; i < 10; i++) {
-    twinStageMode = await js(`(function(){const t=document.querySelector('[data-tile="twin"]');return t ? t.dataset.mode : null;})()`);
+    twinStageMode = await js(
+      `(function(){const t=document.querySelector('[data-tile="twin"]');return t ? t.dataset.mode : null;})()`,
+    );
     if (twinStageMode === "stage") break;
     await sleep(300);
   }
@@ -919,9 +921,7 @@ if (!clinicalViewerJobId) {
       /caution/i.test(twinBadgeText ?? ""),
       String(twinBadgeText),
     );
-    const cautionStripPresent = await js(
-      `!!document.querySelector('[data-testid="clinical-caution-strip"]')`,
-    );
+    const cautionStripPresent = await js(`!!document.querySelector('[data-testid="clinical-caution-strip"]')`);
     check(
       "caution strip is shown for a proceed_with_caution job",
       cautionStripPresent === true,
@@ -971,11 +971,17 @@ if (!clinicalViewerJobId) {
   const wtRows = (reportBeforeOpen.anatomy?.structures ?? []).filter((r) => r.region === "WT");
   let summaryText = null;
   for (let i = 0; i < 20; i++) {
-    summaryText = await js(`(function(){const p=document.querySelector('[role="tabpanel"]');return p ? p.innerText : null;})()`);
+    summaryText = await js(
+      `(function(){const p=document.querySelector('[role="tabpanel"]');return p ? p.innerText : null;})()`,
+    );
     if (summaryText && /Atlas overlap/.test(summaryText)) break;
     await sleep(500);
   }
-  check("Summary tab shows the tumour volume section", !!summaryText && /Tumour volume/.test(summaryText), String(summaryText).slice(0, 80));
+  check(
+    "Summary tab shows the tumour volume section",
+    !!summaryText && /Tumour volume/.test(summaryText),
+    String(summaryText).slice(0, 80),
+  );
   if (wtRows.length > 0) {
     const top = [...wtRows].sort((a, b) => (b.volume_mm3 ?? -Infinity) - (a.volume_mm3 ?? -Infinity))[0];
     const expectedPct = `${(top.frac_of_structure * 100).toFixed(1)}%`;
@@ -1003,7 +1009,11 @@ if (!clinicalViewerJobId) {
   await resetPathology();
 
   const idhLabel = reportBeforeOpen.molecular?.markers?.IDH?.label ?? null;
-  check("this job's report carries a molecular block with an IDH marker", !!idhLabel, JSON.stringify(reportBeforeOpen.molecular));
+  check(
+    "this job's report carries a molecular block with an IDH marker",
+    !!idhLabel,
+    JSON.stringify(reportBeforeOpen.molecular),
+  );
 
   const openPathologyTab = `(function(){const t=[...document.querySelectorAll('[role="tab"]')].find((x)=>/^Pathology/.test(x.textContent.trim()));if(!t)return 'MISSING';t.click();return 'ok';})()`;
   if (idhLabel) {
@@ -1033,7 +1043,11 @@ if (!clinicalViewerJobId) {
       if (cns5LineText) break;
       await sleep(500);
     }
-    check("CNS5 line appears once both entries are made", !!cns5LineText, "no [data-testid=cns5-line] found within 10s");
+    check(
+      "CNS5 line appears once both entries are made",
+      !!cns5LineText,
+      "no [data-testid=cns5-line] found within 10s",
+    );
 
     // Read the resolved name/source from the server itself, after the
     // in-page edits, rather than hardcoding the expected copy.

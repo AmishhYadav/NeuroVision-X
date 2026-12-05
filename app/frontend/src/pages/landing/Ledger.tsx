@@ -196,7 +196,10 @@ function FindingRow({ finding }: { finding: (typeof FINDINGS)[number] }) {
       <DrawnRule p={p} />
       <p className="flex items-center gap-2 self-start font-mono text-sm leading-7 text-text-secondary">
         <span className="relative h-[6px] w-[6px] shrink-0" aria-hidden="true">
-          <motion.span className={`absolute inset-0 rounded-full ${DOT[finding.tone]}`} style={{ opacity: halo, scale: haloScale }} />
+          <motion.span
+            className={`absolute inset-0 rounded-full ${DOT[finding.tone]}`}
+            style={{ opacity: halo, scale: haloScale }}
+          />
           <motion.span className={`absolute inset-0 rounded-full ${DOT[finding.tone]}`} style={{ scale: dot }} />
         </span>
         {STATUS_WORD[finding.tag] ?? finding.tag}

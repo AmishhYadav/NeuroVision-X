@@ -62,7 +62,8 @@ export function effectiveRegion(lens: Lens, wanted: Region, a: LensAvailability)
 
 /** Null when the lens can be used; otherwise why not, in plain words (used as the disabled tooltip). */
 export function lensDisabledReason(lens: Lens, a: LensAvailability): string | null {
-  if (lens === "uncertainty") return a.uncertainty ? null : "Not available: this study has no saved logits to measure uncertainty from.";
+  if (lens === "uncertainty")
+    return a.uncertainty ? null : "Not available: this study has no saved logits to measure uncertainty from.";
   if (lens === "bound")
     return a.bound.WT || a.bound.TC ? null : "Not available: no fitted conformal threshold for this study.";
   if (lens === "explain")

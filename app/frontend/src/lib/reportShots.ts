@@ -108,8 +108,7 @@ function factOf(section: InterpretedSection | undefined, label: string): Interpr
   return section?.facts.find((f) => f.label === label);
 }
 
-const highlighted = (what: string, detail?: string): string =>
-  `Highlighted: ${what}${detail ? ` · ${detail}` : ""}`;
+const highlighted = (what: string, detail?: string): string => `Highlighted: ${what}${detail ? ` · ${detail}` : ""}`;
 const showing = (what: string, detail?: string): string => `Showing: ${what}${detail ? ` · ${detail}` : ""}`;
 
 // --------------------------------------------------------------------- //
@@ -148,7 +147,11 @@ export function reportStructureSelection(report: ReportResponse, table: AtlasStr
   return selectStructures({
     report,
     table,
-    extra: [...(epicentre === null ? [] : [epicentre]), ...ventricleIndices(report, table), ...eloquentIndices(report, table)],
+    extra: [
+      ...(epicentre === null ? [] : [epicentre]),
+      ...ventricleIndices(report, table),
+      ...eloquentIndices(report, table),
+    ],
   });
 }
 
@@ -174,7 +177,15 @@ function peel(faded: Partial<Record<ClassName, number>>) {
 
 /** A tumour-focused shot with the brain nearly invisible: the base of the size / composition / shape chapters. */
 function tumourShot(id: string, side: Side, extra: Partial<TwinShot> = {}): TwinShot {
-  return { id, view: tumourView(side), focus: "tumour", zoom: 1, brainOpacity: 0.08, visibleStructures: NO_SHELLS, ...extra };
+  return {
+    id,
+    view: tumourView(side),
+    focus: "tumour",
+    zoom: 1,
+    brainOpacity: 0.08,
+    visibleStructures: NO_SHELLS,
+    ...extra,
+  };
 }
 
 /**
@@ -242,17 +253,47 @@ function compositionView(side: Side): TwinView {
 
 function compositionSteps(section: InterpretedSection, side: Side): ReportStep[] {
   const rows: [string, string, string, Partial<TwinShot>][] = [
-    [COMPOSITION_STEP.wtOedema, "frac_edema_of_wt", "swelling (oedema), of the whole marked region", peel({ necrotic: 0.15, enhancing: 0.15 })],
-    [COMPOSITION_STEP.wtEnhancing, "frac_enhancing_of_wt", "enhancing tissue, of the whole marked region", peel({ oedema: 0, necrotic: 0.15 })],
-    [COMPOSITION_STEP.wtNecrotic, "frac_necrotic_of_wt", "necrotic tissue, of the whole marked region", peel({ oedema: 0, enhancing: 0 })],
-    [COMPOSITION_STEP.tcEnhancing, "frac_enhancing_of_tc", "enhancing tissue, within the solid core", peel({ oedema: 0, necrotic: 0.15 })],
-    [COMPOSITION_STEP.tcNecrotic, "frac_necrotic_of_tc", "necrotic tissue, within the solid core", peel({ oedema: 0, enhancing: 0 })],
+    [
+      COMPOSITION_STEP.wtOedema,
+      "frac_edema_of_wt",
+      "swelling (oedema), of the whole marked region",
+      peel({ necrotic: 0.15, enhancing: 0.15 }),
+    ],
+    [
+      COMPOSITION_STEP.wtEnhancing,
+      "frac_enhancing_of_wt",
+      "enhancing tissue, of the whole marked region",
+      peel({ oedema: 0, necrotic: 0.15 }),
+    ],
+    [
+      COMPOSITION_STEP.wtNecrotic,
+      "frac_necrotic_of_wt",
+      "necrotic tissue, of the whole marked region",
+      peel({ oedema: 0, enhancing: 0 }),
+    ],
+    [
+      COMPOSITION_STEP.tcEnhancing,
+      "frac_enhancing_of_tc",
+      "enhancing tissue, within the solid core",
+      peel({ oedema: 0, necrotic: 0.15 }),
+    ],
+    [
+      COMPOSITION_STEP.tcNecrotic,
+      "frac_necrotic_of_tc",
+      "necrotic tissue, within the solid core",
+      peel({ oedema: 0, enhancing: 0 }),
+    ],
   ];
   const steps: ReportStep[] = [];
   for (const [id, key, what, look] of rows) {
     const fact = factOf(section, burdenLabel(key));
     if (!fact) continue;
-    steps.push({ id, match: id, shot: tumourShot(id, side, { ...look, view: compositionView(side) }), caption: highlighted(what, fact.value) });
+    steps.push({
+      id,
+      match: id,
+      shot: tumourShot(id, side, { ...look, view: compositionView(side) }),
+      caption: highlighted(what, fact.value),
+    });
   }
   return steps;
 }
@@ -375,12 +416,13 @@ export function shotsForReport(
             visibleStructures: lit ? [epi] : NO_SHELLS,
             highlightStructure: lit ? epi : null,
           },
-          caption: lit && typeof epiName === "string"
-            ? highlighted(
-                `${humanStructureName(epiName)}, the epicentre structure`,
-                distance ? `${distance.label}: ${distance.value}` : undefined,
-              )
-            : showing("the whole marked region", share ? `${share.label}: ${share.value}` : undefined),
+          caption:
+            lit && typeof epiName === "string"
+              ? highlighted(
+                  `${humanStructureName(epiName)}, the epicentre structure`,
+                  distance ? `${distance.label}: ${distance.value}` : undefined,
+                )
+              : showing("the whole marked region", share ? `${share.label}: ${share.value}` : undefined),
         });
         break;
       }
@@ -459,13 +501,25 @@ export function shotsForReport(
       }
 
       case "limits":
-        out.push({ sectionId: "limits", shot: calmShot("limits", side), caption: showing("the whole brain and the tumour") });
+        out.push({
+          sectionId: "limits",
+          shot: calmShot("limits", side),
+          caption: showing("the whole brain and the tumour"),
+        });
         break;
     }
   }
 
-  out.push({ sectionId: "pathology", shot: calmShot("pathology", side), caption: showing("the whole brain and the tumour") });
-  out.push({ sectionId: "technical", shot: calmShot("technical", side), caption: showing("the whole brain and the tumour") });
+  out.push({
+    sectionId: "pathology",
+    shot: calmShot("pathology", side),
+    caption: showing("the whole brain and the tumour"),
+  });
+  out.push({
+    sectionId: "technical",
+    shot: calmShot("technical", side),
+    caption: showing("the whole brain and the tumour"),
+  });
   return out;
 }
 
@@ -528,7 +582,9 @@ export function viewNote(shot: TwinShot): string | null {
   const left = dot(right, axes.left);
   const front = dot(right, axes.anterior);
   const from = `Seen from ${standingPoint(azimuthDeg, elevationDeg)}`;
-  if (Math.abs(left) >= 0.5) return `${from}: the patient's left is on the ${left > 0 ? "right" : "left"} of the picture.`;
-  if (Math.abs(front) >= 0.5) return `${from}: the patient's front is on the ${front > 0 ? "right" : "left"} of the picture.`;
+  if (Math.abs(left) >= 0.5)
+    return `${from}: the patient's left is on the ${left > 0 ? "right" : "left"} of the picture.`;
+  if (Math.abs(front) >= 0.5)
+    return `${from}: the patient's front is on the ${front > 0 ? "right" : "left"} of the picture.`;
   return `${from}.`;
 }

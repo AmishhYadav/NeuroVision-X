@@ -201,7 +201,10 @@ export function restoreAppearance(
   }
   for (const [index, mesh] of reg.structure) {
     const lit = ctx.highlighted === index;
-    applyToStandard(mesh, { opacity: lit ? STRUCTURE_OPACITY_HIGHLIGHT : STRUCTURE_OPACITY, glow: lit ? STRUCTURE_GLOW_HIGHLIGHT : GLOW_REST });
+    applyToStandard(mesh, {
+      opacity: lit ? STRUCTURE_OPACITY_HIGHLIGHT : STRUCTURE_OPACITY,
+      glow: lit ? STRUCTURE_GLOW_HIGHLIGHT : GLOW_REST,
+    });
   }
   state.midline = 0;
   state.started = false;

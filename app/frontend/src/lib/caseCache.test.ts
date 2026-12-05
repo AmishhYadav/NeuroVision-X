@@ -57,10 +57,7 @@ describe("InflightMap", () => {
 
   it("evicts a failed promise so a retry refetches", async () => {
     const m = new InflightMap<number>();
-    const start = vi
-      .fn<() => Promise<number>>()
-      .mockRejectedValueOnce(new Error("boom"))
-      .mockResolvedValueOnce(7);
+    const start = vi.fn<() => Promise<number>>().mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(7);
     await expect(m.run("x", start)).rejects.toThrow("boom");
     await Promise.resolve();
     expect(m.has("x")).toBe(false);

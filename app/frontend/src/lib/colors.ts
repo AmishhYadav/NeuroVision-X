@@ -32,11 +32,7 @@ export const ENTROPY_LINE_COLOR = hexToRgb("#E4693E");
 export const ERROR_LANE_COLOR = hexToRgb("#F0E442");
 
 // 3-stop magma-like ramp for the uncertainty (predictive entropy) overlay.
-const ENTROPY_STOPS: RGB[] = [
-  hexToRgb("#3B0F70"),
-  hexToRgb("#E4693E"),
-  hexToRgb("#FCFDBF"),
-];
+const ENTROPY_STOPS: RGB[] = [hexToRgb("#3B0F70"), hexToRgb("#E4693E"), hexToRgb("#FCFDBF")];
 
 /**
  * Entropy at which the overlay reaches full opacity.
@@ -74,9 +70,5 @@ export function entropyColor(t: number): RGB {
   const frac = scaled - idx;
   const a = ENTROPY_STOPS[idx];
   const b = ENTROPY_STOPS[idx + 1];
-  return [
-    a[0] + (b[0] - a[0]) * frac,
-    a[1] + (b[1] - a[1]) * frac,
-    a[2] + (b[2] - a[2]) * frac,
-  ];
+  return [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac, a[2] + (b[2] - a[2]) * frac];
 }

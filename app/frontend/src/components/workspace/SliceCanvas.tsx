@@ -107,7 +107,20 @@ export function SliceCanvas({
     off.height = imgData.height;
     off.getContext("2d")?.putImageData(imgData, 0, 0);
     draw();
-  }, [plane, shape, sliceIndex, image, predictionMask, labelMask, uncertainty, overlayMode, showTruthOutline, overlayOpacity, showUncertainty, uncertaintyOpacity]);
+  }, [
+    plane,
+    shape,
+    sliceIndex,
+    image,
+    predictionMask,
+    labelMask,
+    uncertainty,
+    overlayMode,
+    showTruthOutline,
+    overlayOpacity,
+    showUncertainty,
+    uncertaintyOpacity,
+  ]);
 
   // Redraw (no recompute) whenever the box resizes - which includes the end of
   // a stage/filmstrip swap.

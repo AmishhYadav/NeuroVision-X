@@ -39,11 +39,7 @@ export function ClinicalPage() {
   // not a navigation the user expects "back" to step through - it just keeps
   // the address bar's ?job= in sync with whatever is on screen.
   useEffect(() => {
-    window.history.replaceState(
-      {},
-      "",
-      jobId ? `?job=${encodeURIComponent(jobId)}` : window.location.pathname,
-    );
+    window.history.replaceState({}, "", jobId ? `?job=${encodeURIComponent(jobId)}` : window.location.pathname);
   }, [jobId]);
 
   if (isDone && job) {

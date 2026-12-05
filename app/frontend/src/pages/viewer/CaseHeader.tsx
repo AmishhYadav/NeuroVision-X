@@ -28,7 +28,11 @@ export function CaseHeader({ caseId, split, onOpenCases, report, onOpenReport, l
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-surface-seam bg-surface-page px-3 py-2.5 sm:px-4">
       {onOpenCases && (
-        <button type="button" onClick={onOpenCases} className={`${GHOST} -ml-2 max-sm:min-w-9 max-sm:justify-center max-sm:px-0 pointer-coarse:min-w-11`}>
+        <button
+          type="button"
+          onClick={onOpenCases}
+          className={`${GHOST} -ml-2 max-sm:min-w-9 max-sm:justify-center max-sm:px-0 pointer-coarse:min-w-11`}
+        >
           <PanelLeft size={15} aria-hidden="true" />
           <span className="max-sm:sr-only">Cases</span>
         </button>

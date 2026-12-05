@@ -149,11 +149,7 @@ export function gradcamStats(cam: Uint8Array, mask: Uint8Array, region: "WT" | "
  * Mean normalised entropy (0..1) per slice along `plane`. Axes match
  * tumourProfile / sliceIndexer: axial -> W, coronal -> H, sagittal -> D.
  */
-export function entropyProfile(
-  entropy: Uint8Array,
-  shape: [number, number, number],
-  plane: Plane,
-): number[] {
+export function entropyProfile(entropy: Uint8Array, shape: [number, number, number], plane: Plane): number[] {
   const [D, H, W] = shape;
   const count = plane === "sagittal" ? D : plane === "coronal" ? H : W;
   const perSlice = (D * H * W) / count;

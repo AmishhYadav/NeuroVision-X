@@ -113,9 +113,7 @@ function MarkerRow({
       />
       <AiEstimateLine aiEstimate={aiEstimate} />
       <details className="mt-1">
-        <summary className="cursor-pointer select-none text-xs text-text-secondary">
-          What this means
-        </summary>
+        <summary className="cursor-pointer select-none text-xs text-text-secondary">What this means</summary>
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">{meaning}</p>
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">{cnsRole}</p>
       </details>
@@ -235,9 +233,7 @@ export function MolecularPanel({ jobId, molecular }: MolecularPanelProps) {
           {cns5.label}: {cns5.name} — {cns5.source}
         </p>
       )}
-      {cns5.name === null && hint && (
-        <p className="mt-4 text-xs text-text-dim">{hint}</p>
-      )}
+      {cns5.name === null && hint && <p className="mt-4 text-xs text-text-dim">{hint}</p>}
 
       {error && (
         <p

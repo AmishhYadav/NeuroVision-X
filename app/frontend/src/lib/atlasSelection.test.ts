@@ -12,9 +12,30 @@ import {
 
 function makeTable(): AtlasStructureRow[] {
   return [
-    { index: 1, name: "Caudate_L", laterality: "L", lobe: "deep", eloquence: "eloquent", matched_term: "basal ganglia" },
-    { index: 2, name: "Caudate_R", laterality: "R", lobe: "deep", eloquence: "eloquent", matched_term: "basal ganglia" },
-    { index: 3, name: "Precentral_L", laterality: "L", lobe: "frontal", eloquence: "eloquent", matched_term: "motor cortex" },
+    {
+      index: 1,
+      name: "Caudate_L",
+      laterality: "L",
+      lobe: "deep",
+      eloquence: "eloquent",
+      matched_term: "basal ganglia",
+    },
+    {
+      index: 2,
+      name: "Caudate_R",
+      laterality: "R",
+      lobe: "deep",
+      eloquence: "eloquent",
+      matched_term: "basal ganglia",
+    },
+    {
+      index: 3,
+      name: "Precentral_L",
+      laterality: "L",
+      lobe: "frontal",
+      eloquence: "eloquent",
+      matched_term: "motor cortex",
+    },
     { index: 4, name: "Thalamus_L", laterality: "L", lobe: "deep", eloquence: "eloquent", matched_term: null },
   ];
 }

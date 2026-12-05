@@ -54,9 +54,7 @@ export function TrainingOverlapBanner({ job, compact = false }: TrainingOverlapB
           Training-set patient — illustration only
         </span>
       </div>
-      <p className="text-xs leading-relaxed text-text-primary">
-        {sentence}
-      </p>
+      <p className="text-xs leading-relaxed text-text-primary">{sentence}</p>
       <p className="text-xs leading-relaxed text-text-dim">Source: {overlap.evidence}</p>
     </div>
   );

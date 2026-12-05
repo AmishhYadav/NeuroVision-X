@@ -52,7 +52,9 @@ export function PipelineTrack({ statuses }: PipelineTrackProps) {
           return (
             <li
               key={step.key}
-              aria-label={preview ? `Step ${i + 1}: ${step.label}` : `Step ${i + 1}, ${step.label}: ${STATUS_WORD[status]}`}
+              aria-label={
+                preview ? `Step ${i + 1}: ${step.label}` : `Step ${i + 1}, ${step.label}: ${STATUS_WORD[status]}`
+              }
               aria-current={status === "active" ? "step" : undefined}
               className="relative flex gap-4 pb-5 last:pb-0 @4xl:flex-col @4xl:items-center @4xl:gap-3 @4xl:pb-0 @4xl:text-center"
             >
@@ -72,7 +74,11 @@ export function PipelineTrack({ statuses }: PipelineTrackProps) {
               <div className="min-w-0 pt-1 @4xl:px-1 @4xl:pt-0">
                 <p
                   className={`text-sm leading-tight ${
-                    status === "active" ? "font-semibold text-text-primary" : status === "pending" ? "text-text-dim" : "text-text-primary"
+                    status === "active"
+                      ? "font-semibold text-text-primary"
+                      : status === "pending"
+                        ? "text-text-dim"
+                        : "text-text-primary"
                   } ${preview ? "font-medium" : ""}`}
                 >
                   {step.label}

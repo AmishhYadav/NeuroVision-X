@@ -94,7 +94,15 @@ export function CaseWorkspace({ data, loading, keysEnabled }: CaseWorkspaceProps
         return;
       }
       const delta =
-        e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : e.key === "ArrowUp" ? 10 : e.key === "ArrowDown" ? -10 : 0;
+        e.key === "ArrowRight"
+          ? 1
+          : e.key === "ArrowLeft"
+            ? -1
+            : e.key === "ArrowUp"
+              ? 10
+              : e.key === "ArrowDown"
+                ? -10
+                : 0;
       if (delta === 0) return;
       e.preventDefault();
       moveSlice(ribbonPlane, delta);

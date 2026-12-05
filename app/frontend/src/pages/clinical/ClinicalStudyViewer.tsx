@@ -70,8 +70,19 @@ interface ClinicalStudyViewerProps {
 export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewerProps) {
   const jobId = job.job_id;
   const decision = job.gatekeeper_decision?.decision ?? null;
-  const { volumes, predictionMask, uncertainty, conformalBand, gradcam, atlas, atlasTable, geometry, loading, error, warnings } =
-    useClinicalJobVolumes(jobId, true);
+  const {
+    volumes,
+    predictionMask,
+    uncertainty,
+    conformalBand,
+    gradcam,
+    atlas,
+    atlasTable,
+    geometry,
+    loading,
+    error,
+    warnings,
+  } = useClinicalJobVolumes(jobId, true);
   // Only mounted for a `"done"` job, so fetching the report is always safe.
   const reportState = useClinicalReport(jobId, true);
 
@@ -110,7 +121,12 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
   const twinOnStage = twinMounted && effectiveStage === "twin";
 
   const shape =
-    volumes.t1ce?.shape ?? volumes.t1?.shape ?? volumes.t2?.shape ?? volumes.flair?.shape ?? predictionMask?.shape ?? null;
+    volumes.t1ce?.shape ??
+    volumes.t1?.shape ??
+    volumes.t2?.shape ??
+    volumes.flair?.shape ??
+    predictionMask?.shape ??
+    null;
   const planeCounts: Record<Plane, number> = shape
     ? {
         sagittal: sliceIndexer("sagittal", shape).count,
@@ -200,11 +216,22 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
       if (!shape || detailsOpen) return;
       const delta =
-        e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : e.key === "ArrowUp" ? 10 : e.key === "ArrowDown" ? -10 : 0;
+        e.key === "ArrowRight"
+          ? 1
+          : e.key === "ArrowLeft"
+            ? -1
+            : e.key === "ArrowUp"
+              ? 10
+              : e.key === "ArrowDown"
+                ? -10
+                : 0;
       if (delta === 0) return;
       e.preventDefault();
       const count = planeCounts[ribbonPlane];
-      setSliceIndices((prev) => ({ ...prev, [ribbonPlane]: Math.min(count - 1, Math.max(0, prev[ribbonPlane] + delta)) }));
+      setSliceIndices((prev) => ({
+        ...prev,
+        [ribbonPlane]: Math.min(count - 1, Math.max(0, prev[ribbonPlane] + delta)),
+      }));
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -225,7 +252,8 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
     }
   }
 
-  const structureName = (index: number | null) => (index !== null ? (structureRow(atlasTable, index)?.name ?? null) : null);
+  const structureName = (index: number | null) =>
+    index !== null ? (structureRow(atlasTable, index)?.name ?? null) : null;
 
   if (error) {
     return (
@@ -273,7 +301,8 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
     overlay: (mode) => (mode === "stage" || (mode === "tile" && plane === "axial") ? modalityChips : null),
   });
 
-  const twinBadge = decision === "proceed_with_caution" ? "Proceed with caution" : decision === "proceed" ? "Proceed" : null;
+  const twinBadge =
+    decision === "proceed_with_caution" ? "Proceed with caution" : decision === "proceed" ? "Proceed" : null;
   const twinItem: StageItem = {
     id: "twin",
     label: "3D twin",
@@ -305,10 +334,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
     overlay: (mode) => (mode === "stage" ? <FirstRunTip /> : null),
   };
 
-  const items: StageItem[] = [
-    ...(layout === "slices" || twinUnavailable ? [] : [twinItem]),
-    ...PLANES.map(sliceItem),
-  ];
+  const items: StageItem[] = [...(layout === "slices" || twinUnavailable ? [] : [twinItem]), ...PLANES.map(sliceItem)];
 
   const pathology = reportState.report?.molecular ? (
     <MolecularPanel jobId={jobId} molecular={reportState.report.molecular} />
@@ -417,7 +443,11 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
           />
 
           {warnings.length > 0 && (
-            <div data-testid="clinical-layer-warnings" role="status" className="flex flex-col gap-0.5 text-xs text-text-dim">
+            <div
+              data-testid="clinical-layer-warnings"
+              role="status"
+              className="flex flex-col gap-0.5 text-xs text-text-dim"
+            >
               {warnings.map((w) => (
                 <span key={w}>Layer unavailable — {w}</span>
               ))}

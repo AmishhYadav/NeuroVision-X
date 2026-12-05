@@ -87,9 +87,7 @@ describe("GatekeeperPanel disabled-signal rendering", () => {
   it("renders an enabled signal without the disabled styling or suffix", () => {
     const html = renderPanel({
       decision: "proceed",
-      verdicts: [
-        verdict({ signal: "input_qc", enabled: true, decision: "proceed", message: "looks fine" }),
-      ],
+      verdicts: [verdict({ signal: "input_qc", enabled: true, decision: "proceed", message: "looks fine" })],
     });
 
     expect(html).toContain('text-text-primary">Input QC</span>');

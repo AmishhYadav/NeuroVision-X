@@ -29,8 +29,7 @@ function makeReport(overrides: Partial<ReportResponse> = {}): ReportResponse {
     case_id: "BraTS2021_00002",
     generated_utc: "2026-08-18T15:08:03.013692+00:00",
     disclaimer:
-      "This report is a research and educational decision-support artifact. It is not a " +
-      "diagnostic tool.",
+      "This report is a research and educational decision-support artifact. It is not a " + "diagnostic tool.",
     not_claimed: [
       ["cell type", "MRI resolves millimetre-scale tissue, not individual cells."],
       ["WHO grade", "WHO CNS5 grading needs histology and molecular markers."],
@@ -46,9 +45,7 @@ function makeReport(overrides: Partial<ReportResponse> = {}): ReportResponse {
     },
     anatomy: {
       atlas: { name: "tzo116plus", version: "2.0" },
-      caveat:
-        "This atlas describes healthy-brain anatomy. A tumour physically displaces the " +
-        "tissue around it.",
+      caveat: "This atlas describes healthy-brain anatomy. A tumour physically displaces the " + "tissue around it.",
       coverage_line: "23 of 122 structures classified eloquent, 99 unclassified.",
       region: "WT",
       structures: [
@@ -66,17 +63,14 @@ function makeReport(overrides: Partial<ReportResponse> = {}): ReportResponse {
         },
       ],
       n_structures_involved: 46,
-      frac_unlabelled: 0.30970,
+      frac_unlabelled: 0.3097,
     },
     eloquence: {
       classification: "Sawaya eloquence grading",
       citation: "Sawaya R, et al. Neurosurgery. 1998.",
       evidence: "Eloquent locations in the Sawaya study are the motor/sensory cortices.",
-      source_owns_claim:
-        "This eloquence classification is a lookup into a named, published source.",
-      involved: [
-        { structure: "Caudate_L", laterality: "L", frac_of_tumour: 0.02552, frac_of_structure: 0.98501 },
-      ],
+      source_owns_claim: "This eloquence classification is a lookup into a named, published source.",
+      involved: [{ structure: "Caudate_L", laterality: "L", frac_of_tumour: 0.02552, frac_of_structure: 0.98501 }],
       distance_mm: 0.0,
       near_eloquent_threshold_mm: 10.0,
       near_eloquent: true,
@@ -216,9 +210,7 @@ describe("burdenLabel", () => {
   });
 
   it("falls back to the raw key, unchanged, for an unknown key", () => {
-    expect(burdenLabel("some_future_metric_nobody_labelled_yet")).toBe(
-      "some_future_metric_nobody_labelled_yet",
-    );
+    expect(burdenLabel("some_future_metric_nobody_labelled_yet")).toBe("some_future_metric_nobody_labelled_yet");
   });
 });
 

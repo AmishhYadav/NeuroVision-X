@@ -36,13 +36,8 @@ export function ClinicalJobStatus({ job }: ClinicalJobStatusProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <span
-          className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATE_DOT_CLASS[job.state]}`}
-          aria-hidden="true"
-        />
-        <span className="font-heading text-lg font-semibold text-text-primary">
-          {STATE_LABEL[job.state]}
-        </span>
+        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATE_DOT_CLASS[job.state]}`} aria-hidden="true" />
+        <span className="font-heading text-lg font-semibold text-text-primary">{STATE_LABEL[job.state]}</span>
         <span className="chip">{job.stage}</span>
         <span className="tabular ml-auto shrink-0 font-mono text-[11px] text-text-dim">
           job {job.job_id.slice(0, 8)}
@@ -58,9 +53,7 @@ export function ClinicalJobStatus({ job }: ClinicalJobStatusProps) {
               transition={tween(reduce, 0.3)}
             />
           </span>
-          <span className="tabular w-9 shrink-0 text-right font-mono text-[11px] text-text-secondary">
-            {pct}%
-          </span>
+          <span className="tabular w-9 shrink-0 text-right font-mono text-[11px] text-text-secondary">{pct}%</span>
         </div>
       )}
     </div>

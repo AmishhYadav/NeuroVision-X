@@ -17,7 +17,10 @@ const detail = (hasLabel: boolean, hasLogits: boolean): CaseDetail => ({
     planes: { sagittal: 1, coronal: 1, axial: 1 },
   },
   metrics: null,
-  regions: { prediction: { ET: { voxels: 0, ml: 0 }, TC: { voxels: 0, ml: 0 }, WT: { voxels: 0, ml: 0 } }, label: null },
+  regions: {
+    prediction: { ET: { voxels: 0, ml: 0 }, TC: { voxels: 0, ml: 0 }, WT: { voxels: 0, ml: 0 } },
+    label: null,
+  },
   has_report: false,
 });
 
@@ -31,13 +34,24 @@ describe("loadProgress", () => {
       ...EMPTY_SHOWN,
       detail: detail(false, false),
       volumes: { t1: vol(), t1ce: vol(), t2: vol(), flair: vol() },
-      profile: { case_id: "c", planes: { axial: { n: 0, tumor: [], error: null, entropy: null }, coronal: { n: 0, tumor: [], error: null, entropy: null }, sagittal: { n: 0, tumor: [], error: null, entropy: null } } },
+      profile: {
+        case_id: "c",
+        planes: {
+          axial: { n: 0, tumor: [], error: null, entropy: null },
+          coronal: { n: 0, tumor: [], error: null, entropy: null },
+          sagittal: { n: 0, tumor: [], error: null, entropy: null },
+        },
+      },
     };
     expect(loadProgress(shown)).toBe(1);
   });
 
   it("counts the label and the entropy volume only for a case that has them", () => {
-    const base: ShownCase = { ...EMPTY_SHOWN, detail: detail(true, true), volumes: { t1: vol(), t1ce: vol(), t2: vol(), flair: vol() } };
+    const base: ShownCase = {
+      ...EMPTY_SHOWN,
+      detail: detail(true, true),
+      volumes: { t1: vol(), t1ce: vol(), t2: vol(), flair: vol() },
+    };
     expect(loadProgress(base)).toBeCloseTo(4 / 7);
     const unc: UncertaintyBuffer = { data: new Uint8Array(1), shape: [1, 1, 1], kind: null };
     expect(loadProgress({ ...base, labelMask: vol(), uncertainty: unc })).toBeCloseTo(6 / 7);

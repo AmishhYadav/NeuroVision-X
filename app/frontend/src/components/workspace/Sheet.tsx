@@ -110,9 +110,7 @@ export function Sheet({ open, onClose, title, children, side = "right" }: SheetP
                 <X size={16} aria-hidden="true" />
               </button>
             </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4">
-              {children}
-            </div>
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4">{children}</div>
           </motion.div>
         </div>
       )}

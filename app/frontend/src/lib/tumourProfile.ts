@@ -9,11 +9,7 @@
 
 import type { Plane } from "../api";
 
-export function tumourProfile(
-  mask: Uint8Array,
-  shape: [number, number, number],
-  plane: Plane,
-): number[] {
+export function tumourProfile(mask: Uint8Array, shape: [number, number, number], plane: Plane): number[] {
   const [D, H, W] = shape;
   const count = plane === "sagittal" ? D : plane === "coronal" ? H : W;
   const perSlice = (D * H * W) / count; // voxels in one slice of this plane

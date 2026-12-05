@@ -21,7 +21,12 @@ export interface PipelineStep {
 export const PIPELINE_STEPS: PipelineStep[] = [
   { key: "ingest", label: "DICOM ingest", detail: "Assign series to T1 / T1CE / T2 / FLAIR", stages: ["ingest"] },
   { key: "qc_pre", label: "Input QC", detail: "Checks before registration", stages: ["input_qc (pre-preprocessing)"] },
-  { key: "register", label: "Registration", detail: "Co-registration · SRI24 atlas · HD-BET", stages: ["clinical_preprocessing"] },
+  {
+    key: "register",
+    label: "Registration",
+    detail: "Co-registration · SRI24 atlas · HD-BET",
+    stages: ["clinical_preprocessing"],
+  },
   { key: "qc_post", label: "Input QC", detail: "Checks after registration", stages: ["input_qc (post-preprocessing)"] },
   { key: "prep", label: "Preprocessing", detail: "Reorient, normalise, crop", stages: ["research_preprocessing"] },
   { key: "segment", label: "Segmentation", detail: "Dual-encoder network · ET / TC / WT", stages: ["segmenting"] },
@@ -54,7 +59,6 @@ export function stepStatuses(job: { state: ClinicalJobState; stage: string } | n
   const idx = stepIndexForStage(job.stage);
   if (idx < 0) return allPending();
 
-  const current: StepStatus =
-    job.state === "running" ? "active" : job.state === "refused" ? "refused" : "failed";
+  const current: StepStatus = job.state === "running" ? "active" : job.state === "refused" ? "refused" : "failed";
   return PIPELINE_STEPS.map((_, i) => (i < idx ? "done" : i === idx ? current : "pending"));
 }

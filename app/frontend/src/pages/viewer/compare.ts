@@ -24,11 +24,7 @@ export const LENS_OPTIONS: { value: Lens; label: string }[] = [
 ];
 
 /** Why a Compare option cannot be chosen for this case, or null if it can. */
-export function compareDisabledReason(
-  option: Compare,
-  hasLabel: boolean,
-  hasPrediction: boolean,
-): string | null {
+export function compareDisabledReason(option: Compare, hasLabel: boolean, hasPrediction: boolean): string | null {
   // Prediction needs a saved prediction; Truth needs a label; Disagreement
   // compares the two, so it needs both.
   if (option !== "truth" && !hasPrediction) return "No saved prediction for this case.";

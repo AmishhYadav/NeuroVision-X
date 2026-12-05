@@ -57,7 +57,15 @@ interface Core {
   failed: boolean;
 }
 
-const EMPTY_CORE: Core = { id: null, shape: null, spacing: null, volumes: null, prediction: null, label: null, failed: false };
+const EMPTY_CORE: Core = {
+  id: null,
+  shape: null,
+  spacing: null,
+  volumes: null,
+  prediction: null,
+  label: null,
+  failed: false,
+};
 
 function isAbort(err: unknown): boolean {
   return err instanceof DOMException && err.name === "AbortError";
@@ -122,8 +130,16 @@ function useCaseCore(caseId: string | null): Core {
 }
 
 /** The atlas structure-index volume and its name table. Both optional: without them the twin just has no atlas shells. */
-function useAtlasData(source: TwinSource): { atlas: AtlasBuffer | null; table: AtlasStructureRow[] | null; settled: boolean } {
-  const [state, setState] = useState<{ key: string | null; atlas: AtlasBuffer | null; table: AtlasStructureRow[] | null }>({
+function useAtlasData(source: TwinSource): {
+  atlas: AtlasBuffer | null;
+  table: AtlasStructureRow[] | null;
+  settled: boolean;
+} {
+  const [state, setState] = useState<{
+    key: string | null;
+    atlas: AtlasBuffer | null;
+    table: AtlasStructureRow[] | null;
+  }>({
     key: null,
     atlas: null,
     table: null,

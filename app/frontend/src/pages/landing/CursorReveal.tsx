@@ -83,7 +83,11 @@ export function CursorReveal({ scan }: { scan?: MotionValue<number> }) {
         {/* The scan line itself: a full-size layer translated by the scan
             progress, so only transform changes per frame. */}
         {revealUrl && scan && (
-          <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ y: lineY, opacity: lineOpacity }}>
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{ y: lineY, opacity: lineOpacity }}
+          >
             <div className="h-px w-full bg-brand-primary shadow-[0_0_12px_1px_var(--color-brand-primary)]" />
           </motion.div>
         )}

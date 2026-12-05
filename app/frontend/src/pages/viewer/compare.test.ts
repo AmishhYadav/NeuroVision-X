@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  compareDisabledReason,
-  explainerCopy,
-  lensDisabledReason,
-  outlineAvailable,
-  resolveCompare,
-} from "./compare";
+import { compareDisabledReason, explainerCopy, lensDisabledReason, outlineAvailable, resolveCompare } from "./compare";
 
 describe("compareDisabledReason", () => {
   it("allows everything when the case has both masks", () => {

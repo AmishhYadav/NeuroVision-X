@@ -55,8 +55,7 @@ export function renderSlice(params: RenderParams): ImageData {
   const out = new ImageData(width, height);
   const pixels = out.data;
 
-  const overlayMask =
-    overlayMode === "truth" ? labelMask : overlayMode === "prediction" ? predictionMask : null;
+  const overlayMask = overlayMode === "truth" ? labelMask : overlayMode === "prediction" ? predictionMask : null;
   const disagreementActive = overlayMode === "disagreement" && predictionMask && labelMask;
 
   for (let row = 0; row < height; row++) {

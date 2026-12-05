@@ -82,10 +82,7 @@ export function StageGrid({ layout, stageId, items, onStage }: StageGridProps) {
   };
 
   return (
-    <div
-      className={`grid min-h-0 gap-3 ${layout === "slices" && !md ? "" : "h-full"}`}
-      style={style}
-    >
+    <div className={`grid min-h-0 gap-3 ${layout === "slices" && !md ? "" : "h-full"}`} style={style}>
       {items.map((item, index) => {
         const mode: TileMode = layout === "slices" ? "tile" : item.id === stageId ? "stage" : "thumb";
         const thumb = mode === "thumb";
@@ -114,9 +111,7 @@ export function StageGrid({ layout, stageId, items, onStage }: StageGridProps) {
             {/* A thumbnail is a button, not an interactive viewport: its overlay
                 swallows pointer events so a small twin cannot be dragged by accident. */}
             <div
-              className={`h-full w-full ${
-                thumb ? "pointer-events-none" : ""
-              } ${
+              className={`h-full w-full ${thumb ? "pointer-events-none" : ""} ${
                 // The 3D scene draws its own legends, hints and cards as absolutely
                 // positioned overlays sized for a big stage; in a thumbnail they
                 // would cover the whole brain, so hide them there.

@@ -133,7 +133,11 @@ describe("meshStructure", () => {
     // A bbox that claims 64 voxels but points at the wrong index (3, which
     // was never meshed as 5) must never crash - meshVoxelField just returns
     // an empty mesh (isolating `index` finds nothing) -> null.
-    const fakeBbox = { min: [8, 8, 8] as [number, number, number], max: [9, 9, 9] as [number, number, number], count: 64 };
+    const fakeBbox = {
+      min: [8, 8, 8] as [number, number, number],
+      max: [9, 9, 9] as [number, number, number],
+      count: 64,
+    };
     const mesh = meshStructure(atlas, SHAPE, 99, fakeBbox);
     expect(mesh).toBeNull();
   });

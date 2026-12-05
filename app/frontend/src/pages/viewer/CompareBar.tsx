@@ -93,8 +93,14 @@ export function CompareBar(props: CompareBarProps) {
           value={view}
           onChange={onView}
           options={[
-            { value: "twin", label: withIcon(<Brain size={14} className="max-sm:hidden" aria-hidden="true" />, "3D twin") },
-            { value: "scan", label: withIcon(<Layers size={14} className="max-sm:hidden" aria-hidden="true" />, "Scan view") },
+            {
+              value: "twin",
+              label: withIcon(<Brain size={14} className="max-sm:hidden" aria-hidden="true" />, "3D twin"),
+            },
+            {
+              value: "scan",
+              label: withIcon(<Layers size={14} className="max-sm:hidden" aria-hidden="true" />, "Scan view"),
+            },
           ]}
         />
         <div className="max-sm:order-2 max-sm:shrink-0">

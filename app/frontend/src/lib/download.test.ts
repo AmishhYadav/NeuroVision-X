@@ -4,15 +4,15 @@ import { filenameFromContentDisposition } from "./download";
 
 describe("filenameFromContentDisposition", () => {
   it("reads a quoted filename", () => {
-    expect(
-      filenameFromContentDisposition('attachment; filename="neurovision-abc123.zip"', "fallback.zip"),
-    ).toBe("neurovision-abc123.zip");
+    expect(filenameFromContentDisposition('attachment; filename="neurovision-abc123.zip"', "fallback.zip")).toBe(
+      "neurovision-abc123.zip",
+    );
   });
 
   it("reads a bare (unquoted) filename", () => {
-    expect(
-      filenameFromContentDisposition("attachment; filename=neurovision-abc123.zip", "fallback.zip"),
-    ).toBe("neurovision-abc123.zip");
+    expect(filenameFromContentDisposition("attachment; filename=neurovision-abc123.zip", "fallback.zip")).toBe(
+      "neurovision-abc123.zip",
+    );
   });
 
   it("falls back when the header is null", () => {

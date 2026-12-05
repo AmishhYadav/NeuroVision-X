@@ -12,7 +12,10 @@ export function splitLabel(evalDir: string): string {
   // test labels the test split as "val split", which is a false statement
   // about which data is on screen. Same trap as the BraTS modality suffixes,
   // where `"_t1" in name` is also true for `_t1ce`.
-  const words = basename.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const words = basename
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
   if (words.includes("val")) return "val split";
   if (words.includes("test")) return "test split";
   return basename;

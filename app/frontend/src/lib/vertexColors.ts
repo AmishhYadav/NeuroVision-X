@@ -13,10 +13,7 @@ import { entropyColor } from "./colors";
  * string - so a layer can never be mislabelled as something the backend did
  * not actually send.
  */
-export type VertexLayerKind =
-  | typeof PREDICTIVE_ENTROPY_SINGLE_PASS
-  | typeof CONFORMAL_BAND
-  | typeof GRADCAM;
+export type VertexLayerKind = typeof PREDICTIVE_ENTROPY_SINGLE_PASS | typeof CONFORMAL_BAND | typeof GRADCAM;
 
 // entropyColor's inputs at the conformal band's two non-zero byte classes
 // (128 and 255 out of 255) - Legend.tsx colours its two swatches with these

@@ -70,7 +70,10 @@ export function TwinStage({ twin, shot, hud }: { twin: ReportTwin; shot: TwinSho
             />
           </Suspense>
         ) : unavailable ? (
-          <p role="status" className="flex h-full items-center justify-center px-6 text-center text-xs text-text-dim lg:text-sm">
+          <p
+            role="status"
+            className="flex h-full items-center justify-center px-6 text-center text-xs text-text-dim lg:text-sm"
+          >
             The 3D view could not be built for this case. The report reads the same without it.
           </p>
         ) : (

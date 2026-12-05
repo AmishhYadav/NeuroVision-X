@@ -11,8 +11,7 @@ import {
 // A real, valid 1x1 transparent PNG, base64-encoded. Used (rather than an
 // arbitrary string) so tests exercise actual byte-for-byte decoding through
 // dataUrlToBlob/atob, not just length checks.
-const TINY_PNG_BASE64 =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+const TINY_PNG_BASE64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 const TINY_PNG_DATA_URL = `data:image/png;base64,${TINY_PNG_BASE64}`;
 
 function makeStubCanvas(overrides: Partial<SnapshotCanvas> = {}): SnapshotCanvas {

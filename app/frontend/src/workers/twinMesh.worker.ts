@@ -140,8 +140,17 @@ self.onmessage = (e: MessageEvent<TwinMeshRequest | TwinSampleRequest | TwinStru
 };
 
 function handleMeshRequest(request: TwinMeshRequest) {
-  const { requestId, caseId, shape, spacing, modalityVolumes, tumorMask, tumorSource, scalarLayers, keepVoxelGeometry } =
-    request;
+  const {
+    requestId,
+    caseId,
+    shape,
+    spacing,
+    modalityVolumes,
+    tumorMask,
+    tumorSource,
+    scalarLayers,
+    keepVoxelGeometry,
+  } = request;
   const [D, H, W] = shape;
   const n = D * H * W;
 
@@ -190,20 +199,27 @@ function handleMeshRequest(request: TwinMeshRequest) {
       const b = indices[t * 3 + 1];
       const c = indices[t * 3 + 2];
       const meanX = (positions[a * 3] + positions[b * 3] + positions[c * 3]) / 3;
-      if ((meanX < 0) !== keepPatientRight) continue;
+      if (meanX < 0 !== keepPatientRight) continue;
       // Skip spike triangles: thin projections in the brain mask
       // (brainstem remnants, noise) produce long, thin triangles that
       // appear as a cone artifact. Legitimate Surface-Nets edges are at
       // most ~2 voxels; the threshold is set at 12 voxels in scene space,
       // so this only catches genuine spikes (50+ voxels typically).
-      const ax = positions[a * 3], ay = positions[a * 3 + 1], az = positions[a * 3 + 2];
-      const bx = positions[b * 3], by = positions[b * 3 + 1], bz = positions[b * 3 + 2];
-      const cx = positions[c * 3], cy = positions[c * 3 + 1], cz = positions[c * 3 + 2];
+      const ax = positions[a * 3],
+        ay = positions[a * 3 + 1],
+        az = positions[a * 3 + 2];
+      const bx = positions[b * 3],
+        by = positions[b * 3 + 1],
+        bz = positions[b * 3 + 2];
+      const cx = positions[c * 3],
+        cy = positions[c * 3 + 1],
+        cz = positions[c * 3 + 2];
       if (
         (bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az) > maxEdgeLenSq ||
         (cx - bx) * (cx - bx) + (cy - by) * (cy - by) + (cz - bz) * (cz - bz) > maxEdgeLenSq ||
         (ax - cx) * (ax - cx) + (ay - cy) * (ay - cy) + (az - cz) * (az - cz) > maxEdgeLenSq
-      ) continue;
+      )
+        continue;
       triCount++;
       if (remap[a] === -1) remap[a] = vertCount++;
       if (remap[b] === -1) remap[b] = vertCount++;
@@ -240,17 +256,24 @@ function handleMeshRequest(request: TwinMeshRequest) {
       const b = indices[t * 3 + 1];
       const c = indices[t * 3 + 2];
       const meanX = (positions[a * 3] + positions[b * 3] + positions[c * 3]) / 3;
-      if ((meanX < 0) !== keepPatientRight) continue;
+      if (meanX < 0 !== keepPatientRight) continue;
       // Same spike-triangle check as the counting pass above — both passes
       // must skip exactly the same triangles.
-      const ax = positions[a * 3], ay = positions[a * 3 + 1], az = positions[a * 3 + 2];
-      const bx = positions[b * 3], by = positions[b * 3 + 1], bz = positions[b * 3 + 2];
-      const cx = positions[c * 3], cy = positions[c * 3 + 1], cz = positions[c * 3 + 2];
+      const ax = positions[a * 3],
+        ay = positions[a * 3 + 1],
+        az = positions[a * 3 + 2];
+      const bx = positions[b * 3],
+        by = positions[b * 3 + 1],
+        bz = positions[b * 3 + 2];
+      const cx = positions[c * 3],
+        cy = positions[c * 3 + 1],
+        cz = positions[c * 3 + 2];
       if (
         (bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az) > maxEdgeLenSq ||
         (cx - bx) * (cx - bx) + (cy - by) * (cy - by) + (cz - bz) * (cz - bz) > maxEdgeLenSq ||
         (ax - cx) * (ax - cx) + (ay - cy) * (ay - cy) + (az - cz) * (az - cz) > maxEdgeLenSq
-      ) continue;
+      )
+        continue;
       outIdx[triOut * 3] = remap[a];
       outIdx[triOut * 3 + 1] = remap[b];
       outIdx[triOut * 3 + 2] = remap[c];

@@ -6,14 +6,7 @@
 // variant that is instant. Content is never hidden behind an animation: each
 // reveal starts from a state that is already readable once it ends.
 
-import {
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-  type Transition,
-} from "motion/react";
+import { animate, motion, useMotionValue, useReducedMotion, useTransform, type Transition } from "motion/react";
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 
 /** The theme's `--ease-out-quart`, as the cubic-bezier motion wants. */
@@ -34,15 +27,7 @@ export function useReduce(): boolean {
  * cascade (header, stage, inspector) finishes in about 0.55 s. Reduced motion
  * renders the final state at once.
  */
-export function Entrance({
-  order,
-  className,
-  children,
-}: {
-  order: number;
-  className?: string;
-  children: ReactNode;
-}) {
+export function Entrance({ order, className, children }: { order: number; className?: string; children: ReactNode }) {
   const reduce = useReduce();
   return (
     <motion.div
@@ -121,15 +106,7 @@ export function GrowIn({
 }
 
 /** A short fade + 6px rise, for rows that arrive one after another. */
-export function Rise({
-  delay = 0,
-  className,
-  children,
-}: {
-  delay?: number;
-  className?: string;
-  children: ReactNode;
-}) {
+export function Rise({ delay = 0, className, children }: { delay?: number; className?: string; children: ReactNode }) {
   const reduce = useReduce();
   return (
     <motion.div

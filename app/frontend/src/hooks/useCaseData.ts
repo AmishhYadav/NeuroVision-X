@@ -76,24 +76,14 @@ async function fetchCase(
   const detail = await getCase(caseId, signal);
   const shape = detail.meta.shape;
 
-  const volumeP = Promise.all(
-    MODALITIES.map(async (m) => [m, await getVolume(caseId, m, shape, signal)] as const),
-  );
-  const predictionP = detail.meta.has_prediction
-    ? getMask(caseId, "prediction", shape, signal)
-    : Promise.resolve(null);
-  const labelP = detail.meta.has_label
-    ? getMask(caseId, "label", shape, signal)
-    : Promise.resolve(null);
+  const volumeP = Promise.all(MODALITIES.map(async (m) => [m, await getVolume(caseId, m, shape, signal)] as const));
+  const predictionP = detail.meta.has_prediction ? getMask(caseId, "prediction", shape, signal) : Promise.resolve(null);
+  const labelP = detail.meta.has_label ? getMask(caseId, "label", shape, signal) : Promise.resolve(null);
   const uncertaintyP = detail.meta.has_logits
     ? getUncertainty(caseId, shape, signal).catch(() => null)
     : Promise.resolve(null);
 
-  const [volumeEntries, predictionMask, labelMask] = await Promise.all([
-    volumeP,
-    predictionP,
-    labelP,
-  ]);
+  const [volumeEntries, predictionMask, labelMask] = await Promise.all([volumeP, predictionP, labelP]);
   const core: CoreState = {
     caseId: detail.meta.case_id,
     detail,
@@ -109,11 +99,7 @@ async function fetchCase(
 }
 
 /** Cache hit, else join an in-flight load, else start one (and cache it when done). */
-function loadCase(
-  caseId: string,
-  signal?: AbortSignal,
-  onCore?: (core: CoreState) => void,
-): Promise<CaseDataState> {
+function loadCase(caseId: string, signal?: AbortSignal, onCore?: (core: CoreState) => void): Promise<CaseDataState> {
   const hit = caseCache.get(caseId);
   if (hit) return Promise.resolve(hit);
   return inflight.run(caseId, async () => {
@@ -210,7 +196,7 @@ export function useCaseData(caseId: string | null, reloadToken = 0): CaseDataSta
     return () => {
       controller.abort();
     };
-  // reloadToken is only a trigger: bumping it re-runs the load (a failed case is never cached).
+    // reloadToken is only a trigger: bumping it re-runs the load (a failed case is never cached).
   }, [caseId, reloadToken]);
 
   return state;

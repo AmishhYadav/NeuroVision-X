@@ -65,9 +65,7 @@ export function AppShell({
   return (
     <div
       className={
-        fullHeight
-          ? "flex h-full flex-col overflow-hidden bg-surface-page"
-          : "flex min-h-full flex-col bg-surface-page"
+        fullHeight ? "flex h-full flex-col overflow-hidden bg-surface-page" : "flex min-h-full flex-col bg-surface-page"
       }
     >
       <header className="relative z-10 flex shrink-0 flex-wrap items-center gap-x-3 border-b border-surface-seam bg-surface-page px-4 sm:px-6 md:h-14 md:flex-nowrap">
@@ -110,9 +108,7 @@ export function AppShell({
                 }`}
               >
                 {item.label}
-                {isActive && (
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-brand-primary" aria-hidden="true" />
-                )}
+                {isActive && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-brand-primary" aria-hidden="true" />}
               </a>
             );
           })}
@@ -134,9 +130,7 @@ export function AppShell({
       <main className={fullHeight ? "min-h-0 flex-1" : "flex-1"}>{children}</main>
 
       {fullHeight ? (
-        <div className="shrink-0 border-t border-surface-seam px-4 py-1 text-[11px] text-text-dim">
-          {DISCLAIMER}
-        </div>
+        <div className="shrink-0 border-t border-surface-seam px-4 py-1 text-[11px] text-text-dim">{DISCLAIMER}</div>
       ) : (
         <footer className="relative z-10 border-t border-surface-seam bg-surface-page">
           <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 md:flex-row md:items-start md:justify-between">

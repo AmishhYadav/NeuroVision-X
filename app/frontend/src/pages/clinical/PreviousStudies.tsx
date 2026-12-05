@@ -54,9 +54,7 @@ export function PreviousStudies({ onOpen }: PreviousStudiesProps) {
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
-        setError(
-          err instanceof ApiUnreachableError ? "No response from the API." : "Could not load previous studies.",
-        );
+        setError(err instanceof ApiUnreachableError ? "No response from the API." : "Could not load previous studies.");
       });
     return () => controller.abort();
   }, [attempt]);

@@ -173,8 +173,7 @@ export function viewDirection(view: TwinView, axes: TwinAxes): Vec3 {
   const out: Vec3 = [0, 0, 0];
   for (let i = 0; i < 3; i++) {
     out[i] =
-      horizontal * (Math.cos(az) * axes.anterior[i] + Math.sin(az) * axes.left[i]) +
-      Math.sin(el) * axes.superior[i];
+      horizontal * (Math.cos(az) * axes.anterior[i] + Math.sin(az) * axes.left[i]) + Math.sin(el) * axes.superior[i];
   }
   return normalize(out);
 }
@@ -263,11 +262,7 @@ export function unionBounds(list: readonly Bounds[]): Bounds | null {
  * zooming the camera to its surface.
  */
 export function boundsCenterRadius(b: Bounds, minRadius = 0): { center: Vec3; radius: number } {
-  const center: Vec3 = [
-    (b.min[0] + b.max[0]) / 2,
-    (b.min[1] + b.max[1]) / 2,
-    (b.min[2] + b.max[2]) / 2,
-  ];
+  const center: Vec3 = [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2];
   const half = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) / 2;
   return { center, radius: Math.max(half, minRadius) };
 }
@@ -422,8 +417,7 @@ export interface MeshTarget {
 
 /** `selected` is the class the user clicked (the scene's existing selection glow); emphasis wins over it. */
 export function tumourTarget(shot: TwinShot, cls: ClassName, selected: ClassName | null): MeshTarget {
-  const glow =
-    shot.emphasisClass === cls ? GLOW_EMPHASIS : selected === cls ? GLOW_SELECTED : GLOW_REST;
+  const glow = shot.emphasisClass === cls ? GLOW_EMPHASIS : selected === cls ? GLOW_SELECTED : GLOW_REST;
   return { opacity: clamp01(shot.classOpacity?.[cls] ?? 1), glow };
 }
 

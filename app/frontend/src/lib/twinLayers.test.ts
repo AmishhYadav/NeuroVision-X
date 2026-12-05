@@ -20,11 +20,7 @@ describe("sampleLayersForClasses", () => {
       },
     };
 
-    const result = sampleLayersForClasses(
-      { [PREDICTIVE_ENTROPY_SINGLE_PASS]: volume },
-      shape,
-      voxelGeometry,
-    );
+    const result = sampleLayersForClasses({ [PREDICTIVE_ENTROPY_SINGLE_PASS]: volume }, shape, voxelGeometry);
 
     expect(Object.keys(result)).toEqual([PREDICTIVE_ENTROPY_SINGLE_PASS]);
     const perClass = result[PREDICTIVE_ENTROPY_SINGLE_PASS];

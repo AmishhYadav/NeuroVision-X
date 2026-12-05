@@ -40,7 +40,10 @@ const CLASS_SWATCH: Record<ClassName, string> = {
 
 function structureSwatch(index: number): string {
   const [r, g, b] = structureColor(index);
-  const hex = (v: number) => Math.round(v * 255).toString(16).padStart(2, "0");
+  const hex = (v: number) =>
+    Math.round(v * 255)
+      .toString(16)
+      .padStart(2, "0");
   return `#${hex(r)}${hex(g)}${hex(b)}`;
 }
 
@@ -57,7 +60,11 @@ function Legend({ classes, structure }: Pick<HudProps, "classes" | "structure">)
       {structure && (
         <li className="flex items-center gap-1.5">
           {/* The shell's colour is derived from its atlas index, so it has no token. */}
-          <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: structureSwatch(structure.index) }} aria-hidden="true" />
+          <span
+            className="h-2.5 w-2.5 rounded-sm"
+            style={{ backgroundColor: structureSwatch(structure.index) }}
+            aria-hidden="true"
+          />
           {structure.name}
         </li>
       )}
@@ -65,10 +72,21 @@ function Legend({ classes, structure }: Pick<HudProps, "classes" | "structure">)
   );
 }
 
-function Rail({ items, activeId, onJump }: { items: RailItem[]; activeId: string | null; onJump: (id: string) => void }) {
+function Rail({
+  items,
+  activeId,
+  onJump,
+}: {
+  items: RailItem[];
+  activeId: string | null;
+  onJump: (id: string) => void;
+}) {
   const reduce = useReduce();
   return (
-    <nav aria-label="Report chapters" className="pointer-events-auto absolute top-1/2 right-3 hidden -translate-y-1/2 lg:block">
+    <nav
+      aria-label="Report chapters"
+      className="pointer-events-auto absolute top-1/2 right-3 hidden -translate-y-1/2 lg:block"
+    >
       <ol className="m-0 flex list-none flex-col p-0">
         {items.map((item) => {
           const active = item.id === activeId;

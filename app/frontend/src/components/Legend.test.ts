@@ -39,9 +39,7 @@ function renderConformalBandLegend(conformal?: ConformalMeta | null): string {
 describe("Legend conformal band caveat", () => {
   it("shows the average-case, in-distribution, not-per-patient line", () => {
     const html = renderConformalBandLegend();
-    expect(html).toContain(
-      "Conformal band: average-case bound (in-distribution only, not per patient)",
-    );
+    expect(html).toContain("Conformal band: average-case bound (in-distribution only, not per patient)");
   });
 
   it("never claims a bare guarantee in the visible line", () => {

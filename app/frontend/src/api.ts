@@ -532,11 +532,7 @@ export function getVolume(
   fallbackShape: [number, number, number],
   signal?: AbortSignal,
 ): Promise<VolumeBuffer> {
-  return getBinary(
-    `/cases/${encodeURIComponent(caseId)}/volume/${modality}`,
-    fallbackShape,
-    signal,
-  );
+  return getBinary(`/cases/${encodeURIComponent(caseId)}/volume/${modality}`, fallbackShape, signal);
 }
 
 export function getMask(
@@ -559,11 +555,7 @@ export function getUncertainty(
   fallbackShape: [number, number, number],
   signal?: AbortSignal,
 ): Promise<UncertaintyBuffer | null> {
-  return getOptionalKindedBinary(
-    `/cases/${encodeURIComponent(caseId)}/uncertainty`,
-    fallbackShape,
-    signal,
-  );
+  return getOptionalKindedBinary(`/cases/${encodeURIComponent(caseId)}/uncertainty`, fallbackShape, signal);
 }
 
 /** The atlas's structure table - name, laterality, lobe, eloquence, per index. */
@@ -778,10 +770,7 @@ export interface TrainingOverlap {
  * thrown `ApiError`'s message, falling back to the generic
  * status-line message when the body is not JSON or carries no `detail`.
  */
-export async function createClinicalJob(
-  dicomZip: Blob,
-  signal?: AbortSignal,
-): Promise<ClinicalJob> {
+export async function createClinicalJob(dicomZip: Blob, signal?: AbortSignal): Promise<ClinicalJob> {
   const path = "/clinical/upload";
   const formData = new FormData();
   formData.append("dicom_zip", dicomZip);
@@ -953,11 +942,7 @@ export function getClinicalJobVolume(
   fallbackShape: [number, number, number],
   signal?: AbortSignal,
 ): Promise<VolumeBuffer> {
-  return getBinary(
-    `/clinical/jobs/${encodeURIComponent(jobId)}/volume/${modality}`,
-    fallbackShape,
-    signal,
-  );
+  return getBinary(`/clinical/jobs/${encodeURIComponent(jobId)}/volume/${modality}`, fallbackShape, signal);
 }
 
 /** The clinical job's segmentation as a `{0,1,2,3}` class map - same wire shape as `getMask`. */
@@ -978,11 +963,7 @@ export function getClinicalJobUncertainty(
   fallbackShape: [number, number, number],
   signal?: AbortSignal,
 ): Promise<UncertaintyBuffer | null> {
-  return getOptionalKindedBinary(
-    `/clinical/jobs/${encodeURIComponent(jobId)}/uncertainty`,
-    fallbackShape,
-    signal,
-  );
+  return getOptionalKindedBinary(`/clinical/jobs/${encodeURIComponent(jobId)}/uncertainty`, fallbackShape, signal);
 }
 
 /**
@@ -1047,11 +1028,7 @@ export function getClinicalJobAtlas(
   fallbackShape: [number, number, number],
   signal?: AbortSignal,
 ): Promise<AtlasBuffer | null> {
-  return getOptionalKindedBinary(
-    `/clinical/jobs/${encodeURIComponent(jobId)}/atlas`,
-    fallbackShape,
-    signal,
-  );
+  return getOptionalKindedBinary(`/clinical/jobs/${encodeURIComponent(jobId)}/atlas`, fallbackShape, signal);
 }
 
 /**
@@ -1109,9 +1086,6 @@ export async function exportClinicalJob(
     throw new ApiError(res.status, detail ?? `${res.status} ${res.statusText} on ${path}`);
   }
   const blob = await res.blob();
-  const filename = filenameFromContentDisposition(
-    res.headers.get("Content-Disposition"),
-    `neurovision-${jobId}.zip`,
-  );
+  const filename = filenameFromContentDisposition(res.headers.get("Content-Disposition"), `neurovision-${jobId}.zip`);
   return { blob, filename };
 }

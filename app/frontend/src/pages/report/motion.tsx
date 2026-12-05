@@ -3,7 +3,15 @@
 // reduced-motion variant that is the final state at once. Content is readable
 // from the start: each reveal begins at a state that is only a little off its
 // resting one, and the document prints and scripts (innerText) as if finished.
-import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform, type Transition } from "motion/react";
+import {
+  animate,
+  motion,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+  type Transition,
+} from "motion/react";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { figureAt, parseFigure } from "./figure";
 

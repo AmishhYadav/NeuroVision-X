@@ -106,7 +106,8 @@ export function useStudyHeat(input: HeatInput): StudyHeat {
   const heatRegion: Region | null = heatOverlay.endsWith("_wt") ? "WT" : heatOverlay.endsWith("_tc") ? "TC" : null;
 
   const entropy = useMemo(
-    () => (heatData && maskData && heatKind === PREDICTIVE_ENTROPY_SINGLE_PASS ? entropyStats(heatData, maskData) : null),
+    () =>
+      heatData && maskData && heatKind === PREDICTIVE_ENTROPY_SINGLE_PASS ? entropyStats(heatData, maskData) : null,
     [heatData, maskData, heatKind],
   );
   const band = useMemo(

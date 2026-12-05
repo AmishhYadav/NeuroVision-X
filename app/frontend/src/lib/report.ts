@@ -120,11 +120,7 @@ export function formatBurdenValue(key: string, value: unknown): string {
   if (typeof value === "string") return value.length > 0 ? value : MISSING;
   if (typeof value !== "number" || !Number.isFinite(value)) return MISSING;
 
-  if (
-    key.startsWith("frac_") ||
-    key.startsWith("largest_component_frac") ||
-    key.includes("_frac_")
-  ) {
+  if (key.startsWith("frac_") || key.startsWith("largest_component_frac") || key.includes("_frac_")) {
     return formatPercent(value);
   }
   if (key.startsWith("ratio_")) {
@@ -309,9 +305,7 @@ export interface SegmentationLabel {
  * must never be told this report describes a prediction when the server
  * sent something this client does not recognise.
  */
-export function segmentationLabel(
-  provenance: Pick<ReportProvenance, "segmentation_source">,
-): SegmentationLabel {
+export function segmentationLabel(provenance: Pick<ReportProvenance, "segmentation_source">): SegmentationLabel {
   if (provenance.segmentation_source === "prediction") {
     return { text: "Model prediction", tone: "prediction" };
   }

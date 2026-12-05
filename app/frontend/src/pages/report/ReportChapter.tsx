@@ -44,10 +44,26 @@ function ChapterHeading({ id, number, title }: { id: string; number: string; tit
 }
 
 /** A chapter that is not an interpreted section (the job's entered pathology): same frame, content supplied. */
-export function PlainChapter({ id, number, title, children }: { id: string; number: string; title: string; children: ReactNode }) {
+export function PlainChapter({
+  id,
+  number,
+  title,
+  children,
+}: {
+  id: string;
+  number: string;
+  title: string;
+  children: ReactNode;
+}) {
   const headingId = `heading-${id}`;
   return (
-    <section id={`section-${id}`} data-chapter={id} tabIndex={-1} aria-labelledby={headingId} className={`${CHAPTER} outline-none`}>
+    <section
+      id={`section-${id}`}
+      data-chapter={id}
+      tabIndex={-1}
+      aria-labelledby={headingId}
+      className={`${CHAPTER} outline-none`}
+    >
       <ChapterHeading id={headingId} number={number} title={title} />
       <div className="mt-6 max-w-[60ch]">{children}</div>
     </section>

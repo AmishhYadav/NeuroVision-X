@@ -104,7 +104,10 @@ function rgbToThreeColor(hex: string): THREE.Color {
 /** structureColor's [0,1] RGB triple as a CSS hex string, for the legend/detail-card swatches (three.js meshes use structureColor directly - see TwinModel.renderStructureMesh). */
 function structureColorHex(index: number): string {
   const [r, g, b] = structureColor(index);
-  const toHex = (c: number) => Math.round(c * 255).toString(16).padStart(2, "0");
+  const toHex = (c: number) =>
+    Math.round(c * 255)
+      .toString(16)
+      .padStart(2, "0");
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
@@ -212,16 +215,12 @@ function useTwinMesh(
   // of which layer is active, so switching layers never touches it.
   // Sampled scalars per case, then per the caller's `key` (see
   // TwinActiveLayer's docstring on why `key` and not `kind`).
-  const layerCacheRef = useRef<Map<string, Map<string, Partial<Record<ClassName, Float32Array>>>>>(
-    new Map(),
-  );
+  const layerCacheRef = useRef<Map<string, Map<string, Partial<Record<ClassName, Float32Array>>>>>(new Map());
   // Meshed atlas structures per case, then per selection key
   // (`selection.join(",")` - a different selection is a different set of
   // shells, but revisiting a previously-seen selection, e.g. switching case
   // and back, is free).
-  const structuresCacheRef = useRef<Map<string, Map<string, TwinStructuresResult["structures"]>>>(
-    new Map(),
-  );
+  const structuresCacheRef = useRef<Map<string, Map<string, TwinStructuresResult["structures"]>>>(new Map());
   const requestIdRef = useRef(0);
   // A "structures" request shares this same requestId counter with "mesh"
   // and "sample" requests (see the pendingRef type below), so the two
@@ -229,9 +228,12 @@ function useTwinMesh(
   // structures request fired just after a sample request will simply wait
   // its turn. Both are cheap compared to the initial mesh pass, so this is
   // acceptable rather than needing its own independent id space.
-  const pendingRef = useRef<
-    { type: "mesh" | "sample" | "structures"; caseId: string; key?: string; meshKey?: string } | null
-  >(null);
+  const pendingRef = useRef<{
+    type: "mesh" | "sample" | "structures";
+    caseId: string;
+    key?: string;
+    meshKey?: string;
+  } | null>(null);
   // Read inside the mesh-request effect without adding activeLayer as a
   // dependency - that effect must stay keyed on caseId alone (a case switch
   // is the only thing that should trigger a re-mesh).
@@ -255,9 +257,7 @@ function useTwinMesh(
     workerRef.current = new Worker(new URL("../workers/twinMesh.worker.ts", import.meta.url), {
       type: "module",
     });
-    workerRef.current.onmessage = (
-      e: MessageEvent<TwinMeshResult | TwinSampleResult | TwinStructuresResult>,
-    ) => {
+    workerRef.current.onmessage = (e: MessageEvent<TwinMeshResult | TwinSampleResult | TwinStructuresResult>) => {
       const data = e.data;
       if (data.requestId !== requestIdRef.current) return; // stale response from a superseded request
       const pending = pendingRef.current;
@@ -634,10 +634,7 @@ function TwinModel({
   // removing the +X half of each tumour mesh, which exposes the interior
   // from the patient-left side of the gap (the camera's natural viewing angle
   // when orbiting a separated brain). When not separated, no clipping is applied.
-  const tumorClipPlanes = useMemo(
-    () => [new THREE.Plane(new THREE.Vector3(1, 0, 0), 0)],
-    [],
-  );
+  const tumorClipPlanes = useMemo(() => [new THREE.Plane(new THREE.Vector3(1, 0, 0), 0)], []);
 
   const tumorClasses = Object.keys(geometries.tumor) as ClassName[];
 
@@ -831,9 +828,7 @@ function TwinModel({
         );
       })}
 
-      {directed && brainBounds && (
-        <TwinMidline bounds={brainBounds} registry={registry} state={appearance} />
-      )}
+      {directed && brainBounds && <TwinMidline bounds={brainBounds} registry={registry} state={appearance} />}
     </group>
   );
 }
@@ -1112,9 +1107,7 @@ export function BrainTwinScene({
           data-testid="twin-badge"
           role="status"
           className={`chip pointer-events-none absolute top-3 left-3 ${
-            badgeTone === "caution"
-              ? "border-data-amber/60 text-data-amber"
-              : ""
+            badgeTone === "caution" ? "border-data-amber/60 text-data-amber" : ""
           }`}
         >
           {badge}
@@ -1138,7 +1131,9 @@ export function BrainTwinScene({
 
       {showChrome && geometries && (
         <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-18rem)] truncate text-xs text-text-dim">
-          {directed ? "Drag to orbit · scroll to zoom" : "Drag to orbit · scroll to zoom · click a hemisphere to separate"}
+          {directed
+            ? "Drag to orbit · scroll to zoom"
+            : "Drag to orbit · scroll to zoom · click a hemisphere to separate"}
           {structureGeometries && structureGeometries.size > 0 ? " · click a structure" : ""}
         </div>
       )}
@@ -1168,7 +1163,8 @@ export function BrainTwinScene({
                 </button>
               </div>
               <p className="tabular text-xs text-text-secondary">
-                <span className="font-mono tabular-nums">{(result.classVolumesMl[selected] ?? 0).toFixed(2)}</span> ml, this case
+                <span className="font-mono tabular-nums">{(result.classVolumesMl[selected] ?? 0).toFixed(2)}</span> ml,
+                this case
               </p>
               <p className="mt-1 text-xs leading-relaxed text-text-dim">
                 {result.tumorSource === "label" ? "Real ground-truth label" : "Real saved model prediction"},{" "}
@@ -1189,10 +1185,7 @@ export function BrainTwinScene({
               if (!row) return null; // stale index (a report/atlas version mismatch) - nothing to show
               const detail = structureDetail?.(activeHighlight) ?? null;
               return (
-                <div
-                  data-testid="twin-structure-detail"
-                  className="glass-panel px-3 py-3"
-                >
+                <div data-testid="twin-structure-detail" className="glass-panel px-3 py-3">
                   <div className="mb-1 flex items-center gap-2">
                     <span
                       className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
@@ -1235,10 +1228,7 @@ export function BrainTwinScene({
       {showChrome && (activeLayer || (structureGeometries && structureGeometries.size > 0)) && (
         <div className="absolute right-3 bottom-3 flex max-h-[calc(100%-1.5rem)] flex-col items-end gap-2 overflow-hidden">
           {structureGeometries && structureGeometries.size > 0 && atlas && (
-            <div
-              data-testid="twin-structure-legend"
-              className="glass-panel min-h-0 w-full max-w-[16rem] p-2"
-            >
+            <div data-testid="twin-structure-legend" className="glass-panel min-h-0 w-full max-w-[16rem] p-2">
               <details open={!compact}>
                 <summary className="eyebrow cursor-pointer px-1 pb-1">
                   Structures ({atlas.selection.filter((i) => structureGeometries.has(i)).length})
@@ -1282,7 +1272,13 @@ export function BrainTwinScene({
               send. */}
           {activeLayer && (
             <div data-testid="twin-layer-legend" className="w-full max-w-[16rem] shrink-0 rounded-[10px]">
-              <Legend overlayMode="prediction" showUncertainty hasLabel={false} uncertaintyKind={activeLayer.kind} conformal={activeLayer.conformal ?? null} />
+              <Legend
+                overlayMode="prediction"
+                showUncertainty
+                hasLabel={false}
+                uncertaintyKind={activeLayer.kind}
+                conformal={activeLayer.conformal ?? null}
+              />
             </div>
           )}
         </div>

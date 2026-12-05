@@ -55,9 +55,7 @@ describe("scalarsToColors", () => {
   });
 
   it("throws on an unknown kind", () => {
-    expect(() =>
-      scalarsToColors(new Float32Array([0.5]), "not-a-real-kind" as VertexLayerKind),
-    ).toThrow();
+    expect(() => scalarsToColors(new Float32Array([0.5]), "not-a-real-kind" as VertexLayerKind)).toThrow();
   });
 
   it("returns an array of length 3N for N scalars", () => {

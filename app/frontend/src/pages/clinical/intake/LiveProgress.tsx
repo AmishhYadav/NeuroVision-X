@@ -35,7 +35,10 @@ export function LiveProgress({ progress }: { progress: number }) {
       >
         <motion.div className="h-full origin-left rounded-full bg-brand-primary" style={{ scaleX: shown }} />
       </div>
-      <motion.span aria-hidden="true" className="tabular w-11 shrink-0 text-right font-mono text-sm text-text-secondary">
+      <motion.span
+        aria-hidden="true"
+        className="tabular w-11 shrink-0 text-right font-mono text-sm text-text-secondary"
+      >
         {label}
       </motion.span>
     </div>

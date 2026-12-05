@@ -32,11 +32,7 @@ function operatingPointLine(c: ConformalMeta | null | undefined): string | null 
 function Swatch({ color, label }: { color: string; label: string }) {
   return (
     <div className="flex items-center gap-2">
-      <span
-        className="h-2.5 w-2.5 shrink-0 rounded-sm"
-        style={{ backgroundColor: color }}
-        aria-hidden="true"
-      />
+      <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color }} aria-hidden="true" />
       <span className="text-xs text-text-secondary">{label}</span>
     </div>
   );
@@ -56,13 +52,8 @@ export function Legend({ overlayMode, showUncertainty, hasLabel, uncertaintyKind
           <Swatch color="#D55E00" label="Enhancing tumour" />
           {overlayMode === "prediction" && hasLabel && (
             <div className="mt-1 flex items-center gap-2">
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-sm border border-white"
-                aria-hidden="true"
-              />
-              <span className="text-xs text-text-secondary">
-                Ground-truth outline
-              </span>
+              <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-white" aria-hidden="true" />
+              <span className="text-xs text-text-secondary">Ground-truth outline</span>
             </div>
           )}
         </div>
@@ -139,9 +130,7 @@ export function Legend({ overlayMode, showUncertainty, hasLabel, uncertaintyKind
               <span className="font-mono">1</span>
             </div>
             {uncertaintyKind !== GRADCAM && (
-              <div className="text-center text-xs text-text-dim">
-                tick = 1 channel fully uncertain
-              </div>
+              <div className="text-center text-xs text-text-dim">tick = 1 channel fully uncertain</div>
             )}
             {/* Sub-label states exactly what was measured. The backend header
                 is the source of truth - never fall back to the reassuring

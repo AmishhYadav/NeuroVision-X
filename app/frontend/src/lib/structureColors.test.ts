@@ -22,9 +22,7 @@ describe("structureColor", () => {
     for (let i = 1; i < 16; i++) {
       const a = structureColor(i);
       const b = structureColor(i + 1);
-      const dist = Math.sqrt(
-        (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2,
-      );
+      const dist = Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
       expect(dist).toBeGreaterThan(0.15);
     }
   });

@@ -93,7 +93,13 @@ function Meta({ label, value, mono }: { label: string; value: string; mono?: boo
 }
 
 /** What sits above the overview headline: the way back, the case, its gate verdict (jobs), where the numbers come from. */
-function HeroTop({ source, report, caseId, basisSentence, basis }: {
+function HeroTop({
+  source,
+  report,
+  caseId,
+  basisSentence,
+  basis,
+}: {
   source: TwinSource;
   report: ReportResponse;
   caseId: string;
@@ -104,7 +110,10 @@ function HeroTop({ source, report, caseId, basisSentence, basis }: {
   return (
     <div>
       <div className="flex items-center justify-between gap-4 print:hidden">
-        <BackLink back={back} className="-ml-1 inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm text-text-secondary transition-colors duration-150 hover:text-text-primary">
+        <BackLink
+          back={back}
+          className="-ml-1 inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm text-text-secondary transition-colors duration-150 hover:text-text-primary"
+        >
           <ArrowLeft size={15} aria-hidden="true" />
           {back.label}
         </BackLink>
@@ -214,7 +223,10 @@ export function ReportPage({ source }: { source: TwinSource }) {
 
   // The script. Atlas steps exist only if the atlas shells will really be there.
   const table = twin.atlas?.table ?? null;
-  const shots = useMemo(() => (report && interpreted ? shotsForReport(report, interpreted, table) : []), [report, interpreted, table]);
+  const shots = useMemo(
+    () => (report && interpreted ? shotsForReport(report, interpreted, table) : []),
+    [report, interpreted, table],
+  );
 
   const position = useReportDirector(status === "loaded" && shots.length > 0, wide, shots);
   const chapterShot = shots.find((c) => c.sectionId === position.chapterId) ?? shots[0] ?? null;
@@ -251,7 +263,12 @@ export function ReportPage({ source }: { source: TwinSource }) {
       <style>{PRINT_CSS}</style>
       {status !== "loaded" || !report || !interpreted || !shot ? (
         <div className="mx-auto max-w-[1180px] px-4 py-10 sm:px-6 md:py-14">
-          <StatusView status={status === "loaded" ? "loading" : status} id={source.id} message={message} back={backTarget(source)} />
+          <StatusView
+            status={status === "loaded" ? "loading" : status}
+            id={source.id}
+            message={message}
+            back={backTarget(source)}
+          />
         </div>
       ) : (
         <DirectorContext.Provider value={director}>

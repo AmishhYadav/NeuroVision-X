@@ -118,7 +118,10 @@ export function UncertaintyCard({ kind, region, entropy, band, gradcam, voxelMm3
       sentence = "—";
     }
     return (
-      <Shell title={`Error bound · ${region === "TC" ? "tumour core" : "whole tumour"}`} footer={lensCopy("bound", conformal ?? null).caveat ?? ""}>
+      <Shell
+        title={`Error bound · ${region === "TC" ? "tumour core" : "whole tumour"}`}
+        footer={lensCopy("bound", conformal ?? null).caveat ?? ""}
+      >
         {side === null ? (
           <>
             <Row label="In both masks" value={volume(band.bothVoxels, voxelMm3)} />

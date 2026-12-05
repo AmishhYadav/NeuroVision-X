@@ -24,14 +24,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { HOLO, HOLO_DEEP, useHeroAssets, type HeroAssets } from "./brainAssets";
-import {
-  easeOutCubic,
-  poseAt,
-  progressBetween,
-  smoothstep,
-  type BrainPose,
-  type PoseKey,
-} from "../../lib/scrollScene";
+import { easeOutCubic, poseAt, progressBetween, smoothstep, type BrainPose, type PoseKey } from "../../lib/scrollScene";
 
 // The hero's original 3/4 left-lateral view: camera on +X (patient left), a
 // little anterior (-Z) and raised so the top of the brain tilts toward us.
@@ -278,7 +271,10 @@ function Scene({ assets, anchorRef }: SceneProps) {
       }),
     [],
   );
-  const glowMaterial = useMemo(() => additive(GLOW_FRAG, DISC_VERT, { uHolo: { value: HOLO }, uAlpha: { value: 0 } }), []);
+  const glowMaterial = useMemo(
+    () => additive(GLOW_FRAG, DISC_VERT, { uHolo: { value: HOLO }, uAlpha: { value: 0 } }),
+    [],
+  );
   const gantryMaterial = useMemo(
     () => additive(GANTRY_FRAG, DISC_VERT, { uHolo: { value: HOLO }, uAlpha: { value: 0 } }),
     [],

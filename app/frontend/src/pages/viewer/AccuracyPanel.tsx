@@ -45,7 +45,9 @@ export function AccuracyPanel({ metrics, loading }: AccuracyPanelProps) {
         <h3 id="accuracy-dice" className="text-[13px] font-semibold text-text-primary">
           Dice
         </h3>
-        <p className="mt-0.5 mb-3 text-xs text-text-dim">How well the prediction overlaps the truth. 1 is a perfect match.</p>
+        <p className="mt-0.5 mb-3 text-xs text-text-dim">
+          How well the prediction overlaps the truth. 1 is a perfect match.
+        </p>
         <ul className="flex flex-col gap-3.5">
           {REGION_ORDER.map((region, i) => {
             const empty = metrics.gt_empty[region];
@@ -55,9 +57,7 @@ export function AccuracyPanel({ metrics, loading }: AccuracyPanelProps) {
                 label={REGION_NAME[region]}
                 code={region}
                 value={`${fmt(metrics.dice[region], 3)}${empty ? "*" : ""}`}
-                title={
-                  empty ? "Ground truth is empty for this region; Dice is scored empty-vs-empty." : undefined
-                }
+                title={empty ? "Ground truth is empty for this region; Dice is scored empty-vs-empty." : undefined}
                 fraction={barFraction(metrics.dice[region], 1)}
                 delay={0.1 + i * STEP}
                 fill="bg-text-secondary"

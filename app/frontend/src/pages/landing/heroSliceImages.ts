@@ -21,12 +21,7 @@ export interface HeroSliceImages {
   caseId: string;
 }
 
-function compositeToDataUrl(
-  gray: Uint8Array,
-  label: Uint8Array | null,
-  width: number,
-  height: number,
-): string {
+function compositeToDataUrl(gray: Uint8Array, label: Uint8Array | null, width: number, height: number): string {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;

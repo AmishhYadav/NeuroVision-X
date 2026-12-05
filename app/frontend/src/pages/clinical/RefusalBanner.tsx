@@ -56,9 +56,8 @@ export function RefusalBanner({ job, actions }: RefusalBannerProps) {
       )}
 
       <p className="max-w-prose text-sm leading-relaxed text-text-secondary">
-        The pipeline determined it could not safely segment this study and stopped before producing a
-        result. This is the intended, correct outcome for a study a gate cannot clear - not a system
-        error.
+        The pipeline determined it could not safely segment this study and stopped before producing a result. This is
+        the intended, correct outcome for a study a gate cannot clear - not a system error.
       </p>
 
       {actions && <div className="flex flex-wrap items-center gap-2 pt-1">{actions}</div>}

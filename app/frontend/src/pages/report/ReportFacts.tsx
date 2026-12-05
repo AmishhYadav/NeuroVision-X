@@ -107,7 +107,11 @@ function RegionTableView({ table, caption }: { table: RegionTable; caption: stri
               Region
             </th>
             {table.columns.map((c) => (
-              <th key={c} scope="col" className="py-2 pl-3 text-right align-bottom text-xs font-medium text-text-dim sm:pl-4">
+              <th
+                key={c}
+                scope="col"
+                className="py-2 pl-3 text-right align-bottom text-xs font-medium text-text-dim sm:pl-4"
+              >
                 {c}
               </th>
             ))}
@@ -193,16 +197,14 @@ function ShareBar({ title, segments }: { title: string; segments: Segment[] }) {
       <GrowIn className="mt-2 flex h-3 w-full gap-px overflow-hidden rounded-sm bg-surface-raised" delay={0.1}>
         {segments.map((s) => {
           const { "data-step-id": _id, "data-active": _active, ...handlers } = stepAttrs(s.stepId);
-          return <div key={s.label} {...handlers} className={s.color} style={{ width: `${(s.value as number) * 100}%` }} />;
+          return (
+            <div key={s.label} {...handlers} className={s.color} style={{ width: `${(s.value as number) * 100}%` }} />
+          );
         })}
       </GrowIn>
       <ul className="mt-3 flex list-none flex-col p-0 text-sm text-text-secondary">
         {segments.map((s) => (
-          <li
-            key={s.label}
-            {...stepAttrs(s.stepId)}
-            className={`${STEP_ROW} flex items-center gap-2 py-2.5 lg:py-3`}
-          >
+          <li key={s.label} {...stepAttrs(s.stepId)} className={`${STEP_ROW} flex items-center gap-2 py-2.5 lg:py-3`}>
             <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${s.color}`} aria-hidden="true" />
             {s.label}
             <span className="ml-auto font-mono tabular text-text-primary">{formatPercent(s.value as number)}</span>
@@ -215,13 +217,38 @@ function ShareBar({ title, segments }: { title: string; segments: Segment[] }) {
 
 function CompositionFacts({ facts, fractions }: { facts: InterpretedFact[]; fractions: BurdenBlock }) {
   const wt: Segment[] = [
-    { value: fractions.frac_edema_of_wt, color: "bg-data-oedema", label: "Swelling", stepId: COMPOSITION_STEP.wtOedema },
-    { value: fractions.frac_enhancing_of_wt, color: "bg-data-enhancing", label: "Enhancing", stepId: COMPOSITION_STEP.wtEnhancing },
-    { value: fractions.frac_necrotic_of_wt, color: "bg-data-necrotic", label: "Necrotic", stepId: COMPOSITION_STEP.wtNecrotic },
+    {
+      value: fractions.frac_edema_of_wt,
+      color: "bg-data-oedema",
+      label: "Swelling",
+      stepId: COMPOSITION_STEP.wtOedema,
+    },
+    {
+      value: fractions.frac_enhancing_of_wt,
+      color: "bg-data-enhancing",
+      label: "Enhancing",
+      stepId: COMPOSITION_STEP.wtEnhancing,
+    },
+    {
+      value: fractions.frac_necrotic_of_wt,
+      color: "bg-data-necrotic",
+      label: "Necrotic",
+      stepId: COMPOSITION_STEP.wtNecrotic,
+    },
   ];
   const tc: Segment[] = [
-    { value: fractions.frac_enhancing_of_tc, color: "bg-data-enhancing", label: "Enhancing", stepId: COMPOSITION_STEP.tcEnhancing },
-    { value: fractions.frac_necrotic_of_tc, color: "bg-data-necrotic", label: "Necrotic", stepId: COMPOSITION_STEP.tcNecrotic },
+    {
+      value: fractions.frac_enhancing_of_tc,
+      color: "bg-data-enhancing",
+      label: "Enhancing",
+      stepId: COMPOSITION_STEP.tcEnhancing,
+    },
+    {
+      value: fractions.frac_necrotic_of_tc,
+      color: "bg-data-necrotic",
+      label: "Necrotic",
+      stepId: COMPOSITION_STEP.tcNecrotic,
+    },
   ];
   const wtDrawn = wt.every((s) => finite(s.value));
   const tcDrawn = tc.every((s) => finite(s.value));
@@ -296,11 +323,16 @@ function RegionsFacts({
                   className={`${collapsed ? "hidden print:grid" : "grid"} ${STEP_ROW} grid-cols-[minmax(0,1fr)_4rem_4.5rem] items-center sm:grid-cols-[minmax(0,1fr)_5rem_6.5rem] gap-x-4 border-b border-surface-seam/60 py-3 break-inside-avoid lg:py-4`}
                 >
                   <span className="min-w-0">
-                    <span className="block text-sm leading-snug text-text-primary">
-                      {rowFacts[i].label}
-                    </span>
-                    <span className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-surface-raised" aria-hidden="true">
-                      <GrowIn delay={Math.min(i, 8) * 0.04} className="h-full rounded-full bg-brand-primary/80" style={{ width: `${width}%` }} />
+                    <span className="block text-sm leading-snug text-text-primary">{rowFacts[i].label}</span>
+                    <span
+                      className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-surface-raised"
+                      aria-hidden="true"
+                    >
+                      <GrowIn
+                        delay={Math.min(i, 8) * 0.04}
+                        className="h-full rounded-full bg-brand-primary/80"
+                        style={{ width: `${width}%` }}
+                      />
                     </span>
                   </span>
                   <span className="text-right font-mono tabular text-sm text-text-primary">

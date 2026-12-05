@@ -317,9 +317,7 @@ function buildOverview(report: ReportResponse): InterpretedSection {
       connectivityPhrase = "in one connected mass";
     } else if (largestFracWT !== null && largestFracWT >= FRAGMENT_DOMINANCE_THRESHOLD) {
       connectivityPhrase =
-        nWT > 2
-          ? "in one main mass with small separate fragments"
-          : "in one main mass with a small separate fragment";
+        nWT > 2 ? "in one main mass with small separate fragments" : "in one main mass with a small separate fragment";
     } else {
       connectivityPhrase = `in ${nWT} separate pieces`;
     }
@@ -330,9 +328,7 @@ function buildOverview(report: ReportResponse): InterpretedSection {
     const cmp = volumeComparison(volWT / 1000);
     if (cmp) pieces.push(`— ${cmp} —`);
   }
-  pieces.push(
-    `${dominantTissue}${epicentrePhrase ? `, centred in ${epicentrePhrase}` : ""}, ${connectivityPhrase}.`,
-  );
+  pieces.push(`${dominantTissue}${epicentrePhrase ? `, centred in ${epicentrePhrase}` : ""}, ${connectivityPhrase}.`);
   const headline = pieces.join(" ");
 
   const facts: InterpretedFact[] = [
@@ -372,17 +368,14 @@ function buildSize(report: ReportResponse): InterpretedSection {
   const volTC = num(volumes, "vol_TC_mm3");
   const volET = num(volumes, "vol_ET_mm3");
 
-  const facts = VOLUME_KEYS.map((key) =>
-    fact(burdenLabel(key), formatVolumeMl(num(volumes, key)), VOLUME_NOTES[key]),
-  );
+  const facts = VOLUME_KEYS.map((key) => fact(burdenLabel(key), formatVolumeMl(num(volumes, key)), VOLUME_NOTES[key]));
 
   const headline =
     `The whole marked region is ${formatVolumeMl(volWT)}; the solid core is ` +
     `${formatVolumeMl(volTC)} of that, and ${formatVolumeMl(volET)} is enhancing.`;
 
   let explanation =
-    "1 mL is one cubic centimetre — a sugar cube. Volumes come from counting marked " +
-    "voxels times voxel size.";
+    "1 mL is one cubic centimetre — a sugar cube. Volumes come from counting marked " + "voxels times voxel size.";
   if (volWT !== null) {
     const cmp = volumeComparison(volWT / 1000);
     if (cmp) explanation += ` This region is ${cmp}.`;

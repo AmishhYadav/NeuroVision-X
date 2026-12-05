@@ -26,8 +26,8 @@ export function UploadView({
           <Entrance order={0}>
             <h1 className="font-heading text-3xl font-semibold sm:text-4xl">DICOM study ingest</h1>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-text-secondary">
-              Upload one patient's DICOM study as a .zip. It is checked, registered to the SRI24 atlas,
-              segmented, and then judged by a gate that can refuse it.
+              Upload one patient's DICOM study as a .zip. It is checked, registered to the SRI24 atlas, segmented, and
+              then judged by a gate that can refuse it.
             </p>
           </Entrance>
           <Entrance order={1}>
