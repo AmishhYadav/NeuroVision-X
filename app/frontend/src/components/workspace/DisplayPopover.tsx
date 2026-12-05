@@ -80,7 +80,7 @@ export function DisplayPopover(props: DisplayPopoverProps) {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
-        className="btn-secondary min-h-9 touch-manipulation !px-3 !py-1.5 text-[13px] pointer-coarse:min-h-11"
+        className="btn-secondary min-h-9 touch-manipulation !px-3 !py-1.5 text-[13px] pointer-coarse:min-h-touch"
       >
         <SlidersHorizontal size={14} aria-hidden="true" />
         <span className={compact ? "max-sm:sr-only" : undefined}>Display</span>
@@ -127,7 +127,7 @@ export function DisplayPopover(props: DisplayPopoverProps) {
                       <label
                         key={row.index}
                         title={atCap ? `${MAX_ATLAS_STRUCTURES} structures max` : undefined}
-                        className={`flex min-h-8 items-center gap-2 rounded-md px-1.5 text-xs pointer-coarse:min-h-11 ${
+                        className={`flex min-h-8 items-center gap-2 rounded-md px-1.5 text-xs pointer-coarse:min-h-touch ${
                           locked || atCap ? "text-text-dim" : "text-text-secondary hover:bg-surface-seam/60"
                         }`}
                       >

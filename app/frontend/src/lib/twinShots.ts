@@ -306,6 +306,16 @@ export const FADE_LAMBDA = 3.5;
 export const HIDDEN_BELOW = 0.02;
 /** Turntable speed, radians per second (the undirected scene spins at 0.15 too). */
 export const TURNTABLE_RATE = 0.15;
+
+/**
+ * How far the undirected scene's model turns this frame (radians). It never
+ * turns under reduced motion (nothing may spin by itself), and stops for good
+ * once the user has touched the view (a drag from anywhere on the canvas, a
+ * wheel/pinch, or a press on the model), so it never fights their hand.
+ */
+export function turntableStep(dt: number, state: { reducedMotion: boolean; userInteracted: boolean }): number {
+  return state.reducedMotion || state.userInteracted ? 0 : TURNTABLE_RATE * dt;
+}
 /** Closer than this a damped value is considered arrived and snaps exactly. */
 export const SETTLE_EPS = 1e-3;
 

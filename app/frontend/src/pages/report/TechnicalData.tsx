@@ -67,7 +67,7 @@ export function TechnicalData({ report, number }: { report: ReportResponse; numb
       data-chapter="technical"
       className="group scroll-mt-6 border-t border-surface-seam py-8 max-lg:scroll-mt-[calc(42dvh+1.5rem)]"
     >
-      <summary className="flex cursor-pointer list-none items-baseline gap-3 rounded-md print:hidden [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-baseline gap-3 rounded-md pointer-coarse:min-h-touch pointer-coarse:items-center print:hidden [&::-webkit-details-marker]:hidden">
         <span className="font-mono tabular text-sm text-text-dim">{number}</span>
         <span className="font-heading text-xl font-semibold text-text-primary">Full technical data</span>
         <span className="hidden text-sm text-text-dim sm:inline">raw values and provenance</span>

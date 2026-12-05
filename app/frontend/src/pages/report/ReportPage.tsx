@@ -87,7 +87,7 @@ function Meta({ label, value, mono }: { label: string; value: string; mono?: boo
   return (
     <div className="min-w-0">
       <dt className="eyebrow">{label}</dt>
-      <dd className={`mt-1 text-sm whitespace-nowrap text-text-primary ${mono ? "font-mono tabular" : ""}`}>{value}</dd>
+      <dd className={`mt-1 text-sm text-text-primary ${mono ? "font-mono tabular" : ""}`}>{value}</dd>
     </div>
   );
 }
@@ -112,7 +112,7 @@ function HeroTop({
       <div className="flex items-center justify-between gap-4 print:hidden">
         <BackLink
           back={back}
-          className="-ml-1 inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm text-text-secondary transition-colors duration-150 hover:text-text-primary"
+          className="-ml-1 inline-flex touch-manipulation items-center gap-2 rounded-md px-1 py-1 text-sm text-text-secondary transition-colors duration-150 hover:text-text-primary pointer-coarse:min-h-touch"
         >
           <ArrowLeft size={15} aria-hidden="true" />
           {back.label}
@@ -120,7 +120,7 @@ function HeroTop({
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm text-text-secondary transition-colors duration-150 hover:text-text-primary"
+          className="inline-flex touch-manipulation items-center gap-2 rounded-md px-1 py-1 text-sm text-text-secondary transition-colors duration-150 hover:text-text-primary pointer-coarse:min-h-touch"
         >
           <Printer size={15} aria-hidden="true" />
           Print
@@ -135,7 +135,9 @@ function HeroTop({
           <GatePill jobId={source.id} />
         </div>
       )}
-      <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+      {/* A grid, not a wrapping flex row: every item in a column starts at the same x. Two columns
+          on a phone and in the narrow desktop text column, one row of four between. */}
+      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-[repeat(4,max-content)] md:gap-x-8 lg:grid-cols-2">
         <Meta label="Generated" value={formatGeneratedDate(report.generated_utc)} mono />
         <Meta label="Measured on" value={basis === "prediction" ? "Model segmentation" : "Reference label"} />
         <Meta label="Atlas" value={`${report.anatomy.atlas.name} ${report.anatomy.atlas.version}`} mono />
@@ -169,6 +171,8 @@ export function ReportPage({ source }: { source: TwinSource }) {
   const [message, setMessage] = useState<string | null>(null);
   const [report, setReport] = useState<ReportResponse | null>(null);
   const [hoverStepId, setHoverStepId] = useState<string | null>(null);
+  // Bumped by "Try again" to re-run the fetch below.
+  const [attempt, setAttempt] = useState(0);
   const reduce = useReduce();
   const wide = useWide();
 
@@ -200,10 +204,12 @@ export function ReportPage({ source }: { source: TwinSource }) {
         setMessage(classified.message);
       });
     return () => controller.abort();
-  }, [source.kind, source.id]);
+  }, [source.kind, source.id, attempt]);
 
   const interpreted = useMemo(() => (report ? interpretReport(report) : null), [report]);
   const twin = useReportTwin(source, report);
+  // Without a twin the page has one column: the report, centred, under a one-line notice.
+  const stageGone = twin.status === "unavailable";
 
   // The chapters in reading order: every interpreted section, a job's entered
   // pathology just before the limits, then the raw technical data.
@@ -266,18 +272,26 @@ export function ReportPage({ source }: { source: TwinSource }) {
           <StatusView
             status={status === "loaded" ? "loading" : status}
             id={source.id}
+            kind={source.kind}
             message={message}
             back={backTarget(source)}
+            onRetry={() => setAttempt((n) => n + 1)}
           />
         </div>
       ) : (
         <DirectorContext.Provider value={director}>
           {/* lg:-mt-14 slides the two columns up under the 3.5rem app header (it is z-10 and paints over them), so the
               stage can be a full-height sticky column from the very top of the page. */}
-          <div className="flex flex-col lg:-mt-14 lg:grid lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] print:mt-0 print:block">
+          <div
+            className={`flex flex-col lg:grid print:mt-0 print:block ${
+              stageGone ? "lg:grid-cols-1" : "lg:-mt-14 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)]"
+            }`}
+          >
             <article
               id="report-doc"
-              className="min-w-0 px-4 sm:px-6 lg:col-start-1 lg:row-start-1 lg:px-12 lg:pt-14 xl:px-16"
+              className={`min-w-0 px-4 sm:px-6 lg:col-start-1 lg:px-12 xl:px-16 ${
+                stageGone ? "lg:row-start-2 lg:mx-auto lg:w-full lg:max-w-[52rem] lg:pt-6" : "lg:row-start-1 lg:pt-14"
+              }`}
             >
               {sections.map((section) => (
                 <Fragment key={section.id}>

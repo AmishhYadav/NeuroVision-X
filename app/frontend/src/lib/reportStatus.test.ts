@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { ApiError, ApiUnreachableError } from "../api";
-import { classifyReportError } from "./reportStatus";
+import { classifyReportError, reportStatusCopy } from "./reportStatus";
 
 describe("classifyReportError", () => {
   it("maps ApiUnreachableError to unreachable with no message", () => {
@@ -43,5 +43,33 @@ describe("classifyReportError", () => {
       status: "invalid",
       message: "Failed to load report.",
     });
+  });
+});
+
+describe("reportStatusCopy", () => {
+  it("words a missing report differently for a research case and for a study", () => {
+    const forCase = reportStatusCopy(
+      "not_found",
+      "case",
+      "no report at /x/BOGUS.json; scripts/report.py has not been run",
+    );
+    const forJob = reportStatusCopy("not_found", "job", "unknown clinical job 'deadbeef'");
+    expect(forCase.title).toBe("No report for this case");
+    expect(forJob.title).toBe("This study isn't available");
+    expect(forCase.message).not.toBe(forJob.message);
+  });
+
+  it("never shows a command, a file path or the server's detail for not-found or unreachable", () => {
+    for (const kind of ["case", "job"] as const) {
+      for (const status of ["not_found", "unreachable"] as const) {
+        const { title, message } = reportStatusCopy(status, kind, "no report at /x/BOGUS.json");
+        expect(`${title} ${message}`).not.toMatch(/scripts\/|uvicorn|\.json|`/);
+      }
+    }
+  });
+
+  it("keeps the classified message for a server error or an unreadable report", () => {
+    expect(reportStatusCopy("server_error", "case", "boom").message).toBe("boom");
+    expect(reportStatusCopy("invalid", "job", null).message).toBe("Failed to load report.");
   });
 });

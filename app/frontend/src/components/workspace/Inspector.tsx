@@ -65,7 +65,7 @@ export function Inspector<T extends string>({ tab, onTab, tabs: TABS, label, pan
               aria-controls={`inspector-panel-${t.id}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onTab(t.id)}
-              className={`relative inline-flex min-h-11 touch-manipulation items-center gap-1.5 px-3 text-[13px] font-medium transition-colors ${
+              className={`relative inline-flex min-h-11 pointer-coarse:min-h-touch touch-manipulation items-center gap-1.5 px-3 text-[13px] font-medium transition-colors ${
                 selected ? "text-text-primary" : "text-text-secondary hover:text-text-primary"
               }`}
             >

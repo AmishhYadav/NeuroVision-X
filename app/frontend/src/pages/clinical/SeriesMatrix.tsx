@@ -104,7 +104,7 @@ export function SeriesMatrix({ job }: { job: ClinicalJob | null }) {
 
       {ingest && ingest.rejected.length > 0 && (
         <details className="mt-3">
-          <summary className="cursor-pointer text-xs text-text-secondary select-none">
+          <summary className="cursor-pointer text-xs text-text-secondary select-none pointer-coarse:leading-(--spacing-touch)">
             {ingest.rejected.length} series not used
           </summary>
           <ul className="mt-2 flex flex-col gap-1">

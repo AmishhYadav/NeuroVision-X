@@ -82,7 +82,7 @@ export function Explainer({ compare, lens, hasLabel, showOutline, onToggleOutlin
               ? "The outline is drawn over the prediction only."
               : "Outline the ground-truth whole tumour"
         }
-        className={`inline-flex min-h-9 shrink-0 touch-manipulation items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors pointer-coarse:min-h-11 ${
+        className={`inline-flex min-h-9 shrink-0 touch-manipulation items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors pointer-coarse:min-h-touch ${
           !outlineOn
             ? "cursor-not-allowed border-surface-seam text-text-dim"
             : showOutline

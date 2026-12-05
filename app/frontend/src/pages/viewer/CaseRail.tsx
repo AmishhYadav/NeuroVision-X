@@ -60,7 +60,7 @@ export function CaseRail({
               onClick={onCollapse}
               aria-label="Hide cases"
               title="Hide cases"
-              className="ml-auto inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary pointer-coarse:h-11 pointer-coarse:w-11"
+              className="ml-auto inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary pointer-coarse:h-touch pointer-coarse:w-touch"
             >
               <PanelLeftClose size={15} aria-hidden="true" />
             </button>

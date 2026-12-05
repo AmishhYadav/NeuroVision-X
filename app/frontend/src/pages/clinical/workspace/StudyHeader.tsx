@@ -17,7 +17,7 @@ interface StudyHeaderProps {
 }
 
 const GHOST =
-  "inline-flex min-h-9 touch-manipulation items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary pointer-coarse:min-h-11";
+  "inline-flex min-h-9 touch-manipulation items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary pointer-coarse:min-h-touch";
 
 /**
  * The study's slim top bar: where am I (back link, short id), what did the
@@ -72,7 +72,7 @@ export function StudyHeader(props: StudyHeaderProps) {
           disabled={exporting}
           onClick={onExport}
           title="Download report.json, report.md, DICOM-SEG and a twin snapshot as one zip"
-          className="btn-secondary min-h-9 touch-manipulation !px-3 !py-1.5 text-[13px] pointer-coarse:min-h-11"
+          className="btn-secondary min-h-9 touch-manipulation !px-3 !py-1.5 text-[13px] pointer-coarse:min-h-touch"
         >
           <Download size={14} aria-hidden="true" />
           {exporting ? "Exporting…" : "Export"}
@@ -83,7 +83,7 @@ export function StudyHeader(props: StudyHeaderProps) {
           disabled={!reportAvailable}
           onClick={onOpenReport}
           title={reportAvailable ? undefined : "No report was generated for this job."}
-          className="btn-primary min-h-9 touch-manipulation !px-3.5 !py-1.5 text-[13px] pointer-coarse:min-h-11"
+          className="btn-primary min-h-9 touch-manipulation !px-3.5 !py-1.5 text-[13px] pointer-coarse:min-h-touch"
         >
           <FileText size={14} aria-hidden="true" />
           Open report

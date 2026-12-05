@@ -415,7 +415,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
                   aria-pressed={layout === "slices"}
                   onClick={() => setLayout((l) => (l === "slices" ? "focus" : "slices"))}
                   title={layout === "slices" ? "Back to the focus layout" : "Show the three slices side by side"}
-                  className={`inline-flex min-h-9 min-w-9 touch-manipulation items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
+                  className={`inline-flex min-h-9 min-w-9 touch-manipulation items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors pointer-coarse:min-h-touch pointer-coarse:min-w-touch ${
                     layout === "slices"
                       ? "border-brand-primary/40 bg-brand-primary/15 text-text-primary"
                       : "border-surface-seam text-text-secondary hover:bg-surface-raised hover:text-text-primary"

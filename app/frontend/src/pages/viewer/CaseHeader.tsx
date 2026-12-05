@@ -17,7 +17,7 @@ interface CaseHeaderProps {
 }
 
 const GHOST =
-  "inline-flex min-h-9 touch-manipulation items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary pointer-coarse:min-h-11";
+  "inline-flex min-h-9 touch-manipulation items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary pointer-coarse:min-h-touch";
 
 /**
  * The viewer's slim top bar: which case this is and which split it came from,
@@ -31,7 +31,7 @@ export function CaseHeader({ caseId, split, onOpenCases, report, onOpenReport, l
         <button
           type="button"
           onClick={onOpenCases}
-          className={`${GHOST} -ml-2 max-sm:min-w-9 max-sm:justify-center max-sm:px-0 pointer-coarse:min-w-11`}
+          className={`${GHOST} -ml-2 max-sm:min-w-9 max-sm:justify-center max-sm:px-0 pointer-coarse:min-w-touch`}
         >
           <PanelLeft size={15} aria-hidden="true" />
           <span className="max-sm:sr-only">Cases</span>
@@ -56,7 +56,7 @@ export function CaseHeader({ caseId, split, onOpenCases, report, onOpenReport, l
             disabled={report !== "available"}
             onClick={onOpenReport}
             title={report === "available" ? "Open the plain-language report for this case" : undefined}
-            className="btn-primary min-h-9 touch-manipulation !px-3.5 !py-1.5 text-[13px] pointer-coarse:min-h-11"
+            className="btn-primary min-h-9 touch-manipulation !px-3.5 !py-1.5 text-[13px] pointer-coarse:min-h-touch"
           >
             <FileText size={14} aria-hidden="true" />
             Open report

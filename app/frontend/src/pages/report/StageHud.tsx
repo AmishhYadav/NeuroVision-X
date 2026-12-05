@@ -85,7 +85,7 @@ function Rail({
   return (
     <nav
       aria-label="Report chapters"
-      className="pointer-events-auto absolute top-1/2 right-3 hidden -translate-y-1/2 lg:block"
+      className="pointer-events-auto absolute top-1/2 right-0.5 hidden -translate-y-1/2 lg:block"
     >
       <ol className="m-0 flex list-none flex-col p-0">
         {items.map((item) => {
@@ -98,7 +98,9 @@ function Rail({
                 aria-label={`Go to chapter ${item.number}: ${item.title}`}
                 aria-current={active ? "location" : undefined}
                 title={`${item.number}  ${item.title}`}
-                className="group flex h-6 w-6 items-center justify-center rounded-full"
+                // The dot is 8 px; the button around it is the hit area: 44 wide, 32 tall with a mouse (the rail
+                // keeps its compact rhythm) and 44 x 44 on touch.
+                className="group flex h-8 w-touch touch-manipulation items-center justify-center rounded-full pointer-coarse:h-touch"
               >
                 <motion.span
                   aria-hidden="true"

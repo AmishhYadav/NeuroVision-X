@@ -125,7 +125,9 @@ export function GatekeeperPanel({ job }: GatekeeperPanelProps) {
       </div>
 
       <details>
-        <summary className="eyebrow cursor-pointer select-none">Raw gatekeeper decision</summary>
+        <summary className="eyebrow cursor-pointer select-none pointer-coarse:leading-(--spacing-touch)">
+          Raw gatekeeper decision
+        </summary>
         <pre className="mt-2 max-h-64 overflow-auto font-mono text-[10px] leading-relaxed text-text-secondary">
           {JSON.stringify(decision, null, 2)}
         </pre>

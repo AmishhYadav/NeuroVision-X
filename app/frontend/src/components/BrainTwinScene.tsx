@@ -28,7 +28,7 @@
 // the scene animates to each shot. With no shot (or null) none of that code
 // runs and the scene behaves exactly as described above. `chrome="minimal"`
 // hides the scene's own overlay UI so the parent can draw its own.
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -52,11 +52,13 @@ import {
   dampAngle,
   focusKey,
   resolveFocusBounds,
+  turntableStep,
   unionBounds,
   type Bounds,
   type TwinShot,
 } from "../lib/twinShots";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
+import { ByPointer } from "./ByPointer";
 import type {
   TwinMeshRequest,
   TwinMeshResult,
@@ -495,8 +497,10 @@ interface TwinModelProps {
   onStructureSelect?: (index: number | null) => void;
   /** Directed mode: the shot whose opacities / glow / midline the model fades toward; absent = today's static look. */
   shot?: TwinShot | null;
-  /** prefers-reduced-motion: directed fades jump instead of animating. */
+  /** prefers-reduced-motion: directed fades jump instead of animating, and the turntable does not run. */
   reducedMotion?: boolean;
+  /** Set by the parent's OrbitControls (any drag, wheel or pinch); the turntable stays stopped once true. */
+  userControlRef: RefObject<boolean>;
   /** Brain bounding box, for sizing the mid-sagittal plane (directed mode only). */
   brainBounds?: Bounds | null;
 }
@@ -520,6 +524,7 @@ function TwinModel({
   onStructureSelect,
   shot = null,
   reducedMotion = false,
+  userControlRef,
   brainBounds = null,
 }: TwinModelProps) {
   const geometries = geometriesHandle.value;
@@ -528,7 +533,6 @@ function TwinModel({
   const groupRef = useRef<THREE.Group>(null);
   const rightRef = useRef<THREE.Group>(null);
   const leftRef = useRef<THREE.Group>(null);
-  const userInteractedRef = useRef(false);
 
   // Directed mode only. `registry` lists the meshes the director fades;
   // `appearance` holds the values currently on screen (see twinAppearance.ts).
@@ -545,8 +549,11 @@ function TwinModel({
         groupRef.current.rotation.y = reducedMotion
           ? 0
           : dampAngle(groupRef.current.rotation.y, 0, FLIGHT_LAMBDA, delta);
-      } else if (!userInteractedRef.current) {
-        groupRef.current.rotation.y += delta * 0.15;
+      } else {
+        groupRef.current.rotation.y += turntableStep(delta, {
+          reducedMotion,
+          userInteracted: userControlRef.current,
+        });
       }
     }
     if (shot) {
@@ -735,7 +742,7 @@ function TwinModel({
     <group
       ref={groupRef}
       onPointerDown={() => {
-        userInteractedRef.current = true;
+        userControlRef.current = true;
       }}
     >
       <group ref={rightRef}>
@@ -943,16 +950,23 @@ export function BrainTwinScene({
   // reads it (pauses the turntable, stops a flight) and clears it on a new id.
   const userControlRef = useRef(false);
 
-  // In a short host (the clinical 2x2 tile) the Structures list starts
-  // collapsed so it cannot crowd out the layer legend.
+  // In a short host (the clinical 2x2 tile) or on a touch screen the
+  // Structures list starts collapsed: in the tile it cannot crowd out the layer
+  // legend, and on a phone its 44 px rows would cover half the brain. A narrow
+  // host (a phone) also gets a slimmer legend and a hint that wraps around it.
   const hostRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
+  const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     const el = hostRef.current;
     if (!el) return;
+    const coarse = window.matchMedia("(pointer: coarse)");
     const ro = new ResizeObserver((entries) => {
-      const h = entries[0]?.contentRect.height ?? el.clientHeight;
-      setCompact(h < 420);
+      const rect = entries[0]?.contentRect;
+      const h = rect?.height ?? el.clientHeight;
+      const w = rect?.width ?? el.clientWidth;
+      setCompact(h < 420 || coarse.matches);
+      setNarrow(w < 480);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -1070,6 +1084,7 @@ export function BrainTwinScene({
                 onStructureSelect={onStructureSelect}
                 shot={shot}
                 reducedMotion={reducedMotion}
+                userControlRef={userControlRef}
                 brainBounds={brainBounds}
               />
               {shot && focusFrame ? (
@@ -1130,12 +1145,31 @@ export function BrainTwinScene({
         ))}
 
       {showChrome && geometries && (
-        <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-18rem)] truncate text-xs text-text-dim">
-          {directed
-            ? "Drag to orbit · scroll to zoom"
-            : "Drag to orbit · scroll to zoom · click a hemisphere to separate"}
-          {structureGeometries && structureGeometries.size > 0 ? " · click a structure" : ""}
-        </div>
+        // Wraps instead of truncating. The right-hand reserve is the width of
+        // the Structures legend (slimmer on a narrow host), so the two never meet.
+        <p
+          className={`pointer-events-none absolute bottom-3 left-3 text-xs leading-snug text-pretty text-text-dim ${
+            !(structureGeometries && structureGeometries.size > 0) && !activeLayer
+              ? "max-w-[calc(100%-1.5rem)]"
+              : narrow
+                ? "max-w-[calc(100%-12.5rem)]"
+                : "max-w-[calc(100%-18rem)]"
+          }`}
+        >
+          <ByPointer fine="Drag to orbit · scroll to zoom" coarse="Drag to orbit · pinch to zoom" />
+          {!directed && (
+            <>
+              {" · "}
+              <ByPointer fine="click" coarse="tap" /> a hemisphere to separate
+            </>
+          )}
+          {structureGeometries && structureGeometries.size > 0 && (
+            <>
+              {" · "}
+              <ByPointer fine="click" coarse="tap" /> a structure
+            </>
+          )}
+        </p>
       )}
 
       {/* Tumour detail (top) and structure detail (below it, when both are
@@ -1228,9 +1262,12 @@ export function BrainTwinScene({
       {showChrome && (activeLayer || (structureGeometries && structureGeometries.size > 0)) && (
         <div className="absolute right-3 bottom-3 flex max-h-[calc(100%-1.5rem)] flex-col items-end gap-2 overflow-hidden">
           {structureGeometries && structureGeometries.size > 0 && atlas && (
-            <div data-testid="twin-structure-legend" className="glass-panel min-h-0 w-full max-w-[16rem] p-2">
+            <div
+              data-testid="twin-structure-legend"
+              className={`glass-panel min-h-0 w-full p-2 ${narrow ? "max-w-[11rem]" : "max-w-[16rem]"}`}
+            >
               <details open={!compact}>
-                <summary className="eyebrow cursor-pointer px-1 pb-1">
+                <summary className="eyebrow cursor-pointer px-1 pb-1 pointer-coarse:pb-0 pointer-coarse:leading-(--spacing-touch)">
                   Structures ({atlas.selection.filter((i) => structureGeometries.has(i)).length})
                 </summary>
                 <div className="flex max-h-48 flex-col gap-1 overflow-auto">
@@ -1248,7 +1285,7 @@ export function BrainTwinScene({
                           key={index}
                           type="button"
                           onClick={() => onStructureSelect?.(index)}
-                          className="flex items-center gap-2 rounded-sm text-left transition-colors hover:bg-surface-raised/50"
+                          className="flex touch-manipulation items-center gap-2 rounded-sm text-left transition-colors hover:bg-surface-raised/50 pointer-coarse:min-h-touch"
                         >
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-[2px]"

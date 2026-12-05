@@ -88,7 +88,7 @@ export function Segmented<T extends string>({
             onClick={() => {
               if (!o.disabled) onChange(o.value);
             }}
-            className={`relative inline-flex touch-manipulation items-center justify-center rounded-md font-medium transition-colors duration-150 pointer-coarse:min-h-11 ${pad} ${
+            className={`relative inline-flex touch-manipulation items-center justify-center rounded-md font-medium transition-colors duration-150 pointer-coarse:min-h-touch ${pad} ${
               o.disabled
                 ? "cursor-not-allowed text-text-dim"
                 : checked

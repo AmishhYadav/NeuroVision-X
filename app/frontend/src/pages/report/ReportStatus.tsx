@@ -2,30 +2,10 @@
 // API down, bad file). Text only: the 3D stage is not part of these.
 import { ArrowLeft } from "lucide-react";
 import { splitCode } from "../../lib/reportLayout";
+import { reportStatusCopy, type ReportSourceKind } from "../../lib/reportStatus";
 import { BackLink, type BackTarget } from "./BackLink";
 
 export type LoadStatus = "loading" | "loaded" | "not_found" | "server_error" | "unreachable" | "invalid";
-
-/** The message for each non-loaded status. `loading` needs the case id; the rest fall back to the classified message, which is null only for `unreachable`. */
-function statusMessage(status: LoadStatus, id: string, classifiedMessage: string | null): string {
-  switch (status) {
-    case "loading":
-      return `Loading report for ${id}…`;
-    case "not_found":
-      return "No report has been generated for this case — run `scripts/report.py`.";
-    case "unreachable":
-      return "No response from the API. Start it with `uvicorn app.backend.main:app --reload`.";
-    default:
-      return classifiedMessage ?? "Failed to load report.";
-  }
-}
-
-const STATUS_TITLE: Record<Exclude<LoadStatus, "loading" | "loaded">, string> = {
-  not_found: "No report for this case yet",
-  unreachable: "Can't reach the API",
-  server_error: "The report couldn't be loaded",
-  invalid: "The report couldn't be read",
-};
 
 /** Renders `code` spans in a status message as <code>. */
 function WithCode({ text }: { text: string }) {
@@ -71,36 +51,50 @@ function Skeleton() {
 export function StatusView({
   status,
   id,
+  kind,
   message,
   back,
+  onRetry,
 }: {
   status: LoadStatus;
   id: string;
+  kind: ReportSourceKind;
   message: string | null;
   back: BackTarget;
+  /** Offered when trying again can help (the server could not be reached, or failed). */
+  onRetry: () => void;
 }) {
   if (status === "loading") {
     return (
       <div role="status" aria-live="polite">
-        <p className="sr-only">{statusMessage(status, id, message)}</p>
+        <p className="sr-only">Loading report for {id}…</p>
         <Skeleton />
       </div>
     );
   }
   if (status === "loaded") return null;
+  const copy = reportStatusCopy(status, kind, message);
+  const canRetry = status === "unreachable" || status === "server_error";
   return (
     <div className="mx-auto max-w-[36rem] py-12" role="alert">
       <p className="eyebrow">
-        Structured report · <span className="font-mono">{id}</span>
+        Structured report · <span className="font-mono break-all">{id}</span>
       </p>
-      <h1 className="mt-2 font-heading text-2xl font-semibold text-text-primary">{STATUS_TITLE[status]}</h1>
+      <h1 className="mt-2 font-heading text-2xl font-semibold text-text-primary">{copy.title}</h1>
       <p className="mt-3 leading-relaxed text-text-secondary">
-        <WithCode text={statusMessage(status, id, message)} />
+        <WithCode text={copy.message} />
       </p>
-      <BackLink back={back} className="btn-secondary mt-6">
-        <ArrowLeft size={16} aria-hidden="true" />
-        {back.label}
-      </BackLink>
+      <div className="mt-6 flex flex-wrap gap-3">
+        {canRetry && (
+          <button type="button" onClick={onRetry} className="btn-primary touch-manipulation pointer-coarse:min-h-touch">
+            Try again
+          </button>
+        )}
+        <BackLink back={back} className="btn-secondary touch-manipulation pointer-coarse:min-h-touch">
+          <ArrowLeft size={16} aria-hidden="true" />
+          {back.label}
+        </BackLink>
+      </div>
     </div>
   );
 }

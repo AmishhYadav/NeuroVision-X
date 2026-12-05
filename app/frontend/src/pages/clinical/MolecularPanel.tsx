@@ -27,9 +27,11 @@ interface MolecularPanelProps {
 }
 
 // 16 px on touch devices: iOS Safari zooms the page when a control under 16 px
-// takes focus. A mouse keeps the compact 12 px. Touch also gets a 44 px hit area.
+// takes focus. The size is a literal 16px on purpose: the root font size here is
+// 15px, so `text-base` (1rem) computes to 15px and does not stop the zoom. A mouse
+// keeps the compact text-xs. Touch also gets a 44 px hit area.
 const SELECT_CLASSES =
-  "bg-surface-panel border border-surface-seam rounded-sm px-2 py-1 text-base pointer-fine:text-xs pointer-coarse:min-h-11 text-text-primary disabled:cursor-not-allowed disabled:text-text-dim";
+  "bg-surface-panel border border-surface-seam rounded-sm px-2 py-1 text-xs pointer-coarse:text-[16px] pointer-coarse:min-h-touch text-text-primary disabled:cursor-not-allowed disabled:text-text-dim";
 
 /** The AI-estimate slot for one marker - greyed, and always the server's own words (see the module docstring). */
 function AiEstimateLine({ aiEstimate }: { aiEstimate: { status: string } | null }) {
@@ -112,8 +114,12 @@ function MarkerRow({
         onChange={onChange}
       />
       <AiEstimateLine aiEstimate={aiEstimate} />
-      <details className="mt-1">
-        <summary className="cursor-pointer select-none text-xs text-text-secondary">What this means</summary>
+      <details className="mt-1 pointer-coarse:mt-0">
+        {/* On touch the padding grows the summary to a 44 px hit area (it is a list-item, so
+            min-height would leave the text stuck to the top edge). */}
+        <summary className="cursor-pointer select-none text-xs text-text-secondary pointer-coarse:py-4">
+          What this means
+        </summary>
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">{meaning}</p>
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">{cnsRole}</p>
       </details>

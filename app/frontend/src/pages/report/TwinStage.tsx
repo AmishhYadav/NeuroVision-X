@@ -52,8 +52,13 @@ export function TwinStage({ twin, shot, hud }: { twin: ReportTwin; shot: TwinSho
       aria-label="3D view of this case, following the chapter you are reading"
       // Phones: pinned to the top, above the chapters (order-first), 42% of the screen. Wide: the right grid column,
       // sticky and full height. z-20 on phones keeps scrolling text behind it.
-      className={`sticky top-0 z-20 order-first isolate overflow-hidden border-b border-surface-seam bg-surface-viewport print:hidden lg:z-0 lg:order-none lg:col-start-2 lg:row-start-1 lg:h-dvh lg:self-start lg:border-b-0 lg:border-l ${
-        unavailable ? "h-16" : "h-[42dvh]"
+      // Unavailable: a one-line strip at every width (on a wide screen the page drops its second column, so the
+      // strip runs across the top above a centred report instead of leaving a tall empty pane). `lg:relative`, not static:
+      // the strip's content is absolutely positioned and must stay inside it.
+      className={`sticky top-0 z-20 order-first isolate overflow-hidden border-b border-surface-seam bg-surface-viewport print:hidden ${
+        unavailable
+          ? "h-16 lg:relative lg:col-start-1 lg:row-start-1 lg:h-14"
+          : "h-[42dvh] lg:z-0 lg:order-none lg:col-start-2 lg:row-start-1 lg:h-dvh lg:self-start lg:border-b-0 lg:border-l"
       }`}
     >
       <div className="absolute inset-0">

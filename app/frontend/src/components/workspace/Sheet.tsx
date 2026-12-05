@@ -105,7 +105,7 @@ export function Sheet({ open, onClose, title, children, side = "right" }: SheetP
                 type="button"
                 onClick={onClose}
                 aria-label={`Close ${title}`}
-                className="ml-auto inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary pointer-coarse:h-11 pointer-coarse:w-11"
+                className="ml-auto inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary pointer-coarse:h-touch pointer-coarse:w-touch"
               >
                 <X size={16} aria-hidden="true" />
               </button>

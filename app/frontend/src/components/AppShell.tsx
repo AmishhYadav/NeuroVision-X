@@ -9,6 +9,7 @@ import { Brain } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { getHealth, type HealthResponse } from "../api";
 import { DISCLAIMER } from "../lib/disclaimer";
+import { DisclaimerStrip } from "./DisclaimerStrip";
 import { navigateTo } from "../lib/navigate";
 import { NAV_ITEMS, apiStatus, isPlainLeftClick, navKeyForPath } from "../lib/shellStatus";
 
@@ -103,7 +104,7 @@ export function AppShell({
                     navigateTo(item.href);
                   }
                 }}
-                className={`relative shrink-0 py-3 text-sm md:py-4 whitespace-nowrap ${
+                className={`relative shrink-0 py-3 text-sm md:py-4 whitespace-nowrap pointer-coarse:inline-flex pointer-coarse:min-h-touch pointer-coarse:items-center pointer-coarse:py-0 ${
                   isActive ? "text-text-primary" : "text-text-secondary hover:text-text-primary"
                 }`}
               >
@@ -130,7 +131,7 @@ export function AppShell({
       <main className={fullHeight ? "min-h-0 flex-1" : "flex-1"}>{children}</main>
 
       {fullHeight ? (
-        <div className="shrink-0 border-t border-surface-seam px-4 py-1 text-[11px] text-text-dim">{DISCLAIMER}</div>
+        <DisclaimerStrip />
       ) : (
         <footer className="relative z-10 border-t border-surface-seam bg-surface-page">
           <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 md:flex-row md:items-start md:justify-between">

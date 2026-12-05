@@ -45,7 +45,7 @@ export function InputQCPanel({ title, report }: { title: string; report: InputQC
           {notOk.length > 0 && <ul className="mt-3 flex flex-col gap-3">{notOk.map(renderFinding)}</ul>}
           {ok.length > 0 && (
             <details className="mt-3">
-              <summary className="cursor-pointer text-xs text-text-secondary select-none">
+              <summary className="cursor-pointer text-xs text-text-secondary select-none pointer-coarse:leading-(--spacing-touch)">
                 {ok.length} {ok.length === 1 ? "check" : "checks"} passed
               </summary>
               <ul className="mt-2 flex flex-col gap-3">{ok.map(renderFinding)}</ul>

@@ -69,6 +69,11 @@
 
   --radius-xl: 10px;
 
+  /* Minimum touch target. The root font size is 15px, so Tailwind's rem-based
+     `min-h-11` computes to 41.25px, not 44. Use `pointer-coarse:min-h-touch`
+     (and h-/w-/min-w-touch) wherever a control must reach 44px on touch. */
+  --spacing-touch: 44px;
+
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 
   /* Old landing aliases → the same dark tokens. */

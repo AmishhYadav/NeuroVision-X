@@ -42,3 +42,50 @@ export function classifyReportError(err: unknown): ClassifiedReportError {
     message: err instanceof Error ? err.message : "Failed to load report.",
   };
 }
+
+/** Which kind of report page is showing: a research test case, or a clinical job (study). */
+export type ReportSourceKind = "case" | "job";
+
+/** What the report page says when it has no report to show. `message` is plain prose for a reader, never a command or a server string. */
+export interface ReportStatusCopy {
+  title: string;
+  message: string;
+}
+
+/**
+ * The words for a report that did not load. The same 404 means different things
+ * for the two sources (a research case has no report; a job id is unknown), so
+ * the copy depends on `kind`. For not-found and unreachable the server's own
+ * detail is deliberately not shown: it names a file path or a job id that a
+ * reader cannot act on. The other two statuses keep their classified message.
+ */
+export function reportStatusCopy(
+  status: Exclude<ReportPanelStatus, "loading" | "loaded">,
+  kind: ReportSourceKind,
+  classifiedMessage: string | null,
+): ReportStatusCopy {
+  switch (status) {
+    case "not_found":
+      return kind === "job"
+        ? {
+            title: "This study isn't available",
+            message:
+              "We can't find a report for this study. The link may be wrong, or the study may have been removed.",
+          }
+        : {
+            title: "No report for this case",
+            message:
+              "We don't have a report for this case. Check the case id, or pick another case in the viewer: reports exist only for the cases in the research test set.",
+          };
+    case "unreachable":
+      return {
+        title: "Can't reach the server",
+        message:
+          "The report can't load because the app couldn't reach its server. Check that it is running, then try again.",
+      };
+    case "server_error":
+      return { title: "The report couldn't be loaded", message: classifiedMessage ?? "Failed to load report." };
+    case "invalid":
+      return { title: "The report couldn't be read", message: classifiedMessage ?? "Failed to load report." };
+  }
+}

@@ -22,6 +22,8 @@ import {
   shortestAngle,
   structureTarget,
   tumourTarget,
+  TURNTABLE_RATE,
+  turntableStep,
   twinAxes,
   unionBounds,
   viewAngles,
@@ -228,6 +230,18 @@ describe("bounds and focus", () => {
     expect(focusKey({ tumourClass: "oedema" })).toBe(focusKey({ tumourClass: "oedema" }));
     expect(focusKey({ structure: 4 })).not.toBe(focusKey({ structure: 5 }));
     expect(focusKey("brain")).not.toBe(focusKey("tumour"));
+  });
+});
+
+describe("turntableStep", () => {
+  it("turns at the turntable rate while nothing stops it", () => {
+    expect(turntableStep(0.5, { reducedMotion: false, userInteracted: false })).toBeCloseTo(TURNTABLE_RATE * 0.5, 12);
+  });
+  it("never turns under reduced motion", () => {
+    expect(turntableStep(0.5, { reducedMotion: true, userInteracted: false })).toBe(0);
+  });
+  it("stops once the user has touched the view", () => {
+    expect(turntableStep(0.5, { reducedMotion: false, userInteracted: true })).toBe(0);
   });
 });
 
