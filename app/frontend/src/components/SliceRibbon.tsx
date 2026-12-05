@@ -146,7 +146,6 @@ export function SliceRibbon({
     const observer = new ResizeObserver(() => drawRef.current());
     observer.observe(container);
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const scrubFromEvent = (e: { clientX: number }) => {

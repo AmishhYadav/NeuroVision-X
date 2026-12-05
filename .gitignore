@@ -26,6 +26,7 @@
 # the FastAPI server mounts exactly that directory; a stray `dist/` elsewhere
 # is not the same thing and should not be silently ignored.
 app/frontend/node_modules/
+app/frontend/tools/lint/node_modules/
 app/frontend/dist/
 # tsc -b incremental state. Machine-local and rewritten on every build.
 app/frontend/*.tsbuildinfo

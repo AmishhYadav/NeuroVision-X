@@ -146,7 +146,6 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
       tumorMask: opaque(predictionMask!.data),
       tumorSource: "prediction",
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [twinMounted, geometry, volumes, predictionMask, jobId]);
 
   // Which atlas structures get a shell: the report's own top rows plus any the

@@ -43,7 +43,7 @@ Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per 
 | 3.4 | **DONE 2026-12-05** — Build warns one chunk is over 500 kB | `vite.config.ts` manualChunks / check which page grew |
 | 3.5 | **DONE 2026-12-05** — Pre-existing: AppShell nav truncates "Case viewer" to "Ca" at 820 px | `components/AppShell.tsx` |
 | 3.6 | **DONE 2026-12-05** — Pre-existing: MolecularPanel selects use 12 px text, which zooms iOS Safari | `pages/clinical/MolecularPanel.tsx` (≥16 px on inputs) |
-| 3.7 | **Author approved 2026-12-05: add ESLint + Prettier.** No `lint` script in `package.json` (no ESLint/Prettier for the frontend) | Ask before adding a dependency |
+| 3.7 | **DONE 2026-12-05** — ESLint lives in `tools/lint/` with its own TypeScript 6 (typescript-eslint supports < 6.1; the app stays on TS 7). `npm run lint:install` once, then `npm run lint`; Prettier via `npm run format`. 0 errors; 16 warnings left deliberately (15 react-refresh dev-only HMR, 1 exhaustive-deps `planeCounts` in ClinicalStudyViewer - deps not changed without a behaviour check). No `lint` script in `package.json` (no ESLint/Prettier for the frontend) | Ask before adding a dependency |
 | 3.8 | **DONE 2026-12-05** — After 1.2, `Viewport`, `ViewportGrid`, `Header`, `useResponsiveLayout` look unused by `/app` (`ViewportGrid` still imported by `ReportPanel.tsx` — check whether that is itself live). Delete what is dead | `src/components/`, `src/hooks/` |
 | 3.9 | **DONE 2026-12-05** — `/app` at 390 px: Compare, lens and View controls stack on three ragged rows | `src/pages/viewer/CaseWorkspace.tsx` |
 

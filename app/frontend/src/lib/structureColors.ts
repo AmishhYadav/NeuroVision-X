@@ -24,9 +24,10 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
   const m = l - c / 2;
-  let r = 0;
-  let g = 0;
-  let b = 0;
+  // Every branch below assigns all three, so no initial value is needed.
+  let r: number;
+  let g: number;
+  let b: number;
   if (hue < 60) {
     [r, g, b] = [c, x, 0];
   } else if (hue < 120) {

@@ -107,7 +107,6 @@ export function SliceCanvas({
     off.height = imgData.height;
     off.getContext("2d")?.putImageData(imgData, 0, 0);
     draw();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plane, shape, sliceIndex, image, predictionMask, labelMask, uncertainty, overlayMode, showTruthOutline, overlayOpacity, showUncertainty, uncertaintyOpacity]);
 
   // Redraw (no recompute) whenever the box resizes - which includes the end of
@@ -118,7 +117,6 @@ export function SliceCanvas({
     const observer = new ResizeObserver(() => draw());
     observer.observe(container);
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
