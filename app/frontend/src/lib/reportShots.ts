@@ -11,9 +11,9 @@
 //     interpretReport (or a name from humanStructureName). Nothing is worded
 //     or computed here.
 //  2. Sides come from the report (burden.laterality, the atlas table's own
-//     laterality field) and from the unit-tested twinShots views - never from
-//     the scene's internal "left"/"right" mesh groups, which are named the
-//     wrong way round for historical reasons (scene +X is the patient's LEFT).
+//     laterality field) and from the unit-tested twinShots views, never from
+//     the scene's raw X sign (scene +X is the patient's LEFT; the scene's
+//     hemisphere groups are named for the patient since 2026-12-05).
 import type { AtlasStructureRow, ReportResponse } from "../api";
 import type { ClassName } from "../workers/twinMesh.worker";
 import { selectStructures, structureIndexForName } from "./atlasSelection";
@@ -319,6 +319,10 @@ export function shotsForReport(
             brainOpacity: 0.25,
             visibleStructures: NO_SHELLS,
             autoRotate: true,
+            // The page's opening move: in from far away, starting nearer the front and sweeping
+            // round to the tumour's side (-55 degrees of azimuth is toward the patient's right,
+            // so the sweep ends on the left; a right-sided tumour mirrors it).
+            flyIn: { distanceScale: 2.4, swingDeg: side === "right" ? 55 : -55, durationS: 2.2 },
           },
           caption: showing("the whole marked region, all three tissue classes"),
         });
@@ -345,30 +349,38 @@ export function shotsForReport(
       case "location": {
         const epi = epicentreIndex(report, atlasTable);
         const epiName = report.involvement?.epicentre?.epicentre_structure;
+        const lit = epi !== null && selected.has(epi);
         const share = section.facts.find((f) => f.label.startsWith("Share on the"));
         const distance = factOf(section, "Distance from epicentre to that structure");
+        // The structure's hemisphere, from the atlas table first (the same field the regions steps use),
+        // then from the report's own epicentre block.
+        const epiSide =
+          (epi !== null ? table.find((t) => t.index === epi)?.laterality : null) ??
+          report.involvement?.epicentre?.epicentre_laterality;
         out.push({
           sectionId: "location",
           shot: {
             id: "location",
-            view: "front",
+            // Oblique, from the epicentre structure's own side. A straight front view put the tumour
+            // between the camera and a deep structure, which read as a dark blob; from its own side the
+            // structure sits beside the tumour. This gives up the front view that showed the midline, so
+            // the midline plane is not drawn (author's call, 2026-12-05). The oblique "tumour side" view
+            // is the fallback when the structure is on the midline or the report names none.
+            view: lit ? structureView(typeof epiSide === "string" ? epiSide : null, side) : tumourView(side),
             focus: "brain",
             zoom: 1,
-            // Seen from the front the tumour sits between the camera and a deep structure,
-            // so it is faded (the occlusion rule) and the shell kept light.
-            brainOpacity: 0.14,
+            brainOpacity: 0.1,
+            // The tumour classes stay faint so they never hide the structure (the occlusion rule).
             classOpacity: { necrotic: 0.12, oedema: 0.12, enhancing: 0.12 },
-            visibleStructures: epi !== null && selected.has(epi) ? [epi] : NO_SHELLS,
-            highlightStructure: epi !== null && selected.has(epi) ? epi : null,
-            midline: true,
+            visibleStructures: lit ? [epi] : NO_SHELLS,
+            highlightStructure: lit ? epi : null,
           },
-          caption:
-            epi !== null && selected.has(epi) && typeof epiName === "string"
-              ? highlighted(
-                  `${humanStructureName(epiName)}, the epicentre structure`,
-                  distance ? `${distance.label}: ${distance.value}` : undefined,
-                )
-              : showing("the whole marked region against the midline", share ? `${share.label}: ${share.value}` : undefined),
+          caption: lit && typeof epiName === "string"
+            ? highlighted(
+                `${humanStructureName(epiName)}, the epicentre structure`,
+                distance ? `${distance.label}: ${distance.value}` : undefined,
+              )
+            : showing("the whole marked region", share ? `${share.label}: ${share.value}` : undefined),
         });
         break;
       }

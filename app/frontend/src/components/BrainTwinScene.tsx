@@ -28,7 +28,7 @@
 // the scene animates to each shot. With no shot (or null) none of that code
 // runs and the scene behaves exactly as described above. `chrome="minimal"`
 // hides the scene's own overlay UI so the parent can draw its own.
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -139,8 +139,10 @@ export interface TwinActiveLayer {
 }
 
 interface TwinGeometries {
-  brainLeft: THREE.BufferGeometry;
+  /** The patient's RIGHT hemisphere: the scene X < 0 half (+X = patient left, twinGeometry.ts). */
   brainRight: THREE.BufferGeometry;
+  /** The patient's LEFT hemisphere: the scene X >= 0 half. */
+  brainLeft: THREE.BufferGeometry;
   tumor: Partial<Record<ClassName, THREE.BufferGeometry>>;
 }
 
@@ -420,8 +422,8 @@ function useTwinMesh(
       if (buf) tumor[name as ClassName] = toGeometry(buf);
     }
     return {
-      brainLeft: toGeometry(result.brainLeft),
       brainRight: toGeometry(result.brainRight),
+      brainLeft: toGeometry(result.brainLeft),
       tumor,
     };
   }, [result]);
@@ -432,8 +434,8 @@ function useTwinMesh(
   useEffect(() => {
     if (!geometries) return;
     return () => {
-      geometries.brainLeft.dispose();
       geometries.brainRight.dispose();
+      geometries.brainLeft.dispose();
       for (const g of Object.values(geometries.tumor)) g?.dispose();
     };
   }, [geometries]);
@@ -524,8 +526,8 @@ function TwinModel({
   const colorsByClass = colorsHandle?.value ?? null;
   const structureGeometries = structureHandle?.value ?? null;
   const groupRef = useRef<THREE.Group>(null);
-  const leftRef = useRef<THREE.Group>(null);
   const rightRef = useRef<THREE.Group>(null);
+  const leftRef = useRef<THREE.Group>(null);
   const userInteractedRef = useRef(false);
 
   // Directed mode only. `registry` lists the meshes the director fades;
@@ -558,11 +560,11 @@ function TwinModel({
       });
     }
     const targetShift = separated ? HEMISPHERE_GAP : 0;
-    if (leftRef.current) {
-      leftRef.current.position.x = THREE.MathUtils.damp(leftRef.current.position.x, -targetShift, 4, delta);
-    }
     if (rightRef.current) {
-      rightRef.current.position.x = THREE.MathUtils.damp(rightRef.current.position.x, targetShift, 4, delta);
+      rightRef.current.position.x = THREE.MathUtils.damp(rightRef.current.position.x, -targetShift, 4, delta);
+    }
+    if (leftRef.current) {
+      leftRef.current.position.x = THREE.MathUtils.damp(leftRef.current.position.x, targetShift, 4, delta);
     }
   });
 
@@ -630,8 +632,8 @@ function TwinModel({
   // is separated, this clips the tumour meshes so the cross-section of all
   // three classes is visible through the gap. The plane normal points +X,
   // removing the +X half of each tumour mesh, which exposes the interior
-  // from the left-hemisphere gap (the camera's natural viewing angle when
-  // orbiting a separated brain). When not separated, no clipping is applied.
+  // from the patient-left side of the gap (the camera's natural viewing angle
+  // when orbiting a separated brain). When not separated, no clipping is applied.
   const tumorClipPlanes = useMemo(
     () => [new THREE.Plane(new THREE.Vector3(1, 0, 0), 0)],
     [],
@@ -641,31 +643,29 @@ function TwinModel({
 
   // Which hemisphere group each structure shell belongs to, so it slides
   // apart WITH that hemisphere when the brain is separated (same rule the
-  // worker's splitMesh uses for the brain itself: scene X < 0 goes in the
-  // group named "left" here). NOTE: twinGeometry.ts defines +X = patient LEFT,
-  // so that X < 0 group is anatomically the patient's RIGHT hemisphere. The
-  // names are historical and only the grouping matters here; directed shots
-  // never use them (they get anatomical directions from lib/twinShots.ts). Computed once per
-  // structureGeometries change via computeBoundingBox() rather than on every
-  // frame - a structure shell's geometry never moves once meshed, only the
-  // group it sits in does.
+  // worker's splitMesh uses for the brain itself). twinGeometry.ts defines
+  // +X = patient LEFT, so scene X < 0 is the patient's RIGHT hemisphere and
+  // X >= 0 the patient's LEFT. The names here follow the patient, not the
+  // screen. Computed once per structureGeometries change via
+  // computeBoundingBox() rather than on every frame - a structure shell's
+  // geometry never moves once meshed, only the group it sits in does.
   const structureSides = useMemo(() => {
-    const sides = new Map<number, "left" | "right">();
+    const sides = new Map<number, "right" | "left">();
     if (!structureGeometries) return sides;
     for (const [index, geom] of structureGeometries) {
       geom.computeBoundingBox();
       const bbox = geom.boundingBox;
       const centerX = bbox ? (bbox.min.x + bbox.max.x) / 2 : 0;
-      sides.set(index, centerX < 0 ? "left" : "right");
+      sides.set(index, centerX < 0 ? "right" : "left");
     }
     return sides;
   }, [structureGeometries]);
 
-  const leftStructures: [number, THREE.BufferGeometry][] = [];
   const rightStructures: [number, THREE.BufferGeometry][] = [];
+  const leftStructures: [number, THREE.BufferGeometry][] = [];
   if (structureGeometries) {
     for (const [index, geom] of structureGeometries) {
-      (structureSides.get(index) === "left" ? leftStructures : rightStructures).push([index, geom]);
+      (structureSides.get(index) === "right" ? rightStructures : leftStructures).push([index, geom]);
     }
   }
 
@@ -741,34 +741,11 @@ function TwinModel({
         userInteractedRef.current = true;
       }}
     >
-      <group ref={leftRef}>
+      <group ref={rightRef}>
         {/* Back-side pass first (far wall), then front-side (near wall). */}
         <mesh
           ref={(m) => {
             registry.shell[0] = m;
-          }}
-          geometry={geometries.brainLeft}
-          material={shellBackMaterial}
-          renderOrder={0}
-        />
-        <mesh
-          ref={(m) => {
-            registry.shell[1] = m;
-          }}
-          geometry={geometries.brainLeft}
-          material={shellFrontMaterial}
-          renderOrder={1}
-          onClick={(e: ThreeEvent<MouseEvent>) => {
-            e.stopPropagation();
-            onToggleSeparate();
-          }}
-        />
-        {leftStructures.map(([index, geom]) => renderStructureMesh(index, geom))}
-      </group>
-      <group ref={rightRef}>
-        <mesh
-          ref={(m) => {
-            registry.shell[2] = m;
           }}
           geometry={geometries.brainRight}
           material={shellBackMaterial}
@@ -776,7 +753,7 @@ function TwinModel({
         />
         <mesh
           ref={(m) => {
-            registry.shell[3] = m;
+            registry.shell[1] = m;
           }}
           geometry={geometries.brainRight}
           material={shellFrontMaterial}
@@ -787,6 +764,29 @@ function TwinModel({
           }}
         />
         {rightStructures.map(([index, geom]) => renderStructureMesh(index, geom))}
+      </group>
+      <group ref={leftRef}>
+        <mesh
+          ref={(m) => {
+            registry.shell[2] = m;
+          }}
+          geometry={geometries.brainLeft}
+          material={shellBackMaterial}
+          renderOrder={0}
+        />
+        <mesh
+          ref={(m) => {
+            registry.shell[3] = m;
+          }}
+          geometry={geometries.brainLeft}
+          material={shellFrontMaterial}
+          renderOrder={1}
+          onClick={(e: ThreeEvent<MouseEvent>) => {
+            e.stopPropagation();
+            onToggleSeparate();
+          }}
+        />
+        {leftStructures.map(([index, geom]) => renderStructureMesh(index, geom))}
       </group>
 
       {/* Tumour meshes render AFTER the atlas shells above (JSX/paint order),
@@ -904,6 +904,14 @@ export interface BrainTwinSceneProps {
    * on the canvas could not scroll the page either. Drag-to-orbit stays.
    */
   allowZoom?: boolean;
+  /**
+   * What to show while the geometry is being meshed, in place of the scene's
+   * own plain "Reconstructing this case's geometry…" sentence. A host that
+   * already has a loading placeholder for the earlier (data-loading) phase
+   * passes the same one here, so a single placeholder covers both phases.
+   * Absent = the sentence.
+   */
+  loadingSlot?: ReactNode;
 }
 
 export function BrainTwinScene({
@@ -918,6 +926,7 @@ export function BrainTwinScene({
   shot = null,
   chrome = "full",
   allowZoom = true,
+  loadingSlot,
 }: BrainTwinSceneProps) {
   const { result, geometries, computing, activeLayerScalars, structureGeometries } = useTwinMesh(
     input,
@@ -965,7 +974,7 @@ export function BrainTwinScene({
   // geometry (bounding boxes), so it is right for THIS case's brain and tumour.
   const brainBounds = useMemo(() => {
     if (!geometries) return null;
-    const parts = [boundsOf(geometries.brainLeft), boundsOf(geometries.brainRight)];
+    const parts = [boundsOf(geometries.brainRight), boundsOf(geometries.brainLeft)];
     return unionBounds(parts.filter((b): b is Bounds => b !== null));
   }, [geometries]);
 
@@ -979,7 +988,7 @@ export function BrainTwinScene({
       if (b) tumour[cls] = b;
     }
     // A shell lives inside a hemisphere group that slides sideways when the
-    // brain is separated (X < 0 group moves -GAP, the other +GAP), so its
+    // brain is separated (the patient-right X < 0 group moves -GAP, the other +GAP), so its
     // world position is its mesh position plus that slide. Same side rule as
     // TwinModel's structureSides.
     const structures = new Map<number, Bounds>();
@@ -1112,13 +1121,20 @@ export function BrainTwinScene({
         </div>
       )}
 
-      {!geometries && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-xs text-text-dim">
-            {computing ? "Reconstructing this case's geometry…" : "Pick a case to build its twin."}
-          </span>
-        </div>
-      )}
+      {!geometries &&
+        // `input !== null` as well as `computing`: `computing` is set in an
+        // effect, one frame after the input arrives, and in that frame a slot
+        // host would otherwise flash "Pick a case" between its own placeholder
+        // and this one.
+        (loadingSlot && (computing || input !== null) ? (
+          <div className="absolute inset-0">{loadingSlot}</div>
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="text-xs text-text-dim">
+              {computing ? "Reconstructing this case's geometry…" : "Pick a case to build its twin."}
+            </span>
+          </div>
+        ))}
 
       {showChrome && geometries && (
         <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-18rem)] truncate text-xs text-text-dim">

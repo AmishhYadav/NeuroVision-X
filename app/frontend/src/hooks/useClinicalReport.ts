@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchClinicalReport, type ReportResponse } from "../api";
-import { classifyReportError } from "../lib/reportStatus";
-import type { ReportPanelStatus } from "../components/ReportPanel";
+import { classifyReportError, type ReportPanelStatus } from "../lib/reportStatus";
 
 export interface ClinicalReportState {
   status: ReportPanelStatus;

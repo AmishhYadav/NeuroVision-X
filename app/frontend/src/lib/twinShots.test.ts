@@ -10,10 +10,13 @@ import {
   clampPhi,
   dampAngle,
   dampValue,
+  easeOutCubic,
+  flyInAt,
   focusKey,
   frameDistance,
   isHidden,
   midlineTarget,
+  mix,
   resolveFocusBounds,
   shellTarget,
   shortestAngle,
@@ -25,6 +28,7 @@ import {
   viewDirection,
   viewSpherical,
   type Bounds,
+  type ShotFlyIn,
   type TwinShot,
   type Vec3,
 } from "./twinShots";
@@ -326,5 +330,46 @@ describe("appearance targets", () => {
   it("midline is 0 or 1", () => {
     expect(midlineTarget(base)).toBe(0);
     expect(midlineTarget({ ...base, midline: true })).toBe(1);
+  });
+});
+
+describe("fly-in", () => {
+  const fly: ShotFlyIn = { distanceScale: 2.4, swingDeg: -55, durationS: 2 };
+
+  it("easeOutCubic runs 0 to 1, fast first, and clamps outside 0..1", () => {
+    expect(easeOutCubic(0)).toBe(0);
+    expect(easeOutCubic(1)).toBe(1);
+    expect(easeOutCubic(0.5)).toBeGreaterThan(0.5); // ease-OUT: more than half done at half time
+    expect(easeOutCubic(-1)).toBe(0);
+    expect(easeOutCubic(3)).toBe(1);
+  });
+
+  it("mix lands exactly on the target at 1 (so arrival can be tested with ===)", () => {
+    expect(mix(3, 7, 0)).toBe(3);
+    expect(mix(0.1, 0.7, 1)).toBe(0.7);
+    expect(mix(0, 10, 0.25)).toBeCloseTo(2.5);
+  });
+
+  it("starts distanceScale times as far and swingDeg of azimuth away, and ends exactly on the goal", () => {
+    const axes = twinAxes();
+    const goalView = { azimuthDeg: 40, elevationDeg: 18 };
+    const goalTheta = viewSpherical(goalView, axes).theta;
+    const start = flyInAt(fly, 0, 3, goalTheta);
+    expect(start.radius).toBeCloseTo(3 * 2.4);
+    // The start azimuth is the goal's minus 55 degrees: read it back through the real view maths.
+    const expected = viewSpherical({ azimuthDeg: 40 - 55, elevationDeg: 18 }, axes).theta;
+    expect(shortestAngle(start.theta, expected)).toBeCloseTo(0, 6);
+    const end = flyInAt(fly, 1, 3, goalTheta);
+    expect(end.radius).toBe(3);
+    expect(end.theta).toBe(goalTheta);
+  });
+
+  it("only ever closes in: the radius never grows as time passes", () => {
+    let last = Infinity;
+    for (let i = 0; i <= 20; i++) {
+      const { radius } = flyInAt(fly, i / 20, 3, 0);
+      expect(radius).toBeLessThanOrEqual(last);
+      last = radius;
+    }
   });
 });

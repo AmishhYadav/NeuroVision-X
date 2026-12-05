@@ -59,7 +59,15 @@ export function TwinStage({ twin, shot, hud }: { twin: ReportTwin; shot: TwinSho
       <div className="absolute inset-0">
         {twin.status === "ready" && twin.input ? (
           <Suspense fallback={<StagePlaceholder message="Building the 3D view…" />}>
-            <BrainTwinScene input={twin.input} atlas={twin.atlas} shot={shot} chrome="minimal" allowZoom={false} />
+            <BrainTwinScene
+              input={twin.input}
+              atlas={twin.atlas}
+              shot={shot}
+              chrome="minimal"
+              allowZoom={false}
+              // Same placeholder as before the data arrived, so the stage does not swap to the scene's plain sentence while it meshes.
+              loadingSlot={<StagePlaceholder message="Building the 3D view…" />}
+            />
           </Suspense>
         ) : unavailable ? (
           <p role="status" className="flex h-full items-center justify-center px-6 text-center text-xs text-text-dim lg:text-sm">

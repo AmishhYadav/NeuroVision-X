@@ -1,6 +1,6 @@
 import { humanStructureName } from "../../lib/reportInterpretation";
 import type { BurdenBlock, ReportResponse } from "../../api";
-import type { ReportPanelStatus } from "../../components/ReportPanel";
+import type { ReportPanelStatus } from "../../lib/reportStatus";
 import { formatPercent, formatVolumeMl } from "../../lib/report";
 import { CountUp, GrowIn, Rise } from "../../components/workspace/motionKit";
 

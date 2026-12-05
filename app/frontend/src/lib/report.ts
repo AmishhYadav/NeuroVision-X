@@ -1,5 +1,5 @@
 // Pure formatting, labelling and validation logic for the Phase 4 structured
-// report panel. No React, no fetch - `ReportPanel.tsx` is a thin renderer
+// report panel. No React, no fetch - the report views are thin renderers
 // that maps over what this module returns, and every branch here is unit
 // tested directly (see report.test.ts), the same split as render.ts /
 // slicing.ts already use for the viewer.

@@ -103,7 +103,7 @@ export function structureName(table: AtlasStructureRow[] | null, index: number):
 /**
  * The atlas index for structure `name` (exact match), or `null` if `table`
  * is null or has no row with that name. Inverse of `structureName` - used to
- * turn a hovered/clicked `ReportPanel` row (which only carries a name) back
+ * turn a hovered/clicked report structure row (which only carries a name) back
  * into the index `BrainTwinScene`'s `highlightedStructure` prop expects.
  */
 export function structureIndexForName(table: AtlasStructureRow[] | null, name: string): number | null {

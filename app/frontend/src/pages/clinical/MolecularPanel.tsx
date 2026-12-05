@@ -1,5 +1,5 @@
 // T5.6 of docs/archive/tool_completion_plan.md - the "Confirmed pathology"
-// panel `ReportPanel` mounts on a clinical job's report. This is the most
+// panel the clinical workspace's Pathology tab mounts for a job's report. This is the most
 // diagnosis-shaped surface in the tool, so the copy discipline in CLAUDE.md
 // is load-bearing here specifically:
 //
@@ -26,8 +26,10 @@ interface MolecularPanelProps {
   molecular: ReportMolecular;
 }
 
+// 16 px on touch devices: iOS Safari zooms the page when a control under 16 px
+// takes focus. A mouse keeps the compact 12 px. Touch also gets a 44 px hit area.
 const SELECT_CLASSES =
-  "bg-surface-panel border border-surface-seam rounded-sm px-2 py-1 text-xs text-text-primary disabled:cursor-not-allowed disabled:text-text-dim";
+  "bg-surface-panel border border-surface-seam rounded-sm px-2 py-1 text-base pointer-fine:text-xs pointer-coarse:min-h-11 text-text-primary disabled:cursor-not-allowed disabled:text-text-dim";
 
 /** The AI-estimate slot for one marker - greyed, and always the server's own words (see the module docstring). */
 function AiEstimateLine({ aiEstimate }: { aiEstimate: { status: string } | null }) {

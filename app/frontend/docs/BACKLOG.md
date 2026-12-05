@@ -29,23 +29,23 @@ Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per 
 
 | # | Item | Options / recommendation |
 |---|---|---|
-| 2.1 | **Author 2026-12-05: oblique view (recommended).** Report "Where it is" chapter: the epicentre structure (putamen/caudate) sits behind the tumour and reads as a dark blob from the front | Recommended: oblique view toward the structure's side; loses the front view with the midline. Change is only view/opacity in `src/lib/reportShots.ts` |
+| 2.1 | **DONE 2026-12-05** — **Author 2026-12-05: oblique view (recommended).** Report "Where it is" chapter: the epicentre structure (putamen/caudate) sits behind the tumour and reads as a dark blob from the front | Recommended: oblique view toward the structure's side; loses the front view with the midline. Change is only view/opacity in `src/lib/reportShots.ts` |
 | 2.2 | **CLOSED 2026-12-05 — author chose look over fidelity: keep ACES tone mapping, no change.** Enhancing tumour renders slightly amber in 3D vs the legend's #D55E00 (R3F's default ACES tone mapping, every twin view) | Turning tone mapping off (`flat`) + lower lights was tried 2026-12-04: colours truer but the whole twin duller; reverted. Decide look vs. fidelity |
-| 2.3 | **Author 2026-12-05: yes, a long approach.** Report hero "fly in from far" is a short move | A long approach needs a start-pose option in `TwinShotRig.tsx` |
+| 2.3 | **DONE 2026-12-05** — **Author 2026-12-05: yes, a long approach.** Report hero "fly in from far" is a short move | A long approach needs a start-pose option in `TwinShotRig.tsx` |
 
 ## 3. Polish / known defects
 
 | # | Item | Where |
 |---|---|---|
-| 3.1 | While the twin meshes, `BrainTwinScene` still shows its own plain "Reconstructing this case's geometry…" text; the workspace's animated placeholder only covers the volume-loading phase | Add a `loadingSlot` prop to `BrainTwinScene` |
-| 3.2 | Clinical workspace: with a lens on, the legend appears twice (over the twin and in the Lens tab) | `pages/clinical/workspace/StageGrid.tsx` / twin `chrome` |
-| 3.3 | Worker and scene call the scene-X<0 hemisphere group "left"; it is the patient's RIGHT (+X = patient left per `twinGeometry.ts`). Cosmetic, nothing user-facing reads it | `workers/twinMesh.worker.ts` `splitMesh`, `BrainTwinScene.tsx` |
-| 3.4 | Build warns one chunk is over 500 kB | `vite.config.ts` manualChunks / check which page grew |
-| 3.5 | Pre-existing: AppShell nav truncates "Case viewer" to "Ca" at 820 px | `components/AppShell.tsx` |
-| 3.6 | Pre-existing: MolecularPanel selects use 12 px text, which zooms iOS Safari | `pages/clinical/MolecularPanel.tsx` (≥16 px on inputs) |
+| 3.1 | **DONE 2026-12-05** — While the twin meshes, `BrainTwinScene` still shows its own plain "Reconstructing this case's geometry…" text; the workspace's animated placeholder only covers the volume-loading phase | Add a `loadingSlot` prop to `BrainTwinScene` |
+| 3.2 | **DONE 2026-12-05** — Clinical workspace: with a lens on, the legend appears twice (over the twin and in the Lens tab) | `pages/clinical/workspace/StageGrid.tsx` / twin `chrome` |
+| 3.3 | **DONE 2026-12-05** — Worker and scene call the scene-X<0 hemisphere group "left"; it is the patient's RIGHT (+X = patient left per `twinGeometry.ts`). Cosmetic, nothing user-facing reads it | `workers/twinMesh.worker.ts` `splitMesh`, `BrainTwinScene.tsx` |
+| 3.4 | **DONE 2026-12-05** — Build warns one chunk is over 500 kB | `vite.config.ts` manualChunks / check which page grew |
+| 3.5 | **DONE 2026-12-05** — Pre-existing: AppShell nav truncates "Case viewer" to "Ca" at 820 px | `components/AppShell.tsx` |
+| 3.6 | **DONE 2026-12-05** — Pre-existing: MolecularPanel selects use 12 px text, which zooms iOS Safari | `pages/clinical/MolecularPanel.tsx` (≥16 px on inputs) |
 | 3.7 | **Author approved 2026-12-05: add ESLint + Prettier.** No `lint` script in `package.json` (no ESLint/Prettier for the frontend) | Ask before adding a dependency |
-| 3.8 | After 1.2, `Viewport`, `ViewportGrid`, `Header`, `useResponsiveLayout` look unused by `/app` (`ViewportGrid` still imported by `ReportPanel.tsx` — check whether that is itself live). Delete what is dead | `src/components/`, `src/hooks/` |
-| 3.9 | `/app` at 390 px: Compare, lens and View controls stack on three ragged rows | `src/pages/viewer/CaseWorkspace.tsx` |
+| 3.8 | **DONE 2026-12-05** — After 1.2, `Viewport`, `ViewportGrid`, `Header`, `useResponsiveLayout` look unused by `/app` (`ViewportGrid` still imported by `ReportPanel.tsx` — check whether that is itself live). Delete what is dead | `src/components/`, `src/hooks/` |
+| 3.9 | **DONE 2026-12-05** — `/app` at 390 px: Compare, lens and View controls stack on three ragged rows | `src/pages/viewer/CaseWorkspace.tsx` |
 
 ## 4. Not yet checked by eye
 

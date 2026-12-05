@@ -30,8 +30,10 @@ export interface TwinMeshResult {
   kind?: "mesh";
   requestId: number;
   caseId: string;
-  brainLeft: { position: Float32Array; normal: Float32Array; index: Uint32Array };
+  /** The patient's RIGHT hemisphere: the scene X < 0 half (+X = patient left, see twinGeometry.ts). */
   brainRight: { position: Float32Array; normal: Float32Array; index: Uint32Array };
+  /** The patient's LEFT hemisphere: the scene X >= 0 half. */
+  brainLeft: { position: Float32Array; normal: Float32Array; index: Uint32Array };
   tumor: Partial<Record<ClassName, { position: Float32Array; normal: Float32Array; index: Uint32Array }>>;
   tumorSource: "label" | "prediction" | null;
   tumorCentroidScene: [number, number, number] | null;
@@ -163,11 +165,14 @@ function handleMeshRequest(request: TwinMeshRequest) {
   // Split at the mid-sagittal plane (scene X = 0) into two hemisphere
   // sub-meshes, same rationale as the landing page's original build: an
   // interaction the geometry itself grounds, not an arbitrary animation.
+  // +X = patient LEFT (twinGeometry.ts), so scene X < 0 is the patient's RIGHT
+  // hemisphere: `keepPatientRight` keeps the X < 0 triangles, otherwise the X >= 0
+  // (patient-left) ones.
   const splitMesh = (
     positions: Float32Array,
     normals: Float32Array,
     indices: Uint32Array,
-    keepLeft: boolean,
+    keepPatientRight: boolean,
     maxEdgeLenSq: number,
   ) => {
     const nTris = indices.length / 3;
@@ -185,7 +190,7 @@ function handleMeshRequest(request: TwinMeshRequest) {
       const b = indices[t * 3 + 1];
       const c = indices[t * 3 + 2];
       const meanX = (positions[a * 3] + positions[b * 3] + positions[c * 3]) / 3;
-      if ((meanX < 0) !== keepLeft) continue;
+      if ((meanX < 0) !== keepPatientRight) continue;
       // Skip spike triangles: thin projections in the brain mask
       // (brainstem remnants, noise) produce long, thin triangles that
       // appear as a cone artifact. Legitimate Surface-Nets edges are at
@@ -235,7 +240,7 @@ function handleMeshRequest(request: TwinMeshRequest) {
       const b = indices[t * 3 + 1];
       const c = indices[t * 3 + 2];
       const meanX = (positions[a * 3] + positions[b * 3] + positions[c * 3]) / 3;
-      if ((meanX < 0) !== keepLeft) continue;
+      if ((meanX < 0) !== keepPatientRight) continue;
       // Same spike-triangle check as the counting pass above — both passes
       // must skip exactly the same triangles.
       const ax = positions[a * 3], ay = positions[a * 3 + 1], az = positions[a * 3 + 2];
@@ -261,8 +266,8 @@ function handleMeshRequest(request: TwinMeshRequest) {
   const maxEdgeScene = 12 * scale;
   const maxEdgeLenSq = maxEdgeScene * maxEdgeScene;
 
-  const brainLeft = splitMesh(brainScenePos, brainSceneNorm, brainRaw.indices, true, maxEdgeLenSq);
-  const brainRight = splitMesh(brainScenePos, brainSceneNorm, brainRaw.indices, false, maxEdgeLenSq);
+  const brainRight = splitMesh(brainScenePos, brainSceneNorm, brainRaw.indices, true, maxEdgeLenSq);
+  const brainLeft = splitMesh(brainScenePos, brainSceneNorm, brainRaw.indices, false, maxEdgeLenSq);
   const tBrainDone = performance.now();
 
   const tumor: TwinMeshResult["tumor"] = {};
@@ -334,8 +339,8 @@ function handleMeshRequest(request: TwinMeshRequest) {
   const result: TwinMeshResult = {
     requestId,
     caseId,
-    brainLeft,
     brainRight,
+    brainLeft,
     tumor,
     tumorSource,
     tumorCentroidScene,
@@ -346,12 +351,12 @@ function handleMeshRequest(request: TwinMeshRequest) {
   };
 
   const transferables: Transferable[] = [
-    brainLeft.position.buffer,
-    brainLeft.normal.buffer,
-    brainLeft.index.buffer,
     brainRight.position.buffer,
     brainRight.normal.buffer,
     brainRight.index.buffer,
+    brainLeft.position.buffer,
+    brainLeft.normal.buffer,
+    brainLeft.index.buffer,
   ];
   for (const m of Object.values(tumor)) {
     if (m) transferables.push(m.position.buffer, m.normal.buffer, m.index.buffer);
@@ -375,7 +380,7 @@ function handleMeshRequest(request: TwinMeshRequest) {
   // this exists: the author's rule is that a perf change is verified by
   // the real run moving this number, not by a passing test suite.
   const totalMs = performance.now() - tStart;
-  const brainVerts = brainLeft.position.length / 3 + brainRight.position.length / 3;
+  const brainVerts = brainRight.position.length / 3 + brainLeft.position.length / 3;
   let tumourVerts = 0;
   for (const m of Object.values(tumor)) {
     if (m) tumourVerts += m.position.length / 3;

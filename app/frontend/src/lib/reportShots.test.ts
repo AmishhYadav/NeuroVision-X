@@ -188,6 +188,19 @@ describe("shotsForReport", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("overview: a long fly-in from far, toward the tumour's side; no other shot flies in", () => {
+    const fly = chapter(shots, "overview").shot.flyIn;
+    expect(fly).toBeDefined();
+    expect(fly?.distanceScale).toBeGreaterThanOrEqual(2);
+    expect(fly?.durationS).toBeGreaterThanOrEqual(1.6);
+    expect(fly?.durationS).toBeLessThanOrEqual(2.4);
+    // A left-sided tumour (view azimuth +) is approached from the front side, so the sweep ends on the left.
+    expect(fly?.swingDeg).toBeLessThan(0);
+    expect(chapter(script(makeReport("right")), "overview").shot.flyIn?.swingDeg).toBeGreaterThan(0);
+    const others = shots.flatMap((c) => [c, ...(c.steps ?? []).map((s) => ({ ...c, shot: s.shot }))]).filter((c) => c.sectionId !== "overview");
+    for (const c of others) expect(c.shot.flyIn).toBeUndefined();
+  });
+
   it("overview: brain at ~0.25, turntable, no atlas shells", () => {
     const { shot } = chapter(shots, "overview");
     expect(shot.brainOpacity).toBeCloseTo(0.25);
@@ -225,21 +238,48 @@ describe("shotsForReport", () => {
     expect(steps[4].caption).toContain("34.0%");
   });
 
-  it("location: front view with the midline plane and the epicentre structure lit", () => {
+  it("location: an oblique view from the epicentre structure's own side (the patient's left), structure lit", () => {
     const c = chapter(shots, "location");
-    expect(c.shot.view).toBe("front");
-    expect(c.shot.midline).toBe(true);
+    // +azimuth is the patient's LEFT (twinShots.ts); Caudate_L is a left structure.
+    expect(viewAngles(c.shot.view).azimuthDeg).toBeGreaterThan(0);
+    expect(viewAngles(c.shot.view).azimuthDeg).toBeLessThan(90); // oblique, not a pure side view
+    expect(c.shot.view).not.toBe("front");
+    expect(c.shot.midline).toBeUndefined(); // the front view that showed the midline is given up
     expect(c.shot.highlightStructure).toBe(71);
     expect(c.shot.visibleStructures).toEqual([71]);
     expect(c.caption).toContain("caudate nucleus");
     expect(c.caption).toContain("Distance from epicentre to that structure: 3.5 mm");
   });
 
-  it("location without an epicentre still shows the midline and names no structure", () => {
+  it("location: the tumour is faded and the shell light so nothing hides the structure", () => {
+    const { shot } = chapter(shots, "location");
+    expect(visibleClasses(shot)).toEqual([]);
+    for (const v of Object.values(shot.classOpacity ?? {})) expect(v).toBeLessThanOrEqual(0.15);
+    expect(shot.brainOpacity ?? 1).toBeLessThanOrEqual(0.15);
+    expect(shot.zoom ?? 1).toBeLessThanOrEqual(1);
+  });
+
+  it("location: a right-sided epicentre is viewed from the patient's right, even if the tumour is on the left", () => {
+    const report = makeReport("left");
+    if (report.involvement) report.involvement.epicentre.epicentre_structure = "Caudate_R";
+    const c = chapter(script(report), "location");
+    expect(viewAngles(c.shot.view).azimuthDeg).toBeLessThan(0);
+    expect(c.shot.highlightStructure).toBe(72);
+  });
+
+  it("location: a midline epicentre falls back to the tumour's side", () => {
+    const report = makeReport("right");
+    if (report.involvement) report.involvement.epicentre.epicentre_structure = "CorpusCallosum";
+    const c = chapter(script(report), "location");
+    expect(c.shot.view).toBe(tumourView("right"));
+  });
+
+  it("location without an epicentre shows the tumour from its side and names no structure", () => {
     const report = makeReport("left", false);
     const c = chapter(script(report), "location");
     expect(c.shot.highlightStructure).toBeNull();
-    expect(c.shot.midline).toBe(true);
+    expect(c.shot.view).toBe(tumourView("left"));
+    expect(c.shot.midline).toBeUndefined();
   });
 
   it("regions: one step per top structure the page meshes, each viewed from its own side", () => {

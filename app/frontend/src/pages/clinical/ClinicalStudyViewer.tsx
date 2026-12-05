@@ -1,7 +1,9 @@
 import { LayoutGrid } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ClinicalJob, Modality, Plane } from "../../api";
-import { BrainTwinScene, type BrainTwinInput, type TwinAtlasInput } from "../../components/BrainTwinScene";
+import type { BrainTwinInput, TwinAtlasInput } from "../../components/BrainTwinScene";
+// The scene's code (three.js) loads on first use; same props as BrainTwinScene.
+import { LazyBrainTwinScene as BrainTwinScene } from "../../components/LazyBrainTwinScene";
 import { Legend } from "../../components/Legend";
 import { DisplayPopover } from "../../components/workspace/DisplayPopover";
 import { Inspector } from "../../components/workspace/Inspector";
@@ -278,11 +280,19 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
     label: "3D twin",
     content: () =>
       twinMounted ? (
-        <div ref={twinHostRef} data-testid="clinical-twin-host" className="h-full w-full bg-surface-panel">
+        // The scene draws its own layer legend, but the Lens tab already shows
+        // the same one (and also covers the 2D slices), so hide the twin's copy
+        // instead of showing the legend twice. The structure list stays.
+        <div
+          ref={twinHostRef}
+          data-testid="clinical-twin-host"
+          className="h-full w-full bg-surface-panel [&_[data-testid=twin-layer-legend]]:hidden"
+        >
           <BrainTwinScene
             input={twinInput}
             badge={twinBadge}
             badgeTone={decision === "proceed_with_caution" ? "caution" : "neutral"}
+            loadingSlot={<TwinPlaceholder />}
             activeLayer={heat.activeLayer}
             atlas={twinAtlas}
             highlightedStructure={highlightedStructure}

@@ -21,6 +21,8 @@ interface SegmentedProps<T extends string> {
   layoutId: string;
   /** "sm" = chip-sized (modality, region); default = toolbar-sized. */
   size?: "sm" | "md";
+  /** Extra classes on the group, for placing it in a parent's layout (order, grow). */
+  className?: string;
 }
 
 /**
@@ -37,6 +39,7 @@ export function Segmented<T extends string>({
   options,
   layoutId,
   size = "md",
+  className = "",
 }: SegmentedProps<T>) {
   const reduce = useReduce();
   const refs = useRef<Map<T, HTMLButtonElement>>(new Map());
@@ -64,7 +67,7 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="inline-flex shrink-0 rounded-lg border border-surface-seam bg-surface-raised/50 p-0.5"
+      className={`inline-flex shrink-0 rounded-lg border border-surface-seam bg-surface-raised/50 p-0.5 ${className}`}
     >
       {options.map((o) => {
         const checked = o.value === value;

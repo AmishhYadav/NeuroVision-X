@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Modality, Plane } from "../../api";
-import { BrainTwinScene, type BrainTwinInput } from "../../components/BrainTwinScene";
+import type { BrainTwinInput } from "../../components/BrainTwinScene";
+// The scene's code (three.js) loads on first use; same props as BrainTwinScene.
+import { LazyBrainTwinScene as BrainTwinScene } from "../../components/LazyBrainTwinScene";
 import { Legend } from "../../components/Legend";
 import { SliceRibbon } from "../../components/SliceRibbon";
 import { Inspector } from "../../components/workspace/Inspector";
@@ -190,9 +192,10 @@ export function CaseWorkspace({ data, loading, keysEnabled }: CaseWorkspaceProps
     label: "3D twin",
     content: () => (
       // The scene stays mounted while the case loads (a new WebGL context per
-      // case switch is the expensive part); the placeholder just covers it.
+      // case switch is the expensive part); the placeholder just covers it,
+      // and the scene shows the same one (loadingSlot) while it meshes.
       <div className="relative h-full w-full bg-surface-panel">
-        <BrainTwinScene input={twinInput} />
+        <BrainTwinScene input={twinInput} loadingSlot={<TwinPlaceholder />} />
         {twinInput === null && (
           <div className="absolute inset-0">
             <TwinPlaceholder />

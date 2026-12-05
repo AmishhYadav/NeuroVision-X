@@ -2,7 +2,7 @@
 // burdenLabel's fallback rule, validateReport's required-field guard, and
 // segmentationLabel's refusal to guess an unrecognised source. See
 // slicing.test.ts / render.test.ts for the sibling pattern this follows -
-// all real logic lives here so ReportPanel.tsx stays a thin renderer.
+// all real logic lives here so the report views stay thin renderers.
 
 import { describe, expect, it } from "vitest";
 import {

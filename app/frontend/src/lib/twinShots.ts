@@ -55,6 +55,22 @@ export interface TwinShot {
   autoRotate?: boolean;
   /** Faint translucent mid-sagittal plane (ice accent). */
   midline?: boolean;
+  /**
+   * Begin far out and travel in to this shot (see flyInAt). Used only for the
+   * FIRST shot a rig ever flies; later visits to the same shot take the normal
+   * short flight. Ignored under reduced motion (the camera cuts to the pose).
+   */
+  flyIn?: ShotFlyIn;
+}
+
+/** A long approach: where the camera starts, relative to where the shot ends. */
+export interface ShotFlyIn {
+  /** Start distance as a multiple of the shot's own camera distance (2 = twice as far). */
+  distanceScale: number;
+  /** Degrees of patient-view AZIMUTH (as in viewAngles: + is toward the patient's left) the camera starts away from the goal view; it unwinds to 0 on arrival. */
+  swingDeg: number;
+  /** Seconds the approach takes. */
+  durationS: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -327,6 +343,46 @@ export function dampAngle(current: number, target: number, lambda: number, dt: n
   const delta = shortestAngle(current, target);
   const moved = dampValue(0, delta, lambda, dt);
   return moved === delta ? target : current + moved;
+}
+
+// ---------------------------------------------------------------------------
+// Fly-in
+// ---------------------------------------------------------------------------
+
+/** Cubic ease-out: fast at first, settling gently. Maps 0..1 to 0..1 and is exactly 1 at 1. */
+export function easeOutCubic(t: number): number {
+  const u = 1 - clamp01(t);
+  return 1 - u * u * u;
+}
+
+/** Linear blend that lands EXACTLY on `to` at e = 1 (so "arrived" can be tested with ===). */
+export function mix(from: number, to: number, e: number): number {
+  return e >= 1 ? to : from + (to - from) * e;
+}
+
+/**
+ * The camera's distance and azimuth (three.js theta, radians) `t` (0..1) of
+ * the way through a fly-in, given where the shot ends. It starts
+ * `distanceScale` times as far and `swingDeg` of azimuth away, and eases out to the goal
+ * pose. Measured against the LIVE goal each frame, so if the thing being
+ * framed changes size mid-flight (atlas shells finishing meshing) the camera
+ * stays continuous.
+ */
+export function flyInAt(
+  fly: ShotFlyIn,
+  t: number,
+  goalRadius: number,
+  goalTheta: number,
+): { radius: number; theta: number; progress: number } {
+  const e = easeOutCubic(t);
+  const remaining = 1 - e;
+  return {
+    radius: e >= 1 ? goalRadius : goalRadius * (1 + (fly.distanceScale - 1) * remaining),
+    // theta follows the patient-view azimuth directly (azimuth 0 = in front = theta 0,
+    // azimuth 90 = the patient's left = theta PI/2), so the swing adds straight on.
+    theta: e >= 1 ? goalTheta : goalTheta + (fly.swingDeg * Math.PI * remaining) / 180,
+    progress: e,
+  };
 }
 
 export function isHidden(opacity: number): boolean {

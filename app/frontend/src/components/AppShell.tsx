@@ -90,7 +90,7 @@ export function AppShell({
 
         <nav
           aria-label="Primary"
-          className="order-3 flex w-full min-w-0 items-center gap-5 overflow-x-auto border-t border-surface-seam md:order-none md:w-auto md:flex-1 md:border-t-0 md:px-6"
+          className="order-3 flex w-full min-w-0 items-center gap-5 overflow-x-auto border-t border-surface-seam md:order-none md:w-auto md:flex-1 md:border-t-0 md:px-4 lg:px-6"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = item.key === active;
@@ -124,7 +124,9 @@ export function AppShell({
           <span className="chip" title={status.detail ?? undefined}>
             <span className={`h-1.5 w-1.5 rounded-full ${DOT_CLASS[status.tone]}`} aria-hidden="true" />
             <span className="max-md:sr-only">{status.label}</span>
-            {status.detail && <span className="hidden text-text-dim md:inline">{status.detail}</span>}
+            {/* The detail ("neurovision · 189 cases") only fits from lg; between md and lg it
+                squeezed the nav until "Case viewer" was clipped to "Ca". It is still in the chip's title. */}
+            {status.detail && <span className="hidden text-text-dim lg:inline">{status.detail}</span>}
           </span>
         </div>
       </header>

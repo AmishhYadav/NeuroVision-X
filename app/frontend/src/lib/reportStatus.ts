@@ -1,12 +1,20 @@
 // Pure classification of a report-fetch failure into the status/message pair
-// `ReportPanel` renders. Extracted verbatim from the if/else chain that used
+// `StudySidebar` renders. Extracted verbatim from the if/else chain that used
 // to live inline in `App.tsx`'s report-fetch effect, so `useClinicalReport`
 // (the clinical pipeline's equivalent fetch) can share the exact same rules
 // instead of re-deriving them - divergence here would mean the demo viewer
 // and the clinical page explain the same kind of failure differently.
 
 import { ApiError, ApiUnreachableError } from "../api";
-import type { ReportPanelStatus } from "../components/ReportPanel";
+
+/** Where a clinical report fetch stands: the status `useClinicalReport` exposes and the sidebar renders. */
+export type ReportPanelStatus =
+  | "loading"
+  | "loaded"
+  | "not_found"
+  | "server_error"
+  | "unreachable"
+  | "invalid";
 
 export interface ClassifiedReportError {
   status: Exclude<ReportPanelStatus, "loading" | "loaded">;
