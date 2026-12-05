@@ -93,6 +93,30 @@ export interface VolumeBuffer {
   shape: [number, number, number];
 }
 
+/**
+ * Attach voxel bytes to a buffer object as a NON-enumerable `data` property.
+ *
+ * Why: in development builds React 19 logs every re-render to the browser's
+ * Performance panel and, to do so, walks every enumerable key of every
+ * changed prop - recursing into plain objects. A case's buffers are ~9 M-entry
+ * Uint8Arrays, so any component that received one (even nested inside a
+ * bigger object, e.g. the viewer's whole case state) made React iterate tens
+ * of millions of indices per case switch: measured 2026-12-05 as 2.5 s + 2.0 s
+ * main-thread freezes on /app. A non-enumerable property is skipped by
+ * `for...in`, so React sees only `shape`. Reading `buf.data` is unchanged.
+ * (lib/opaque.ts solves the same problem per prop; this fixes it at the
+ * source, so a new component cannot reintroduce it.) Production builds never
+ * run this logging at all.
+ */
+export function hideVoxels<T extends { shape: [number, number, number] }>(
+  meta: T,
+  data: Uint8Array,
+): T & { data: Uint8Array } {
+  return Object.defineProperty(meta, "data", { value: data, enumerable: false, writable: false }) as T & {
+    data: Uint8Array;
+  };
+}
+
 /** The only uncertainty kind the client is allowed to present as such - see UncertaintyBuffer. */
 export const PREDICTIVE_ENTROPY_SINGLE_PASS = "predictive-entropy-single-pass";
 
@@ -425,7 +449,7 @@ async function getBinary(
     ? (shapeHeader.split(",").map((s) => parseInt(s.trim(), 10)) as [number, number, number])
     : fallbackShape;
   const buf = await res.arrayBuffer();
-  return { data: new Uint8Array(buf), shape };
+  return hideVoxels({ shape }, new Uint8Array(buf));
 }
 
 /**
@@ -465,7 +489,7 @@ async function getOptionalKindedBinary(
     : fallbackShape;
   const kind = res.headers.get("X-Uncertainty-Kind");
   const buf = await res.arrayBuffer();
-  const out: UncertaintyBuffer = { data: new Uint8Array(buf), shape, kind };
+  const out: UncertaintyBuffer = hideVoxels<Omit<UncertaintyBuffer, "data">>({ shape, kind }, new Uint8Array(buf));
   const sideHeader = res.headers.get("X-Conformal-Side");
   const thresholdHeader = res.headers.get("X-Conformal-Threshold");
   if (sideHeader !== null || thresholdHeader !== null) {
