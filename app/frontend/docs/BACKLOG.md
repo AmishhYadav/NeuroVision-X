@@ -29,9 +29,9 @@ Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per 
 
 | # | Item | Options / recommendation |
 |---|---|---|
-| 2.1 | Report "Where it is" chapter: the epicentre structure (putamen/caudate) sits behind the tumour and reads as a dark blob from the front | Recommended: oblique view toward the structure's side; loses the front view with the midline. Change is only view/opacity in `src/lib/reportShots.ts` |
-| 2.2 | Enhancing tumour renders slightly amber in 3D vs the legend's #D55E00 (R3F's default ACES tone mapping, every twin view) | Turning tone mapping off (`flat`) + lower lights was tried 2026-12-04: colours truer but the whole twin duller; reverted. Decide look vs. fidelity |
-| 2.3 | Report hero "fly in from far" is a short move | A long approach needs a start-pose option in `TwinShotRig.tsx` |
+| 2.1 | **Author 2026-12-05: oblique view (recommended).** Report "Where it is" chapter: the epicentre structure (putamen/caudate) sits behind the tumour and reads as a dark blob from the front | Recommended: oblique view toward the structure's side; loses the front view with the midline. Change is only view/opacity in `src/lib/reportShots.ts` |
+| 2.2 | **CLOSED 2026-12-05 — author chose look over fidelity: keep ACES tone mapping, no change.** Enhancing tumour renders slightly amber in 3D vs the legend's #D55E00 (R3F's default ACES tone mapping, every twin view) | Turning tone mapping off (`flat`) + lower lights was tried 2026-12-04: colours truer but the whole twin duller; reverted. Decide look vs. fidelity |
+| 2.3 | **Author 2026-12-05: yes, a long approach.** Report hero "fly in from far" is a short move | A long approach needs a start-pose option in `TwinShotRig.tsx` |
 
 ## 3. Polish / known defects
 
@@ -43,7 +43,7 @@ Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per 
 | 3.4 | Build warns one chunk is over 500 kB | `vite.config.ts` manualChunks / check which page grew |
 | 3.5 | Pre-existing: AppShell nav truncates "Case viewer" to "Ca" at 820 px | `components/AppShell.tsx` |
 | 3.6 | Pre-existing: MolecularPanel selects use 12 px text, which zooms iOS Safari | `pages/clinical/MolecularPanel.tsx` (≥16 px on inputs) |
-| 3.7 | No `lint` script in `package.json` (no ESLint/Prettier for the frontend) | Ask before adding a dependency |
+| 3.7 | **Author approved 2026-12-05: add ESLint + Prettier.** No `lint` script in `package.json` (no ESLint/Prettier for the frontend) | Ask before adding a dependency |
 | 3.8 | After 1.2, `Viewport`, `ViewportGrid`, `Header`, `useResponsiveLayout` look unused by `/app` (`ViewportGrid` still imported by `ReportPanel.tsx` — check whether that is itself live). Delete what is dead | `src/components/`, `src/hooks/` |
 | 3.9 | `/app` at 390 px: Compare, lens and View controls stack on three ragged rows | `src/pages/viewer/CaseWorkspace.tsx` |
 
@@ -59,3 +59,7 @@ Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per 
 - Real data: research case `BraTS2021_00156`; clinical done job `9c2cc2946d4947dea7c30fd9bbf695c4` (PROCEED, training-set patient); refused job `67b67b1d6dbc4f988369c4766078ca7c`.
 - Chrome `--screenshot --virtual-time-budget` hangs on pages with infinite animations; use a CDP script (Node 22 global WebSocket, as `e2e/smoke.mjs` does). Always `pkill -f -- "--headless=new"` afterwards.
 - Do not upload a new study to test the processing state: each upload runs the full pipeline for minutes. Mock a `ClinicalJob` in a temporary harness.
+
+## 5. Performance
+
+- **DONE 2026-12-05 (`5633f94`):** `/app` case switch froze the page for seconds in `npm run dev`. Cause: React 19 dev render logging enumerated ~9 M-entry voxel arrays passed (nested) as props. Fix: `api.ts` `hideVoxels`. Measured switch-to-twin 5.3 s → 0.8 s. See `docs/research_docs/lessons.md`.
