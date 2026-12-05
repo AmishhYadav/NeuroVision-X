@@ -78,7 +78,7 @@ export function AppShell({
               navigateTo("/");
             }
           }}
-          className="flex h-12 shrink-0 items-center gap-3 md:h-auto"
+          className="flex h-12 shrink-0 items-center gap-3 md:h-auto md:pointer-coarse:min-h-touch"
         >
           <Brain className="h-7 w-7 shrink-0 text-brand-primary" aria-hidden="true" />
           <span className="flex flex-col leading-tight">

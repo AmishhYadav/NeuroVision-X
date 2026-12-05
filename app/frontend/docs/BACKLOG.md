@@ -49,9 +49,9 @@ Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per 
 
 ## 4. Not yet checked by eye
 
-- Report page: very long case id / structure names; the "twin unavailable" state.
-- Clinical workspace below 768 px; `prefers-reduced-motion` run; real touch device.
-- Mouse-drag pausing the twin's turntable (unit-tested only).
+- **Checked 2026-12-05 (headless visual QA, section 6):** twin-unavailable state (fixed); clinical workspace at 390/768 (fixed); `prefers-reduced-motion` run (turntable fixed); drag pausing the turntable (fixed, measured by pixel hash).
+- Long case id / structure names: no real case has them (longest id 15 chars; longest structure name wraps fine at 390). Not fabricated.
+- **Still open: a real touch device** (needs a person).
 
 ## Testing notes
 
@@ -63,3 +63,11 @@ Order: 1.1 then 1.2 (1.2 reuses 1.1's and the workspace's parts). One agent per 
 ## 5. Performance
 
 - **DONE 2026-12-05 (`5633f94`):** `/app` case switch froze the page for seconds in `npm run dev`. Cause: React 19 dev render logging enumerated ~9 M-entry voxel arrays passed (nested) as props. Fix: `api.ts` `hideVoxels`. Measured switch-to-twin 5.3 s → 0.8 s. See `docs/research_docs/lessons.md`.
+
+## 6. Visual QA (2026-12-05)
+
+ui-inspector pass at 390/768/820/1440 + reduced motion: 0 blockers, 3 major, 6 minor. All fixed in `a0d99bf` (reduced-motion turntable, drag pauses turntable, 44 px touch targets via `--spacing-touch` because the 15 px root made rem sizes short, 16 px selects on touch, tip/badge overlap, compact mobile disclaimer, report empty-state copy, twin-unavailable strip, metadata grid, favicon). Follow-up: AppShell logo link 44 px on coarse pointers at md+.
+
+Kept on purpose: the `/app` and `/clinical` "No response from the API. Start it with `uvicorn ...`" messages. The person who sees them is whoever runs the demo locally, and the command is the fix (see `src/lib/errors.test.ts`). The report page, read by others, uses reader-facing copy.
+
+Open, needs a person: a real phone/tablet pass (iOS Safari zoom, touch drag/pinch on the twin). Everything else in this backlog is closed.

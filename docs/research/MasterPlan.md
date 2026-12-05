@@ -200,7 +200,7 @@ condition (trap 9), results pulled and synced to `results/` the same day.
 | W6.2 | Honest labels: demo PROCEED case marked as a training-set patient; guarantee copy re-checked against the W0.3 wording | E2E assertion on the label |
 | W6.3 | Front-end policy change **only if** W3.4 shows it (thick-slice REFUSE → CAUTION), as a registered variant | Error budget re-run with and without |
 | W6.4 | Disk hygiene: remove the 60+ `outputs/ambiguity_*` directories and other caches listed in `reproducibility.md` §11 as regenerable, **after W0.1** and after listing them to the author; `brag-output-*` out of the repo root | ≥ 100 GiB free; list recorded in `reproducibility.md` |
-| W6.5 | Frontend revamp, remaining (deferred by the author 2026-12-04): commit the revamp, intake screens, `/app` viewer, three author decisions, polish list | Every item in `app/frontend/docs/BACKLOG.md` closed or explicitly dropped |
+| W6.5 | Frontend revamp, remaining (deferred by the author 2026-12-04): commit the revamp, intake screens, `/app` viewer, three author decisions, polish list. **DONE 2026-12-05** (`ba529de`..`a0d99bf`+): every BACKLOG item closed; only a real-device touch check is left for the author | Every item in `app/frontend/docs/BACKLOG.md` closed or explicitly dropped |
 
 ### W7 — Reproducibility and release
 
