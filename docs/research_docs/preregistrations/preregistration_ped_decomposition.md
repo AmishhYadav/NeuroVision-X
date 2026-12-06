@@ -1,0 +1,80 @@
+# Pre-registration — PED tumour-core miss decomposed by 2024 sub-region (MasterPlan W3.3)
+
+**Status: DRAFT, 2026-12-07. Not registered.** Written before any 2024 BraTS-PEDs file has been
+downloaded or opened. Registration (GitHub release `w3.3-prereg` → Zenodo) happens after the
+download facts in §1 are filled in and before any analysis in §4 runs. The registration DOI must
+predate every output file of §4 (MasterPlan §B10).
+
+## Why
+
+Paediatric tumour core (TC) is the worst conformal cell in the paper: the miss rate cannot be pushed
+below a floor of 0.356 (`neurovision`) / 0.486 (nnU-Net) at any threshold (C14, C30, C34). The paper
+attributes this mostly to a **label-definition mismatch**: the adult BraTS training labels define the
+tumour core differently from the paediatric annotators. That attribution is currently an argument, not
+a measurement. The 2024 BraTS-PEDs release splits the old non-enhancing class into **non-enhancing
+tumour** and **cystic component**, so for the patients who appear in both releases we can see which
+tissue the missed TC voxels are.
+
+## 1. Data (fill in at download; these facts are not results)
+
+- Source: Synapse, BraTS 2024 PEDs training release (261 patients; four labels 1 ET, 2 non-enhancing
+  tumour (NET), 3 cystic component (CC), 4 oedema (ED); images defaced, not skull-stripped). Synapse
+  IDs from a search summary, **VERIFY on the page**: training set `syn58894928` under `syn58894466`;
+  corrected case BraTS-PED-00255-000 at `syn60140557`.
+- Files used: the `seg` file per case only. Images are not opened.
+- Terms: dated copy saved to `docs/data_terms/` at download (also needed for W7.4).
+- Local path: `data/raw/brats_ped_2024/` (gitignored). SHA-256 manifest committed to
+  `docs/data_manifests/brats_ped_2024_seg_sha256.txt` before any file is read by analysis code.
+- To fill: download date, file count, archive name(s), whether segs could be fetched alone.
+
+## 2. Matching and alignment (a data check, run before §4)
+
+Our 99 PED cases are the 2023 release (3 labels: 1 NCR/NETC, 2 ED, 3 ET after our remap), preprocessed
+and cropped on the SRI24 grid.
+
+1. **Grid check, first case only:** the 2024 seg's shape and affine are compared with the 2023 raw
+   grid (240×240×155, SRI24). If they differ, stop: the protocol is amended (resampling rule) before
+   any further case is touched.
+2. **Merge rule:** 2024 → 2023 scheme as ET → ET, NET ∪ CC → NCR/NETC, ED → ED. Apply our 2023 crop.
+3. **Patient match:** by ID where the 2023 ID maps to a 2024 ID; otherwise, one-to-one by the highest
+   merged whole-tumour Dice on the shared grid.
+4. **Accept a pair** only if merged-2024 vs 2023 Dice ≥ 0.95 for WT **and** TC. Every case below is
+   excluded and listed with its Dice. The 2023 duplicate pair and the second same-patient pair
+   (notes 58, 66) follow the same handling as in the published PED analyses.
+5. **Stop rule:** if fewer than 50% of the 99 cases pass, the merge rule or the grid assumption is
+   wrong. Stop and amend. Do not tune the rule on outcomes.
+
+## 3. Models and thresholds (frozen; nothing is refitted)
+
+- `neurovision` (deployed, seed 42), nnU-Net Gate A, and the PED fine-tuned models (`ft_ped_cf0`,
+  `ft_ped_cf1`) from their saved PED logits.
+- Thresholds: the published conformal-v2 TC thresholds τ (at the paper's α grid) and the feasibility
+  floor τ_min, read from `results/conformal_v2/` and `results/conformal_v2_nnunet/`. Fine-tuned models:
+  the thresholds from the published fine-tuning analysis (note 63).
+
+## 4. Analysis (descriptive, one stated prediction)
+
+For each model, at τ_min and at τ for α = 0.20:
+
+- Per 2024 sub-region s in {ET, NET, CC} inside the 2023 TC: voxel miss rate (true TC voxels in s not
+  predicted as TC, divided by TC voxels in s), pooled over accepted cases, with a case-level bootstrap
+  95% CI (10,000 resamples, seed 42).
+- Share of all missed TC voxels falling in each sub-region (voxel-weighted, per lessons.md trap 4).
+- Per-case table: case ID, TC voxels by sub-region, misses by sub-region.
+
+**Prediction (registered):** the label-definition explanation holds if, for `neurovision` at τ_min,
+**NET ∪ CC accounts for ≥ 50% of missed TC voxels and the CC miss rate is above the ET miss rate with
+non-overlapping 95% CIs.** Anything else is reported as the result, and the paper's attribution is
+softened to match it.
+
+Not claimed: anything about images, about the 162 2024 patients outside our 99, or about a retrained
+model.
+
+## 5. Outputs
+
+`outputs/ped_decomposition/` → mirrored to `results/ped_decomposition/` the same day
+(`scripts/sync_results.py`). Note in `experiments.md`; C14 addendum in `claims_and_evidence.md`.
+Bridge: the driver, fed the **2023** labels, must reproduce the published per-case 2023 TC miss
+rates at τ_min exactly (same code path, only the label source differs), or the run is not reported.
+The merged-2024 TC miss rate on the accepted cases is then reported beside it; the two differ only by
+the < 5% annotation difference the §2 gate allows.

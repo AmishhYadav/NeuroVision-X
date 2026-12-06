@@ -55,6 +55,13 @@ clearly permit it, do (b) before any release, and correct the sentence in the ne
 report and paper. Do not rewrite history without deciding what happens to the cited hashes. For the
 publication figure, get the clause or the permission that covers showing case images.
 
+**Done 2026-12-07 (option b, current tree only):** the landing slice is now the SRI24 atlas with a
+synthetic lesion (`scripts/build_hero_slice.py`, CC BY-SA attribution in its meta and caption); the
+unused `hero-points-*` files and the whole `public/twin/` folder (BraTS2021_00000 brain shell and
+tumour meshes; only a fallback used the brain shell) are deleted; captions say "not a patient".
+Still open: the files remain in git history and in the `semester-2026` Zenodo snapshot (option c, the
+author's call), the paper's MRI figure panels (`fig_failure_montage`) and the semester report figure.
+
 ## Decision 2: code licence
 
 **Recorded.** No licence has been chosen (`CITATION.cff`, model card). The repository depends on
@@ -75,6 +82,26 @@ How AI-written code affects the author's rights under the applicable law and the
 | MIT | Shortest permissive licence | No explicit patent grant |
 | GPL-3.0 | Keeps derivatives open | Limits reuse by others |
 | None | Nothing to decide | Readers may not reuse the code, which works against the availability statement |
+
+**Dependency licence check, done 2026-12-07** (installed-package metadata in `.venv`, `.venv-analysis`,
+`.venv-clinical`; `app/frontend/package-lock.json`, all 202 entries):
+
+- Python: everything is MIT / BSD / Apache-2.0 / PSF / MPL-2.0 / ISC, except
+  `connected-components-3d` (LGPL-3.0-or-later; imported, not modified, which LGPL permits under any
+  licence), `text-unidecode` (Artistic or GPL, a transitive dependency; the Artistic option is
+  permissive) and `dcm2niix` (a separate binary that is run, not linked; several authors, mostly BSD).
+- **`brainles_hd_bet` 0.0.11 is ambiguous:** its package metadata says AGPL-3.0, while the `LICENSE`
+  file shipped in the same wheel is Apache-2.0. The clinical front end uses it through
+  `brainles-preprocessing` (Apache-2.0). Upstream `hd_bet` 2.0.1 is Apache-2.0. If AGPL applies, a
+  distributed or network-served program that includes it must offer its full source under AGPL, which
+  this public repository already does in practice, but the licence label would have to say so. Action:
+  read the licence on the brainles-hd-bet source repository and, if still contradictory, ask its
+  maintainers which one governs. The HD-BET model weights' licence was not found in the wheel; check it
+  at the same time.
+- Front end: MIT 137, Apache-2.0 28, MPL-2.0 24 (all `lightningcss`, a build-time tool, not shipped),
+  ISC 7, BSD-3-Clause 2, OFL-1.1 2 (the Atkinson Hyperlegible fonts, which are shipped in the built
+  site, so the OFL notice must travel with them), 0BSD 1, unknown 1 (`webgl-constants`, transitive).
+- Nothing found blocks Apache-2.0 for our own code, apart from the HD-BET question above.
 
 **Recommendation.** Apache-2.0 for the code, subject to a dependency licence check and the supervisor's
 answer. Say in the README that the licence covers code only: not the datasets, not the SRI24 atlas or
