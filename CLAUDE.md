@@ -251,7 +251,9 @@ molecular panel, DICOM-SEG and zip export. A `"refused"` job is a successful out
 `docs/research_docs/reproducibility.md` §5.
 
 **Open author actions:** P0.7 twin eyeball done 2026-12-03 (OK). The Kaggle RSNA-MICCAI rules
-are accepted (2026-09-26), so T0.4 is unblocked (P1.2).
+are accepted (2026-09-26); T0.4 CLOSED 2026-12-07 as superseded — its question (clinical vs research
+preprocessing on the same BraTS patient) was answered at scale by P1.2 (note 55, 40 studies) and W3.4
+(note 75, 90 studies); its own pilot case 00000 was refused at input QC.
 
 **Data on disk.** `data/preprocessed/{brats,brats_ssa,brats_ped}` — `brats` is backed only by the live
 Kaggle dataset `amishyadav123/neurovision-brats-prep`, so **do not delete it**. Raw data was deleted
