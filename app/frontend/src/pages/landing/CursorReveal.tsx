@@ -1,7 +1,8 @@
-// Base layer: the grayscale T1CE slice. Reveal layer: the SAME slice with the
-// case's GROUND-TRUTH segmentation (the expert label shipped with BraTS, not a
-// model prediction) composited on top. Both layers are real data from
-// BraTS2021_00000.
+// Base layer: an axial slice of the healthy SRI24 T1 atlas with a SYNTHETIC
+// lesion drawn in by scripts/build_hero_slice.py. Reveal layer: the SAME slice
+// with that synthetic lesion's label composited on top. Neither layer is a
+// patient or a model output: BraTS terms forbid redistributing case images, so
+// the public site shows an atlas (CC BY-SA) instead.
 //
 // The reveal layer shows through two masks at once (CSS masks add):
 //  - a soft circle that follows the cursor or finger, as before;
@@ -36,10 +37,10 @@ export function CursorReveal({ scan }: { scan?: MotionValue<number> }) {
   // Under reduced motion `scan` is a constant 1: the label is simply shown.
   const reduce = useReducedMotion();
   const captionTail = reduce
-    ? "ground-truth label overlaid"
+    ? "illustrative label overlaid"
     : scan
-      ? "ground-truth label, uncovered as you scroll and under the cursor"
-      : "ground-truth label, revealed under the cursor";
+      ? "illustrative label, uncovered as you scroll and under the cursor"
+      : "illustrative label, revealed under the cursor";
   const mask = useMotionTemplate`radial-gradient(circle ${SPOTLIGHT_RADIUS_PX}px at ${mx}px ${my}px, black 0%, black 60%, transparent 100%), linear-gradient(to bottom, black calc(${scanPct}% - 8px), transparent ${scanPct}%)`;
 
   const handleMove = (clientX: number, clientY: number) => {
@@ -67,7 +68,7 @@ export function CursorReveal({ scan }: { scan?: MotionValue<number> }) {
         {baseUrl && (
           <img
             src={baseUrl}
-            alt="Axial T1CE MRI slice from a BraTS case"
+            alt="Axial slice of the SRI24 brain atlas with a synthetic lesion"
             className="absolute inset-0 h-full w-full object-contain"
             style={{ imageRendering: "pixelated" }}
           />
@@ -75,7 +76,7 @@ export function CursorReveal({ scan }: { scan?: MotionValue<number> }) {
         {revealUrl && (
           <motion.img
             src={revealUrl}
-            alt="The same slice with the ground-truth tumour label overlaid"
+            alt="The same slice with the synthetic lesion's label overlaid"
             className="absolute inset-0 h-full w-full object-contain"
             style={{ imageRendering: "pixelated", WebkitMaskImage: mask, maskImage: mask }}
           />
@@ -100,7 +101,7 @@ export function CursorReveal({ scan }: { scan?: MotionValue<number> }) {
       {/* Solid backing: the page's hologram glows behind this figure, and a
           dim mono caption over its bright contour lines lost its contrast. */}
       <figcaption className="bg-surface-page pt-2 pb-1 font-mono text-[11px] text-text-dim">
-        {caseId ? `${caseId} · axial T1CE · ${captionTail}` : " "}
+        {caseId ? `${caseId} (not a patient) · ${captionTail}` : " "}
       </figcaption>
     </figure>
   );

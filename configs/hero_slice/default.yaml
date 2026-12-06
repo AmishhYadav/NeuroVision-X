@@ -1,0 +1,49 @@
+# Landing-page hero MRI slice (scripts/build_hero_slice.py).
+#
+# A slice of the healthy SRI24 T1 template plus a clearly SYNTHETIC lesion drawn
+# by code, replacing a patient slice we may not redistribute. Composed under the
+# `hero_slice:` group, so the script reads cfg.hero_slice.<field>. Relative
+# paths resolve against the repo root. SRI24 is CC BY-SA -- meta.json carries
+# the licence and citation.
+
+template_path: data/atlas/sri24/spgr.nii
+out_dir: app/frontend/public/hero
+preview_path: outputs/hero_slice_preview.png
+
+# Axial slice index along voxel axis 2 (0 = lowest, 154 = top of the 155-slice
+# volume). 86 is a mid-ventricular level (frontal horns + body of the lateral
+# ventricles, above the thalami) with ample white matter for the lesion.
+slice_index: 86
+
+# Brain mask = intensity above this. SRI24 spgr: CSF ~160-280, GM ~450-550,
+# WM ~700-780, background ~0, so 100 keeps CSF-filled ventricles inside.
+mask_threshold: 100.0
+# Empty pixels kept around the brain bounding box after cropping.
+crop_margin: 6
+
+# Percentile clipping (of brain voxels) before scaling to 0-255.
+clip_low_percentile: 1.0
+clip_high_percentile: 99.5
+
+# Seed for numpy default_rng (never the global RNG).
+seed: 7
+
+lesion:
+  # Lesion centre as fractions of the cropped image: (row, col). Row 0 = top
+  # (anterior). Col 0 = viewer left = patient's RIGHT (radiological view).
+  centre_frac: [0.40, 0.28]
+  # Mean radii in pixels of the three nested regions (outer -> inner).
+  radius_oedema: 20.0
+  radius_enhancing: 12.0
+  radius_necrotic: 6.0
+  # How wobbly the boundary is: relative radius change from the angular noise,
+  # and how many random-phase sinusoids (angular harmonics 2..n+1) make it.
+  boundary_noise: 0.18
+  noise_harmonics: 3
+  # Gaussian blur (pixels) used to soften the intensity edit's edges.
+  blend_sigma: 1.2
+  # Target brightness (0-1 of display range) for the enhancing rim / necrotic core.
+  enhancing_level: 0.9
+  necrotic_level: 0.25
+  # Oedema keeps this fraction of the surrounding tissue brightness.
+  oedema_factor: 0.8

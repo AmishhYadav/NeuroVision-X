@@ -1,7 +1,7 @@
-// Shared by CursorReveal and PipelineStory: loads BraTS2021_00000's real
-// axial T1CE slice and composites it two ways - plain grayscale, and with
-// the real ground-truth segmentation overlaid - so both components draw
-// from one fetch instead of two.
+// Shared by CursorReveal and PipelineStory: loads the SRI24-atlas slice with
+// its synthetic lesion (scripts/build_hero_slice.py) and composites it two
+// ways - plain grayscale, and with the synthetic label overlaid - so both
+// components draw from one fetch instead of two.
 import { useEffect, useState } from "react";
 import { CLASS_COLORS } from "../../lib/colors";
 import { loadUint8 } from "../../lib/loadBinary";

@@ -3,19 +3,18 @@
 // ScrollBrain (fixed behind the whole page, driven by scroll).
 //
 // Mesh: the SRI24 healthy-adult T1 template pial surface (/hero/sri24-cortex-*,
-// real gyri and sulci). If those files are missing we fall back to the older
-// BraTS2021_00000 brain shell under /twin, and the caption says which one is
-// on screen. The caption travels with the mesh so it can never disagree with it.
+// real gyri and sulci). The older fallback (a brain shell reconstructed from a
+// BraTS case under /twin) was removed 2026-12-07 because BraTS terms forbid
+// redistributing case-derived data; if the SRI24 files fail to load, the page
+// keeps its quiet loading text and works without the brain.
 import { useEffect, useState } from "react";
 import * as THREE from "three";
 import { loadMesh, type MeshBuffers } from "../../lib/loadBinary";
 
 const SRI24_BASE = "/hero";
 const SRI24_NAME = "sri24-cortex";
-const TWIN_BASE = "/twin";
 
 const CAPTION_SRI24 = "SRI24 healthy-adult T1 template (Rohlfing et al., 2010), CC BY-SA · an atlas, not a patient";
-const CAPTION_FALLBACK = "Brain surface reconstructed from one BraTS case (BraTS2021_00000) · no tumour shown";
 
 // Hologram hues, converted to LINEAR sRGB (negatives clamped to 0):
 //   --color-holo:      oklch(0.80 0.12 232) -> (0.124, 0.598, 0.987)
@@ -36,7 +35,7 @@ export interface HeroAssets {
   caption: string;
 }
 
-/** Try the SRI24 mesh; on any failure use the /twin brain. The dev server
+/** Try the SRI24 mesh; null on any failure. The dev server
  * answers a missing file with index.html (status 200), so the meta must
  * parse as JSON and the buffer sizes must match it. */
 async function loadSri24(): Promise<THREE.BufferGeometry[] | null> {
@@ -60,13 +59,9 @@ export function useHeroAssets(): HeroAssets | null {
     let cancelled = false;
     let made: THREE.BufferGeometry[] = [];
     (async () => {
-      let geometries = await loadSri24();
-      let caption = CAPTION_SRI24;
-      if (!geometries) {
-        const [l, r] = await Promise.all([loadMesh(TWIN_BASE, "brain-left"), loadMesh(TWIN_BASE, "brain-right")]);
-        geometries = [toGeometry(l), toGeometry(r)];
-        caption = CAPTION_FALLBACK;
-      }
+      const geometries = await loadSri24();
+      if (!geometries) return;
+      const caption = CAPTION_SRI24;
       made = geometries;
       if (cancelled) {
         made.forEach((g) => g.dispose());

@@ -1,9 +1,27 @@
 {
-  "case_id": "BraTS2021_00000",
-  "modality": "t1ce",
+  "case_id": "SRI24 atlas \u00b7 synthetic lesion",
+  "modality": "T1 template (SRI24 spgr) with synthetic enhancement",
   "plane": "axial",
-  "slice_index": 70,
-  "width": 136,
-  "height": 171,
-  "source": "ground-truth label, BraTS 2021 evaluation cohort, preprocessed frame"
+  "slice_index": 86,
+  "source": "SRI24 healthy-adult T1 template slice; the lesion and its label are SYNTHETIC, drawn by scripts/build_hero_slice.py \u2014 not a patient, not a model output",
+  "licence": "CC BY-SA (SRI24 derivative)",
+  "citation": "Rohlfing T, Zahr NM, Sullivan EV, Pfefferbaum A. The SRI24 multichannel atlas of normal adult human brain structure. Hum Brain Mapp. 2010;31(5):798-819.",
+  "seed": 7,
+  "lesion": {
+    "centre_frac": [
+      0.4,
+      0.28
+    ],
+    "radius_oedema": 20.0,
+    "radius_enhancing": 12.0,
+    "radius_necrotic": 6.0,
+    "boundary_noise": 0.18,
+    "noise_harmonics": 3,
+    "blend_sigma": 1.2,
+    "enhancing_level": 0.9,
+    "necrotic_level": 0.25,
+    "oedema_factor": 0.8
+  },
+  "width": 141,
+  "height": 175
 }

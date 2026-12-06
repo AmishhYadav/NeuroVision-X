@@ -1,14 +1,14 @@
-// The clinical pipeline as a vertical timeline beside a real MRI slice. Every
+// The clinical pipeline as a vertical timeline beside an illustrative slice. Every
 // step below mirrors the pipeline actually built (see
 // app/backend/clinical_jobs.py and src/lib/pipelineSteps.ts). The numbering is
-// legitimate: it is a real ordered sequence. The slice is shown with its
-// GROUND-TRUTH label (BraTS annotation), not a model output; the CursorReveal
-// caption says so.
+// legitimate: it is a real ordered sequence. The slice is the SRI24
+// atlas with a synthetic lesion and its label, not a patient and not a model
+// output; the CursorReveal caption says so.
 //
 // Scroll choreography (scroll-linked, reverses on scroll-up): an ice line
 // fills the timeline as the reader moves down it, each step's node and text
 // come up as the line reaches them, and a scan line sweeps down the sticky
-// slice, uncovering the ground-truth label behind it.
+// slice, uncovering the illustrative label behind it.
 import { useRef } from "react";
 import { motion, useTransform } from "motion/react";
 import { CursorReveal } from "./CursorReveal";

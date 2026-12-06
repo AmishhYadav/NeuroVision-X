@@ -10,7 +10,7 @@
 // action. Each section's own motion is scroll-linked too, and fits what it
 // shows: the ledger's figures count up and its rules draw, the architecture's
 // data flow draws stage by stage, the pipeline's timeline fills while a scan
-// line uncovers the ground-truth label, and the not-claimed items are struck
+// line uncovers the illustrative label, and the not-claimed items are struck
 // through. A section rail on wide screens tracks where the reader is.
 //
 // Under prefers-reduced-motion none of this runs: the hero keeps the still
