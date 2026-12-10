@@ -56,13 +56,21 @@ re-registration step is new code with its own failure modes.
   `docs/data_manifests/lockbox_ssa35_sha256.txt`.
 - **Overlap rule fired once.** `BraTS-SSA-00198-000` has images byte-identical to `BraTS-SSA-00141-000`,
   one of our 60 (the label maps differ). Excluded under step 1b. **n = 34.** No other pair is flagged within
-  the 95 (next-highest cross image correlation 0.755, flag at 0.99). OVERLAP_BRATS_LINE
+  the 95 (next-highest cross image correlation 0.755, flag at 0.99). Against all 1,251 BraTS 2021 cases
+  (train, val and test; image hash and coarse correlation, no model; Kaggle session
+  `neurovision-w31-prereg-checks`, 2026-12-10, `GIT_REF 7e4ca1e`): 0 exact groups, 0 flagged pairs, 0
+  split-overlap cases, so no further exclusion (`docs/research_docs/w31_prereg_checks_2026-12-10.md`).
 - **Metadata mismatch, kept:** TCIA's sheet gives one sub-region for `BraTS-SSA-00129-000` with the comment
   "Looks like optic nerve grade 1 astroctoma"; its label map holds two (oedema and enhancing tumour). It is on
   TCIA's glioma list and passes every registered check, so it stays in. The sheet's count agrees for the
   other 34 of the 35 candidates.
 - **Preprocessing bridge:** three known cases taken from the same zip and preprocessed with the same command
   reproduce the stored SSA-60 arrays byte for byte.
+- **GPU bridge (§Design 3), PASS for all four models:** on the first 15 SSA-60 cases (not lockbox data) on a
+  Kaggle T4, mean absolute Dice difference from the saved CPU per-case Dice was at most 0.0002 in any region
+  (`neurovision` ≤ 0.00004, `neurovision_seed43` ≤ 0.00007, `neurovision_heavy_aug` ≤ 0.0002, `baseline_unet3d`
+  ≤ 0.00007; bar 0.001). All four run on the T4 in the one pass. Same session as above;
+  `docs/research_docs/w31_prereg_checks_bridge.json`.
 - The cohort keeps the name `lockbox_ssa35` in file paths; it holds 34 cases.
 
 ## Design
