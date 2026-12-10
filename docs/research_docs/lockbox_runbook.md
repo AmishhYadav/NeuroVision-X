@@ -7,8 +7,10 @@ header line.** Mac, CPU, one heavy job at a time, `.venv/bin/python`. Cohort nam
 `lockbox_ssa35`.
 
 ## 1. Download (author)
-BraTS-Africa package from TCIA via IBM Aspera Connect (≈ 1.6 GB) into a new empty directory,
-e.g. `data/raw/brats_ssa_lockbox/`. Nothing else is opened.
+**Done 2026-12-10**, from a Kaggle copy because TCIA was unreachable (evidence: protocol §Cohort facts):
+`kaggle datasets download pralhads/brats-ssa-2023-glioma -p data/raw/brats_ssa_lockbox`. Only the 35
+candidate cases were extracted (`cases35/`; after step 3 renamed `cases34/`, with the excluded case in
+`excluded/`).
 
 ## 2. Exclude our 60 and check labels (no model output)
 ```bash
@@ -17,9 +19,11 @@ grep -o "BraTS-SSA-[0-9]*-[0-9]*" configs/data/splits_ssa.yaml | sort -u > outpu
 wc -l outputs/lockbox_ssa35_exclude_ids.txt          # must print 60
 
 .venv/bin/python scripts/lockbox_check.py \
-    raw_dir=data/raw/brats_ssa_lockbox \
+    raw_dir=data/raw/brats_ssa_lockbox/cases35 \
     exclude_ids_file=outputs/lockbox_ssa35_exclude_ids.txt \
-    out_dir=outputs/lockbox_check/lockbox_ssa35
+    out_dir=outputs/lockbox_check/lockbox_ssa35 \
+    'label_glob="*-seg.nii"' \
+    'modality_globs={t1: "*-t1n.nii", t1ce: "*-t1c.nii", t2: "*-t2w.nii", flair: "*-t2f.nii"}'
 ```
 Check by eye: `label_check.csv` — 35 glioma rows (the package also holds 51 non-glioma cases; if
 they are in the download, list the 35 IDs from `lockbox_candidates_2026-11-24.md` in a
@@ -42,14 +46,16 @@ every case in `test`, `train` and `val` empty.
 Commit everything above; tag a release `w3.1-prereg`; Zenodo snapshot; DOI on the protocol header
 and as `registration_id` below. Record the driver SHA in the protocol.
 
-## 6. Logits — four local models, one at a time (~35 min each)
+## 6. Logits — four local models
+**Changed 2026-12-10: run on a Kaggle T4** (the Mac could not carry the load; protocol §Design 3 has the
+bridge rule). The overrides below are unchanged; the CPU command is the fallback (~50 min per model).
 For each `(EXP, CKPT)` in
 `neurovision outputs/neurovision/checkpoints/best.pt`,
 `neurovision_seed43 outputs/neurovision_seed43/checkpoints/best.pt`,
 `neurovision_heavy_aug outputs/neurovision_heavy_aug/checkpoints/best.pt`,
 `baseline_unet3d outputs/checkpoints/baseline_unet3d/best.pt`:
 ```bash
-.venv/bin/python scripts/evaluate.py experiment=$EXP \
+.venv/bin/python scripts/evaluate.py +experiment=$EXP \
     data.preprocessing.out_dir=data/preprocessed/lockbox_ssa35 \
     data.splits.path=configs/data/splits_lockbox_ssa35.yaml \
     inference.evaluation.split=test \
@@ -59,7 +65,7 @@ For each `(EXP, CKPT)` in
     inference.sliding_window.sw_batch_size=1 data.num_workers=0 wandb.mode=disabled
 ```
 There is no `configs/experiment/neurovision_seed43.yaml`: for seed 43 use
-`experiment=neurovision experiment_name=neurovision_seed43`. Before each model's run, compare its
+`+experiment=neurovision experiment_name=neurovision_seed43`. Before each model's run, compare its
 composed config (`scripts/show_config.py` with the same overrides) against that model's SSA
 `eval_config.yaml` (`outputs/eval_ssa_<EXP>/eval_config.yaml`); only paths and the split file may differ.
 
@@ -70,14 +76,18 @@ pinned `GIT_REF` SHA, `docs/gpu_session_checklist.md`, the preprocessed lockbox 
 `outputs/nnunet_gatea_probs/eval_ssa/`.
 
 ## 8. QC and OOD signals (frozen models)
-- QC: `scripts/validate_qc.py` with `analysis.qc_validate.cohorts` overridden to the one lockbox
+- QC: `scripts/validate_qc.py model=segqc` (without `model=segqc` it builds the wrong network config and
+  stops) with `analysis.qc_validate.cohorts` overridden to the one lockbox
   cohort (`eval_dir=outputs/lockbox_ssa35/eval_neurovision`, `prep_dir=data/preprocessed/lockbox_ssa35`)
   and `out_dir=outputs/lockbox_ssa35/qc` — frozen checkpoint `outputs/neurovision/qc/best.pt`, nothing
   refitted. Gives `per_case_<cohort>.csv` (`qc_pred_WT`, `qc_pred_TC`).
 - OOD: `scripts/ood_score.py` refits its Gaussian from the train features on every run (deterministic).
-  Run with `analysis.ood.out_dir=outputs/lockbox_ssa35/ood` and the lockbox added to
-  `score_cohorts`, then **check `cmp outputs/lockbox_ssa35/ood/model.json outputs/ood/model.json`
-  and the same for `thresholds.json`** — byte-identical, or stop: the frozen OOD model was not reproduced.
+  Run with `analysis.ood.out_dir=outputs/lockbox_ssa35/ood` and the lockbox **appended** to the three default
+  `score_cohorts` (the script stops if test, ssa or ped is missing). The refit equals the frozen model only
+  up to round-off, so compare `model.json`, `thresholds.json` and the test/SSA/PED scores with
+  `outputs/ood/` under the tolerance registered in the protocol (§Design 3b), not with `cmp`.
+- Both commands were rehearsed on SSA-60 on 2026-12-10: QC table byte-identical to
+  `results/qc_validation/per_case_ssa.csv`; OOD scores within 1.2e-14.
 
 ## 9. The one pass
 ```bash

@@ -1,13 +1,14 @@
 # Pre-registration — lockbox external cohort, one frozen pass (W3.1)
 
-**Written:** 2026-12-03, DRAFT. No lockbox case has been downloaded, opened or run through any model.
+**Written:** 2026-12-03; cohort facts and execution details completed 2026-12-10, after the download and
+before any model was run on a lockbox case (§Cohort facts).
 MasterPlan W3.1; one of the six analysis-budget families named in §B3 rule 4 (the last to run). **External registration:** NOT YET —
 this protocol becomes binding only when deposited (Zenodo snapshot of a release tag, as for W2.4 and
 W3.4) and the DOI is written on this line. Nothing in §Design may run on lockbox data before that
 (§B3 rule 3; `scripts/lockbox_apply.py` refuses to run without a `registration_id`).
 
 **Decisions taken before deposit (2026-12-03, by the orchestrator under the author's delegation):**
-(1) cohort: BraTS-Africa extra adult glioma, n = 35, only. UCSF-PDGM is not pursued for this paper
+(1) cohort: BraTS-Africa extra adult glioma, 35 candidates (n = 34 after the overlap rule), only. UCSF-PDGM is not pursued for this paper
 (≈ 66 GB against 43 GiB free, and its SRI24 re-registration would be new, unbridged code); it stays
 available only through a registered amendment. (2) The power line below is accepted as written: TC
 and ET are confirmatory, WT, the gate and failure detection are descriptive.
@@ -30,7 +31,7 @@ analysis has seen.
 
 ## Cohort
 
-**Primary: BraTS-Africa extra adult glioma, n = 35** (`docs/research_docs/lockbox_candidates_2026-11-24.md`):
+**Primary: BraTS-Africa extra adult glioma, 35 candidates, n = 34** (`docs/research_docs/lockbox_candidates_2026-11-24.md`):
 the BraTS 2023 SSA cases on TCIA (CC BY 4.0, 1.6 GB package) that are not among our 60. Same label
 protocol as our 60 (checked on the text, lockbox file §Label definition check); same BraTS
 preprocessing (skull-stripped, co-registered, 1 mm). **What it is, honestly:** held-out cases from the
@@ -42,6 +43,28 @@ Different institution, same label definition, BraTS 2021 label values {0, 1, 2, 
 re-registration. Only by a registered amendment written before its download, because the
 re-registration step is new code with its own failure modes.
 
+## Cohort facts, fixed 2026-12-10 before any model output
+
+- **Source.** TCIA's download servers were unreachable from the author's machine on 2026-12-10, so the
+  package was taken from a Kaggle copy (`pralhads/brats-ssa-2023-glioma`, zip SHA-256
+  `fcf2af8af00af2b49179e70feeaa5dc0223c58fc4248f49a2fc2334e2650753b`). Evidence that it is the TCIA content:
+  all 300 files of our 60 known cases match the SHA-256 manifest taken from the original download on
+  2026-08-19; two further uploads by other accounts hold the same 730 files (every CRC-32 and size equal);
+  the 95 glioma IDs equal TCIA's own sheet. The 35 new cases cannot be checked against TCIA's bytes
+  directly. That is the remaining weakness of this source, and it is stated in the paper.
+- **Label check:** 35 of 35 pass (values within {0, 1, 2, 3}, non-empty, geometry agrees).
+  `docs/data_manifests/lockbox_ssa35_sha256.txt`.
+- **Overlap rule fired once.** `BraTS-SSA-00198-000` has images byte-identical to `BraTS-SSA-00141-000`,
+  one of our 60 (the label maps differ). Excluded under step 1b. **n = 34.** No other pair is flagged within
+  the 95 (next-highest cross image correlation 0.755, flag at 0.99). OVERLAP_BRATS_LINE
+- **Metadata mismatch, kept:** TCIA's sheet gives one sub-region for `BraTS-SSA-00129-000` with the comment
+  "Looks like optic nerve grade 1 astroctoma"; its label map holds two (oedema and enhancing tumour). It is on
+  TCIA's glioma list and passes every registered check, so it stays in. The sheet's count agrees for the
+  other 34 of the 35 candidates.
+- **Preprocessing bridge:** three known cases taken from the same zip and preprocessed with the same command
+  reproduce the stored SSA-60 arrays byte for byte.
+- The cohort keeps the name `lockbox_ssa35` in file paths; it holds 34 cases.
+
 ## Design
 
 1. **Before any model output exists** (allowed before registration):
@@ -52,12 +75,19 @@ re-registration step is new code with its own failure modes.
       pattern, note 66). Any overlap → that case is excluded and reported.
    c. Research-path preprocessing (`scripts/preprocess.py`), as for SSA-60.
 2. **Registration** (this file, deposited; DOI on the header line; driver commit SHA recorded).
-3. **One pass** (after registration), CPU, one job at a time, `sw_batch_size=1`:
+3. **One pass** (after registration). Model inference runs on a Kaggle T4, not the Mac CPU (changed 2026-12-10,
+   before registration, for load). Bridge, before registration: each of the four local models on the first 15
+   SSA-60 cases on the T4 must match the saved CPU per-case Dice with mean absolute difference ≤ 0.001 in every
+   region. A model that fails runs on the CPU instead. Step c runs on the Mac:
    a. `scripts/evaluate.py` with `save_logits=true` for `neurovision` (deployed seed 42),
       `neurovision_seed43`, `neurovision_heavy_aug` (the two extra ensemble members W2.3 needs) and
       `baseline_unet3d`. nnU-Net logits via one Kaggle predict session (`scripts/nnunet_predict_session.py`,
       pinned SHA, `docs/gpu_session_checklist.md`).
-   b. QC and OOD per-cohort signal files from the existing, unchanged scripts.
+   b. QC and OOD per-cohort signal files from the existing, unchanged scripts. The OOD model is refitted from
+      the train features on every run and is deterministic only up to linear-algebra round-off (rehearsal on
+      SSA-60, 2026-12-10: largest score difference 1.2e-14, flags identical). Acceptance rule: `center` and
+      `scale` equal, `precision` within 1e-9 relative, both cuts within 1e-9, and the test, SSA and PED scores
+      within 1e-9 of `outputs/ood/` with identical flags. Otherwise OOD is reported as not measured.
    c. `scripts/lockbox_apply.py`: frozen thresholds from `results/conformal_v2/fits.csv` (and the
       nnU-Net fits), frozen gate `lam` from `results/risk_gate/fits.csv`; writes realised risk, gate
       cells, signals and detection metrics. It refuses to run twice (no re-runs except a documented
@@ -111,7 +141,7 @@ re-run.
 ## Power line (§B3 rule 6)
 
 From SSA-60, the 95% CI on the mean TC miss rate at α = 0.10 was about 0.09 wide (e.g. `neurovision`
-[0.129, 0.222]). Scaling by √(60/35) ≈ 1.31 gives ≈ 0.12 at n = 35, so a cell reads VIOLATED only if
+[0.129, 0.222]). Scaling by √(60/34) ≈ 1.33 gives ≈ 0.12 at n = 34, so a cell reads VIOLATED only if
 its realised miss rate is above roughly **α + 0.06**. This is an approximation (the bootstrap interval
 is asymmetric) and is stated as such.
 
@@ -119,9 +149,9 @@ is asymmetric) and is stated as such.
   resolvable ≈ 0.16. Resolvable → L1 is confirmatory for TC and ET.
 - **WT:** plausible effect (0.095–0.121) is below resolvable. WT can only read inconclusive or holds;
   stated now so that an inconclusive WT is not later read as "holds".
-- **Gate (L2):** SSA-60 accepted 6 of 60 at β = 0.05; at n = 35 a few accepted cases give
+- **Gate (L2):** SSA-60 accepted 6 of 60 at β = 0.05; at n = 34 a few accepted cases give
   Clopper–Pearson intervals near [0, 0.6]. Unresolvable → descriptive only.
-- **Detection (L3):** SSA-60 Dice-usable was 0.80 (note 65), so ≈ 7 unusable of 35 — at the
+- **Detection (L3):** SSA-60 Dice-usable was 0.80 (note 65), so ≈ 7 unusable of 34 — at the
   estimability floor. Descriptive only.
 
 The confirmatory content of this pass is therefore six-plus cells of L1 (TC and ET). That clears the
@@ -137,8 +167,7 @@ power line; L2 and L3 run because they cost nothing extra once the logits exist.
 
 ## Cost
 
-CPU: 4 local models × 35 cases × ~1.4 min ≈ 3.3 h, serial. GPU: one nnU-Net predict session, < 1 GPU-h
-(W4 order 3). Disk: ≈ 1.6 GB raw + preprocessed.
+GPU: one session for the four local models and one nnU-Net predict session, ≈ 1 GPU-h each or less. Disk: ≈ 1.6 GB raw + preprocessed.
 
 ## Result
 
