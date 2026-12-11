@@ -2,10 +2,12 @@
 
 **Written:** 2026-12-03; cohort facts and execution details completed 2026-12-10, after the download and
 before any model was run on a lockbox case (§Cohort facts).
-MasterPlan W3.1; one of the six analysis-budget families named in §B3 rule 4 (the last to run). **External registration:** NOT YET —
-this protocol becomes binding only when deposited (Zenodo snapshot of a release tag, as for W2.4 and
-W3.4) and the DOI is written on this line. Nothing in §Design may run on lockbox data before that
-(§B3 rule 3; `scripts/lockbox_apply.py` refuses to run without a `registration_id`).
+MasterPlan W3.1; one of the six analysis-budget families named in §B3 rule 4 (the last to run). **External registration:**
+Zenodo DOI [10.5281/zenodo.25076626](https://doi.org/10.5281/zenodo.25076626), deposited 2026-12-11: snapshot
+of release `w3.1-prereg` (commit `0a8929f`). The protocol as registered is the copy in that snapshot; only
+this line was added afterwards. Driver as registered: `scripts/lockbox_apply.py` (blob `624fcf6b3daf`) and
+`configs/analysis/lockbox_apply.yaml` (blob `139580e20616`) at `0a8929f`; run with
+`registration_id=10.5281/zenodo.25076626` (§B3 rule 3).
 
 **Decisions taken before deposit (2026-12-03, by the orchestrator under the author's delegation):**
 (1) cohort: BraTS-Africa extra adult glioma, 35 candidates (n = 34 after the overlap rule), only. UCSF-PDGM is not pursued for this paper
