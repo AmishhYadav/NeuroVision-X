@@ -50,7 +50,7 @@ rule, found while drafting, is reported in the manuscript.
 The limits matter and are stated in the manuscript. The system is a research prototype without a
 clinical co-author, it was not evaluated with clinicians, and it is not for clinical use. The external
 cohorts are small. The real-DICOM measurement uses patients from the test split and is not external
-validation. A planned lockbox cohort had not been evaluated. An architecture study that preceded this
+validation. The one cohort held out until a single registered evaluation, 34 further BraTS-Africa cases, shares the SSA population, so it replicates the SSA reading (tumour core violated for all three models) and not the paediatric results. An architecture study that preceded this
 work did not survive comparison with nnU-Net and is reported only as a worked example in the supplementary material.
 
 [AUTHOR: confirm each of the following statements, or edit it.]

@@ -3,11 +3,11 @@
 \renewcommand{\thetable}{A-\Roman{table}}
 \setcounter{table}{0}
 
-Table~\ref{tab:protocols} lists the 21 protocol files of the project: 18 pre-registrations and 3 other protocols. It records what was written first and what was already known at the time. It is not a claim that every analysis was blind.
+Table~\ref{tab:protocols} lists the 22 protocol files of the project: 19 pre-registrations and 3 other protocols. A draft protocol for the paediatric label decomposition (W3.3) is not registered and is not listed. It records what was written first and what was already known at the time. It is not a claim that every analysis was blind.
 
 Two limits apply to the whole table. First, a git timestamp is set by the committer, so for an analysis with no external deposit before its run the ordering rests on the author's own records. Second, the Zenodo snapshot of 2026-11-24 contains every protocol that existed on that day. For most of them the results already existed, so that deposit fixes their text from then on and proves nothing about their ordering. A deposit is known to have preceded the confirmatory results only for rows 17 to 20 and for Amendment~1 of row 11.
 
-The founding pre-registration of the architecture study (written 2026-08-04) lies outside the two protocol directories and is described in Appendix~B. The protocol for the lockbox cohort had not been written when this table was compiled.
+The founding pre-registration of the architecture study (written 2026-08-04) lies outside the two protocol directories and is described in Appendix~B.
 % claims: none (record keeping); src: docs/research_docs/preregistrations/ (18 files), docs/research_docs/protocols/ (3 files); docs/research_docs/project_review_2026-11-15.md:P4 (committer-set timestamps); docs/research/MasterPlan.md:W7.3 and docs/research_docs/project_history.md (2026-11-24, tag semester-2026 on 894a607); docs/research_docs/contribution.md (founding pre-registration, 2026-08-04)
 
 \begin{table*}[!t]
@@ -40,10 +40,11 @@ No. & Protocol & Written & Commit & Deposit & Written against its own results & 
 19 & Failure detection & 11-24 & \texttt{6e70f40} & Z, before run & Before the ensemble and tumour-volume detection numbers; some detector results already known & C & C35; C38 unregistered \\
 20 & Risk-targeted gate & 11-24 & \texttt{18f8513} & G, before run & Before any threshold; signals chosen with row~19's related results known & C & C37 \\
 21 & Cost of local recalibration & 11-25 & \texttt{6e73782} & none & Before any RCPS recalibration number, with the CRC result known & D & C39 \\
+22 & Lockbox external cohort, one frozen pass & 12-03, 12-10 & \texttt{c3eeb00} & Z, before run & Before any model output on a lockbox case, with every SSA result known and stated in it & C; gate and detection D & C42 \\
 \bottomrule
 \end{tabular}
 \end{table*}
-% src: one file per row in docs/research_docs/preregistrations/ (rows 1: preregistration_ambiguity.md; 2: preregistration_external_hd95.md; 3: preregistration_gate2.md; 4: preregistration_conformal.md; 5: preregistration_strong_baseline.md; 6: preregistration_qc.md; 7: preregistration_augmentation.md; 8: preregistration_multiseed.md; 10: preregistration_finetune.md; 12: preregistration_tta.md; 13: preregistration_ood.md; 14: preregistration_capacity_rerun.md; 15: preregistration_pooled.md; 16: preregistration_conformal_nnunet.md; 17: preregistration_conformal_v2.md; 18: preregistration_severity_ladder.md; 19: preregistration_failure_detection.md; 20: preregistration_risk_gate.md) and docs/research_docs/protocols/ (9: error_budget_protocol.md; 11: real_dicom_validation_protocol.md; 21: recalibration_cost_protocol.md)
+% src: one file per row in docs/research_docs/preregistrations/ (rows 1: preregistration_ambiguity.md; 2: preregistration_external_hd95.md; 3: preregistration_gate2.md; 4: preregistration_conformal.md; 5: preregistration_strong_baseline.md; 6: preregistration_qc.md; 7: preregistration_augmentation.md; 8: preregistration_multiseed.md; 10: preregistration_finetune.md; 12: preregistration_tta.md; 13: preregistration_ood.md; 14: preregistration_capacity_rerun.md; 15: preregistration_pooled.md; 16: preregistration_conformal_nnunet.md; 17: preregistration_conformal_v2.md; 18: preregistration_severity_ladder.md; 19: preregistration_failure_detection.md; 20: preregistration_risk_gate.md) and docs/research_docs/protocols/ (9: error_budget_protocol.md; 11: real_dicom_validation_protocol.md; 21: recalibration_cost_protocol.md; 22: preregistration_lockbox.md)
 % src for hashes: first-adding commit of each file, from git log --diff-filter=A --follow --format=%h -- <file> (output supplied by the orchestrating session); row 4 Am.~1 f978022 from experiments.md note 52.
 % Where a record cites a different hash for the same row:
 %   row 11: experiments.md note 55 cites 44bffa9 as the frozen case sample; Amendment 1's release is tag w3.4-prereg (no commit hash given here).
@@ -116,6 +117,9 @@ No. & Protocol & Written & Commit & Deposit & Written against its own results & 
 
 \item A first run was discarded because of a threshold-grid configuration error and a join that ignored the grid; both were fixed and the analysis was re-run in full.
 % claims: C39; src: protocols/recalibration_cost_protocol.md; experiments.md note 74
+
+\item Written 12-03; the cohort facts were completed on 12-10, after the download and before any model ran on a lockbox case. Deposited on 12-11 (Zenodo DOI 10.5281/zenodo.25076626, release \texttt{w3.1-prereg} at \texttt{0a8929f}) and run once the same day. Two deviations, both before the pass and touching no threshold, signal, endpoint or exclusion: the nnU-Net logits came from the W2.6 export route rather than the predict-session script the protocol names, and the QC and OOD signal files were made on the author's laptop, where the refitted OOD model met the registered acceptance rule after an attempt on a cloud CPU had failed it. Prediction 1 was partly not met (Section~\ref{sec:res-lockbox}).
+% claims: C42; src: preregistration_lockbox.md (Result); experiments.md note 78
 \end{enumerate}
 
 \subsection{Real-DICOM study: E3 detail and the registration-seed defect}
