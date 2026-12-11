@@ -1,0 +1,2 @@
+hash_kind,sha256,case_ids,splits,cross_split
+image,eb468a35ab517502f5cbc08167839e251fdcd3d7fe63d32fd659e3efca7f0d20,BraTS-SSA-00141-000;BraTS-SSA-00198-000,train;test,True

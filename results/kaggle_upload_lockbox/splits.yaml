@@ -1,0 +1,43 @@
+# Lockbox cohort (MasterPlan W3.1) -- BraTS-Africa extra adult glioma, n = 34.
+#
+# EVERY case is in `test`; `train` and `val` are EMPTY and must stay empty: nothing
+# may be fitted on this cohort. These are the 95 BraTS-Africa glioma IDs minus the 60
+# in splits_ssa.yaml, minus BraTS-SSA-00198-000, whose images are byte-identical to
+# BraTS-SSA-00141-000 (already used; excluded by the protocol's overlap rule). Protocol: preregistrations/preregistration_lockbox.md.
+train: []
+val: []
+test:
+- BraTS-SSA-00125-000
+- BraTS-SSA-00126-000
+- BraTS-SSA-00129-000
+- BraTS-SSA-00130-000
+- BraTS-SSA-00132-000
+- BraTS-SSA-00134-000
+- BraTS-SSA-00136-000
+- BraTS-SSA-00137-000
+- BraTS-SSA-00138-000
+- BraTS-SSA-00139-000
+- BraTS-SSA-00140-000
+- BraTS-SSA-00143-000
+- BraTS-SSA-00148-000
+- BraTS-SSA-00154-000
+- BraTS-SSA-00155-000
+- BraTS-SSA-00157-000
+- BraTS-SSA-00158-000
+- BraTS-SSA-00163-000
+- BraTS-SSA-00169-000
+- BraTS-SSA-00171-000
+- BraTS-SSA-00174-000
+- BraTS-SSA-00175-000
+- BraTS-SSA-00179-000
+- BraTS-SSA-00180-000
+- BraTS-SSA-00188-000
+- BraTS-SSA-00192-000
+- BraTS-SSA-00206-000
+- BraTS-SSA-00207-000
+- BraTS-SSA-00210-000
+- BraTS-SSA-00218-000
+- BraTS-SSA-00225-000
+- BraTS-SSA-00226-000
+- BraTS-SSA-00227-000
+- BraTS-SSA-00228-000

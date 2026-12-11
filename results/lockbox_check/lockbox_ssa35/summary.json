@@ -1,0 +1,27 @@
+{
+  "n_cases": 35,
+  "n_ok": 35,
+  "n_fail": 0,
+  "failing_cases": [],
+  "config": {
+    "raw_dir": "data/raw/brats_ssa_lockbox/cases35",
+    "out_dir": "outputs/lockbox_check/lockbox_ssa35",
+    "case_ids_file": null,
+    "exclude_ids_file": "outputs/lockbox_ssa35_exclude_ids.txt",
+    "label_glob": "*-seg.nii",
+    "modality_globs": {
+      "t1": "*-t1n.nii",
+      "t1ce": "*-t1c.nii",
+      "t2": "*-t2w.nii",
+      "flair": "*-t2f.nii"
+    },
+    "allowed_label_values": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "git_sha": "905d1df61aeeece69d9e13fc7826e4d5804aa88e",
+  "timestamp_utc": "2026-12-10T15:52:39Z"
+}

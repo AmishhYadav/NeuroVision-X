@@ -1,0 +1,2 @@
+kind,case_a,split_a,case_b,split_b,image_score,tumour_score
+cross,BraTS-SSA-00141-000,train,BraTS-SSA-00198-000,test,1.000000238418579,0.9993782639503479

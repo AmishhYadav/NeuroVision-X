@@ -1,0 +1,7 @@
+{
+  "verdict": "NEGATIVE",
+  "alpha": 0.05,
+  "family_size": 2,
+  "firing_cells": [],
+  "n_family_cells_with_positive_delta": 1
+}
