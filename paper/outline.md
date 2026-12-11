@@ -65,7 +65,7 @@ the shift", and "safe to deploy".
    not fix a label definition. The miss-rate bound cannot see over-segmentation (thick slices).
 7. **Limitations.** Numbered and specific: single-author tool with no clinician; SSA n 60 is
    underpowered; synthetic corruptions; one front end; SegQC trained on one model; no per-site
-   analysis (W2.2 dropped, cite Shahid); the lockbox cohort is pending (W3.1); the real-DICOM study is
+   analysis (W2.2 dropped, cite Shahid); the one held-out cohort (W3.1 lockbox, n 34) shares SSA's population and tests only the SSA readings; the real-DICOM study is
    not external validation; the baseline U-Net and capacity controls did not share the dual encoder's loss
    (note 76).
 

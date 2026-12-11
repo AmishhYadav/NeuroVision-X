@@ -425,3 +425,27 @@ numbers:
   file: results/real_dicom_v2/e2.json
   decimals: 0
   key: n_excluded
+- id: 06_discussion__lb_tc_lo
+  text: 0.173 to 0.195 on
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 06_discussion__lb_tc_hi
+  text: 0.195 on the 34
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate

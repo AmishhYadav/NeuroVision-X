@@ -1849,3 +1849,389 @@ numbers:
     row: p_silent_failure
     column: overridden
   column: value
+- id: 05_results__lb_tc_nv
+  text: 0.191 [0.130, 0.262]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_tc_nv_lo
+  text: 0.130, 0.262]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__lb_tc_nv_hi
+  text: 0.262] for the dual
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__lb_tc_base
+  text: 0.173 [0.125, 0.231]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_tc_base_lo
+  text: 0.125, 0.231]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__lb_tc_base_hi
+  text: 0.231] for the baseline
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__lb_tc_nn
+  text: 0.195 [0.136, 0.269]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_tc_nn_lo
+  text: 0.136, 0.269]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__lb_tc_nn_hi
+  text: 0.269] for nnU-Net
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__lb_et_nv
+  text: encoder (0.195)
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_et_nn
+  text: nnU-Net (0.186)
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_et_base
+  text: 0.135 [0.098, 0.183]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_et_base_lo
+  text: 0.098, 0.183]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__lb_et_base_hi
+  text: 0.183])
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__lb_wt_nn
+  text: 0.123 [0.106, 0.142]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_wt_nn_lo
+  text: 0.106, 0.142]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__lb_auroc_ent
+  text: AUROC of 0.869
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/detection.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ssa35
+    target: T-Dice
+    signal: ENT
+  column: auroc
+- id: 05_results__lockbox_n
+  text: n=34
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/detection.csv
+  decimals: 0
+  where:
+    cohort: lockbox_ssa35
+    target: T-Dice
+    signal: ENT
+  column: n
+- id: 05_results__lb_wt_nn_hi_s
+  text: 0.142], close
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__lb_wt_nv_s
+  text: encoder (0.143)
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_wt_base_s
+  text: U-Net (0.095)
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_crc_viol_s
+  text: in 15, held
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 0
+  where:
+    cohort: lockbox_ssa35
+    guarantee: crc
+    verdict: VIOLATED
+  column: alpha
+  agg: count
+- id: 05_results__lb_crc_hold_s
+  text: held in 1 and
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 0
+  where:
+    cohort: lockbox_ssa35
+    guarantee: crc
+    verdict: holds
+  column: alpha
+  agg: count
+- id: 05_results__lb_crc_inc_s
+  text: inconclusive} in 9,
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 0
+  where:
+    cohort: lockbox_ssa35
+    guarantee: crc
+    verdict: inconclusive
+  column: alpha
+  agg: count
+- id: 05_results__lb_rcps_viol_s
+  text: violated} in 7, held
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 0
+  where:
+    cohort: lockbox_ssa35
+    guarantee: rcps
+    verdict: VIOLATED
+  column: alpha
+  agg: count
+- id: 05_results__lb_rcps_hold_s
+  text: held in 4 and
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 0
+  where:
+    cohort: lockbox_ssa35
+    guarantee: rcps
+    verdict: holds
+  column: alpha
+  agg: count
+- id: 05_results__lb_rcps_inc_s
+  text: inconclusive} in 14;
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 0
+  where:
+    cohort: lockbox_ssa35
+    guarantee: rcps
+    verdict: inconclusive
+  column: alpha
+  agg: count
+- id: 05_results__lb_qc_s
+  text: SegQC model 0.862
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/detection.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ssa35
+    target: T-Dice
+    signal: QC
+  column: auroc
+- id: 05_results__lb_enspd_s
+  text: disagreement 0.952
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/detection.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ssa35
+    target: T-Dice
+    signal: ENS-PD
+  column: auroc
+- id: 05_results__lb_ood_s
+  text: score 0.510
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/detection.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ssa35
+    target: T-Dice
+    signal: OOD
+  column: auroc
+- id: 05_results__lb_nunusable_s
+  text: Five of the 34
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/detection.csv
+  decimals: 0
+  where:
+    cohort: lockbox_ssa35
+    target: T-Dice
+    signal: ENT
+  column: n
+- id: 05_results__lb_gate_cphi_lo
+  text: 0.18 to 0.41
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/gate_cells.csv
+  decimals: 2
+  where:
+    pipeline: NN-ENT
+    beta: 0.1
+  column: cp_hi
+- id: 05_results__lb_gate_cphi_hi
+  text: to 0.41 on
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/gate_cells.csv
+  decimals: 2
+  where:
+    pipeline: NV-ENT
+    beta: 0.05
+  column: cp_hi
+- id: 05_results__lb_wt_nn_ssa_s
+  text: SSA value (0.121)
+  claim: C34
+  file: results/conformal_v2_nnunet/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+    grid: extended
+    empty: exclude
+  column: mean_miss_rate

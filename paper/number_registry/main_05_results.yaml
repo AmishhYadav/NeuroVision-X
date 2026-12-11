@@ -649,3 +649,73 @@ numbers:
   file: results/real_dicom_v2/e2.json
   decimals: 0
   key: n_thick
+- id: main_05_results__lb_tc_min
+  text: 0.173 to 0.195
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: main_05_results__lb_tc_max
+  text: to 0.195);
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: main_05_results__lb_wt_nn
+  text: 0.123 [0.106, 0.142]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: main_05_results__lb_wt_nn_lo
+  text: 0.106, 0.142]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: main_05_results__lb_wt_nn_hi
+  text: 0.142]).
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: main_05_results__lb_n
+  text: 34 untouched
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/detection.csv
+  decimals: 0
+  where:
+    cohort: lockbox_ssa35
+    target: T-Dice
+    signal: ENT
+  column: n
