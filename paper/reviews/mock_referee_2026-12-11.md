@@ -70,7 +70,7 @@ logits on the Mac, no GPU.
 | m4 | "Usable" = Dice ≥ 0.7 on WT and TC is a convention; gate quantiles (2 %, 10 %) are arbitrary. | Disclosed (Limitations 5). |
 | m5 | No clinician co-author; JBHI likes clinical framing. | Disclosed (Limitations 7). |
 | m6 | Author placeholders: affiliation and e-mail, conflict of interest, acknowledgment, dataset terms. | Author. |
-| m7 | Page count. This PR adds about 90 words to the main text; the last build was 8 pages and a 9th costs an over-length charge. No LaTeX in the cloud session, so not rebuilt. | **Author: run `make -C paper pdf` and check it is still 8 pages.** |
+| m7 | Page count: a 9th page costs an over-length charge. | **Checked:** rebuilt with TeX Live 2023 in the cloud after all edits: main text 8 pages, 0 overfull boxes, 0 undefined references; supplement 34 pages (only the pre-existing small-caps italic font warnings). |
 
 ## What a referee will like
 
@@ -86,3 +86,38 @@ Writing only. No number, table, figure or result changed.
 2. `main_text/01_introduction.tex`, `sections/01_introduction.tex`: E2 sensitivity added (m1).
 3. `main_text/04_methods.tex`, `sections/04_methods.tex`: what a frozen verdict tests (point 3).
 4. `main_text/07_limitations.tex`, `sections/07_limitations.tex`: what the lockbox can test (point 1).
+
+## Fixes made after Amish's "Fix papers and then merge all" (11 Dec 2026)
+
+| Point | Change |
+|---|---|
+| 2. "True by construction" | Introduction contribution 4 (main text and supplement): says PED tumour core is the outcome the theory predicts and is reported as a positive control for the floor, which flags from labelled local cases a failure no threshold can repair. Setting already said the expectation was stated and tested. |
+| m7 | PDFs rebuilt and checked (above). |
+
+Number audit after all edits: 0 mismatches in every edited section.
+
+### Point 3: an exploratory pre-check, not in the paper
+
+To see whether the shifted-cohort violations could be a calibration-draw artefact, the CRC fit was
+repeated on 2,000 bootstrap resamples of the 187 validation cases, from the saved per-case curves
+in `results/conformal_v2/curves/` (dual encoder and baseline U-Net; numpy only; it reproduces the
+published thresholds 0.6 and 0.725 and the SSA TC miss rate 0.171 on the full validation set). At
+α = 0.10: SSA tumour core exceeded α in every resample for both models; PED whole tumour in 100%
+(dual encoder) and 99% (baseline U-Net); SSA whole tumour in 83% and 33%, matching its
+"inconclusive" reading. So the tumour-core and PED violations are not a calibration-draw artefact;
+the SSA whole-tumour reading is genuinely unsettled.
+
+This was run once, in a scratch folder, during the mock review, so it is **not** in the paper. To
+put it there under the project's rules it needs a protocol labelled exploratory (stating that this
+pre-check was seen first), a script in `scripts/` from `py-implementer`, a note in
+`experiments.md` and a claim row, run on the Mac where the environment exists (the cloud session has
+no torch, and installing the project's requirements needs the author's yes). Then one sentence in
+Methods or Limitations answers referee point 3 directly.
+
+### Still a risk after these fixes
+
+- Point 1 (no unseen cohort) stands until a second independent cohort is added; the lockbox answers
+  only the SSA cells.
+- Point 2 remains a judgement call for the referee; the four-label PED decomposition is the analysis
+  that would strengthen it.
+- Author placeholders (affiliation, e-mail, conflicts, acknowledgment, dataset terms).
