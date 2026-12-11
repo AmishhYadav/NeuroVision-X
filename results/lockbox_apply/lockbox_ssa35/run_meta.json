@@ -1,0 +1,110 @@
+{
+  "config": {
+    "cohort": "lockbox_ssa35",
+    "registration_id": "10.5281/zenodo.25076626",
+    "prep_dir": "data/preprocessed/lockbox_ssa35",
+    "out_dir": "outputs/lockbox_apply/lockbox_ssa35",
+    "models": {
+      "neurovision": "outputs/lockbox_ssa35/eval_neurovision",
+      "baseline_unet3d": "outputs/lockbox_ssa35/eval_baseline_unet3d",
+      "nnunet_gatea": "outputs/lockbox_ssa35/eval_nnunet_gatea"
+    },
+    "ensemble_members": [
+      "outputs/lockbox_ssa35/eval_neurovision",
+      "outputs/lockbox_ssa35/eval_neurovision_seed43",
+      "outputs/lockbox_ssa35/eval_neurovision_heavy_aug"
+    ],
+    "frozen": {
+      "conformal_fits": {
+        "neurovision": "results/conformal_v2/fits.csv",
+        "baseline_unet3d": "results/conformal_v2/fits.csv",
+        "nnunet_gatea": "results/conformal_v2_nnunet/fits.csv"
+      },
+      "risk_gate_fits": "results/risk_gate/fits.csv"
+    },
+    "qc_csv": "outputs/lockbox_ssa35/qc/per_case_lockbox_ssa35.csv",
+    "ood_csv": "outputs/lockbox_ssa35/ood/lockbox_ssa35_ood_score.csv",
+    "alphas": [
+      0.05,
+      0.1,
+      0.2
+    ],
+    "regions": [
+      "ET",
+      "TC",
+      "WT"
+    ],
+    "betas": [
+      0.05,
+      0.1
+    ],
+    "dice_bar": 0.7,
+    "conf": 0.95,
+    "pipelines": {
+      "NV-ENT": {
+        "model": "neurovision",
+        "signal": "ENT"
+      },
+      "NV-ENSPD": {
+        "model": "neurovision",
+        "signal": "ENS_PD"
+      },
+      "NN-ENT": {
+        "model": "nnunet_gatea",
+        "signal": "ENT"
+      }
+    },
+    "detection_signals": [
+      "QC",
+      "ENS-PD",
+      "ENS-ENT",
+      "OOD"
+    ],
+    "baseline_signal": "ENT",
+    "min_each": 5,
+    "n_boot": 10000,
+    "boot_seed": 42,
+    "ci": 0.95,
+    "family_alpha": 0.05
+  },
+  "postprocess": {
+    "threshold": 0.5,
+    "enforce_nesting": true,
+    "min_component_size": 50,
+    "connectivity": 1,
+    "keep_largest_only": false,
+    "et_min_volume": 0
+  },
+  "registration_id": "10.5281/zenodo.25076626",
+  "git_sha": "342862755ebed798df3c06862c7b0378038a7ea4",
+  "utc_start": "2026-12-11T18:15:41.433514+00:00",
+  "utc_end": "2026-12-11T18:17:58.548442+00:00",
+  "sha256_frozen_files": {
+    "/Users/amish/NeuroVision-X/.claude/worktrees/bridge-cse_01En97qPoXGjyv9WXoaqQjcW/results/conformal_v2/fits.csv": "1b91ff01180508e6b2b1a406ffd206bc1e47339ea7d9bc59d081ae1f49e55d7f",
+    "/Users/amish/NeuroVision-X/.claude/worktrees/bridge-cse_01En97qPoXGjyv9WXoaqQjcW/results/conformal_v2_nnunet/fits.csv": "1020f35093ee55c33fca016ad90f2dc7fab8aae823a0a22f30855e4c4bbd421c",
+    "/Users/amish/NeuroVision-X/.claude/worktrees/bridge-cse_01En97qPoXGjyv9WXoaqQjcW/results/risk_gate/fits.csv": "2345768d1f957ee4f53d52aacd7ee88f3398f7fd7608f3dd2537cc40a5fdb57a"
+  },
+  "sha256_cohort_inputs": {
+    "/Users/amish/NeuroVision-X/.claude/worktrees/bridge-cse_01En97qPoXGjyv9WXoaqQjcW/outputs/lockbox_ssa35/ood/lockbox_ssa35_ood_score.csv": "22a563d6944e2cd0df466c680c3cb2781f32137d53192726e622d9c621f3943b",
+    "/Users/amish/NeuroVision-X/.claude/worktrees/bridge-cse_01En97qPoXGjyv9WXoaqQjcW/outputs/lockbox_ssa35/qc/per_case_lockbox_ssa35.csv": "9c5c12cf65b967b3e3f6477bc7cb988d2dd05a988fd9d166f51236b6ee79ea25"
+  },
+  "n_cases": {
+    "neurovision": 34,
+    "baseline_unet3d": 34,
+    "nnunet_gatea": 34
+  },
+  "case_sets_identical": true,
+  "nan_entropy_replaced_by_inf": {
+    "neurovision": {
+      "ENS_PD": 0,
+      "ENT": 0
+    },
+    "nnunet_gatea": {
+      "ENT": 0
+    }
+  },
+  "targets_computed": [
+    "T-Dice"
+  ],
+  "not_measured": []
+}

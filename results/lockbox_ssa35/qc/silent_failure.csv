@@ -1,0 +1,4 @@
+cohort,region,spearman_qc,bias,mae,delta_spearman_vs_in_distribution,delta_bias_vs_in_distribution,bias_more_positive_than_in_distribution
+lockbox_ssa35,ET,0.5434682964094729,0.030005939523963368,0.0713155907304848,,,False
+lockbox_ssa35,TC,0.5718869365928189,0.003834281858015696,0.108382098022369,,,False
+lockbox_ssa35,WT,0.6342245989304813,-0.024705744841519522,0.07193478591301862,,,False
