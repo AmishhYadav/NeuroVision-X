@@ -24,7 +24,7 @@ author's Mac too. Downloads therefore run on the Mac or in a Kaggle notebook.
 ## The honest caveat
 
 All 262 UCSF-PDGM scans that are BraTS 2021 Training cases are in our data, assigned by our random
-split (most to train; the exact counts per split come with the cohort facts). UCSF is a training and calibration site. These are new patients with a different grade mix, not a new
+split (184 train, 30 validation, 48 test; amendment §Cohort facts). UCSF is a training and calibration site. These are new patients with a different grade mix, not a new
 site. It strengthens "unseen patients" and does not answer a referee's "no independent external site".
 
 ## Steps
@@ -41,6 +41,21 @@ site. It strengthens "unseen patients" and does not answer a referee's "no indep
 | 8 | Result section, note, claim, board; paper update | Claude | repo | 1–2 days |
 
 GPU total ≈ 3–4 h of the 28 h weekly quota.
+
+## Status, 2026-12-12
+
+- Step 2: the author chose the Hugging Face copy.
+- Steps 3–4 done on Kaggle at commit `e61a723`: `neurovision-w31b-ucsf-checks` (T4, 0.60 GPU-h) and
+  `neurovision-w31b-ucsf-twins` (CPU, 0.34 h). Pool 235, label check 235/235, overlap check clean, no
+  exclusions; bridge accepted (WT 0.0017, TC 0.0007, ET 0.0008). The UCSF copies of BraTS patients carry the
+  same tumour volumes but are not voxel-aligned with our BraTS copies in 208 of 260 patients; an extra
+  label-only duplicate screen was therefore uninformative and was not applied. Details in the amendment's
+  §Cohort facts.
+- Step 5: §Cohort facts filled and `configs/data/splits_lockbox_ucsf.yaml` added on PR #9. Next: the author
+  merges PR #9 and deposits the amendment on Zenodo; the DOI goes on the header line, and "DRAFT" / "not
+  registered" come off it. Step 1's "written before download" record is commit `4837519` on the same branch.
+- Step 6 notebooks are drafted (`neurovision-w31b-ucsf-logits`, `-nnunet`) and refuse to run until the header
+  carries a real DOI and no "DRAFT".
 
 ## Timeline against the JBHI target (15 Apr 2027)
 

@@ -3,8 +3,9 @@
 **Status: DRAFT, not registered.** Written 2026-12-12 by the orchestrator under the author's delegation, on
 the author's decision of 2026-12-11 to add UCSF-PDGM. Amends `preregistration_lockbox.md` (Zenodo DOI
 10.5281/zenodo.25076626), whose §Cohort allows UCSF-PDGM "only by a registered amendment written before
-its download". **No UCSF-PDGM image or label has been downloaded or opened.** Only the metadata CSV was read,
-on 2026-11-24 (`lockbox_candidates_2026-11-24.md`, §UCSF-PDGM crosswalk result). The W3.1 protocol and its
+its download". At the time of writing (commit `4837519`, step 1 below), **no UCSF-PDGM image or label had been downloaded
+or opened**; only the metadata CSV had been read, on 2026-11-24 (`lockbox_candidates_2026-11-24.md`,
+§UCSF-PDGM crosswalk result). Step 2 was done on 2026-12-12 (§Cohort facts). The W3.1 protocol and its
 Result section are not edited.
 
 Registration sequence, in this order: (1) this draft is committed (the "written before download" record);
@@ -134,8 +135,78 @@ package); logits ≈ 20 GB in Kaggle outputs, pulled to the Mac only for step c.
 
 ## Cohort facts, fixed after download and before any model output
 
-*(to be filled in: source and its checks; the per-patient pool and every exclusion with its reason; label
-check; overlap check; bridge result; n)*
+Filled in on 2026-12-12 from two Kaggle notebooks, both pinned to commit `e61a723`:
+`neurovision-w31b-ucsf-checks` (version 1, T4, 0.60 GPU-h) and `neurovision-w31b-ucsf-twins` (version 1,
+CPU only, 0.34 h). **No model output exists on any pool case.** The only model run on UCSF-PDGM files was the
+bridge, on 20 patients who are not in the pool.
+
+**Source.** The author chose (b), the Hugging Face copy `MedOtter/UCSF-PDGM`, on 2026-12-12. Downloaded in
+the checks notebook: 2,480 files, 6,235,023,775 bytes, 495 folders of five NIfTI files (T1, T1c, T2, FLAIR,
+tumour segmentation). Every file's SHA-256 is in the notebook output `hf_manifest.sha256`; the twins
+notebook downloaded the 260 Training patients' files again and all 1,300 matched that manifest. The copy's
+`UCSF-PDGM-metadata_v5.csv` has SHA-256 `afc1c23a0eb0597b56e603741e72f2308b4860281187cd3808e05b7a0116fd78`,
+identical to the file fetched from TCIA on 2026-11-24.
+
+**Provenance check of the copy** (the 260 BraTS 2021 Training patients with a baseline folder in the copy):
+all 260 are 240 × 240 × 155 at 1 mm; label values {0, 1, 2, 4} in 250 and {0, 2, 4} in 10; the per-label
+voxel-count ratio against our BraTS 2021 copy of the same patient has median 1.000, and is within 5% for NCR
+in 95.4%, ED in 98.8% and ET in 99.2% of patients. The label files are byte-identical to our BraTS copies in
+52 of 260 patients. In the rest the two copies hold the same tumour volumes but are **not voxel-aligned**:
+whole-tumour Dice between the two copies, on the same grid after our preprocessing, has median 0.589
+(5th percentile 0.326, minimum 0.053). The cause is not established (a different registration or resampling
+in the TCIA release is the likely one). It does not affect the native-path bridge below, which compares each
+copy's prediction with that copy's own label. *Correction:* a first version of this check, in the checks
+notebook, also found a median of 0.59, and the working notes then put it down to an orientation bug in the
+check. The twins notebook, which compares the two copies after the same preprocessing, gives the same
+number, so that explanation was wrong; the misalignment is in the data.
+
+**Pool, per patient.** 501 metadata rows, 495 patients. 262 rows carry a BraTS 2021 Training ID, 36 a BraTS
+2021 Validation ID; 199 patients have no BraTS 2021 ID. Every patient with any scan carrying a Training ID is
+excluded. **Pool: 235 patients** (199 never in BraTS 2021 and 36 BraTS 2021 Validation), each with its
+baseline folder present; none was missing. WHO grade from the metadata: 136 grade 4, 43 grade 3, 56 grade 2.
+For context, the UCSF patients among our 1,251 BraTS 2021 cases fall 184 in train, 30 in validation and 48 in
+test of our seed-42 split.
+
+**Label check** (`scripts/lockbox_check.py`, `allowed_label_values=[0, 1, 2, 4]`): all 235 pass (1,175 files
+hashed). **Exclusions: none.**
+
+**Overlap check** (`scripts/leakage_check.py` over 1,506 cases: the 1,251 BraTS 2021 cases, the 235 pool cases
+and the 20 bridge cases): 0 flagged cross-split pairs and 0 split overlaps. The exact-hash step found 6
+groups, all of them a bridge patient's label file identical to its BraTS 2021 copy (UCSF-PDGM-0065,
+0074, 0092, 0093, 0167, 0194); no pool case is in any exact group. The highest cross-split image score was
+0.714, against a flag threshold of 0.99. **Positive control:** the coarse-correlation step flagged none of
+the 20 bridge patients against their own BraTS copies, so across the two copies only the exact-hash step
+detects a duplicate, and it caught 6 of 20. The overlap check therefore rules out exact copies, not
+re-processed ones.
+
+**Added screen, not applied.** Because of that weakness a label-only screen was run before registration
+(`neurovision-w31b-ucsf-twins`), with the 260 Training patients as a positive control and its rule fixed in
+the notebook before the pool was scored: a pool case is a possible duplicate if its best full-grid
+whole-tumour Dice against the top five BraTS 2021 candidates (by coarse tumour score) is at least
+min(0.80, 5th percentile of the twins' own Dice), or its label file matches a BraTS 2021 file. The control
+failed: a twin's own BraTS copy ranked first among 1,251 candidates for 56 of 260 twins and in the top five
+for 119; the twins' median tumour score with their own copy (0.743) was below their median best score with
+some other patient (0.809); and the threshold came out at 0.326. Applied as written, the rule would flag 210
+of the 235 pool cases (best Dice median 0.607, maximum 0.812) and most of the 1,246 within-pool candidate
+pairs, which says only that unrelated patients overlap at that level. A screen that cannot tell a patient's own copy from a
+stranger cannot support an exclusion, so **no case is excluded on it**. No label file in the pool matches a
+BraTS 2021 file.
+
+What the pool rests on, then: the data provider's BraTS 2021 ID column in the TCIA metadata, plus the exact
+hash check. A pool patient who is in BraTS 2021 Training under an ID the metadata does not record cannot be
+ruled out by imaging. The paper states this.
+
+**Bridge** (rule above; the first 20 UCSF-PDGM patients by ID whose BraTS 2021 copy is in our test split; no
+follow-up scans; `neurovision`, seed 42, Kaggle T4): mean absolute per-case Dice difference against the BraTS
+path **WT 0.0017** (maximum 0.0166), **TC 0.0007** (0.0043), **ET 0.0008** (0.0050). All three are under 0.02,
+so the **native path is accepted** for all five models and no registration is applied. Bridge patients:
+UCSF-PDGM-0014, 0020, 0029, 0030, 0044, 0065, 0074, 0077, 0092, 0093, 0109, 0111, 0118, 0139, 0149, 0156,
+0167, 0183, 0191, 0194.
+
+**n = 235.** The cohort file is `configs/data/splits_lockbox_ucsf.yaml` (every case in `test`, `train` and
+`val` empty; SHA-256 `e6ca3904264d246fc56fd3598f97c0dab1f433fa34e388855c4ccc9f7bf80424`). Empty
+tumour-core and enhancing-tumour references are counted by the driver at the pass, under the convention
+in §Cohort. The power line above was written for n ≈ 235 and stands.
 
 ## Result
 
