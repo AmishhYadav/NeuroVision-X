@@ -1,0 +1,44 @@
+21:27:10 | INFO     | neurovision.utils.seed | Seed set to 42 (cudnn.benchmark=True)
+21:27:27 | INFO     | __main__ | ood_score: cohort train -- 50/875 volume(s) processed.
+21:27:42 | INFO     | __main__ | ood_score: cohort train -- 100/875 volume(s) processed.
+21:28:01 | INFO     | __main__ | ood_score: cohort train -- 150/875 volume(s) processed.
+21:28:22 | INFO     | __main__ | ood_score: cohort train -- 200/875 volume(s) processed.
+21:28:43 | INFO     | __main__ | ood_score: cohort train -- 250/875 volume(s) processed.
+21:29:04 | INFO     | __main__ | ood_score: cohort train -- 300/875 volume(s) processed.
+21:29:26 | INFO     | __main__ | ood_score: cohort train -- 350/875 volume(s) processed.
+21:29:47 | INFO     | __main__ | ood_score: cohort train -- 400/875 volume(s) processed.
+21:30:07 | INFO     | __main__ | ood_score: cohort train -- 450/875 volume(s) processed.
+21:30:28 | INFO     | __main__ | ood_score: cohort train -- 500/875 volume(s) processed.
+21:30:46 | INFO     | __main__ | ood_score: cohort train -- 550/875 volume(s) processed.
+21:31:07 | INFO     | __main__ | ood_score: cohort train -- 600/875 volume(s) processed.
+21:31:26 | INFO     | __main__ | ood_score: cohort train -- 650/875 volume(s) processed.
+21:31:46 | INFO     | __main__ | ood_score: cohort train -- 700/875 volume(s) processed.
+21:32:05 | INFO     | __main__ | ood_score: cohort train -- 750/875 volume(s) processed.
+21:32:24 | INFO     | __main__ | ood_score: cohort train -- 800/875 volume(s) processed.
+21:32:43 | INFO     | __main__ | ood_score: cohort train -- 850/875 volume(s) processed.
+21:32:52 | INFO     | __main__ | ood_score: cohort train -- extracted 875/875, skipped 0.
+21:32:52 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood/features_train.csv.
+21:33:11 | INFO     | __main__ | ood_score: cohort val -- 50/187 volume(s) processed.
+21:33:31 | INFO     | __main__ | ood_score: cohort val -- 100/187 volume(s) processed.
+21:33:50 | INFO     | __main__ | ood_score: cohort val -- 150/187 volume(s) processed.
+21:34:03 | INFO     | __main__ | ood_score: cohort val -- extracted 187/187, skipped 0.
+21:34:03 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood/features_val.csv.
+21:34:20 | INFO     | __main__ | ood_score: cohort ssa -- 50/60 volume(s) processed.
+21:34:24 | INFO     | __main__ | ood_score: cohort ssa -- extracted 60/60, skipped 0.
+21:34:24 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood/features_ssa.csv.
+21:34:24 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood/skipped.csv (0 row(s)).
+21:34:24 | INFO     | neurovision.analysis.ood | fit_ood_model: fitted on n=875 rows, 46 features, shrinkage=0.100.
+21:34:24 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood/model.json.
+21:34:24 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood/thresholds.json -- {'caution_cut': 7.556796164988994, 'refuse_cut': 9.934954073175179, 'caution_quantile': 0.1, 'refuse_quantile': 0.02, 'threshold_split': 'val', 'n_val': 187}.
+21:34:24 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood/train_ood_score.csv (875 case(s)).
+21:34:24 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood/val_ood_score.csv (187 case(s)).
+21:34:24 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood/ssa_ood_score.csv (60 case(s)).
+Error executing job with overrides: ['analysis.ood.score_cohorts=[{name: ssa, prep_dir: data/preprocessed/brats_ssa, split: null, eval_dir: null}]', 'analysis.ood.out_dir=outputs/lockbox_rehearsal_ssa60/ood']
+Traceback (most recent call last):
+  File "/Users/amish/NeuroVision-X/scripts/ood_score.py", line 650, in main
+    run(cfg)
+  File "/Users/amish/NeuroVision-X/scripts/ood_score.py", line 589, in run
+    raise ValueError(
+ValueError: ood_score: flag_rates.csv expects cohorts ('train', 'val', 'test', 'ssa', 'ped'), missing ['test', 'ped']; check analysis.ood.score_cohorts names.
+
+Set the environment variable HYDRA_FULL_ERROR=1 for a complete stack trace.

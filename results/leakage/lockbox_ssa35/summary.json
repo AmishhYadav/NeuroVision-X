@@ -1,0 +1,33 @@
+{
+  "n_cases": 95,
+  "n_cases_per_split": {
+    "test": 35,
+    "train": 60
+  },
+  "n_pairs_cross": 2100,
+  "n_pairs_within": 2365,
+  "n_exact_duplicate_groups": 1,
+  "n_exact_duplicate_groups_cross_split": 1,
+  "n_flagged": 1,
+  "cross_split_image_score_quantiles": {
+    "0.5": 0.23780511319637299,
+    "0.9": 0.4591715335845947,
+    "0.99": 0.6082512736320496,
+    "0.999": 0.705980658531189,
+    "1.0": 1.000000238418579
+  },
+  "empty_label_cases": [],
+  "split_overlap": {},
+  "config": {
+    "prep_dir": "/Users/amish/NeuroVision-X/outputs/leakage/lockbox_combined_prep",
+    "splits_path": "/Users/amish/NeuroVision-X/outputs/leakage/lockbox_vs_ssa60_splits.yaml",
+    "grid": [
+      24,
+      24,
+      16
+    ],
+    "top_k": 50,
+    "flag_threshold": 0.99,
+    "flag_tumour_threshold": 0.9
+  }
+}

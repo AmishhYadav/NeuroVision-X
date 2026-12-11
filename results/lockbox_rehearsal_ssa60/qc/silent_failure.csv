@@ -1,0 +1,4 @@
+cohort,region,spearman_qc,bias,mae,delta_spearman_vs_in_distribution,delta_bias_vs_in_distribution,bias_more_positive_than_in_distribution
+ssa,ET,0.6012181242117568,0.017019307305072916,0.06759852633394044,,,False
+ssa,TC,0.6024547048509644,-0.005196364296568653,0.151080405260673,,,False
+ssa,WT,0.3920514319111631,-0.012041402065147788,0.05505267139208519,,,False

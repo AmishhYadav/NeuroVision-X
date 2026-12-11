@@ -1,0 +1,4 @@
+cohort,region,n,median_abs_diff,max_abs_diff,n_over_tol
+ssa,ET,60,0.0,1.1102230246251565e-16,0
+ssa,TC,60,0.0,1.1102230246251565e-16,0
+ssa,WT,60,0.0,1.1102230246251565e-16,0

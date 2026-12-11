@@ -1,0 +1,33 @@
+21:34:58 | INFO     | neurovision.utils.seed | Seed set to 42 (cudnn.benchmark=True)
+21:35:28 | INFO     | __main__ | ood_score: cohort train -- 50/875 volume(s) processed.
+21:35:53 | INFO     | __main__ | ood_score: cohort train -- 100/875 volume(s) processed.
+21:36:22 | INFO     | __main__ | ood_score: cohort train -- 150/875 volume(s) processed.
+21:36:50 | INFO     | __main__ | ood_score: cohort train -- 200/875 volume(s) processed.
+21:37:20 | INFO     | __main__ | ood_score: cohort train -- 250/875 volume(s) processed.
+21:37:48 | INFO     | __main__ | ood_score: cohort train -- 300/875 volume(s) processed.
+21:38:19 | INFO     | __main__ | ood_score: cohort train -- 350/875 volume(s) processed.
+21:38:47 | INFO     | __main__ | ood_score: cohort train -- 400/875 volume(s) processed.
+21:39:15 | INFO     | __main__ | ood_score: cohort train -- 450/875 volume(s) processed.
+21:39:44 | INFO     | __main__ | ood_score: cohort train -- 500/875 volume(s) processed.
+21:40:09 | INFO     | __main__ | ood_score: cohort train -- 550/875 volume(s) processed.
+21:40:37 | INFO     | __main__ | ood_score: cohort train -- 600/875 volume(s) processed.
+21:41:04 | INFO     | __main__ | ood_score: cohort train -- 650/875 volume(s) processed.
+21:41:24 | INFO     | __main__ | ood_score: cohort train -- 700/875 volume(s) processed.
+21:41:37 | INFO     | __main__ | ood_score: cohort train -- 750/875 volume(s) processed.
+21:41:51 | INFO     | __main__ | ood_score: cohort train -- 800/875 volume(s) processed.
+21:42:05 | INFO     | __main__ | ood_score: cohort train -- 850/875 volume(s) processed.
+21:42:12 | INFO     | __main__ | ood_score: cohort train -- extracted 875/875, skipped 0.
+21:42:12 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood4/features_train.csv.
+21:42:26 | INFO     | __main__ | ood_score: cohort val -- 50/187 volume(s) processed.
+21:42:41 | INFO     | __main__ | ood_score: cohort val -- 100/187 volume(s) processed.
+21:42:54 | INFO     | __main__ | ood_score: cohort val -- 150/187 volume(s) processed.
+21:43:04 | INFO     | __main__ | ood_score: cohort val -- extracted 187/187, skipped 0.
+21:43:04 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood4/features_val.csv.
+21:43:18 | INFO     | __main__ | ood_score: cohort test -- 50/189 volume(s) processed.
+21:43:42 | INFO     | __main__ | ood_score: cohort test -- 100/189 volume(s) processed.
+21:44:04 | INFO     | __main__ | ood_score: cohort test -- 150/189 volume(s) processed.
+21:44:18 | INFO     | __main__ | ood_score: cohort test -- extracted 189/189, skipped 0.
+21:44:18 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood4/features_test.csv.
+21:44:39 | INFO     | __main__ | ood_score: cohort ssa -- 50/60 volume(s) processed.
+21:44:43 | INFO     | __main__ | ood_score: cohort ssa -- extracted 60/60, skipped 0.
+21:44:43 | INFO     | __main__ | ood_score: wrote outputs/lockbox_rehearsal_ssa60/ood4/features_ssa.csv.
