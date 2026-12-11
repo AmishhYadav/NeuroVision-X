@@ -23,8 +23,8 @@ author's Mac too. Downloads therefore run on the Mac or in a Kaggle notebook.
 
 ## The honest caveat
 
-All 262 UCSF-PDGM scans that are BraTS 2021 Training cases are in our data, across train, validation and
-test. UCSF is a training and calibration site. These are new patients with a different grade mix, not a new
+All 262 UCSF-PDGM scans that are BraTS 2021 Training cases are in our data, assigned by our random
+split (most to train; the exact counts per split come with the cohort facts). UCSF is a training and calibration site. These are new patients with a different grade mix, not a new
 site. It strengthens "unseen patients" and does not answer a referee's "no independent external site".
 
 ## Steps
