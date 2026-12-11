@@ -3988,3 +3988,36 @@ evidence about the setup, and forgetting it means repeating it.
     re-split FAILS (dual ET 0.05 CRC, U-Net TC 0.10 RCPS, nnU-Net ET 0.05 RCPS) read
     consistent here. Independent hand re-implementation of one cell: 0.0894 vs 0.0883.
     Files: `results/conformal_halftest/summary.csv`, `summary.json`. Claim C41.
+
+78. **W3.1 LOCKBOX, ONE FROZEN PASS ON 34 UNTOUCHED BraTS-AFRICA CASES -- THE
+    TUMOUR-CORE VIOLATION REPLICATES FOR ALL THREE MODELS; PRIMARY CELLS 4 OF 6
+    VIOLATED; PREDICTION 1 PARTLY NOT MET (2026-12-11, MasterPlan W3.1).**
+    Registered: `preregistrations/preregistration_lockbox.md` (Zenodo DOI
+    10.5281/zenodo.25076626, release `w3.1-prereg` at `0a8929f`), analysis
+    family 6 of 6. Logits: four local models on a Kaggle T4 (0.41 GPU-h,
+    `w31_lockbox_logits_2026-12-11.md`), nnU-Net on a Kaggle T4 (0.14 GPU-h,
+    `w31_lockbox_nnunet_signals_2026-12-11.md`). QC and OOD signals and the pass
+    on the Mac; OOD passed the registered acceptance rule there (precision
+    1.7e-11 relative). `scripts/lockbox_apply.py` ran once, exit 0, 2 min 17 s;
+    results `results/lockbox_apply/lockbox_ssa35/`, commit `3ab5458`.
+
+    **L1 (confirmatory for TC and ET).** α 0.10, CRC: TC VIOLATED for all three
+    models (0.173–0.195); ET VIOLATED for `neurovision` (0.195) and nnU-Net
+    (0.186), inconclusive for `baseline_unet3d` (0.135 [0.098, 0.183]); WT
+    inconclusive for `neurovision` and `baseline_unet3d`, VIOLATED for nnU-Net
+    (0.123 [0.106, 0.142]). Primary cells (TC, WT): 4 of 6 VIOLATED. All 54
+    cells: CRC 15 VIOLATED / 1 holds / 9 inconclusive / 2 infeasible, RCPS 7 /
+    4 / 14 / 2; infeasible = ET α 0.05 for `neurovision` and nnU-Net (miss
+    floor). Verdicts re-derived from the CIs: 0 mismatches.
+
+    **L2, L3 (descriptive).** Gate: all 5 feasible cells inconclusive
+    (Clopper–Pearson upper bounds 0.18–0.41 at n 34); nnU-Net entropy β 0.05 has
+    no frozen gate (C37). Detection: 5 unusable of 34 (the floor); AUROC ENT
+    0.869, QC 0.862, ENS-PD 0.952, ENS-ENT 0.848, OOD 0.510. No Holm family on
+    the lockbox (the driver's `detection_family.csv` is not quoted).
+
+    **Predictions.** 1 partly not met (7 of 9 cells; misses: baseline ET
+    inconclusive, nnU-Net WT VIOLATED); 2 met (RCPS 7 vs CRC 15 VIOLATED);
+    3 met for every gate that exists; 4 met. The power line's "WT can only read
+    inconclusive or holds" was wrong for nnU-Net: its lockbox WT CI is 0.035
+    wide, not ≈ 0.12. Claim C42.

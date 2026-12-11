@@ -182,3 +182,82 @@ GPU: one session for the four local models and one nnU-Net predict session, ≈ 
 ## Result
 
 *(written after the single pass; nothing above this line is edited after deposit)*
+
+Written 2026-12-11/12 from the single pass, read from `results/lockbox_apply/lockbox_ssa35/` (commit `3ab5458`).
+
+**The run.** `scripts/lockbox_apply.py` ran once on the Mac, 2026-12-11 18:15:41–18:17:58 UTC, exit 0,
+`registration_id=10.5281/zenodo.25076626`; it logged that `out_dir` held no earlier run. 34 cases per model,
+identical case sets across the three models. Code checks: the driver and its config are the registered blobs
+(`624fcf6b3daf`, `139580e20616`); `git diff 0a8929f` over `scripts/`, `src/`, `configs/` and the three frozen
+fits tables is empty; the frozen fits files' SHA-256 in `run_meta.json` equal the files at `0a8929f`. The run
+was at `3428627` (`main` after documentation-only commits). No re-run, no crash.
+
+**Deviations from the text above, all before the pass, none touching a threshold, signal, endpoint or exclusion:**
+(1) nnU-Net logits came from `scripts/nnunet_predict_probs.py`, the W2.6 route, on a Kaggle T4 (0.14 GPU-h;
+code path unchanged since W2.6), not from `nnunet_predict_session.py` as step 3a names; the eval-dir layout is
+the one the config documents. (2) QC and OOD signals were made on the Mac (runbook step 8). OOD **passed** the
+acceptance rule of step 3b on the Mac: all ten checks true, largest relative precision difference 1.7e-11. An
+earlier Kaggle-CPU attempt failed the same rule (precision 3.9% relative) and was not used
+(`w31_lockbox_nnunet_signals_2026-12-11.md`). The Mac QC table (SHA-256 `9c5c12cf…`) differs byte-wise from the
+unused Kaggle-CPU one; the Mac file is the one the pass read. (3) The pass ran inside a git worktree on the Mac,
+so the paths in `run_meta.json` and the logs point there.
+
+**L1 — conformal bound.** 54 cells: CRC 15 VIOLATED / 1 holds / 9 inconclusive / 2 infeasible; RCPS 7 / 4 / 14 / 2.
+The four infeasible cells are ET at α 0.05 for `neurovision` and nnU-Net under both guarantees (infeasible frozen
+fits; the miss floor of C34). Every verdict re-derived from its CI with the V2 rule: 0 mismatches.
+
+At α = 0.10, CRC (primary cells marked P; mask cost beside each):
+
+| Model | Region | Miss rate [95% CI] | Verdict | Precision | Dice | Volume ratio (median) |
+|---|---|---|---|---|---|---|
+| `neurovision` | TC (P) | 0.191 [0.130, 0.262] | VIOLATED | 0.926 | 0.830 | 0.928 |
+| `baseline_unet3d` | TC (P) | 0.173 [0.125, 0.231] | VIOLATED | 0.908 | 0.841 | 0.919 |
+| nnU-Net | TC (P) | 0.195 [0.136, 0.269] | VIOLATED | 0.946 | 0.861 | 0.902 |
+| `neurovision` | WT (P) | 0.143 [0.099, 0.195] | inconclusive | 0.966 | 0.899 | 0.941 |
+| `baseline_unet3d` | WT (P) | 0.095 [0.079, 0.115] | inconclusive | 0.952 | 0.927 | 0.959 |
+| nnU-Net | WT (P) | 0.123 [0.106, 0.142] | **VIOLATED** | 0.980 | 0.924 | 0.910 |
+| `neurovision` | ET | 0.195 [0.121, 0.286] | VIOLATED | 0.873 | 0.813 | 0.982 |
+| `baseline_unet3d` | ET | 0.135 [0.098, 0.183] | inconclusive | 0.857 | 0.839 | 0.986 |
+| nnU-Net | ET | 0.186 [0.133, 0.254] | VIOLATED | 0.896 | 0.845 | 0.921 |
+
+**Primary cells: 4 of 6 VIOLATED** (TC for all three models, WT for nnU-Net); the other two inconclusive. The
+power line said WT could read only inconclusive or holds. That was wrong for nnU-Net: its WT miss rate (0.123,
+close to SSA-60's 0.121) has a CI of width 0.035 on the lockbox against the ≈ 0.12 assumed (SSA-60: 0.062), so
+0.023 above α was enough. Every cell, both guarantees, all three α: `realised.csv`.
+
+**L2 — risk-targeted gate (descriptive).** At the frozen `lam`:
+
+| Pipeline | β | Accepted / 34 | Unusable accepted | Selective risk [Clopper–Pearson] | Silent failure | Over-refusal | Verdict |
+|---|---|---|---|---|---|---|---|
+| NV-ENT | 0.05 | 7 | 0 | 0.000 [0.000, 0.410] | 0.000 | 0.647 | inconclusive |
+| NV-ENT | 0.10 | 31 | 2 | 0.065 [0.008, 0.214] | 0.059 | 0.000 | inconclusive |
+| NV-ENSPD | 0.05 | 25 | 1 | 0.040 [0.001, 0.204] | 0.029 | 0.147 | inconclusive |
+| NV-ENSPD | 0.10 | 30 | 2 | 0.067 [0.008, 0.221] | 0.059 | 0.029 | inconclusive |
+| NN-ENT | 0.05 | — | — | — | — | — | no gate (fit infeasible on validation, C37) |
+| NN-ENT | 0.10 | 29 | 1 | 0.034 [0.001, 0.178] | 0.029 | 0.088 | inconclusive |
+
+**L3 — failure detection (descriptive).** Target T-Dice (`neurovision` WT or TC Dice < 0.7): 5 unusable of 34,
+exactly the estimability floor. AUROC / AURC (random AURC 0.147, oracle 0.014): ENT 0.869 / 0.041, QC 0.862 /
+0.035, ENS-PD 0.952 / 0.021, ENS-ENT 0.848 / 0.049, OOD 0.510 / 0.114. With five positives these are point
+estimates. The driver also writes `detection_family.csv` with Holm-adjusted contrasts; this protocol has no
+Holm family on the lockbox, so that file is not quoted.
+
+**Predictions:**
+
+1. **Partly not met (7 of 9 cells as predicted).** TC VIOLATED for all three models, as predicted. ET VIOLATED
+   for `neurovision` and nnU-Net, as predicted; `baseline_unet3d` ET inconclusive (0.135 [0.098, 0.183]). WT not
+   VIOLATED for `neurovision` and `baseline_unet3d`, as predicted; nnU-Net WT VIOLATED (0.123 [0.106, 0.142]).
+2. **Met.** RCPS violates 7 cells, CRC 15.
+3. **Met for every gate that exists.** All 5 feasible cells inconclusive; the sixth (nnU-Net entropy, β 0.05)
+   had no feasible frozen cut-point before registration, so it has no verdict.
+4. **Met.** Entropy AUROC 0.869 for `neurovision`, estimable with 5 unusable cases (the minimum).
+
+**Reading.** On 34 cases no analysis had touched, the SSA finding replicates where it was confirmatory: the
+frozen BraTS-validation threshold does not keep the tumour-core miss rate at α = 0.10 for any of the three
+models, and ET breaks for two of three. The one new violation is nnU-Net's whole tumour, at a miss rate that
+matches SSA-60's and is only 0.023 above α. Per-case results: `results/lockbox_apply/lockbox_ssa35/`; signal
+files and per-model eval summaries: `results/lockbox_ssa35/`.
+
+**Still open:** step 3e (the exploratory onboarding kit on the lockbox), which needs the Mac and is never quoted
+as confirmatory; and `results/MANIFEST.sha256`, regenerated by the sync on the Mac but not committed with
+`3ab5458`.

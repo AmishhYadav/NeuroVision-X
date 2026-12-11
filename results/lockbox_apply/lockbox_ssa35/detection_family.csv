@@ -1,0 +1,5 @@
+signal,cohort,target,metric,estimable,delta,lo,hi,p,n,n_pos,n_boot_valid,p_holm,verdict
+QC,lockbox_ssa35,T-Dice,auroc,True,-0.006896551724137945,-0.18620689655172407,0.22758620689655173,0.9246,34,5,10000,1.0,inconclusive
+ENS-PD,lockbox_ssa35,T-Dice,auroc,True,0.08275862068965523,-0.020689655172413723,0.27586206896551724,0.478,34,5,10000,1.0,inconclusive
+ENS-ENT,lockbox_ssa35,T-Dice,auroc,True,-0.020689655172413723,-0.08275862068965523,0.020689655172413834,0.6092,34,5,10000,1.0,inconclusive
+OOD,lockbox_ssa35,T-Dice,auroc,True,-0.35862068965517235,-0.6482758620689655,-0.02758620689655178,0.0324,34,5,10000,0.1296,inconclusive

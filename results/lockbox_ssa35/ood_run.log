@@ -1,0 +1,66 @@
+20:15:48 | INFO     | neurovision.utils.seed | Seed set to 42 (cudnn.benchmark=True)
+20:16:09 | INFO     | __main__ | ood_score: cohort train -- 50/875 volume(s) processed.
+20:16:27 | INFO     | __main__ | ood_score: cohort train -- 100/875 volume(s) processed.
+20:16:46 | INFO     | __main__ | ood_score: cohort train -- 150/875 volume(s) processed.
+20:17:05 | INFO     | __main__ | ood_score: cohort train -- 200/875 volume(s) processed.
+20:17:24 | INFO     | __main__ | ood_score: cohort train -- 250/875 volume(s) processed.
+20:17:43 | INFO     | __main__ | ood_score: cohort train -- 300/875 volume(s) processed.
+20:18:03 | INFO     | __main__ | ood_score: cohort train -- 350/875 volume(s) processed.
+20:18:22 | INFO     | __main__ | ood_score: cohort train -- 400/875 volume(s) processed.
+20:18:41 | INFO     | __main__ | ood_score: cohort train -- 450/875 volume(s) processed.
+20:19:00 | INFO     | __main__ | ood_score: cohort train -- 500/875 volume(s) processed.
+20:19:15 | INFO     | __main__ | ood_score: cohort train -- 550/875 volume(s) processed.
+20:19:31 | INFO     | __main__ | ood_score: cohort train -- 600/875 volume(s) processed.
+20:19:46 | INFO     | __main__ | ood_score: cohort train -- 650/875 volume(s) processed.
+20:19:59 | INFO     | __main__ | ood_score: cohort train -- 700/875 volume(s) processed.
+20:20:12 | INFO     | __main__ | ood_score: cohort train -- 750/875 volume(s) processed.
+20:20:23 | INFO     | __main__ | ood_score: cohort train -- 800/875 volume(s) processed.
+20:20:35 | INFO     | __main__ | ood_score: cohort train -- 850/875 volume(s) processed.
+20:20:41 | INFO     | __main__ | ood_score: cohort train -- extracted 875/875, skipped 0.
+20:20:41 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/features_train.csv.
+20:20:53 | INFO     | __main__ | ood_score: cohort val -- 50/187 volume(s) processed.
+20:21:05 | INFO     | __main__ | ood_score: cohort val -- 100/187 volume(s) processed.
+20:21:17 | INFO     | __main__ | ood_score: cohort val -- 150/187 volume(s) processed.
+20:21:25 | INFO     | __main__ | ood_score: cohort val -- extracted 187/187, skipped 0.
+20:21:25 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/features_val.csv.
+20:21:37 | INFO     | __main__ | ood_score: cohort test -- 50/189 volume(s) processed.
+20:21:49 | INFO     | __main__ | ood_score: cohort test -- 100/189 volume(s) processed.
+20:22:01 | INFO     | __main__ | ood_score: cohort test -- 150/189 volume(s) processed.
+20:22:09 | INFO     | __main__ | ood_score: cohort test -- extracted 189/189, skipped 0.
+20:22:09 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/features_test.csv.
+20:22:20 | INFO     | __main__ | ood_score: cohort ssa -- 50/60 volume(s) processed.
+20:22:23 | INFO     | __main__ | ood_score: cohort ssa -- extracted 60/60, skipped 0.
+20:22:23 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/features_ssa.csv.
+20:22:35 | INFO     | __main__ | ood_score: cohort ped -- 50/99 volume(s) processed.
+20:22:47 | INFO     | __main__ | ood_score: cohort ped -- extracted 99/99, skipped 0.
+20:22:47 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/features_ped.csv.
+20:22:54 | INFO     | __main__ | ood_score: cohort lockbox_ssa35 -- extracted 34/34, skipped 0.
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/features_lockbox_ssa35.csv.
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/skipped.csv (0 row(s)).
+20:22:54 | INFO     | neurovision.analysis.ood | fit_ood_model: fitted on n=875 rows, 46 features, shrinkage=0.100.
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/model.json.
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/thresholds.json -- {'caution_cut': 7.556796164988994, 'refuse_cut': 9.934954073175179, 'caution_quantile': 0.1, 'refuse_quantile': 0.02, 'threshold_split': 'val', 'n_val': 187}.
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/train_ood_score.csv (875 case(s)).
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/val_ood_score.csv (187 case(s)).
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/test_ood_score.csv (189 case(s)).
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/ssa_ood_score.csv (60 case(s)).
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/ped_ood_score.csv (99 case(s)).
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/lockbox_ssa35_ood_score.csv (34 case(s)).
+20:22:54 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/flag_rates.csv.
+20:22:54 | INFO     | __main__ | ood_score: cohort test AUROC join -- dropped 0 score row(s), 0 metrics row(s); 189 case(s) survive.
+20:22:55 | INFO     | __main__ | ood_score: cohort ssa AUROC join -- dropped 0 score row(s), 0 metrics row(s); 60 case(s) survive.
+20:22:55 | INFO     | __main__ | ood_score: cohort ped AUROC join -- dropped 0 score row(s), 0 metrics row(s); 99 case(s) survive.
+20:22:55 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/auroc.csv.
+20:22:55 | INFO     | __main__ | ood_score: wrote outputs/lockbox_ssa35/ood/run_meta.json.
+20:22:55 | INFO     | __main__ | ==============================================================================
+ood_score: P1.4 summary
+==============================================================================
+   train | n= 875 | caution_or_worse=0.0606 [0.0457, 0.0766] | refuse=0.0194 [0.0103, 0.0286]
+     val | n= 187 | caution_or_worse=0.1016 [0.0588, 0.1497] | refuse=0.0214 [0.0053, 0.0428]
+    test | n= 189 | caution_or_worse=0.0952 [0.0582, 0.1376] | refuse=0.0370 [0.0106, 0.0636]
+     ssa | n=  60 | caution_or_worse=0.6000 [0.4833, 0.7167] | refuse=0.1500 [0.0667, 0.2500]
+     ped | n=  99 | caution_or_worse=0.5051 [0.4040, 0.6061] | refuse=0.1010 [0.0404, 0.1616]
+------------------------------------------------------------------------------
+    test | n= 189 | n_unusable=  12 | auroc=0.5645 [0.3667, 0.7630] (descriptive only)
+     ssa | n=  60 | n_unusable=  12 | auroc=0.5885 [0.4222, 0.7476] (descriptive only)
+     ped | n=  99 | n_unusable=  72 | auroc=0.5998 [0.4611, 0.7335] (descriptive only)

@@ -1,0 +1,4 @@
+cohort,region,n,median_abs_diff,max_abs_diff,n_over_tol
+lockbox_ssa35,ET,34,0.0,1.1102230246251565e-16,0
+lockbox_ssa35,TC,34,0.0,1.1102230246251565e-16,0
+lockbox_ssa35,WT,34,0.0,0.0006233453750610352,0
