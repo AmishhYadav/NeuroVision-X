@@ -1,6 +1,6 @@
-# DRAFT — Amendment 1 to the W3.1 lockbox protocol: a second held-out cohort, UCSF-PDGM
+# Amendment 1 to the W3.1 lockbox protocol: a second held-out cohort, UCSF-PDGM
 
-**Status: DRAFT, not registered.** Written 2026-12-12 by the orchestrator under the author's delegation, on
+**Status: deposited on Zenodo as a snapshot of release `w3.1b-prereg`; the DOI is added to this line afterwards, and nothing else changes.** Written 2026-12-12 by the orchestrator under the author's delegation, on
 the author's decision of 2026-12-11 to add UCSF-PDGM. Amends `preregistration_lockbox.md` (Zenodo DOI
 10.5281/zenodo.25076626), whose §Cohort allows UCSF-PDGM "only by a registered amendment written before
 its download". At the time of writing (commit `4837519`, step 1 below), **no UCSF-PDGM image or label had been downloaded
