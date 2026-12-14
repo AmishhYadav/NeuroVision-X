@@ -1,0 +1,4 @@
+cohort,region,spearman_qc,bias,mae,delta_spearman_vs_in_distribution,delta_bias_vs_in_distribution,bias_more_positive_than_in_distribution
+lockbox_ucsf,ET,0.5475525669742889,-0.032684030392539434,0.1449837519280743,,,False
+lockbox_ucsf,TC,0.7114629183066038,-0.022781205610552215,0.1605789927271766,,,False
+lockbox_ucsf,WT,0.4652079704617813,-0.059867112805403355,0.07957662469327706,,,False

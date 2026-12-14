@@ -1,0 +1,8 @@
+{
+  "caution_cut": 7.556796164988994,
+  "refuse_cut": 9.934954073175179,
+  "caution_quantile": 0.1,
+  "refuse_quantile": 0.02,
+  "threshold_split": "val",
+  "n_val": 187
+}
