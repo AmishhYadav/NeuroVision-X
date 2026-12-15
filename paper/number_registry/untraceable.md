@@ -76,3 +76,6 @@ every file. Numbers the script reports as unregistered, each checked by hand on 
 | 05:43 | SSA fine-tune upper CI 0.0785 | `results/compare_family/d3_finetune_crossfit/family.csv`, ssa dice_TC `ci_hi` 0.07848 | ok |
 | 05:69 | E1 WT $-0.034$ [$-0.056$, $-0.025$] | `results/real_dicom_v2/e1.json`, WT median_diff -0.03423 [-0.05646, -0.02504] | ok |
 | 04:12, 04:42 | 0.9999 (grid end); Zenodo DOIs | protocol constant; identifiers | n/a |
+| sections 05:80 (2026-12-15, C43) | UCSF tumour-core intervals 0.062 to 0.076 wide at alpha 0.10 | `results/lockbox_apply/lockbox_ucsf/realised.csv`, TC CRC alpha 0.10, `ci_hi - ci_lo`: 0.0760, 0.0698, 0.0617 | ok |
+| sections 05:80 (2026-12-15, C43) | about 0.045 in the power line | protocol constant, `preregistration_lockbox_amendment1_ucsf.md` §Power line | n/a |
+| sections 05:77, appendix_a, main 04:42 | Zenodo DOI 10.5281/zenodo.25112686 | identifier | n/a |
