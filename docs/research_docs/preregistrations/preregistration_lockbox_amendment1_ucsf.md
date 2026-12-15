@@ -211,3 +211,83 @@ in §Cohort. The power line above was written for n ≈ 235 and stands.
 ## Result
 
 *(written after the single pass; nothing above this line is edited after deposit)*
+
+Written 2026-12-15 from the single pass, read from `results/lockbox_apply/lockbox_ucsf/` (commit `ac9595a`).
+
+**The run.** `scripts/lockbox_apply.py` ran once on the author's Mac, 2026-12-14 13:09:38–14:30:48 UTC, exit 0,
+`registration_id=10.5281/zenodo.25112686`, `cohort=lockbox_ucsf`. It logged that `out_dir` held no earlier run.
+235 cases per model, identical case sets across the three models. Code checks: the driver and its config are the
+registered blobs (`624fcf6b3daf`, `139580e20616`). `git diff 6da5b7c` (the Amendment 1 snapshot) over
+`scripts/`, `src/`, `configs/` and the three frozen fits tables is empty at the run's commit `4ed2fe7`. The frozen
+fits files' SHA-256 in `run_meta.json` equal the files at `6da5b7c` and at the W3.1 registration `0a8929f`. No
+re-run, no crash.
+
+**Deviations from the text above, all before the pass, none touching a threshold, signal, endpoint or exclusion:**
+(1) `kaggle kernels output` stalled repeatedly on the ≈ 35 GB pull, so the Mac session fetched the same kernel
+outputs with a resumable downloader (fresh listing per pass, `.part` files renamed on completion) and checked
+every `.npy` header against its size: 2,605 files intact, five eval dirs × 235 logits, 235 preprocessed cases.
+(2) Step 1 of `w31b_ucsf_mac_steps.md` placed the files with `cp -cR` (APFS clones, identical bytes, no extra
+disk) instead of `cp -R`, because a plain copy would not have fitted on the disk. (3) QC (SHA-256 `4e1b08df…`) and
+OOD were made on the Mac. OOD **passed** the acceptance rule of W3.1 §Design 3b: all ten checks true, largest
+relative precision difference 1.7e-11. So OOD is measured.
+
+**L1 — conformal bound.** 54 cells: CRC 2 VIOLATED / 10 holds / 13 inconclusive / 2 infeasible; RCPS 0 / 17 / 8 /
+2. The four infeasible cells are ET at α 0.05 for `neurovision` and nnU-Net under both guarantees (infeasible
+frozen fits; the miss floor of C34). Every verdict re-derived from its CI with the V2 rule: 0 mismatches. 71 of
+235 cases have an empty tumour-core reference and are excluded from TC under the registered convention, so TC
+cells have n = 164; WT and ET have n = 235.
+
+At α = 0.10, CRC (primary cells marked P; mask cost beside each):
+
+| Model | Region | Miss rate [95% CI] | Verdict | Precision | Dice | Volume ratio (median) |
+|---|---|---|---|---|---|---|
+| `neurovision` | TC (P) | 0.139 [0.103, 0.179] | **VIOLATED** | 0.829 | 0.796 | 0.978 |
+| `baseline_unet3d` | TC (P) | 0.126 [0.093, 0.162] | inconclusive | 0.654 | 0.634 | 0.992 |
+| nnU-Net | TC (P) | 0.109 [0.080, 0.142] | inconclusive | 0.711 | 0.684 | 0.983 |
+| `neurovision` | WT (P) | 0.095 [0.080, 0.112] | inconclusive | 0.942 | 0.914 | 0.960 |
+| `baseline_unet3d` | WT (P) | 0.086 [0.071, 0.103] | inconclusive | 0.929 | 0.914 | 0.987 |
+| nnU-Net | WT (P) | 0.075 [0.062, 0.089] | holds | 0.946 | 0.928 | 0.978 |
+| `neurovision` | ET | 0.082 [0.060, 0.107] | inconclusive | 0.818 | 0.814 | 1.075 |
+| `baseline_unet3d` | ET | 0.081 [0.061, 0.104] | inconclusive | 0.632 | 0.639 | 1.068 |
+| nnU-Net | ET | 0.063 [0.047, 0.081] | holds | 0.668 | 0.674 | 1.046 |
+
+**Primary cells: 1 of 6 VIOLATED** (`neurovision` TC), four inconclusive, nnU-Net WT holds. The other CRC
+violation is the same model and region at α 0.05 (0.094 [0.058, 0.133]). The power line assumed n ≈ 235 for every
+cell; with 71 empty tumour cores the TC intervals are 0.062–0.076 wide rather than ≈ 0.045, while WT is 0.027–0.031.
+Every cell, both guarantees, all three α: `realised.csv`.
+
+**L2 — risk-targeted gate (descriptive).** At the frozen `lam`:
+
+| Pipeline | β | Accepted / 235 | Unusable accepted | Selective risk [Clopper–Pearson] | Silent failure | Over-refusal | Verdict |
+|---|---|---|---|---|---|---|---|
+| NV-ENT | 0.05 | 115 | 3 | 0.026 [0.005, 0.074] | 0.013 | 0.302 | inconclusive |
+| NV-ENT | 0.10 | 210 | 28 | 0.133 [0.090, 0.187] | 0.119 | 0.004 | inconclusive |
+| NV-ENSPD | 0.05 | 150 | 5 | 0.033 [0.011, 0.076] | 0.021 | 0.162 | inconclusive |
+| NV-ENSPD | 0.10 | 173 | 15 | 0.087 [0.049, 0.139] | 0.064 | 0.106 | inconclusive |
+| NN-ENT | 0.05 | — | — | — | — | — | no gate (fit infeasible on validation, C37) |
+| NN-ENT | 0.10 | 166 | 16 | 0.096 [0.056, 0.152] | 0.068 | 0.026 | inconclusive |
+
+**L3 — failure detection (descriptive).** Target T-Dice (`neurovision` WT or TC Dice < 0.7): 52 unusable of 235.
+AUROC / AURC (random AURC 0.221, oracle 0.027): ENT 0.938 / 0.046, QC 0.800 / 0.075, ENS-PD 0.854 / 0.095,
+ENS-ENT 0.923 / 0.046, OOD 0.545 / 0.177. As in W3.1, this protocol has no Holm family on a lockbox, so the
+driver's `detection_family.csv` is not quoted.
+
+**Predictions:**
+
+1. **Not met.** `neurovision` TC reads VIOLATED (0.139 [0.103, 0.179]). The other five primary cells do not: four
+   inconclusive, nnU-Net WT holds.
+2. **Met.** RCPS violates 0 cells, CRC 2.
+3. **Met for every gate that exists.** All 5 feasible cells inconclusive; the sixth (nnU-Net entropy, β 0.05) has
+   no frozen cut-point (C37), so no verdict.
+4. **Met.** Entropy AUROC 0.938 for `neurovision`, with 52 unusable and 183 usable cases.
+
+**Reading.** On 235 UCSF patients that no analysis had touched, from a site that was in training and
+calibration, the frozen threshold still breaks the tumour-core miss rate for the deployed model, though by less
+than on BraTS-Africa (0.139 here, 0.191 on the W3.1 lockbox). The other two models' TC cells and every WT and ET
+cell at α 0.10 are inconclusive or hold. A same-site cohort does not make the tumour-core bound safe for
+`neurovision`. This cohort is new patients, not a new site (§What this cohort is). Per-case results:
+`results/lockbox_apply/lockbox_ucsf/`; signal files and per-model eval summaries: `results/lockbox_ucsf/`.
+
+**Still open:** the exploratory WHO-grade split of the L1 cells (§Endpoints; descriptive, needs the metadata grade
+column, not run yet); and `results/MANIFEST.sha256`, regenerated by the sync on the Mac but not committed with
+`ac9595a` (it also picked up a `.DS_Store` line to drop).

@@ -4021,3 +4021,33 @@ evidence about the setup, and forgetting it means repeating it.
     3 met for every gate that exists; 4 met. The power line's "WT can only read
     inconclusive or holds" was wrong for nnU-Net: its lockbox WT CI is 0.035
     wide, not ≈ 0.12. Claim C42.
+
+79. **W3.1b UCSF-PDGM, ONE FROZEN PASS ON 235 UNTOUCHED PATIENTS FROM A TRAINING
+    SITE -- `neurovision` TC STILL VIOLATED; PRIMARY CELLS 1 OF 6 VIOLATED;
+    PREDICTION 1 NOT MET (2026-12-14, MasterPlan W3.1b).**
+    Registered: `preregistrations/preregistration_lockbox_amendment1_ucsf.md`
+    (Zenodo DOI 10.5281/zenodo.25112686, release `w3.1b-prereg` at `6da5b7c`).
+    Logits: five models on Kaggle T4s (3.35 GPU-h,
+    `w31b_ucsf_logits_2026-12-12.md`). QC, OOD and the pass on the Mac; OOD
+    passed the registered acceptance rule (precision 1.7e-11 relative).
+    `scripts/lockbox_apply.py` ran once, exit 0, 81 min; results
+    `results/lockbox_apply/lockbox_ucsf/`, commit `ac9595a`.
+
+    **L1 (confirmatory for TC and WT).** α 0.10, CRC: TC VIOLATED for
+    `neurovision` (0.139 [0.103, 0.179]), inconclusive for `baseline_unet3d`
+    (0.126) and nnU-Net (0.109); WT inconclusive for `neurovision` (0.095) and
+    `baseline_unet3d` (0.086), holds for nnU-Net (0.075 [0.062, 0.089]); ET
+    inconclusive, inconclusive, holds. Primary cells: 1 of 6 VIOLATED. All 54
+    cells: CRC 2 VIOLATED / 10 holds / 13 inconclusive / 2 infeasible, RCPS 0 /
+    17 / 8 / 2. 71 of 235 cases have an empty TC reference (TC n = 164).
+    Verdicts re-derived from the CIs: 0 mismatches.
+
+    **L2, L3 (descriptive).** Gate: all 5 feasible cells inconclusive; NV-ENT
+    β 0.10 accepts 210 with selective risk 0.133 [0.090, 0.187]. Detection: 52
+    unusable of 235; AUROC ENT 0.938, QC 0.800, ENS-PD 0.854, ENS-ENT 0.923,
+    OOD 0.545. No Holm family on the lockbox.
+
+    **Predictions.** 1 not met (`neurovision` TC VIOLATED); 2 met (RCPS 0 vs
+    CRC 2); 3 met for every gate that exists; 4 met. Same-site patients lower
+    the deployed model's TC miss rate (0.139 vs 0.191 on BraTS-Africa, note 78)
+    but do not bring it under α. Claim C43.
