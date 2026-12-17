@@ -1,0 +1,4 @@
+cohort,region,n,median_abs_diff,max_abs_diff,n_over_tol
+lockbox_ucsf,ET,235,0.0,1.1102230246251565e-16,0
+lockbox_ucsf,TC,235,0.0,1.1102230246251565e-16,0
+lockbox_ucsf,WT,235,0.0,0.0008875131607055664,0

@@ -1,0 +1,5 @@
+signal,cohort,target,metric,estimable,delta,lo,hi,p,n,n_pos,n_boot_valid,p_holm,verdict
+QC,lockbox_ucsf,T-Dice,auroc,True,-0.13734762505254305,-0.20197562000840685,-0.07208911307271959,0.0,235,52,10000,0.0,worse
+ENS-PD,lockbox_ucsf,T-Dice,auroc,True,-0.08359604875998317,-0.15999369482976034,-0.0099280159730979,0.0252,235,52,10000,0.0504,inconclusive
+ENS-ENT,lockbox_ucsf,T-Dice,auroc,True,-0.014712063892391658,-0.04171920975199661,0.009670554854981132,0.258,235,52,10000,0.258,inconclusive
+OOD,lockbox_ucsf,T-Dice,auroc,True,-0.39270701975620004,-0.48696931483816724,-0.2968658049600672,0.0,235,52,10000,0.0,worse

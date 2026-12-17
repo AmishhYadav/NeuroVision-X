@@ -1,0 +1,90 @@
+18:39:38 | INFO     | neurovision.utils.seed | Seed set to 42 (cudnn.benchmark=True)
+18:39:38 | INFO     | __main__ | out_dir /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf holds no earlier run: this is the one pass.
+18:39:38 | INFO     | __main__ | 235 cases per model, identical across ['baseline_unet3d', 'neurovision', 'nnunet_gatea']
+18:39:49 | INFO     | conformal_script | extract: processed 25/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_neurovision
+18:40:01 | INFO     | conformal_script | extract: processed 50/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_neurovision
+18:40:14 | INFO     | conformal_script | extract: processed 75/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_neurovision
+18:40:25 | INFO     | conformal_script | extract: processed 100/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_neurovision
+18:40:37 | INFO     | conformal_script | extract: processed 125/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_neurovision
+18:40:49 | INFO     | conformal_script | extract: processed 150/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_neurovision
+18:41:01 | INFO     | conformal_script | extract: processed 175/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_neurovision
+18:41:13 | INFO     | conformal_script | extract: processed 200/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_neurovision
+18:41:25 | INFO     | conformal_script | extract: processed 225/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_neurovision
+18:41:30 | INFO     | conformal_script | extract: built loss curves for 235/235 case(s) x 3 region(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_neurovision.
+18:41:30 | INFO     | conformal_script | extract: wrote /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz and /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves_manifest.json.
+18:41:42 | INFO     | conformal_script | extract: processed 25/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_baseline_unet3d
+18:41:53 | INFO     | conformal_script | extract: processed 50/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_baseline_unet3d
+18:42:06 | INFO     | conformal_script | extract: processed 75/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_baseline_unet3d
+18:42:18 | INFO     | conformal_script | extract: processed 100/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_baseline_unet3d
+18:42:29 | INFO     | conformal_script | extract: processed 125/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_baseline_unet3d
+18:42:41 | INFO     | conformal_script | extract: processed 150/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_baseline_unet3d
+18:42:53 | INFO     | conformal_script | extract: processed 175/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_baseline_unet3d
+18:43:06 | INFO     | conformal_script | extract: processed 200/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_baseline_unet3d
+18:43:18 | INFO     | conformal_script | extract: processed 225/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_baseline_unet3d
+18:43:23 | INFO     | conformal_script | extract: built loss curves for 235/235 case(s) x 3 region(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_baseline_unet3d.
+18:43:23 | INFO     | conformal_script | extract: wrote /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz and /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves_manifest.json.
+18:43:34 | INFO     | conformal_script | extract: processed 25/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea
+18:43:46 | INFO     | conformal_script | extract: processed 50/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea
+18:43:58 | INFO     | conformal_script | extract: processed 75/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea
+18:44:10 | INFO     | conformal_script | extract: processed 100/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea
+18:44:22 | INFO     | conformal_script | extract: processed 125/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea
+18:44:34 | INFO     | conformal_script | extract: processed 150/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea
+18:44:46 | INFO     | conformal_script | extract: processed 175/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea
+18:44:59 | INFO     | conformal_script | extract: processed 200/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea
+18:45:11 | INFO     | conformal_script | extract: processed 225/235 case(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea
+18:45:16 | INFO     | conformal_script | extract: built loss curves for 235/235 case(s) x 3 region(s) from /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea.
+18:45:16 | INFO     | conformal_script | extract: wrote /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz and /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves_manifest.json.
+/Users/amish/NeuroVision-X/.venv/lib/python3.11/site-packages/monai/transforms/utils.py:1486: FutureWarning: Parameter `min_size` is deprecated since version 0.26.0 and will be removed in 2.0.0 (or later). To avoid this warning, please use the parameter `max_size` instead. For more details, see the documentation of `remove_small_objects`. Note that the new threshold removes objects smaller than **or equal to** its value, while the previous parameter only removed smaller ones.
+  out_np = morphology.remove_small_objects(img_np, min_size, connectivity)
+18:45:43 | INFO     | failure_detection_script | lockbox_ucsf: 10/235 cases
+18:46:12 | INFO     | failure_detection_script | lockbox_ucsf: 20/235 cases
+18:46:43 | INFO     | failure_detection_script | lockbox_ucsf: 30/235 cases
+18:47:14 | INFO     | failure_detection_script | lockbox_ucsf: 40/235 cases
+18:47:43 | INFO     | failure_detection_script | lockbox_ucsf: 50/235 cases
+18:48:22 | INFO     | failure_detection_script | lockbox_ucsf: 60/235 cases
+18:48:55 | INFO     | failure_detection_script | lockbox_ucsf: 70/235 cases
+18:49:28 | INFO     | failure_detection_script | lockbox_ucsf: 80/235 cases
+18:50:08 | INFO     | failure_detection_script | lockbox_ucsf: 90/235 cases
+18:50:43 | INFO     | failure_detection_script | lockbox_ucsf: 100/235 cases
+18:51:15 | INFO     | failure_detection_script | lockbox_ucsf: 110/235 cases
+18:51:47 | INFO     | failure_detection_script | lockbox_ucsf: 120/235 cases
+18:52:18 | INFO     | failure_detection_script | lockbox_ucsf: 130/235 cases
+18:52:49 | INFO     | failure_detection_script | lockbox_ucsf: 140/235 cases
+18:53:20 | INFO     | failure_detection_script | lockbox_ucsf: 150/235 cases
+18:53:49 | INFO     | failure_detection_script | lockbox_ucsf: 160/235 cases
+18:54:21 | INFO     | failure_detection_script | lockbox_ucsf: 170/235 cases
+18:54:53 | INFO     | failure_detection_script | lockbox_ucsf: 180/235 cases
+18:55:22 | INFO     | failure_detection_script | lockbox_ucsf: 190/235 cases
+19:01:16 | INFO     | failure_detection_script | lockbox_ucsf: 200/235 cases
+19:13:40 | INFO     | failure_detection_script | lockbox_ucsf: 210/235 cases
+19:14:27 | INFO     | failure_detection_script | lockbox_ucsf: 220/235 cases
+19:28:41 | INFO     | failure_detection_script | lockbox_ucsf: 230/235 cases
+19:45:31 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 10/235 cases
+19:55:41 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 20/235 cases
+19:55:43 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 30/235 cases
+19:55:44 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 40/235 cases
+19:55:46 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 50/235 cases
+20:00:03 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 60/235 cases
+20:00:05 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 70/235 cases
+20:00:07 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 80/235 cases
+20:00:08 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 90/235 cases
+20:00:10 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 100/235 cases
+20:00:12 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 110/235 cases
+20:00:14 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 120/235 cases
+20:00:19 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 130/235 cases
+20:00:22 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 140/235 cases
+20:00:24 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 150/235 cases
+20:00:26 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 160/235 cases
+20:00:28 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 170/235 cases
+20:00:29 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 180/235 cases
+20:00:32 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 190/235 cases
+20:00:34 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 200/235 cases
+20:00:36 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 210/235 cases
+20:00:39 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 220/235 cases
+20:00:42 | INFO     | risk_gate_script | /Users/amish/NeuroVision-X/outputs/lockbox_ucsf/eval_nnunet_gatea: 230/235 cases
+20:00:48 | INFO     | __main__ | wrote realised: /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/realised.csv
+20:00:48 | INFO     | __main__ | wrote gate_cells: /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/gate_cells.csv
+20:00:48 | INFO     | __main__ | wrote detection: /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/detection.csv
+20:00:48 | INFO     | __main__ | wrote detection_family: /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/detection_family.csv
+20:00:48 | INFO     | __main__ | wrote signals: /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/signals.csv
+20:00:48 | INFO     | __main__ | wrote run_meta: /Users/amish/NeuroVision-X/outputs/lockbox_apply/lockbox_ucsf/run_meta.json

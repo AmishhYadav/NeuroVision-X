@@ -1,0 +1,110 @@
+{
+  "config": {
+    "cohort": "lockbox_ucsf",
+    "registration_id": "10.5281/zenodo.25112686",
+    "prep_dir": "data/preprocessed/lockbox_ucsf",
+    "out_dir": "outputs/lockbox_apply/lockbox_ucsf",
+    "models": {
+      "neurovision": "outputs/lockbox_ucsf/eval_neurovision",
+      "baseline_unet3d": "outputs/lockbox_ucsf/eval_baseline_unet3d",
+      "nnunet_gatea": "outputs/lockbox_ucsf/eval_nnunet_gatea"
+    },
+    "ensemble_members": [
+      "outputs/lockbox_ucsf/eval_neurovision",
+      "outputs/lockbox_ucsf/eval_neurovision_seed43",
+      "outputs/lockbox_ucsf/eval_neurovision_heavy_aug"
+    ],
+    "frozen": {
+      "conformal_fits": {
+        "neurovision": "results/conformal_v2/fits.csv",
+        "baseline_unet3d": "results/conformal_v2/fits.csv",
+        "nnunet_gatea": "results/conformal_v2_nnunet/fits.csv"
+      },
+      "risk_gate_fits": "results/risk_gate/fits.csv"
+    },
+    "qc_csv": "outputs/lockbox_ucsf/qc/per_case_lockbox_ucsf.csv",
+    "ood_csv": "outputs/lockbox_ucsf/ood/lockbox_ucsf_ood_score.csv",
+    "alphas": [
+      0.05,
+      0.1,
+      0.2
+    ],
+    "regions": [
+      "ET",
+      "TC",
+      "WT"
+    ],
+    "betas": [
+      0.05,
+      0.1
+    ],
+    "dice_bar": 0.7,
+    "conf": 0.95,
+    "pipelines": {
+      "NV-ENT": {
+        "model": "neurovision",
+        "signal": "ENT"
+      },
+      "NV-ENSPD": {
+        "model": "neurovision",
+        "signal": "ENS_PD"
+      },
+      "NN-ENT": {
+        "model": "nnunet_gatea",
+        "signal": "ENT"
+      }
+    },
+    "detection_signals": [
+      "QC",
+      "ENS-PD",
+      "ENS-ENT",
+      "OOD"
+    ],
+    "baseline_signal": "ENT",
+    "min_each": 5,
+    "n_boot": 10000,
+    "boot_seed": 42,
+    "ci": 0.95,
+    "family_alpha": 0.05
+  },
+  "postprocess": {
+    "threshold": 0.5,
+    "enforce_nesting": true,
+    "min_component_size": 50,
+    "connectivity": 1,
+    "keep_largest_only": false,
+    "et_min_volume": 0
+  },
+  "registration_id": "10.5281/zenodo.25112686",
+  "git_sha": "4ed2fe75b6d0191876b23fcd9186150ad1d5de27",
+  "utc_start": "2026-12-14T13:09:38.412955+00:00",
+  "utc_end": "2026-12-14T14:30:48.881023+00:00",
+  "sha256_frozen_files": {
+    "/Users/amish/NeuroVision-X/results/conformal_v2/fits.csv": "1b91ff01180508e6b2b1a406ffd206bc1e47339ea7d9bc59d081ae1f49e55d7f",
+    "/Users/amish/NeuroVision-X/results/conformal_v2_nnunet/fits.csv": "1020f35093ee55c33fca016ad90f2dc7fab8aae823a0a22f30855e4c4bbd421c",
+    "/Users/amish/NeuroVision-X/results/risk_gate/fits.csv": "2345768d1f957ee4f53d52aacd7ee88f3398f7fd7608f3dd2537cc40a5fdb57a"
+  },
+  "sha256_cohort_inputs": {
+    "/Users/amish/NeuroVision-X/outputs/lockbox_ucsf/ood/lockbox_ucsf_ood_score.csv": "19347842b186889c8da04a115dd4baf2f84efe84dcd0d7c0186c33e5cb0d129b",
+    "/Users/amish/NeuroVision-X/outputs/lockbox_ucsf/qc/per_case_lockbox_ucsf.csv": "4e1b08dfaa44d4307814846e7c324819b9d80118d25917f7cb66a2e279e44641"
+  },
+  "n_cases": {
+    "neurovision": 235,
+    "baseline_unet3d": 235,
+    "nnunet_gatea": 235
+  },
+  "case_sets_identical": true,
+  "nan_entropy_replaced_by_inf": {
+    "neurovision": {
+      "ENS_PD": 0,
+      "ENT": 2
+    },
+    "nnunet_gatea": {
+      "ENT": 1
+    }
+  },
+  "targets_computed": [
+    "T-Dice"
+  ],
+  "not_measured": []
+}

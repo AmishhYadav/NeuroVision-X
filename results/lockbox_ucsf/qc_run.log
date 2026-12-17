@@ -1,0 +1,502 @@
+18:28:13 | INFO     | neurovision.utils.seed | Seed set to 42 (cudnn.benchmark=True)
+18:28:13 | INFO     | neurovision.utils.device | Resolved device: cpu
+18:28:13 | INFO     | neurovision.models.qc | Building segqc: in_channels=3, widths=(16, 32, 64, 128), num_groups=8, dropout=0.100
+18:28:13 | INFO     | __main__ | validate_qc: loaded checkpoint outputs/neurovision/qc/best.pt -- epoch=9, best_metric_name=spearman, best_metric=0.877404.
+/Users/amish/NeuroVision-X/.venv/lib/python3.11/site-packages/monai/transforms/utils.py:1486: FutureWarning: Parameter `min_size` is deprecated since version 0.26.0 and will be removed in 2.0.0 (or later). To avoid this warning, please use the parameter `max_size` instead. For more details, see the documentation of `remove_small_objects`. Note that the new threshold removes objects smaller than **or equal to** its value, while the previous parameter only removed smaller ones.
+  out_np = morphology.remove_small_objects(img_np, min_size, connectivity)
+18:28:14 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:14 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:15 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:15 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:16 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:16 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:17 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:17 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:18 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:18 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:19 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:19 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:20 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:20 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:21 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:21 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:22 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:22 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:23 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:23 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:24 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:24 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:25 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:25 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:26 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:26 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:27 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:27 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:28 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:28 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:29 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:29 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:31 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:31 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:32 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:32 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:33 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:33 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:34 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:34 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:35 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:35 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:36 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:36 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:37 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:37 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:38 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:38 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:39 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:39 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:40 | INFO     | __main__ | validate_qc: cohort lockbox_ucsf -- scored 25/235 case(s).
+18:28:40 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:40 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:42 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:42 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:43 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:43 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:44 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:44 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:45 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:45 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:46 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:46 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:47 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:47 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:48 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:48 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:49 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:49 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:50 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:50 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:51 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:51 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:52 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:53 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:54 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:54 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:55 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:55 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:56 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:56 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:57 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:57 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:58 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:58 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:28:59 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:28:59 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:00 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:00 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:01 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:01 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:02 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:02 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:03 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:03 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:04 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:04 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:05 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:05 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:07 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:07 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:07 | INFO     | __main__ | validate_qc: cohort lockbox_ucsf -- scored 50/235 case(s).
+18:29:08 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:08 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:09 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:09 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:10 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:10 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:11 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:11 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:13 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:13 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:14 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:14 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:17 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:17 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:18 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:18 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:19 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:19 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:20 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:20 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:22 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:22 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:23 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:23 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:24 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:24 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:25 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:25 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:26 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:26 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:27 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:27 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:28 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:28 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:30 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:30 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:31 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:31 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:32 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:32 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:34 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:34 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:35 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:35 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:36 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:36 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:37 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:37 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:39 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:39 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:39 | INFO     | __main__ | validate_qc: cohort lockbox_ucsf -- scored 75/235 case(s).
+18:29:40 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:40 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:41 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:41 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:42 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:42 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:44 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:44 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:45 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:45 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:46 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:46 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:47 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:47 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:48 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:49 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:50 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:50 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:51 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:51 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:52 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:52 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:53 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:53 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:55 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:55 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:56 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:56 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:57 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:57 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:58 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:58 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:29:59 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:29:59 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:01 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:01 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:02 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:02 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:03 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:03 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:05 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:05 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:06 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:06 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:07 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:07 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:08 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:08 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:09 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:09 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:10 | INFO     | __main__ | validate_qc: cohort lockbox_ucsf -- scored 100/235 case(s).
+18:30:11 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:11 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:12 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:12 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:13 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:13 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:14 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:14 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:15 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:15 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:17 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:17 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:18 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:18 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:19 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:19 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:20 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:20 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:21 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:21 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:22 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:22 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:23 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:23 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:25 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:25 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:26 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:26 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:27 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:27 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:28 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:28 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:29 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:29 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:30 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:31 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:32 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:32 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:33 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:33 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:34 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:34 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:35 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:35 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:37 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:37 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:38 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:38 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:39 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:39 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:39 | INFO     | __main__ | validate_qc: cohort lockbox_ucsf -- scored 125/235 case(s).
+18:30:41 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:41 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:42 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:42 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:43 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:43 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:44 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:44 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:45 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:45 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:46 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:46 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:47 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:47 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:48 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:49 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:50 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:50 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:51 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:51 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:52 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:52 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:53 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:53 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:54 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:54 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:55 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:55 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:56 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:56 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:57 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:57 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:30:58 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:30:58 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:00 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:00 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:01 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:01 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:02 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:02 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:03 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:04 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:04 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:05 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:06 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:06 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:07 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:07 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:08 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:08 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:08 | INFO     | __main__ | validate_qc: cohort lockbox_ucsf -- scored 150/235 case(s).
+18:31:09 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:09 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:10 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:10 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:11 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:11 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:12 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:12 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:13 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:13 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:15 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:15 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:16 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:16 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:17 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:17 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:18 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:18 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:19 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:19 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:20 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:20 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:21 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:21 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:23 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:23 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:24 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:24 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:25 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:25 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:26 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:26 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:27 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:27 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:28 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:29 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:30 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:30 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:31 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:31 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:32 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:32 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:33 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:33 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:35 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:35 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:36 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:36 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:37 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:37 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:37 | INFO     | __main__ | validate_qc: cohort lockbox_ucsf -- scored 175/235 case(s).
+18:31:38 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:38 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:40 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:40 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:41 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:41 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:42 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:42 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:43 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:44 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:45 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:45 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:46 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:46 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:47 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:47 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:48 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:48 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:48 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:48 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:50 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:50 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:51 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:51 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:53 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:53 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:54 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:54 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:55 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:55 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:56 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:56 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:57 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:57 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:31:59 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:31:59 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:00 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:00 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:01 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:01 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:02 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:02 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:03 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:04 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:05 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:05 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:06 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:06 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:07 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:07 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:08 | INFO     | __main__ | validate_qc: cohort lockbox_ucsf -- scored 200/235 case(s).
+18:32:08 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:08 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:10 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:10 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:11 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:11 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:12 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:12 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:13 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:13 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:14 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:14 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:15 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:16 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:17 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:17 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:17 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:17 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:18 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:18 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:19 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:19 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:21 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:21 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:22 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:22 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:22 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:22 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:23 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:23 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:24 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:25 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:26 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:26 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:27 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:27 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:28 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:28 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:29 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:29 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:30 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:31 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:32 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:32 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:33 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:33 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:34 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:34 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:35 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:35 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:35 | INFO     | __main__ | validate_qc: cohort lockbox_ucsf -- scored 225/235 case(s).
+18:32:36 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:36 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:37 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:37 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:39 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:39 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:40 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:40 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:41 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:41 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:42 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:42 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:43 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:43 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:44 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:45 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:46 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:46 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:47 | INFO     | neurovision.inference.postprocess | postprocess_logits: steps applied -> ['binarize(threshold=0.5)', 'remove_small_components(min_size=50, connectivity=1)', 'enforce_nesting']
+18:32:47 | INFO     | neurovision.data.qc_pairs | generate_pairs: built 1 QC pairs from 1 specs (per_region=False).
+18:32:47 | INFO     | __main__ | validate_qc: cohort lockbox_ucsf -- scored 235 case(s) total.
+18:32:47 | INFO     | __main__ | validate_qc: cohort 'lockbox_ucsf' has no entropy_cache configured; skipping the cross-check.
+18:32:47 | INFO     | __main__ | validate_qc: wrote outputs/lockbox_ucsf/qc/per_case_lockbox_ucsf.csv
+18:32:47 | INFO     | __main__ | validate_qc: falsification check passed for all 1 cohort(s); wrote outputs/lockbox_ucsf/qc/falsification.csv
+18:32:52 | INFO     | __main__ | validate_qc: wrote outputs/lockbox_ucsf/qc/cells.csv
+18:32:52 | INFO     | neurovision.analysis.qc_validate | gate_c_verdict: NEGATIVE -- no in_family cell met all three conditions.
+18:32:52 | INFO     | __main__ | validate_qc: Gate C verdict=NEGATIVE. Wrote outputs/lockbox_ucsf/qc/gate_c_verdict.json
+18:32:52 | INFO     | __main__ | validate_qc: wrote outputs/lockbox_ucsf/qc/silent_failure.csv
+18:32:52 | INFO     | __main__ | validate_qc: wrote outputs/lockbox_ucsf/qc/qc_validation_config.yaml
+==============================================================================
+Gate C (QC validation) summary -- out_dir=outputs/lockbox_ucsf/qc
+==============================================================================
+  lockbox_ucsf |  ET | n= 171 n_pos= 28 | auroc_qc=0.9241 auroc_ent=0.9041 | delta_auroc=+0.0200 CI=[-0.0454, 0.0926] p_holm=0.572 | spearman_qc=0.5476 bias=-0.0327 | IN_FAMILY
+  lockbox_ucsf |  TC | n= 181 n_pos= 40 | auroc_qc=0.9498 auroc_ent=0.9856 | delta_auroc=-0.0358 CI=[-0.0632, -0.0144] p_holm=0.0006 | spearman_qc=0.7115 bias=-0.0228 | IN_FAMILY
+  lockbox_ucsf |  WT | n= 233 n_pos=  8 | auroc_qc=0.9200 auroc_ent=0.9739 | delta_auroc=-0.0539 CI=[-0.1217, 0.0009] p_holm=0.1129 | spearman_qc=0.4652 bias=-0.0599 | IN_FAMILY
+------------------------------------------------------------------------------
+  Gate C verdict: NEGATIVE (alpha=0.05, family_size=3, n_family_cells_with_positive_delta=1)
