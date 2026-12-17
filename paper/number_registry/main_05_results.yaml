@@ -338,24 +338,6 @@ numbers:
     grid: extended
     empty: exclude
   column: mean_miss_rate
-- id: 05_results__ratio_frozen
-  text: ratio was 0.27
-  claim: C14
-  file: results/label_composition/summary.csv
-  decimals: 2
-  where:
-    kind: prediction
-    name: ped_frozen
-  column: median_tc_wt
-- id: 05_results__ratio_ft
-  text: 0.95 after fine-tuning
-  claim: C14
-  file: results/label_composition/summary.csv
-  decimals: 2
-  where:
-    kind: prediction
-    name: ped_finetuned
-  column: median_tc_wt
 - id: 05_results__k_sstc_max
   text: needed up to 50
   claim: C39
@@ -368,30 +350,6 @@ numbers:
     alpha: 0.05
     method: crc
   column: k_needed
-- id: 05_results__hours_min
-  text: 5 to 50 annotator-hours
-  claim: C39
-  file: results/recalibration_cost/k_needed.csv
-  decimals: 0
-  where:
-    model: neurovision
-    cohort: ssa
-    region: WT
-    alpha: 0.2
-    method: crc
-  column: annotation_hours_manual
-- id: 05_results__hours_max
-  text: 50 annotator-hours
-  claim: C39
-  file: results/recalibration_cost/k_needed.csv
-  decimals: 0
-  where:
-    model: neurovision
-    cohort: ssa
-    region: TC
-    alpha: 0.05
-    method: crc
-  column: annotation_hours_manual
 - id: 05_results__d3_ssa
   text: $+0.0433$
   claim: C27
@@ -719,3 +677,39 @@ numbers:
     target: T-Dice
     signal: ENT
   column: n
+- id: main_05_results__ucsf_tc_nv
+  text: 0.139 [0.103, 0.179]
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: main_05_results__ucsf_tc_nv_lo
+  text: 0.103, 0.179]
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: main_05_results__ucsf_tc_nv_hi
+  text: 0.179]),
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi

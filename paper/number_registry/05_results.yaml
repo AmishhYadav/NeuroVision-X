@@ -2235,3 +2235,323 @@ numbers:
     grid: extended
     empty: exclude
   column: mean_miss_rate
+- id: 05_results__ucsf_nv_tc_mean_miss_rate
+  text: '0.139 [0.103, 0.179], and'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__ucsf_nv_tc_ci_lo
+  text: '0.103, 0.179], and'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_nv_tc_ci_hi
+  text: '0.179], and'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__ucsf_bu_tc_mean_miss_rate
+  text: '(0.126 [0.093'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__ucsf_bu_tc_ci_lo
+  text: '0.093, 0.162]'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_bu_tc_ci_hi
+  text: '0.162]) and nnU'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__ucsf_nn_tc_mean_miss_rate
+  text: '(0.109 [0.080'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__ucsf_nn_tc_ci_lo
+  text: '0.080, 0.142]'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_nn_tc_ci_hi
+  text: '0.142]); on the first'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__ucsf_nv_wt_mean_miss_rate
+  text: '(0.095 [0.080'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__ucsf_nv_wt_ci_lo
+  text: '0.080, 0.112]'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_nv_wt_ci_hi
+  text: '0.112]) and the'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__ucsf_bu_wt_mean_miss_rate
+  text: '(0.086 [0.071'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__ucsf_bu_wt_ci_lo
+  text: '0.071, 0.103]'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_bu_wt_ci_hi
+  text: '0.103]) and held'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__ucsf_nn_wt_mean_miss_rate
+  text: '(0.075 [0.062'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__ucsf_nn_wt_ci_lo
+  text: '0.062, 0.089]'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_nn_wt_ci_hi
+  text: '0.089]). One'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__ucsf_nv_tc05_mean_miss_rate
+  text: '(0.094 [0.058'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.05
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__ucsf_nv_tc05_ci_lo
+  text: '0.058, 0.133]'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.05
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_nv_tc05_ci_hi
+  text: '0.133]). With'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.05
+    guarantee: crc
+  column: ci_hi
+- id: 05_results__ucsf_gate_cphi_lo
+  text: 'bounds of 0.074 to'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/gate_cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.05
+  column: cp_hi
+- id: 05_results__ucsf_gate_cphi_hi
+  text: 'to 0.187 on selective'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/gate_cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+  column: cp_hi
+- id: 05_results__ucsf_auroc_ent
+  text: 'AUROC of 0.938'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/detection.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ucsf
+    target: T-Dice
+    signal: ENT
+  column: auroc
+- id: 05_results__ucsf_auroc_ensent
+  text: 'ensemble entropy 0.923'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/detection.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ucsf
+    target: T-Dice
+    signal: ENS-ENT
+  column: auroc
+- id: 05_results__ucsf_auroc_enspd
+  text: 'ensemble disagreement 0.854'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/detection.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ucsf
+    target: T-Dice
+    signal: ENS-PD
+  column: auroc
+- id: 05_results__ucsf_auroc_qc
+  text: 'SegQC model 0.800'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/detection.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ucsf
+    target: T-Dice
+    signal: QC
+  column: auroc
+- id: 05_results__ucsf_auroc_ood
+  text: 'OOD score 0.545'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/detection.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ucsf
+    target: T-Dice
+    signal: OOD
+  column: auroc
