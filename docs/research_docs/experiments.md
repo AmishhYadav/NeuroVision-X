@@ -4051,3 +4051,9 @@ evidence about the setup, and forgetting it means repeating it.
     CRC 2); 3 met for every gate that exists; 4 met. Same-site patients lower
     the deployed model's TC miss rate (0.139 vs 0.191 on BraTS-Africa, note 78)
     but do not bring it under α. Claim C43.
+
+    **Grade split (exploratory, 2026-12-17, `1a7e958`).** At α 0.10 CRC the TC
+    misses come from the 28 grade 2–3 cases with a TC reference: 0.475 / 0.393
+    / 0.321 (`neurovision` / baseline / nnU-Net), against 0.070 / 0.070 / 0.065
+    on 136 grade-4 cases, all of whose intervals lie below α. All 71 empty TC
+    references are grade 2–3. Descriptive, no test; a lead, not a claim.
