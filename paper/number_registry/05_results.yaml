@@ -2555,3 +2555,75 @@ numbers:
     target: T-Dice
     signal: OOD
   column: auroc
+- id: 05_results__ucsf_grade_neurovision_23
+  text: '(0.475,'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: '2-3'
+  column: mean_miss_rate
+- id: 05_results__ucsf_grade_baseline_unet3d_23
+  text: '0.393 and 0.321'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: '2-3'
+  column: mean_miss_rate
+- id: 05_results__ucsf_grade_nnunet_gatea_23
+  text: 'and 0.321 for'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: '2-3'
+  column: mean_miss_rate
+- id: 05_results__ucsf_grade_neurovision_4
+  text: 'read 0.070,'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: '4'
+  column: mean_miss_rate
+- id: 05_results__ucsf_grade_baseline_unet3d_4
+  text: '0.070, 0.070 and'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: '4'
+  column: mean_miss_rate
+- id: 05_results__ucsf_grade_nnunet_gatea_4
+  text: 'and 0.065, each'
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: '4'
+  column: mean_miss_rate
