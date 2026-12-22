@@ -1,0 +1,51 @@
+# @package _global_
+# scripts/conformal_calibration_draw.py -- would another calibration set change the reading? (EXPLORATORY)
+# Protocol: docs/research_docs/protocols/calibration_draw_protocol.md (written before the run).
+# Reads tracked files under results/ only, so it runs on a fresh clone. Output goes to outputs/;
+# `python scripts/sync_results.py` mirrors it into results/conformal_calibration_draw/.
+
+out_dir: outputs/conformal_calibration_draw
+
+n_boot: 2000            # calibration resamples, and cohort resamples (paired by index)
+seed: 42
+alphas: [0.05, 0.1, 0.2]
+ci_level: 0.95
+min_feasible_fraction: 0.95   # below this a cell is "not_readable"
+regions: [ET, TC, WT]
+# Same convention as conformal v2: ET empty -> loss 0; TC/WT empty -> excluded.
+empty: {ET: zero, TC: exclude, WT: exclude}
+reference_cohorts: [test]     # reported without a verdict
+primary_regions: [WT, TC]
+
+models:
+  neurovision:
+    calibration: results/conformal_v2/curves/neurovision/eval_val/curves.npz
+    cohorts:
+      test: results/conformal_v2/curves/neurovision/eval_test/curves.npz
+      ssa: results/conformal_v2/curves/neurovision/eval_ssa_neurovision/curves.npz
+      ped: results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz
+      lockbox_ssa35: results/lockbox_apply/lockbox_ssa35/curves/neurovision/eval_neurovision/curves.npz
+      lockbox_ucsf: results/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz
+  baseline_unet3d:
+    calibration: results/conformal_v2/curves/baseline_unet3d/eval_val_baseline_unet3d/curves.npz
+    cohorts:
+      test: results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz
+      ssa: results/conformal_v2/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves.npz
+      ped: results/conformal_v2/curves/baseline_unet3d/eval_ped_baseline_unet3d/curves.npz
+      lockbox_ssa35: results/lockbox_apply/lockbox_ssa35/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz
+      lockbox_ucsf: results/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz
+  nnunet_gatea:
+    calibration: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_val/curves.npz
+    cohorts:
+      test: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz
+      ssa: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ssa/curves.npz
+      ped: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ped/curves.npz
+      lockbox_ssa35: results/lockbox_apply/lockbox_ssa35/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz
+      lockbox_ucsf: results/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz
+
+# The published frozen cells this run is compared with (read-only; CRC, extended grid).
+published:
+  - results/conformal_v2/realised.csv
+  - results/conformal_v2_nnunet/realised.csv
+  - results/lockbox_apply/lockbox_ssa35/realised.csv
+  - results/lockbox_apply/lockbox_ucsf/realised.csv
