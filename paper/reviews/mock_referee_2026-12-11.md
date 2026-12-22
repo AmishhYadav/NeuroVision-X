@@ -121,3 +121,11 @@ Methods or Limitations answers referee point 3 directly.
 - Point 2 remains a judgement call for the referee; the four-label PED decomposition is the analysis
   that would strengthen it.
 - Author placeholders (affiliation, e-mail, conflicts, acknowledgment, dataset terms).
+
+### Point 3, done (2026-12-22)
+
+Run under a committed exploratory protocol (`docs/research_docs/protocols/calibration_draw_protocol.md`), for all three
+models and both held-out cohorts: 27 of the 33 published whole-tumour and tumour-core violations stay violated when the
+calibration cases are resampled together with the cohort. UCSF-PDGM tumour core for the dual encoder does not (0.0996
+against 0.10). In the paper: main Limitations 3 and Methods, supplement Section "UCSF-PDGM" and Limitations. Note 81, C45.
+Points 1 and 2 stand; m3 (no precision-side bound) stands and now has a real-patient example (note 80, C44).

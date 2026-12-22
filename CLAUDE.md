@@ -9,7 +9,7 @@ Project instructions for Claude Code. Read this before doing anything in this re
 | `docs/research/MasterPlan.md` | **THE ACTIVE PLAN (from 2026-11-15).** Read it before planning any work. Starting cold? §B1–B3 are the goal and the binding rules, §B5 is the board. The Milestone 4–5 plan is in git history |
 | `docs/research_docs/project_review_2026-11-15.md` | Why the plan changed: the owner's review of the science, the process, the paper and the semester report |
 | `docs/research_docs/` | **Everything the paper is written from** — results, claims, pre-registrations, protocols, reproducibility. Index: its `README.md` |
-| `docs/research_docs/experiments.md` | Every run and every measured result, notes 1–44 |
+| `docs/research_docs/experiments.md` | Every run and every measured result, notes 1–81 |
 | `docs/research_docs/claims_and_evidence.md` | The gate on what may be written. A claim not in that table does not go in the paper |
 | `docs/research_docs/lessons.md` | The traps, with evidence. Each one already cost GPU hours, a wrong number, or a silent bug |
 | *(removed 2026-11-24)* | `docs/archive/` (old plans, Milestone 1–3 build record): `git show c1f0ffd:docs/archive/<file>` |
@@ -210,7 +210,7 @@ package's `__init__.py` for the decorator to run.
 
 ---
 
-## Current status — 2026-11-23 (science paragraph corrected 2026-12-01)
+## Current status — 2026-12-22
 
 **The live plan is `docs/research/MasterPlan.md`; its board is §B5.** Why it replaced the Milestone 5
 plan: `docs/research_docs/project_review_2026-11-15.md`. Short status: `status_2026-11-15.md`.
@@ -221,9 +221,9 @@ run it the day a result exists — MasterPlan §B3 rule 1). Cite `results/…` i
 exists only under `outputs/`. Checkpoint hashes: `docs/data_manifests/checkpoints.sha256`; the
 checkpoints themselves are in the private Kaggle dataset `amishyadav123/neurovision-checkpoints`.
 
-**Open right now:** external registration DONE 2026-11-24 (W7.3, Zenodo DOI 10.5281/zenodo.24491280, tag `semester-2026`) — it unblocks W2.1, W2.3,
-the W3.2 main GPU run; W3.2 probes done, cuts 1+2 applied (Amendment 3, 42 shards, 15.8–20.2 GPU-h) — main run now unblocked; W2.6 export + error budget done (note 68, C33); semester report D2 paragraph (W1.1). D2 closed
-2026-11-24 (note 63, C31). **Binding rules:** `MasterPlan.md` §B3 — results backed up the day they exist, no new run
+**Open right now** (all analyses are run; both lockboxes are read, notes 78–79, C42/C43): W3.3 PED four-label
+decomposition (needs the author's Synapse account), W7.4 release decisions, W5.6 round 2 and W5.7 outside
+readers, W5.8 submission (2027-04-15), and W8 author explain-backs, last by the author's choice. **Binding rules:** `MasterPlan.md` §B3 — results backed up the day they exist, no new run
 while one is unread, lockbox for new cohorts, tool feature freeze (`app/` changes only to fix a
 measured defect or to label something honestly), no further `neurovision` training.
 
@@ -239,7 +239,11 @@ distribution and is violated under shift in 7 of 12 cells, worst where the label
 it replicates on nnU-Net (note 62, C30; PED tumour core at every α, floor 0.486). Conformal v2 (note 69, C34): with α 0.20 binding, all three models violate 7 of 12 WT/TC shifted cells (nnU-Net's earlier 5/12 was a grid-ceiling artefact); RCPS added; in distribution the bound fails only where α sits below the model's ET miss floor. The pipeline returns a
 usable mask for 85% / 78% / 24% of test / SSA / PED studies, with silent failure 4.2% / 18.3% /
 49.5% (note 47). Gate C is MIXED (one cell of five). Severity ladder (note 71, C36): conformal miss rate GRADED with severity for bias, gamma (2 models), rician and motion, not thick slices (models over-segment; the miss-rate bound cannot see it); bias most damaging; stronger model flatter only for rician. Risk-targeted gate (note 72, C37, Learn-then-Test): holds on every BraTS test cell, VIOLATED on every PED cell, SSA inconclusive; the deployed gate stays (E3). Failure detection (note 70, C35): no signal wins everywhere — ensemble disagreement on test, entropy on SSA, SegQC on PED (beats entropy there, Holm); OOD score worse than entropy in 3 cells. D0 heavy augmentation and D1 seed 43 are both
-12/12 inconclusive. The founding hypothesis is a pre-registered null.
+12/12 inconclusive. Lockboxes: tumour core VIOLATED for all three models on 34 new BraTS-Africa cases (C42) and for
+`neurovision` on 235 new UCSF patients (C43). **On UCSF patients with no tumour core nnU-Net draws one in 53 of 71,
+`neurovision` in 24 (note 80, C44, exploratory; part may be label convention): the reason `neurovision` stays the
+tool's model although nnU-Net is ahead in 13 of 15 cohort-region cells.** Resampling the calibration set too, 27 of 33
+shifted WT/TC violations stand; UCSF tumour core turns inconclusive (note 81, C45, exploratory). The founding hypothesis is a pre-registered null.
 
 **What is built.** Everything through Milestone 3 (`git show c1f0ffd:docs/archive/project_state.md`), plus lesion-wise
 metrics, TTA (measured, note 59: ET +0.0007, inconclusive), conformal risk control, the QC model, the end-to-end error budget,
@@ -247,8 +251,10 @@ and the full clinical pipeline — DICOM zip in → ingest → input QC → co-r
 HD-BET → input QC → segmentation (deployed `neurovision` seed 42) → QC-model + conformal signals →
 PROCEED / CAUTION / REFUSE, at `/clinical`, with the 3D twin, atlas shells, report, entered-pathology
 molecular panel, DICOM-SEG and zip export. A `"refused"` job is a successful outcome, never a failure.
-2,641 tests passing, 36 skipped, ~71 s (verified 2026-10-11). Serving command:
-`docs/research_docs/reproducibility.md` §5.
+3,318 tests passing, 56 skipped in `.venv` (verified 2026-12-22); run the `test_app_*`, DICOM and clinical files in
+`.venv-clinical` too, where fewer skip. Serving command: **`app/start.sh`**, then
+http://localhost:8000. Seven ready-made uploads with expected outcomes: `data/test_uploads/` (local only, RSNA terms;
+rebuild with `scripts/make_test_uploads.py`).
 
 **Open author actions:** P0.7 twin eyeball done 2026-12-03 (OK). The Kaggle RSNA-MICCAI rules
 are accepted (2026-09-26); T0.4 CLOSED 2026-12-07 as superseded — its question (clinical vs research

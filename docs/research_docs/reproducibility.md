@@ -277,9 +277,11 @@ uv pip install -r app/backend/requirements.txt --python .venv-clinical/bin/pytho
 .venv-clinical/bin/uvicorn app.backend.main:app --reload
 ```
 
-**The clinical demo as it was served on 2026-09-18** (the `neurovision` run of
-record on the research viewer, clinical jobs under their own root so a restart
-rehydrates them — T0.5):
+**Serving the tool (from 2026-12-22): `app/start.sh`, then <http://localhost:8000>.** One process, no
+variables: the defaults are the deployed `neurovision` run, its reports and `outputs/clinical_jobs`.
+
+The same thing spelled out, as it was served on 2026-09-18 (the `neurovision` run of record on the
+research viewer, clinical jobs under their own root so a restart rehydrates them — T0.5):
 
 ```bash
 NVX_EXPERIMENT=neurovision \
@@ -293,6 +295,12 @@ NVX_JOB_DIR=outputs/clinical_jobs \
 
 `NVX_CLINICAL_CHECKPOINT` defaults to `outputs/neurovision/checkpoints/best.pt`
 and is the only segmenter a clinical job ever uses.
+
+**Registration atlas, pinned.** `clinical_preprocess.resolve_atlas_image` reads `brats_sri24.nii` from
+`.venv-clinical/lib/python3.11/site-packages/brainles_preprocessing/registration/atlases/15236131_v2.0.0/`
+(Zenodo record 15236131, version 2.0.0; SHA-256 `50ceb5c1f1b727bf578110bea92d80ed801cf6d3207e08b619db548a27023b1b`). It contacts
+Zenodo only if that file is missing. On 2026-12-22 the library's own download failed (Zenodo's reply no
+longer carries the archive link brainles 0.6.13 expects), so **on a new machine copy this folder across**.
 
 ### Real-DICOM fixtures and HD-BET weights (T0, 2026-09-18)
 
