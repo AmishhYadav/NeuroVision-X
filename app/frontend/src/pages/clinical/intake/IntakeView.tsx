@@ -37,12 +37,12 @@ type ViewKey = "upload" | "opening" | "processing" | "refused" | "failed";
 export function IntakeView({ jobId, job, error, onOpen, onReset }: IntakeViewProps) {
   const reduce = useReduce();
   const [detailsOpen, setDetailsOpen] = useState(false);
-  // The file behind a job THIS session uploaded, so a failed run can be retried.
+  // The file (and typed age) behind a job THIS session uploaded, so a failed run can be retried.
   // Tied to the job id: a failed study opened from the list has no file to retry with.
-  const [lastUpload, setLastUpload] = useState<{ jobId: string; file: File } | null>(null);
+  const [lastUpload, setLastUpload] = useState<{ jobId: string; file: File; age: string } | null>(null);
 
-  function handleCreated(id: string, file: File) {
-    setLastUpload({ jobId: id, file });
+  function handleCreated(id: string, file: File, age: string) {
+    setLastUpload({ jobId: id, file, age });
     onOpen(id);
   }
   const retry = useStudyUpload(handleCreated);
@@ -60,7 +60,7 @@ export function IntakeView({ jobId, job, error, onOpen, onReset }: IntakeViewPro
             ? "failed"
             : "opening";
 
-  const fileToRetry = current && lastUpload?.jobId === current.job_id ? lastUpload.file : null;
+  const toRetry = current && lastUpload?.jobId === current.job_id ? lastUpload : null;
 
   return (
     <>
@@ -82,7 +82,7 @@ export function IntakeView({ jobId, job, error, onOpen, onReset }: IntakeViewPro
               job={current}
               onBack={onReset}
               onOpenDetails={() => setDetailsOpen(true)}
-              onRetry={fileToRetry ? () => void retry.submit(fileToRetry) : null}
+              onRetry={toRetry ? () => void retry.submit(toRetry.file, toRetry.age) : null}
               retrying={retry.submitting}
               retryError={retry.error}
             />

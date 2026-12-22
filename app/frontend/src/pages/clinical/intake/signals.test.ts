@@ -75,6 +75,19 @@ describe("refusalReasons", () => {
     expect(reasons[0].message).toBe("The estimated Dice for WT is 0.626, below the refusal threshold of 0.707.");
   });
 
+  it("says in plain words that a child is out of scope", () => {
+    const child = verdict({
+      signal: "intended_use",
+      decision: "refuse",
+      detail: { age_years: 9, min_age_years: 18 },
+      message: "outside intended use: adult glioma only (age 9 y < 18 y).",
+    });
+    const reasons = refusalReasons(job({ gatekeeper_decision: { decision: "refuse", verdicts: [child] } }));
+    expect(reasons.map((r) => r.message)).toEqual([
+      "This tool is for adults only. The patient's age is 9; the minimum is 18.",
+    ]);
+  });
+
   it("ignores disabled signals and falls back to job.error when no structured reason exists", () => {
     const disabled = verdict({ signal: "ood_score", decision: "refuse", enabled: false, message: "not used" });
     const reasons = refusalReasons(

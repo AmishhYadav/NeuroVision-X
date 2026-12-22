@@ -141,6 +141,17 @@ describe("createClinicalJob", () => {
     expect(init.headers).toBeUndefined();
   });
 
+  it("sends the typed age only when there is one", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 202, json: async () => ({}) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await createClinicalJob(new Blob(["x"]), " 57 ");
+    await createClinicalJob(new Blob(["x"]), "  ");
+
+    expect((fetchMock.mock.calls[0][1].body as FormData).get("patient_age_years")).toBe("57");
+    expect((fetchMock.mock.calls[1][1].body as FormData).has("patient_age_years")).toBe(false);
+  });
+
   it("reads the detail field off a 400 response and throws ApiError with it", async () => {
     vi.stubGlobal(
       "fetch",
@@ -148,14 +159,14 @@ describe("createClinicalJob", () => {
         ok: false,
         status: 400,
         statusText: "Bad Request",
-        json: async () => ({ detail: "create_clinical_job: dicom_zip is empty" }),
+        json: async () => ({ detail: "The file is empty. Choose the .zip that holds the DICOM study." }),
       }),
     );
 
     await expect(createClinicalJob(new Blob([]))).rejects.toMatchObject({
       name: "ApiError",
       status: 400,
-      message: "create_clinical_job: dicom_zip is empty",
+      message: "The file is empty. Choose the .zip that holds the DICOM study.",
     });
   });
 

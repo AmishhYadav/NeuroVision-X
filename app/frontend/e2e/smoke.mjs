@@ -5,13 +5,10 @@
 //
 // Run it before showing the demo to anyone:
 //
-//   uvicorn app.backend.main:app        # terminal 1, from the repo root
-//   npm run dev                         # terminal 2, in app/frontend
-//   npm run test:e2e                    # terminal 3
+//   app/start.sh                                   # terminal 1, from the repo root
+//   node e2e/smoke.mjs http://localhost:8000/app   # terminal 2, in app/frontend
 //
-// Pass a different URL as the first argument if the dev server moved:
-//
-//   node e2e/smoke.mjs http://localhost:5199/app
+// With no argument it tests the hot-reload dev server at http://localhost:5173/app.
 //
 // Uses no npm dependencies: Node 22 ships a global WebSocket and Chrome speaks
 // CDP over it. Exits non-zero if any check fails, and always reports console
@@ -42,7 +39,9 @@ if (!CHROME) {
 // below) is a THIRD, independent route - the live DICOM-upload page - on
 // the same origin.
 const BASE = process.argv[2] ?? "http://localhost:5173/app";
-const CLINICAL_URL = `${new URL(BASE).origin}/clinical`;
+// The page and the API share an origin: app/start.sh serves both, and the dev server proxies /api.
+const API = new URL(BASE).origin;
+const CLINICAL_URL = `${API}/clinical`;
 const PORT = 9344;
 
 const profile = mkdtempSync(join(tmpdir(), "e2e-"));
@@ -446,7 +445,7 @@ for (let i = 0; i < 20; i++) {
   if (reportButtonResult === "ok") break;
   await sleep(1000);
 }
-const apiReport = await (await fetch(`http://localhost:8000/api/report/${REPORT_CASE}`)).json();
+const apiReport = await (await fetch(`${API}/api/report/${REPORT_CASE}`)).json();
 
 // Tracked separately from section 9's check (which already ran, and so
 // cannot see errors this section's own interactions might introduce) -
@@ -572,7 +571,7 @@ check(
 // pinned on the other. Checked on the research route, then on the job route.
 {
   const REPORT_JOB = "9c2cc2946d4947dea7c30fd9bbf695c4";
-  const jobProbe = await fetch(`http://localhost:8000/api/clinical/jobs/${REPORT_JOB}/report`);
+  const jobProbe = await fetch(`${API}/api/clinical/jobs/${REPORT_JOB}/report`);
   if (!jobProbe.ok) {
     console.log(`     skipped: clinical job ${REPORT_JOB} has no report on this backend`);
   } else {
@@ -623,7 +622,7 @@ console.log("\n11. Clinical upload page - refusal path");
 // Deliberately the FASTEST possible refusal, and the one requiring no
 // external stack (no dcm2niix, no ANTs, no HD-BET): a completely empty file
 // makes `create_clinical_job` (app/backend/clinical_jobs.py) raise
-// "dicom_zip is empty" before a job is even queued, which the backend
+// "The file is empty" before a job is even queued, which the backend
 // answers with a plain 400 + {detail}. This never reaches a ClinicalJob at
 // all, so it exercises ClinicalUploadPanel's error path rather than
 // RefusalBanner (a `state="refused"` job) - see this harness's module
@@ -663,12 +662,12 @@ check("Start pipeline button is enabled once a file is picked", uploadResult ===
 let clinicalErrorText = "";
 for (let i = 0; i < 20; i++) {
   clinicalErrorText = await js(bodyText);
-  if (/dicom_zip is empty/.test(clinicalErrorText)) break;
+  if (/The file is empty/.test(clinicalErrorText)) break;
   await sleep(500);
 }
 check(
-  'backend\'s actual refusal reason ("dicom_zip is empty") is shown, not a generic message',
-  /dicom_zip is empty/.test(clinicalErrorText),
+  'backend\'s actual refusal reason ("The file is empty") is shown, not a generic message',
+  /The file is empty/.test(clinicalErrorText),
   clinicalErrorText.slice(0, 200),
 );
 check(
@@ -691,13 +690,13 @@ let clinicalViewerOverlap = null;
 if (clinicalViewerJobId) {
   // A job id was pinned via the env var - still need its decision for the
   // badge/caution-strip checks below, so look it up rather than guessing.
-  const pinnedJob = await (await fetch(`http://localhost:8000/api/clinical/jobs/${clinicalViewerJobId}`)).json();
+  const pinnedJob = await (await fetch(`${API}/api/clinical/jobs/${clinicalViewerJobId}`)).json();
   clinicalViewerDecision = pinnedJob.gatekeeper_decision?.decision ?? null;
   clinicalViewerOverlap = pinnedJob.training_overlap ?? null;
 } else {
   // list_clinical_jobs() (app/backend/clinical_jobs.py) already returns
   // newest-first, so the first "done" entry IS the newest done job.
-  const clinicalJobsList = await (await fetch("http://localhost:8000/api/clinical/jobs")).json();
+  const clinicalJobsList = await (await fetch(`${API}/api/clinical/jobs`)).json();
   const newestDone = (clinicalJobsList.jobs ?? []).find((j) => j.state === "done");
   if (newestDone) {
     clinicalViewerJobId = newestDone.job_id;
@@ -930,9 +929,7 @@ if (!clinicalViewerJobId) {
   }
 
   // --- 8. Report dialog opens and shows this job's real data -------------
-  const reportBeforeOpen = await (
-    await fetch(`http://localhost:8000/api/clinical/jobs/${clinicalViewerJobId}/report`)
-  ).json();
+  const reportBeforeOpen = await (await fetch(`${API}/api/clinical/jobs/${clinicalViewerJobId}/report`)).json();
 
   // The full report is its own page now: "Open report" navigates to
   // /report/job/<id> (that route is built by a later step, so only the URL is
@@ -998,7 +995,7 @@ if (!clinicalViewerJobId) {
   }
 
   // --- 9. Confirmed pathology -> CNS5 line, and it survives a reload -----
-  const pathologyUrl = `http://localhost:8000/api/clinical/jobs/${clinicalViewerJobId}/pathology`;
+  const pathologyUrl = `${API}/api/clinical/jobs/${clinicalViewerJobId}/pathology`;
   const resetPathology = () =>
     fetch(pathologyUrl, {
       method: "PUT",
@@ -1051,9 +1048,7 @@ if (!clinicalViewerJobId) {
 
     // Read the resolved name/source from the server itself, after the
     // in-page edits, rather than hardcoding the expected copy.
-    const reportAfterEntry = await (
-      await fetch(`http://localhost:8000/api/clinical/jobs/${clinicalViewerJobId}/report`)
-    ).json();
+    const reportAfterEntry = await (await fetch(`${API}/api/clinical/jobs/${clinicalViewerJobId}/report`)).json();
     const cns5Name = reportAfterEntry.molecular?.cns5?.name ?? null;
     const cns5Source = reportAfterEntry.molecular?.cns5?.source ?? null;
     check(

@@ -16,7 +16,7 @@ export function UploadView({
   onCreated,
   onOpen,
 }: {
-  onCreated: (jobId: string, file: File) => void;
+  onCreated: (jobId: string, file: File, age: string) => void;
   onOpen: (jobId: string) => void;
 }) {
   return (
