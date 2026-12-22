@@ -73,8 +73,9 @@ Each sentence above becomes a row in the ledger only when its work item is done.
 
 All existing hard constraints in `CLAUDE.md` stand unchanged (16 GB floor, no hardcoded paths,
 `get_device()`, full resume, AMP default, 96³ default patch, no new dependency without asking, CPU
-shape test per component; Opus writes no production `.py` — `py-implementer` from a spec, one module
-per invocation, then `test-runner`, then `code-reviewer`; never the `code-critic` agent; CPU only on
+shape test per component; new modules and substantial refactors go to `py-implementer` from a spec, one
+module per invocation, and the main session reviews and verifies the result itself (changed 2026-12-22;
+was `test-runner` then `code-reviewer`); never the `code-critic` agent; CPU only on
 the Mac, `sw_batch_size=1`, one heavy local job at a time; plain `pytest`; Kaggle T4 ≤ 28 GPU-h/week,
 12 h sessions, `GIT_REF` pinned to a SHA; commit and push every change; stage explicit paths, never
 `git add docs/`; do not delete `data/preprocessed/brats`). The ten traps in `lessons.md` apply.

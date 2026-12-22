@@ -622,7 +622,7 @@ force.
 | 08-01 | **Binding.** Three overlapping sigmoid regions (ET ⊂ TC ⊂ WT), never softmax/argmax; own DiceBCE loss; never MONAI's `ConvertToMultiChannelBasedOnBratsClassesd` or `DiceCELoss` | Both MONAI helpers fail silently on this label layout |
 | 08-06 | **Binding.** Statistics: paired bootstrap over case indices + Wilcoxon + Holm, family fixed before looking; `compare_models` verdict is conservative | Every "A beats B" must survive this |
 | 08-06 | **Binding.** Calibration mask never uses the label; calibration claims only vs a temperature-scaled baseline | The circular-mask bug |
-| standing | **Binding.** Opus is the architect; every `.py` file is written by a Sonnet `py-implementer` from a spec; one module at a time; explain it back to the author | The author is learning and must be able to read each module |
+| standing | *Replaced 2026-12-22, see the last row of this table.* Opus is the architect; every `.py` file is written by a Sonnet `py-implementer` from a spec; one module at a time; explain it back to the author | The author is learning and must be able to read each module |
 | 08-08 | **Binding.** Pin `GIT_REF` to a pushed SHA for every GPU run; commit and push every change | The 200-epoch baseline lost its provenance; Kaggle clones the repo at run time |
 | 08-09 | **Binding.** A probe must reach the failure condition | 10.5 GPU-h lost to NaN |
 | 08-19 | **Binding.** Nothing is ever fitted on SSA or PED; they sit entirely in `test` | Otherwise they stop being external |
@@ -632,6 +632,7 @@ force.
 | 08-23 | **Binding.** `claims_and_evidence.md` is the gate: a claim not in it does not go in the paper | Eight negatives make it easy to write around them |
 | 08-23 | **Binding.** New dependencies isolated in `requirements-analysis.txt` / `requirements-clinical.txt`; root `requirements.txt` unchanged | Keep the Kaggle training environment clean |
 | 08-23 | **Binding.** Additive only — a new feature must not move a published number (tested by frame equality) | Protects every published row |
+| 12-22 | **Binding (author).** When subagents are used, the main session does the review and the verification itself; `code-reviewer` and `test-runner` run only when the author asks for them. New modules and substantial refactors still go to `py-implementer` from a spec, one at a time; small fixes are made directly. Still explained back to the author | A subagent's report is a claim to check, not a result |
 
 ### Research direction
 

@@ -52,8 +52,8 @@ refuted it (paediatric silent-failure rate 49.5%; the gate is nearly inert on SS
 **Not** a SOTA architecture claim — the founding hypothesis returned a pre-registered null.
 
 **What this is for:** a college course project (semester demo + report, late Nov 2026), then the
-author's capstone (summer 2027), plus a journal paper (MELBA). Not a product, not deployed, not for
-clinical use.
+author's capstone (summer 2027), plus a journal paper (working target: IEEE JBHI).
+Not a product, not deployed, not for clinical use.
 
 The author is new to deep learning. Explain non-obvious choices in comments and in the chat response.
 Prefer clear code over clever code.
@@ -62,36 +62,35 @@ Prefer clear code over clever code.
 
 ## Orchestration model
 
-**You (the main session) run on Opus. You are the architect, not the typist.**
+**You (the main session) are the architect and the reviewer, not the typist.** Subagents write;
+you review and verify everything they return.
 
 | Do yourself | Delegate |
 |---|---|
-| Architecture and research decisions, trade-off analysis | `py-implementer` (Sonnet) — any new module, any substantial refactor, any file over ~40 lines |
-| Reading and interpreting results, metrics, failure modes | `test-runner` — pytest, smoke test, lint. Ask for failures only, not the full log |
-| Writing the **spec** a subagent implements | `code-reviewer` — read-only review after implementation, before the user sees it |
-| Reviewing what comes back, and **explaining it back to me** — I am learning, this is not optional | `docs-writer` — docstrings, MkDocs, README, appending to `docs/research_docs/experiments.md` |
-| Judgement about the research claim, statistics, the paper | |
-| Config, requirements files, docs, plan and status updates | |
+| Architecture and research decisions, trade-off analysis | `py-implementer` — a new module or a substantial refactor, with its tests |
+| Writing the **spec** a subagent implements | `docs-writer` — docstrings, README, appending to `docs/research_docs/experiments.md` |
+| **Review and verification** of whatever a subagent returns | |
+| Reading and interpreting results, metrics, failure modes; the research claim, statistics, the paper | |
+| **Explaining it back to me** — I am learning, this is not optional | |
+| Small fixes, config, requirements files, docs, plan and status updates | |
 
-**Opus writes no production code. This is a hard rule, not a preference.** Every `.py` file in
-`src/`, `scripts/`, `tests/` and `app/` — new or modified, one line or five hundred — is written by a
-Sonnet subagent (`py-implementer`) from a spec Opus wrote. Opus reads, judges, and sends it back if
-it is wrong; it does not pick up the keyboard. The exception is a genuine one-liner that a
-round-trip would make slower to fix than to read, and even then the fix is described in the response
-so it is visible. Opus *may* write directly: YAML config, `requirements*.txt`, Markdown, and the plan
-and status boards.
+**Delegate a `.py` change when it is a self-contained module or a substantial refactor**, so I can
+read the module as one artifact with its own tests, built from a spec that survives regeneration.
+Make small fixes directly and describe them in the response.
 
-Why: a spec that survives regeneration is worth more than a patch that does not, and the author has
-to be able to read every module as a self-contained artifact with its own tests.
+**Review and verification stay in the main session.** A subagent's report is a claim to check, not a
+result. Before you show me the work: read the whole diff against the spec and the hard constraints
+(the checklist in `.claude/agents/code-reviewer.md` is a good order), run the tests and lint yourself,
+spot-check numbers by hand, and try the edge cases. `code-reviewer` and `test-runner` run only when I
+ask for them by name, and never replace your own pass.
 
-Standard loop: decide the design → write a precise spec → `py-implementer` → `test-runner` →
-`code-reviewer` → read, judge, explain in plain terms, iterate. Run the middle three in the
-background and keep talking to me while they work.
+Standard loop: decide the design → write a precise spec → `py-implementer` in the background, while
+you keep talking to me → review and verify it yourself → explain in plain terms, iterate.
 
 A subagent starts with no memory of our conversation, so **restate the relevant hard constraints in
-every spec**. If one returns something that violates a constraint, fix the spec and re-delegate
-rather than patching the output yourself. **Never delegate more than one module per invocation** — I
-need to read and understand each piece.
+every spec**. If the design or a constraint came back wrong, fix the spec and re-delegate; patch only
+small defects yourself. **Never delegate more than one module per invocation** — I need to read and
+understand each piece.
 
 ---
 
@@ -129,8 +128,9 @@ need to read and understand each piece.
 If it can run on a CPU, it does not belong in a GPU session. Deterministic evaluation measures **~1.4 min/case** on the M4 at `sw_batch_size=1` — all 189 test
 cases in ~4.5 h (measured 2026-09-20, note 48; the old "~15 cases/min / 25 minutes" figure here was
 wrong by two orders of magnitude and made a healthy run look stalled). Only checkpoints and logs cross the wire
-back from the GPU box; never `logits/`, `predictions/` or `uncertainty/`, which are caches and are
-cheaper to rebuild locally.
+back from the GPU box; not `predictions/` or `uncertainty/`, which are caches and are cheaper to
+rebuild locally. Pull `logits/` only when rebuilding them on the Mac would cost more than the transfer
+(as for the D3 fine-tunes, `reproducibility.md` §12).
 
 **Use `device="cpu"` for all local tests, never MPS.** MPS 3D convolution support is incomplete and
 fails silently or obscurely. The Mac is a correctness harness, not a compute device.
@@ -187,9 +187,10 @@ package's `__init__.py` for the decorator to run.
 - Every model component gets a shape test on tiny random tensors, CPU, under a second.
 - Losses and metrics get tests against hand-computed values (perfect prediction → Dice 1.0).
 - Data pipeline tests use synthetic volumes, never real BraTS data.
-- The full suite runs on the Mac, on CPU, in well under a minute. A test needing a GPU does not
-  belong in the suite.
-- Run **plain `pytest`** — `pyproject.toml` already sets `addopts = "-q"`, so a second `-q` stacks to
+- The full suite runs on the Mac, on CPU, in about two minutes (115 s for 3,350 tests, 2026-12-22). Keep
+  it there: each new test runs in under a second, and a test needing a GPU does not belong in the suite.
+- Run **plain `pytest`**, as `.venv/bin/python -m pytest` (`python` and `ruff` are not on PATH; use
+  `.venv/bin/`) — `pyproject.toml` already sets `addopts = "-q"`, so a second `-q` stacks to
   `-qq` and silently drops the pass count.
 - **An analysis fix is not verified by its unit tests.** It is verified by re-running the real
   analysis and checking the output moved in the predicted direction. This project has already shipped
@@ -292,8 +293,8 @@ that `neurovision`'s live directories are nested one level deeper than the other
 | `ablation_content_only_gate` | — | — | — | — |
 | `capacity_control` | — | — | — | — |
 
-~31 GB in total (D0 and D1 each added ~6 GB); ~69 GiB free as of 2026-09-24,
-was 119 GiB after the 2026-09-15 reclaim (`docs/research_docs/reproducibility.md` §11 lists
+~31 GB in total (D0 and D1 each added ~6 GB). Check free space with `df -h` before a large pull or
+run. The last reclaim was 2026-09-15 (`docs/research_docs/reproducibility.md` §11 lists
 exactly what went — every `ambiguity_*` and MC `uncertainty/` cache, `nnunet_raw`, `data/raw`). Both
 complete rows mean lesion-wise re-scoring and the whole conformal phase need **zero inference**. `ablation_content_only_gate` has no saved volume artifact at all but
 its checkpoint survives, so it costs one CPU pass per split to bring back — at the measured ~1.4 min/case that is ~4.5 h for

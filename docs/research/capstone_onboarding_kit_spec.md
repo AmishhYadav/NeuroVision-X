@@ -37,8 +37,8 @@ model, no training and no new statistics.
   already does). The thresholds the kit *recommends* are fitted on all `k`; their estimated
   performance always comes from the cross-fit, never from the same cases.
 - **Lockbox untouched** until the W3.1 one pass is committed (§B3 rule 3); see §6.
-- Opus writes no `.py`: each module below is one `py-implementer` invocation from a spec section,
-  then `test-runner`, then review. One module at a time. Never `code-critic`.
+- Each module below is one `py-implementer` invocation from a spec section, then review and
+  verification by the main session itself. One module at a time. Never `code-critic`.
 - Every module ships with CPU tests on tiny synthetic data (under a second each).
 
 ## 3. Inputs
