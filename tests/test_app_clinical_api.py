@@ -436,13 +436,42 @@ def test_clinical_upload_valid_returns_202_with_job_id_and_state(client: TestCli
 def test_clinical_upload_empty_payload_is_400(client: TestClient) -> None:
     response = _upload(client, b"")
     assert response.status_code == 400
-    assert "empty" in response.json()["detail"]
+    assert "The file is empty" in response.json()["detail"]
 
 
 def test_clinical_upload_non_zip_payload_is_400(client: TestClient) -> None:
     response = _upload(client, b"this is definitely not a zip archive")
     assert response.status_code == 400
-    assert "not a valid zip" in response.json()["detail"]
+    assert "This is not a .zip file" in response.json()["detail"]
+
+
+# --- POST /api/clinical/upload, optional patient age --------------------------
+
+
+def _upload_with_age(client: TestClient, age: str | None):
+    return client.post(
+        "/api/clinical/upload",
+        files={"dicom_zip": ("study.zip", _valid_study_zip(), "application/zip")},
+        data={} if age is None else {"patient_age_years": age},
+    )
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(None, None), ("", None), ("57", 57.0), ("0", 0.0), ("120", 120.0), ("42.5", 42.5)],
+)
+def test_clinical_upload_age_accepted(client: TestClient, raw: str | None, expected) -> None:
+    response = _upload_with_age(client, raw)
+    assert response.status_code == 202
+    assert response.json()["entered_age_years"] == expected
+
+
+@pytest.mark.parametrize("raw", ["abc", "-1", "121", "nan", "inf", "-inf"])
+def test_clinical_upload_bad_age_is_400_and_creates_no_job(client: TestClient, raw: str) -> None:
+    response = _upload_with_age(client, raw)
+    assert response.status_code == 400
+    assert response.json()["detail"] == ("Patient age must be a number of years between 0 and 120.")
+    assert clinical_jobs.list_clinical_jobs() == []
 
 
 # --- GET /api/clinical/jobs --------------------------------------------------

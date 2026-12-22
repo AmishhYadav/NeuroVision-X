@@ -18,6 +18,38 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+# experiment -> (eval_dir, checkpoint, report_dir). The three must agree: the
+# report provenance guard refuses a report made from another model's masks, so
+# picking an experiment picks all three together unless an env var overrides one.
+_EXPERIMENT_PATHS: dict[str, tuple[str, str, str]] = {
+    "neurovision": (
+        "outputs/neurovision/eval_test",
+        "outputs/neurovision/checkpoints/best.pt",
+        "outputs/report_neurovision/reports",
+    ),
+    "baseline_unet3d": (
+        "outputs/eval_test_baseline_unet3d",
+        "outputs/checkpoints/baseline_unet3d/best.pt",
+        "outputs/report_baseline/reports",
+    ),
+}
+
+
+def _experiment_defaults(experiment: str) -> tuple[str, str, str]:
+    """Returns (eval_dir, checkpoint, report_dir) defaults for an experiment.
+
+    An experiment missing from the table falls back to the repo's naming
+    convention rather than raising.
+    """
+    if experiment in _EXPERIMENT_PATHS:
+        return _EXPERIMENT_PATHS[experiment]
+    return (
+        f"outputs/{experiment}/eval_test",
+        f"outputs/{experiment}/checkpoints/best.pt",
+        f"outputs/report_{experiment}/reports",
+    )
+
+
 def _path_env(name: str, default: str) -> Path:
     """Reads a path from the environment, resolving relative values to the repo root."""
     raw = os.environ.get(name, default)
@@ -92,12 +124,19 @@ class Settings:
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    """Builds the settings once per process."""
+    """Builds the settings once per process.
+
+    `NVX_EXPERIMENT` (default `neurovision`) picks the default eval dir,
+    checkpoint and report dir together; each `NVX_*` path variable still
+    overrides its own default independently.
+    """
+    experiment = os.environ.get("NVX_EXPERIMENT", "neurovision")
+    eval_default, checkpoint_default, report_default = _experiment_defaults(experiment)
     settings = Settings(
         prep_dir=_path_env("NVX_PREP_DIR", "data/preprocessed/brats"),
-        eval_dir=_path_env("NVX_EVAL_DIR", "outputs/eval_test_baseline_unet3d"),
-        checkpoint=_path_env("NVX_CHECKPOINT", "outputs/checkpoints/baseline_unet3d/best.pt"),
-        experiment=os.environ.get("NVX_EXPERIMENT", "baseline_unet3d"),
+        eval_dir=_path_env("NVX_EVAL_DIR", eval_default),
+        checkpoint=_path_env("NVX_CHECKPOINT", checkpoint_default),
+        experiment=experiment,
         cache_dir=_path_env("NVX_CACHE_DIR", "outputs/demo_cache"),
         # 200 covers the whole 189-case test split. Listing them costs one
         # meta.json read each (~90 ms measured), and the case list is the only
@@ -105,7 +144,7 @@ def get_settings() -> Settings:
         # exactly the failures the demo exists to show.
         max_cases=int(os.environ.get("NVX_MAX_CASES", "200")),
         demo_overlap=float(os.environ.get("NVX_DEMO_OVERLAP", "0.25")),
-        report_dir=_path_env("NVX_REPORT_DIR", "outputs/report_baseline/reports"),
+        report_dir=_path_env("NVX_REPORT_DIR", report_default),
         training_overlap_registry=_path_env(
             "NEUROVISION_TRAINING_OVERLAP", "knowledge/known_training_overlap.yaml"
         ),

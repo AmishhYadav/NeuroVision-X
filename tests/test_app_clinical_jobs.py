@@ -138,7 +138,7 @@ def test_create_clinical_job_with_valid_zip_extracts_and_queues(tmp_path: Path) 
 
 def test_create_clinical_job_rejects_empty_payload(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
-    with pytest.raises(ValueError, match="empty"):
+    with pytest.raises(ValueError, match="The file is empty"):
         clinical_jobs.create_clinical_job(settings, b"")
 
 
@@ -148,7 +148,7 @@ def test_create_clinical_job_rejects_oversized_payload(
     settings = _settings(tmp_path)
     payload = _valid_study_zip()
     monkeypatch.setattr(clinical_jobs, "MAX_STUDY_ZIP_BYTES", len(payload) - 1)
-    with pytest.raises(ValueError, match="byte limit"):
+    with pytest.raises(ValueError, match=r"limit is \d+ MB"):
         clinical_jobs.create_clinical_job(settings, payload)
 
 
@@ -165,13 +165,13 @@ def test_create_clinical_job_size_limit_boundary(
 
     # One byte over: rejected.
     monkeypatch.setattr(clinical_jobs, "MAX_STUDY_ZIP_BYTES", len(payload) - 1)
-    with pytest.raises(ValueError, match="byte limit"):
+    with pytest.raises(ValueError, match=r"limit is \d+ MB"):
         clinical_jobs.create_clinical_job(settings, payload)
 
 
 def test_create_clinical_job_rejects_non_zip_payload(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
-    with pytest.raises(ValueError, match="not a valid zip"):
+    with pytest.raises(ValueError, match="This is not a .zip file"):
         clinical_jobs.create_clinical_job(settings, b"this is definitely not a zip archive")
 
 
@@ -186,7 +186,7 @@ def test_create_clinical_job_rejects_path_escaping_member_and_extracts_nothing(
         }
     )
 
-    with pytest.raises(ValueError, match=r"\.\./\.\./escape\.dcm"):
+    with pytest.raises(ValueError, match=r"points outside the archive \(\.\./\.\./escape\.dcm\)"):
         clinical_jobs.create_clinical_job(settings, malicious)
 
     # Nothing was extracted -- not even the "safe" member that sorted before
@@ -495,7 +495,9 @@ def test_run_clinical_job_with_no_assignable_series_is_refused_not_failed(
             paths={},
             assignments={},
             missing_roles=("t1", "t1ce", "t2", "flair"),
-            rejected=(),
+            # One series was read but thrown out, so this is "no role could be
+            # assigned", not "no DICOM images at all" (tested separately).
+            rejected=(("1.2.3", "image_type contains ['LOCALIZER']"),),
             warnings=("no DICOM series matched any role",),
         )
 
@@ -2436,3 +2438,255 @@ def test_persist_io_error_does_not_raise(
 
     assert job.stage == "y"
     assert any(record.levelno == logging.ERROR for record in caplog.records)
+
+
+# --- upload error texts -------------------------------------------------------
+
+
+def test_oversized_message_names_size_and_limit_in_mb(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(clinical_jobs, "MAX_STUDY_ZIP_BYTES", 2 * 1024**2)
+    with pytest.raises(ValueError) as excinfo:
+        clinical_jobs.create_clinical_job(_settings(tmp_path), b"x" * (3 * 1024**2))
+    assert str(excinfo.value) == (
+        "This file is 3 MB; the limit is 2 MB. Upload one study at a time."
+    )
+
+
+def test_upload_error_texts_are_plain_sentences(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    with pytest.raises(ValueError) as empty:
+        clinical_jobs.create_clinical_job(settings, b"")
+    assert str(empty.value) == "The file is empty. Choose the .zip that holds the DICOM study."
+    with pytest.raises(ValueError) as not_zip:
+        clinical_jobs.create_clinical_job(settings, b"nope")
+    assert str(not_zip.value) == (
+        "This is not a .zip file. Put the study's DICOM folder in a .zip and upload that."
+    )
+    with pytest.raises(ValueError) as slip:
+        clinical_jobs.create_clinical_job(settings, _zip_bytes({"../x.dcm": b"a"}))
+    assert str(slip.value) == (
+        "This .zip has a file path that points outside the archive (../x.dcm), "
+        "so it was not opened."
+    )
+    for exc in (empty, not_zip, slip):
+        assert "create_clinical_job" not in str(exc.value)
+
+
+def test_text_only_zip_is_refused_with_plain_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """E1 sees no DICOM series at all (faked, as in the refusal test above)."""
+    settings = _settings(tmp_path)
+    job = clinical_jobs.create_clinical_job(settings, _zip_bytes({"readme.txt": b"hello"}))
+
+    def _fake_ingest_study(cfg, study_dir, out_dir):
+        return IngestResult(
+            paths={},
+            assignments={},
+            missing_roles=("t1", "t1ce", "t2", "flair"),
+            rejected=(),
+            warnings=(),
+        )
+
+    monkeypatch.setattr(clinical_jobs, "ingest_study", _fake_ingest_study)
+    result = clinical_jobs.run_clinical_job(settings, job.job_id)
+
+    assert result.state == "refused"
+    assert result.error == "No DICOM images were found in this .zip."
+    assert "Traceback" not in result.error
+
+
+def test_series_seen_but_unassignable_keeps_role_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+
+    def _fake_ingest_study(cfg, study_dir, out_dir):
+        return IngestResult(
+            paths={},
+            assignments={},
+            missing_roles=("t1", "t1ce", "t2", "flair"),
+            rejected=(("1.2.3", "image_type contains ['LOCALIZER']"),),
+            warnings=(),
+        )
+
+    monkeypatch.setattr(clinical_jobs, "ingest_study", _fake_ingest_study)
+    result = clinical_jobs.run_clinical_job(settings, job.job_id)
+    assert result.state == "refused"
+    assert "No DICOM series could be assigned" in result.error
+
+
+# --- entered patient age --------------------------------------------------------
+
+
+def _run_to_gate(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    dicom_age: float | None,
+    entered_age: float | None,
+) -> tuple[clinical_jobs.ClinicalJob, list[float | None]]:
+    """Runs the faked pipeline to the gatekeeper; returns the job and the ages the gate saw."""
+    settings = _settings(tmp_path)
+    _wire_full_pipeline_to_gatekeeper(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        clinical_jobs,
+        "ingest_study",
+        lambda cfg, study_dir, out_dir: dataclasses.replace(
+            _fake_ingest_study_all_roles(cfg, study_dir, out_dir), patient_age_years=dicom_age
+        ),
+    )
+    seen: list[float | None] = []
+
+    def _gate(cfg, signals):
+        seen.append(signals.patient_age_years)
+        return run_gatekeeper(cfg, signals)
+
+    monkeypatch.setattr(clinical_jobs, "run_gatekeeper", _gate)
+    job = clinical_jobs.create_clinical_job(
+        settings, _valid_study_zip(), entered_age_years=entered_age
+    )
+    clinical_jobs.run_clinical_job(settings, job.job_id)
+    return job, seen
+
+
+def test_entered_age_reaches_gate_when_dicom_has_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, seen = _run_to_gate(tmp_path, monkeypatch, dicom_age=None, entered_age=57.0)
+    assert seen == [57.0]
+    assert job.entered_age_years == 57.0
+    assert job.ingest_result["patient_age_years"] is None  # DICOM truth untouched
+    assert not any("Age entered" in w for w in job.preprocess_warnings or ())
+
+
+def test_dicom_age_wins_and_large_disagreement_is_warned(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, seen = _run_to_gate(tmp_path, monkeypatch, dicom_age=60.0, entered_age=40.0)
+    assert seen == [60.0]
+    assert job.ingest_result["patient_age_years"] == 60.0
+    assert (
+        "Age entered at upload (40 y) differs from the age in the DICOM files (60 y). "
+        "The DICOM age was used."
+    ) in job.preprocess_warnings
+
+
+def test_small_age_disagreement_is_not_warned(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, seen = _run_to_gate(tmp_path, monkeypatch, dicom_age=60.0, entered_age=60.5)
+    assert seen == [60.0]
+    assert not any("Age entered" in w for w in job.preprocess_warnings or ())
+
+
+def test_no_age_anywhere_reaches_gate_as_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _job, seen = _run_to_gate(tmp_path, monkeypatch, dicom_age=None, entered_age=None)
+    assert seen == [None]
+
+
+def test_entered_age_under_18_is_refused_like_a_dicom_age(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Now refused EARLY (before preprocessing), so the end-of-job gate never runs.
+    job, seen = _run_to_gate(tmp_path, monkeypatch, dicom_age=None, entered_age=9.0)
+    assert seen == []
+    assert job.state == "refused"
+    assert "adult glioma only (age 9 y < 18 y)" in job.error
+
+
+# --- early intended-use refusal (before the minutes of preprocessing) -----------
+
+
+def _run_counting_preprocess(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    dicom_age: float | None,
+    entered_age: float | None,
+) -> tuple[clinical_jobs.ClinicalJob, list[int]]:
+    """Like `_run_to_gate`, but also counts calls to the (faked) E2 preprocessing."""
+    settings = _settings(tmp_path)
+    _wire_full_pipeline_to_gatekeeper(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        clinical_jobs,
+        "ingest_study",
+        lambda cfg, study_dir, out_dir: dataclasses.replace(
+            _fake_ingest_study_all_roles(cfg, study_dir, out_dir), patient_age_years=dicom_age
+        ),
+    )
+    calls: list[int] = []
+
+    def _counting_preprocess(cfg, inputs, out_dir=None):
+        calls.append(1)
+        return _fake_preprocess_clinical_study(cfg, inputs, out_dir)
+
+    monkeypatch.setattr(clinical_jobs, "preprocess_clinical_study", _counting_preprocess)
+    job = clinical_jobs.create_clinical_job(
+        settings, _valid_study_zip(), entered_age_years=entered_age
+    )
+    clinical_jobs.run_clinical_job(settings, job.job_id)
+    return job, calls
+
+
+def _assert_refused_early(job: clinical_jobs.ClinicalJob, calls: list[int]) -> None:
+    assert job.state == "refused"
+    assert job.stage == "input_qc (pre-preprocessing)"
+    assert job.gatekeeper_decision["decision"] == "refuse"
+    assert [v["signal"] for v in job.gatekeeper_decision["verdicts"]] == ["intended_use"]
+    assert "intended_use" in job.error
+    assert calls == []  # preprocessing never ran
+
+
+def test_dicom_age_under_18_is_refused_before_preprocessing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, calls = _run_counting_preprocess(tmp_path, monkeypatch, dicom_age=9.0, entered_age=None)
+    _assert_refused_early(job, calls)
+
+
+def test_entered_age_under_18_is_refused_before_preprocessing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, calls = _run_counting_preprocess(tmp_path, monkeypatch, dicom_age=None, entered_age=9.0)
+    _assert_refused_early(job, calls)
+
+
+def test_dicom_adult_age_beats_typed_child_age_and_job_runs_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, calls = _run_counting_preprocess(tmp_path, monkeypatch, dicom_age=60.0, entered_age=9.0)
+    assert calls == [1]
+    assert job.state != "refused"
+
+
+def test_missing_age_does_not_stop_the_job_early(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, calls = _run_counting_preprocess(tmp_path, monkeypatch, dicom_age=None, entered_age=None)
+    assert calls == [1]
+    assert job.state != "refused"
+
+
+def test_age_exactly_18_is_not_refused_early(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, calls = _run_counting_preprocess(tmp_path, monkeypatch, dicom_age=18.0, entered_age=None)
+    assert calls == [1]
+    assert job.state != "refused"
+
+
+def test_job_json_without_entered_age_rehydrates(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    job_json = clinical_jobs.jobs.job_root(settings) / job.job_id / "job.json"
+    data = json.loads(job_json.read_text())
+    del data["entered_age_years"]  # what a pre-change job.json looks like
+    job_json.write_text(json.dumps(data))
+    clinical_jobs._CLINICAL_JOBS.clear()
+
+    assert clinical_jobs.rehydrate_clinical_jobs(settings) == 1
+    assert clinical_jobs.get_clinical_job(job.job_id).entered_age_years is None

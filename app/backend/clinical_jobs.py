@@ -9,6 +9,9 @@ PROCEED / PROCEED_WITH_CAUTION / REFUSE decision. The pipeline, in order:
 
     E1 ingest (`neurovision.data.dicom_ingest.ingest_study`)
       -> E3 input QC on the raw ingested volumes
+      -> an early intended-use check (a KNOWN age under the adult minimum is
+         refused here, before the minutes of E2 and segmentation; the full
+         gatekeeper below still judges everything, including a missing age)
       -> E2 clinical preprocessing (co-registration, atlas registration,
          skull-stripping; `neurovision.data.clinical_preprocess`)
       -> E3 input QC again, now with a brain mask available
@@ -78,7 +81,7 @@ non-`None` `error` naming which check refused and why, exactly like a
 
 **Which model runs a clinical job is fixed, independent of the generic
 backend `Settings`.** `app.backend.config.Settings` (used by the demo's
-`/upload` + `/cases` routes) defaults to `experiment="baseline_unet3d"` --
+`/cases` routes) can be pointed at any experiment with `NVX_EXPERIMENT` --
 correct for browsing precomputed comparison cases, but the QC checkpoint
 (`outputs/neurovision/qc/best.pt`) and this project's calibrated
 `gatekeeper.enabled_signals` were measured ONLY against the `neurovision`
@@ -159,7 +162,13 @@ from neurovision.data.clinical_preprocess import PreprocessResult, preprocess_cl
 from neurovision.data.dicom_ingest import ROLES, IngestResult, ingest_study
 from neurovision.data.preprocessing import preprocess_case
 from neurovision.data.transforms import REGION_NAMES
-from neurovision.inference.gatekeeper import Decision, GateSignals, run_gatekeeper
+from neurovision.inference.gatekeeper import (
+    Decision,
+    GateDecision,
+    GateSignals,
+    judge_intended_use,
+    run_gatekeeper,
+)
 from neurovision.inference.input_qc import InputQCReport, Severity, load_volume_infos, run_input_qc
 from neurovision.inference.postprocess import postprocess_logits, uncrop_to_original
 from neurovision.models.qc import build_segqc
@@ -238,6 +247,10 @@ class ClinicalJob:
             the gatekeeper has run.
         created_at: `time.time()` when the job was created.
         updated_at: `time.time()` of the most recent state change.
+        entered_age_years: Patient age the uploader typed in, or `None`.
+            Used for the gatekeeper's age check only when the DICOM files
+            carry no age; the DICOM value always wins. Last field, with a
+            default, so `job.json` files written before it existed still load.
     """
 
     job_id: str
@@ -253,6 +266,7 @@ class ClinicalJob:
     gatekeeper_decision: dict[str, Any] | None
     created_at: float
     updated_at: float
+    entered_age_years: float | None = None
 
 
 # In-process job store -- see the module docstring for why this is a
@@ -285,7 +299,9 @@ def _conformal_fit_path() -> Path:
 # ---------------------------------------------------------------------------
 
 
-def create_clinical_job(settings: Settings, dicom_zip: bytes) -> ClinicalJob:
+def create_clinical_job(
+    settings: Settings, dicom_zip: bytes, entered_age_years: float | None = None
+) -> ClinicalJob:
     """Validates and extracts a raw DICOM study .zip, then queues a job.
 
     Every zip member is checked for path traversal ("zip slip") BEFORE any
@@ -301,6 +317,8 @@ def create_clinical_job(settings: Settings, dicom_zip: bytes) -> ClinicalJob:
             `jobs.job_root(settings)`.
         dicom_zip: Raw bytes of a `.zip` archive containing one DICOM
             study's files, in an arbitrarily nested directory layout.
+        entered_age_years: Optional patient age typed in by the uploader
+            (already range-checked by the caller). Stored on the job.
 
     Returns:
         A new `ClinicalJob` in state `"queued"`.
@@ -311,19 +329,27 @@ def create_clinical_job(settings: Settings, dicom_zip: bytes) -> ClinicalJob:
             member whose path would extract outside this job's raw DICOM
             directory (naming the offending member).
     """
+    # The ValueError texts below are shown verbatim on the upload page, so
+    # they are written for the person uploading; technical detail goes to the log.
     if not dicom_zip:
-        raise ValueError("create_clinical_job: dicom_zip is empty")
+        raise ValueError("The file is empty. Choose the .zip that holds the DICOM study.")
     if len(dicom_zip) > MAX_STUDY_ZIP_BYTES:
+        logger.warning(
+            "create_clinical_job: dicom_zip is %d bytes, over the %d-byte limit",
+            len(dicom_zip),
+            MAX_STUDY_ZIP_BYTES,
+        )
         raise ValueError(
-            f"create_clinical_job: dicom_zip is {len(dicom_zip)} bytes, over the "
-            f"{MAX_STUDY_ZIP_BYTES}-byte limit"
+            f"This file is {len(dicom_zip) / 1024**2:.0f} MB; the limit is "
+            f"{MAX_STUDY_ZIP_BYTES / 1024**2:.0f} MB. Upload one study at a time."
         )
 
     try:
         archive = zipfile.ZipFile(io.BytesIO(dicom_zip))
     except zipfile.BadZipFile as exc:
+        logger.warning("create_clinical_job: dicom_zip is not a valid zip archive: %s", exc)
         raise ValueError(
-            f"create_clinical_job: dicom_zip is not a valid zip archive: {exc}"
+            "This is not a .zip file. Put the study's DICOM folder in a .zip and upload that."
         ) from exc
 
     job_id = uuid.uuid4().hex
@@ -341,10 +367,14 @@ def create_clinical_job(settings: Settings, dicom_zip: bytes) -> ClinicalJob:
             destination = (raw_dicom_dir / member.filename).resolve()
             escapes = destination != root_resolved and root_resolved not in destination.parents
             if escapes:
+                logger.warning(
+                    "create_clinical_job: zip member %r would extract outside the job's "
+                    "raw DICOM directory; refusing the whole archive, extracting nothing.",
+                    member.filename,
+                )
                 raise ValueError(
-                    f"create_clinical_job: zip member {member.filename!r} would extract "
-                    "outside this job's raw DICOM directory; refusing the whole archive "
-                    "and extracting nothing."
+                    "This .zip has a file path that points outside the archive "
+                    f"({member.filename}), so it was not opened."
                 )
 
         raw_dicom_dir.mkdir(parents=True, exist_ok=True)
@@ -366,6 +396,7 @@ def create_clinical_job(settings: Settings, dicom_zip: bytes) -> ClinicalJob:
         gatekeeper_decision=None,
         created_at=now,
         updated_at=now,
+        entered_age_years=entered_age_years,
     )
     with _LOCK:
         _CLINICAL_JOBS[job_id] = job
@@ -1799,6 +1830,71 @@ def _gate_input_qc_report(report_pre: InputQCReport, report_post: InputQCReport)
 # ---------------------------------------------------------------------------
 
 
+def _resolve_gate_age(dicom_age: float | None, entered_age: float | None) -> float | None:
+    """The age the gatekeeper judges: the DICOM age if present, else the typed-in age.
+
+    The DICOM age is the truth and always wins; the age typed in at upload is
+    only a fallback for de-identified files that carry none.
+
+    Args:
+        dicom_age: `IngestResult.patient_age_years`, or `None`.
+        entered_age: `ClinicalJob.entered_age_years`, or `None`.
+
+    Returns:
+        The age in years, or `None` if neither source has one.
+    """
+    return dicom_age if dicom_age is not None else entered_age
+
+
+def _refuse_early_if_under_age(
+    settings: Settings, job: ClinicalJob, cfg: Any, gate_age: float | None
+) -> bool:
+    """Refuses the job now if a KNOWN age is under the adult minimum; else does nothing.
+
+    Why this exists: the age is known right after ingest, but the full
+    gatekeeper only runs at the very end, after minutes of registration,
+    skull-stripping and segmentation whose result would be thrown away for a
+    child. This is the SAME `intended_use` rule with the SAME config threshold
+    (never a second threshold), just applied earlier. A missing age never stops
+    the job here: it stays with the full gate at the end, which applies the
+    configured `missing_age` policy. Skipped silently if the signal is disabled
+    or its config block is absent (the full gate raises where it should).
+
+    Args:
+        settings: Backend settings (for persisting the job).
+        job: The running job; mutated to `state="refused"` on a refusal.
+        cfg: The composed clinical config.
+        gate_age: Output of `_resolve_gate_age`.
+
+    Returns:
+        `True` if the job was refused (the caller must return it), else `False`.
+    """
+    gk_cfg = cfg.clinical.gatekeeper
+    intended_use_cfg = getattr(gk_cfg, "intended_use", None)
+    enabled = "intended_use" in gk_cfg.enabled_signals
+    if intended_use_cfg is None or not enabled:
+        return False
+    verdict = judge_intended_use(
+        gate_age,
+        min_age_years=float(intended_use_cfg.min_age_years),
+        missing_age=str(intended_use_cfg.missing_age),
+        enabled=True,
+    )
+    if verdict.decision is not Decision.REFUSE or not verdict.available:
+        return False
+    logger.info("Refusing job %s before preprocessing: %s", job.job_id, verdict.message)
+    _update_clinical_job(
+        settings,
+        job,
+        gatekeeper_decision=GateDecision(decision=Decision.REFUSE, verdicts=(verdict,)).to_dict(),
+        state="refused",
+        # The job really stopped at input QC; the gatekeeper stage never ran.
+        stage="input_qc (pre-preprocessing)",
+        error=f"Gatekeeper refused: {verdict.signal}: {verdict.message}",
+    )
+    return True
+
+
 def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
     """Runs one queued clinical job SYNCHRONOUSLY, end to end.
 
@@ -1844,15 +1940,17 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
         )
 
         if not ingest_result.paths:
-            _update_clinical_job(
-                settings,
-                job,
-                state="refused",
-                stage="ingest",
-                error=(
+            if not ingest_result.assignments and not ingest_result.rejected:
+                # Not a single DICOM series was read: the zip held no DICOM images
+                # (e.g. only text files), which is a bad upload, not a missing sequence.
+                no_paths_error = "No DICOM images were found in this .zip."
+            else:
+                no_paths_error = (
                     "No DICOM series could be assigned to any required modality role "
                     f"(missing: {', '.join(ingest_result.missing_roles)})."
-                ),
+                )
+            _update_clinical_job(
+                settings, job, state="refused", stage="ingest", error=no_paths_error
             )
             return job
 
@@ -1877,6 +1975,15 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
                 stage="input_qc (pre-preprocessing)",
                 error=f"Input QC refused before clinical preprocessing: {reasons}",
             )
+            return job
+
+        # --- Early intended-use check (known age under the adult minimum) -------
+        if _refuse_early_if_under_age(
+            settings,
+            job,
+            cfg,
+            _resolve_gate_age(ingest_result.patient_age_years, job.entered_age_years),
+        ):
             return job
 
         # --- E2: clinical preprocessing --------------------------------------
@@ -2017,6 +2124,23 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
                 if region in fitted
             }
 
+        gate_age = _resolve_gate_age(ingest_result.patient_age_years, job.entered_age_years)
+        if (
+            ingest_result.patient_age_years is not None
+            and job.entered_age_years is not None
+            and abs(job.entered_age_years - ingest_result.patient_age_years) > 1.0
+        ):
+            age_note = (
+                f"Age entered at upload ({job.entered_age_years:g} y) differs from the age "
+                f"in the DICOM files ({ingest_result.patient_age_years:g} y). "
+                "The DICOM age was used."
+            )
+            _update_clinical_job(
+                settings,
+                job,
+                preprocess_warnings=(*(job.preprocess_warnings or ()), age_note),
+            )
+
         signals = GateSignals(
             # job.input_qc_post stays as measured; only the gate's copy
             # carries the thick-slice caution from before registration.
@@ -2024,7 +2148,7 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
             predicted_dice=predicted_dice_map,
             conformal_band=conformal_band_map,
             ood_score=None,
-            patient_age_years=ingest_result.patient_age_years,
+            patient_age_years=gate_age,
         )
         decision = run_gatekeeper(cfg, signals)
         _update_clinical_job(settings, job, gatekeeper_decision=decision.to_dict())

@@ -27,6 +27,7 @@ import hashlib
 import io
 import json
 import logging
+import math
 import os
 import re
 import zipfile
@@ -36,7 +37,17 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from fastapi import APIRouter, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -200,8 +211,20 @@ def _report_json_path(case_id: str, settings: Settings) -> Path:
 
 
 def _has_report(case_id: str, settings: Settings) -> bool:
-    """Cheap existence check, used by `/cases`, `/cases/{case_id}` and `/health`."""
-    return _report_json_path(case_id, settings).exists()
+    """True only if `GET /api/report/{case_id}` would succeed.
+
+    Runs the same provenance check as the route, so the UI never shows an
+    "Open report" button that leads to a 500. A report that exists but fails
+    verification is logged at WARNING so the mismatch is visible server-side.
+    """
+    try:
+        _load_verified_report(case_id, settings)
+    except FileNotFoundError:
+        return False
+    except ValueError as exc:  # includes json.JSONDecodeError
+        logger.warning("report for %s exists but fails verification: %s", case_id, exc)
+        return False
+    return True
 
 
 def _has_any_reports(settings: Settings) -> bool:
@@ -599,8 +622,28 @@ def _clinical_job_to_json(job: clinical_jobs.ClinicalJob) -> dict[str, Any]:
     return payload
 
 
+def _parse_entered_age(raw: str) -> float | None:
+    """Parses the optional upload age field; `None` if blank, 400 if not 0..120 years."""
+    text = raw.strip()
+    if not text:
+        return None
+    try:
+        age = float(text)
+    except ValueError:
+        age = math.nan
+    # `not (0 <= age <= 120)` is also True for NaN, so NaN/inf-like input is rejected too.
+    if not math.isfinite(age) or not (0.0 <= age <= 120.0):
+        raise HTTPException(
+            status_code=400, detail="Patient age must be a number of years between 0 and 120."
+        )
+    return age
+
+
 @router.post("/clinical/upload", status_code=202)
-async def post_clinical_upload(dicom_zip: UploadFile = File(...)) -> dict[str, Any]:
+async def post_clinical_upload(
+    dicom_zip: UploadFile = File(...),
+    patient_age_years: str = Form(""),
+) -> dict[str, Any]:
     """Accepts a raw DICOM study `.zip`, validates it, and queues a clinical job.
 
     A `ValueError` from `clinical_jobs.create_clinical_job` (empty upload,
@@ -610,11 +653,16 @@ async def post_clinical_upload(dicom_zip: UploadFile = File(...)) -> dict[str, A
     file, because a bad upload is the caller's fault, not a server-side data
     inconsistency. Same reasoning `post_upload` already applies to a bad
     NIfTI upload.
+
+    The optional form field `patient_age_years` is the age the uploader knows;
+    empty or absent means "not given". Anything that is not a finite number
+    between 0 and 120 is a 400 and no job is created.
     """
     settings = get_settings()
+    entered_age = _parse_entered_age(patient_age_years)
     data = await dicom_zip.read()
     try:
-        job = clinical_jobs.create_clinical_job(settings, data)
+        job = clinical_jobs.create_clinical_job(settings, data, entered_age_years=entered_age)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     clinical_jobs.start_clinical_job(settings, job.job_id)
@@ -1483,6 +1531,26 @@ def _register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(status_code=500, content={"detail": str(exc)})
 
 
+def _register_spa_routes(app: FastAPI, index_html: Path) -> None:
+    """Serves `index.html` for the frontend's own page URLs.
+
+    The frontend is a single-page app: `/app`, `/clinical` and `/report/...`
+    are routes inside it, not files, so StaticFiles would 404 on reload. Only
+    those exact prefixes are listed -- no catch-all -- so any other unknown
+    path (and any unknown `/api/...` path) still returns 404. `no-cache` makes
+    a browser pick up a rebuilt `index.html` straight away.
+    """
+
+    def _index() -> FileResponse:
+        return FileResponse(
+            index_html, media_type="text/html", headers={"Cache-Control": "no-cache"}
+        )
+
+    app.add_api_route("/app", _index, methods=["GET"], include_in_schema=False)
+    app.add_api_route("/clinical", _index, methods=["GET"], include_in_schema=False)
+    app.add_api_route("/report/{rest:path}", _index, methods=["GET"], include_in_schema=False)
+
+
 def create_app() -> FastAPI:
     """Builds the demo's FastAPI app.
 
@@ -1545,6 +1613,7 @@ def create_app() -> FastAPI:
     # no frontend built, e.g. while iterating on it from the docs or curl.
     frontend_dist = REPO_ROOT / "app" / "frontend" / "dist"
     if frontend_dist.exists():
+        _register_spa_routes(app, frontend_dist / "index.html")
         app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
     else:
         logger.info("no built frontend at %s; serving the API only", frontend_dist)
