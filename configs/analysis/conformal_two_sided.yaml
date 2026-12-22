@@ -1,0 +1,67 @@
+# @package _global_
+# scripts/conformal_two_sided.py -- one threshold, two promises: miss rate and over-draw rate (EXPLORATORY)
+# Protocol: docs/research_docs/protocols/two_sided_bound_protocol.md (written before the script).
+# Reads tracked files under results/ only, so it runs on a fresh clone. Output goes to outputs/;
+# `python scripts/sync_results.py` mirrors it into results/conformal_two_sided/.
+
+out_dir: outputs/conformal_two_sided
+
+seed: 42                  # bootstrap and re-splits
+order_seed: 42            # case order fed to the RCPS betting bound (same as conformal v2)
+levels: [0.05, 0.1, 0.2]  # the same level for the miss rate and the over-draw rate
+delta: 0.1                # RCPS: split in half, 0.05 per side (union bound)
+ci_level: 0.95
+n_boot: 10000             # frozen cells
+n_boot_floor: 2000        # two-sided floor (the minimum is retaken in each resample)
+n_resplits: 1000
+min_window_fraction: 0.9  # below this share of re-splits with a window a cell is "not_readable"
+default_threshold: 0.5    # the operating point is the window's grid threshold nearest to this
+small_mask_voxels: 100    # sensitivity: a smaller mask on an EMPTY reference scores 0 (1 mm voxels)
+regions: [ET, TC, WT]
+# Miss rate only. The over-draw rate excludes no case.
+empty: {ET: zero, TC: exclude, WT: exclude}
+reference_cohorts: [test]
+
+models:
+  neurovision:
+    calibration: results/conformal_v2/curves/neurovision/eval_val/curves.npz
+    cohorts:
+      test: results/conformal_v2/curves/neurovision/eval_test/curves.npz
+      ssa: results/conformal_v2/curves/neurovision/eval_ssa_neurovision/curves.npz
+      ped: results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz
+      lockbox_ssa35: results/lockbox_apply/lockbox_ssa35/curves/neurovision/eval_neurovision/curves.npz
+      lockbox_ucsf: results/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz
+  baseline_unet3d:
+    calibration: results/conformal_v2/curves/baseline_unet3d/eval_val_baseline_unet3d/curves.npz
+    cohorts:
+      test: results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz
+      ssa: results/conformal_v2/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves.npz
+      ped: results/conformal_v2/curves/baseline_unet3d/eval_ped_baseline_unet3d/curves.npz
+      lockbox_ssa35: results/lockbox_apply/lockbox_ssa35/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz
+      lockbox_ucsf: results/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz
+  nnunet_gatea:
+    calibration: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_val/curves.npz
+    cohorts:
+      test: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz
+      ssa: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ssa/curves.npz
+      ped: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ped/curves.npz
+      lockbox_ssa35: results/lockbox_apply/lockbox_ssa35/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz
+      lockbox_ucsf: results/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz
+
+# Published CRC cells (read-only): the miss side must reproduce them before anything is written.
+published:
+  - results/conformal_v2/realised.csv
+  - results/conformal_v2_nnunet/realised.csv
+  - results/lockbox_apply/lockbox_ssa35/realised.csv
+  - results/lockbox_apply/lockbox_ucsf/realised.csv
+published_alpha: 0.1      # level of the one-sided threshold whose over-draw is described
+
+# Severity ladder curves, one file per model / kind / level. "{model}/{kind}/level{level}" is appended.
+ladder:
+  roots:
+    neurovision: results/kaggle_kernels/w32-main/out-inhouse/severity_ladder
+    baseline_unet3d: results/kaggle_kernels/w32-main/out-inhouse/severity_ladder
+    nnunet_gatea: results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder
+  clean_kind: none
+  kinds: [thick_slice, rician, bias, gamma, motion]
+  levels: [2, 3, 4]
