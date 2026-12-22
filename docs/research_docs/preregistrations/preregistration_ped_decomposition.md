@@ -1,8 +1,8 @@
 # Pre-registration — PED tumour-core miss decomposed by 2024 sub-region (MasterPlan W3.3)
 
-**Status: DRAFT, 2026-12-07; source, matching rule and data facts updated 2026-12-22. Not registered.** §3 and §4 are
-unchanged since 2026-12-07, before any new mask was downloaded. The §2 data check has been run (results in §2a). No
-model output has been compared with the new masks. Registration (GitHub release `w3.3-prereg` → Zenodo) happens after the
+**Status: DRAFT, 2026-12-07; source, matching rule and data facts updated 2026-12-22. Not registered.** §3 is
+unchanged since 2026-12-07. The §2 data check has been run (results in §2a). The prediction in §4 was made stricter on
+2026-12-22, after the label volumes were seen. No model output has been compared with the new masks. Registration (GitHub release `w3.3-prereg` → Zenodo) happens after the
 download facts in §1 are filled in and before any analysis in §4 runs. The registration DOI must
 predate every output file of §4 (MasterPlan §B10).
 
@@ -85,14 +85,29 @@ For each model, at τ_min and at τ for α = 0.20:
 
 - Per 2024 sub-region s in {ET, NET, CC} inside the 2023 TC: voxel miss rate (true TC voxels in s not
   predicted as TC, divided by TC voxels in s), pooled over accepted cases, with a case-level bootstrap
-  95% CI (10,000 resamples, seed 42).
+  95% CI (10,000 resamples, seed 42). 2023 TC voxels that the new mask does not label ET, NET or CC form a
+  fourth group, "unassigned", reported beside the others.
 - Share of all missed TC voxels falling in each sub-region (voxel-weighted, per lessons.md trap 4).
 - Per-case table: case ID, TC voxels by sub-region, misses by sub-region.
 
-**Prediction (registered):** the label-definition explanation holds if, for `neurovision` at τ_min,
-**NET ∪ CC accounts for ≥ 50% of missed TC voxels and the CC miss rate is above the ET miss rate with
-non-overlapping 95% CIs.** Anything else is reported as the result, and the paper's attribution is
-softened to match it.
+- **What the model calls the missed voxels (added 2026-12-22):** the share of missed TC voxels that lie inside the
+  model's own whole-tumour mask (probability 0.5), so it saw tumour there but not core, against the share outside it,
+  so it saw nothing. Per sub-region and in total, same bootstrap.
+
+**Prediction (registered).** The label-definition explanation holds if, for `neurovision` at τ_min, all three are true:
+
+1. the miss rate of NET ∪ CC minus that of ET is above 0, with a 95% CI that excludes 0 (paired bootstrap over cases);
+2. the CC miss rate is above the ET miss rate, with non-overlapping 95% CIs;
+3. more than 50% of missed TC voxels lie inside the model's own whole-tumour mask, lower 95% CI bound above 0.50.
+
+If only some hold, the result is "partly supported" and each is reported. If none holds, the paper's attribution is
+withdrawn. In every case the text is softened to match.
+
+**Why the prediction changed.** The 2026-12-07 version asked for NET ∪ CC to hold at least 50% of missed voxels, plus
+point 2. The new masks show that NET ∪ CC is 80% of all TC voxels in the 90 accepted patients (NET 71%, CC 10%, ET
+20%), so that share would pass even if the model missed every tissue equally. Point 1 removes the effect of volume.
+Point 3 is the direct test: a definition mismatch means the tumour was seen and named differently. The original share
+is still reported, next to the 80% it must be read against. Already known: the published PED whole-tumour results.
 
 Not claimed: anything about images, about the new release's patients outside our 99, or about a retrained
 model.
