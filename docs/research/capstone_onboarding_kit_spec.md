@@ -164,6 +164,9 @@ preceding step (the runbook pattern of `docs/research_docs/lockbox_runbook.md`),
     Learn-then-Test needs about 45 accepted cases at β 0.05.
 - **Lockbox as a simulated site:** only after the W3.1 one pass is committed, with the kit's code
   frozen at a tag before the run. Labelled exploratory; it adds nothing to the W3.1 confirmatory result.
+  **Done 2026-12-22 (note 82).** Runs end to end in 35 s and finds the tumour-core violation. To fix in the
+  capstone: (1) "install" must also require a usable mask, since two of the five recommended thresholds
+  drop median Dice to about 0.6; (2) print the median volume ratio in the shipped-bound table, not the mean.
 
 ## 6. Out of scope (v1)
 

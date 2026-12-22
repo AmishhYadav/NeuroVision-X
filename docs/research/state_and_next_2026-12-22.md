@@ -1,7 +1,7 @@
 # Where the project stands and what is left (2026-12-22, IST)
 
 Written by Claude at the author's request: whole-project check, both models' numbers, which one the tool
-runs, what can still be improved. Numbers come from notes 47–80; the board is `MasterPlan.md` §B5.
+runs, what can still be improved. Numbers come from notes 47–82; the board is `MasterPlan.md` §B5.
 
 ## 1. The two models
 
@@ -60,7 +60,8 @@ In order of value for effort.
    everything tried (0.867 against 0.854) and failed the rule by 0.007. No training needed, but it needs an
    adult cohort nobody has looked at yet.
 3. **A bound on over-drawing.** The paper's bound covers missed tumour only. A second bound on false tumour
-   would cover the failure found today. CPU only, from saved outputs. This suits the capstone.
+   would cover the failure found today. CPU only, from saved outputs. This suits the capstone,
+   where the onboarding kit needs it: on the lockbox it recommended two thresholds with poor masks (note 82).
 
 Not worth doing: more `neurovision` training for accuracy. A second seed, heavier augmentation and the
 gating ablation all came back inconclusive (notes 48, 49), and nnU-Net already shows what a stronger recipe

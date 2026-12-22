@@ -9,7 +9,7 @@ Project instructions for Claude Code. Read this before doing anything in this re
 | `docs/research/MasterPlan.md` | **THE ACTIVE PLAN (from 2026-11-15).** Read it before planning any work. Starting cold? §B1–B3 are the goal and the binding rules, §B5 is the board. The Milestone 4–5 plan is in git history |
 | `docs/research_docs/project_review_2026-11-15.md` | Why the plan changed: the owner's review of the science, the process, the paper and the semester report |
 | `docs/research_docs/` | **Everything the paper is written from** — results, claims, pre-registrations, protocols, reproducibility. Index: its `README.md` |
-| `docs/research_docs/experiments.md` | Every run and every measured result, notes 1–81 |
+| `docs/research_docs/experiments.md` | Every run and every measured result, notes 1–82 |
 | `docs/research_docs/claims_and_evidence.md` | The gate on what may be written. A claim not in that table does not go in the paper |
 | `docs/research_docs/lessons.md` | The traps, with evidence. Each one already cost GPU hours, a wrong number, or a silent bug |
 | *(removed 2026-11-24)* | `docs/archive/` (old plans, Milestone 1–3 build record): `git show c1f0ffd:docs/archive/<file>` |

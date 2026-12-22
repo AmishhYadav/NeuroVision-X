@@ -4154,3 +4154,30 @@ evidence about the setup, and forgetting it means repeating it.
     **Checked by hand.** An independent implementation (own loop, own loader, 5
     seeds x 4,000 resamples) gave 0.098 to 0.0998 for the UCSF cell and matched
     four other cells within 0.002. Claim C45.
+
+82. **ONBOARDING KIT ON THE BraTS-AFRICA LOCKBOX (STEP 3e, EXPLORATORY) -- IT RUNS
+    END TO END AND FINDS THE CORE VIOLATION, BUT RECOMMENDS TWO THRESHOLDS THAT
+    GIVE POOR MASKS (2026-12-22).** One run, 35 s, `scripts/onboard_site.py` at
+    `374c90d`; kit code and config unchanged since tag `w3.1-prereg` (empty diff).
+    `neurovision`, 34 cases. Results: `results/onboarding/lockbox_ssa35/`. Adds
+    nothing to the W3.1 confirmatory result and is not quoted in the paper.
+
+    **What it told the "site".** The scans look unlike BraTS (CAUTION or worse on
+    0.500 [0.324, 0.676] of cases against 0.100). The shipped bound is violated in
+    8 of the 16 cells that exist, tumour core at 0.10 among them (0.191, the W3.1
+    number). RCPS thresholds to install: 5 of 9. Refusal gate: keep the shipped one.
+
+    **Weakness 1, real.** Two of the five "install" cells buy the bound with a
+    ruined mask: WT at 0.10 (threshold 0.0016, median Dice 0.607 against 0.943 at
+    0.5, volume 2.3 times the reference) and TC at 0.10 (0.0002, 0.584 against
+    0.915, 2.2 times). The report marks both as borderline, for a different reason
+    (they fail when refitted on half the cases), and its summary quotes a median
+    Dice of 0.90 over all feasible cells. It is the one-sided bound again (C36, C44).
+
+    **Weakness 2, presentation.** The shipped-bound table prints a MEAN volume
+    ratio, 97 for tumour core. One patient with an 11-voxel reference core causes
+    it (ratio 3,274); without that patient the mean is 0.84, and the median is 0.93.
+
+    **Both go to the capstone list, not fixed here:** never say "install" when
+    median Dice falls well below its value at 0.5, and print medians. Dice and
+    ratios above were recomputed by hand from the saved curves and match.
