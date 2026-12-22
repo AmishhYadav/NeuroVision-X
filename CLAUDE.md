@@ -222,7 +222,7 @@ exists only under `outputs/`. Checkpoint hashes: `docs/data_manifests/checkpoint
 checkpoints themselves are in the private Kaggle dataset `amishyadav123/neurovision-checkpoints`.
 
 **Open right now** (all analyses are run; both lockboxes are read, notes 78–79, C42/C43): W3.3 PED four-label
-decomposition (needs the author's Synapse account), W7.4 release decisions, the author's facts in `paper/main.tex` (printed in bold; the paper is `main.tex` 8 pages + `supplement.tex` 5, JBHI limit 14 together; `extended.tex` is archived, not submitted), W5.6 round 2 and W5.7 outside
+decomposition (masks now on TCIA, not Synapse: `docs/research/ped_labels_download_guide.md`), W7.4 release decisions, the author's facts in `paper/main.tex` (printed in bold; the paper is `main.tex` 8 pages + `supplement.tex` 5, JBHI limit 14 together; `extended.tex` is archived, not submitted), W5.6 round 2 and W5.7 outside
 readers, W5.8 submission (2027-04-15), and W8 author explain-backs, last by the author's choice. **Binding rules:** `MasterPlan.md` §B3 — results backed up the day they exist, no new run
 while one is unread, lockbox for new cohorts, tool feature freeze (`app/` changes only to fix a
 measured defect or to label something honestly), no further `neurovision` training.

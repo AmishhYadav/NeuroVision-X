@@ -45,7 +45,7 @@ The paper is now 8 pages plus a 5-page supplement (journal limit 14 together); t
 | Affiliation, address, institutional e-mail, ORCID, conflict of interest, funding, own role, review not needed (bold text in `paper/main.pdf`) | author |
 | Cover letter: four reviewers, overlap with the course report (`paper/submission/cover_letter.md`) | author |
 | W7.4 licence, data terms, image-derived files in the git history, weights | author decides |
-| W3.3 PED four-label decomposition: Synapse account and terms, then Claude runs it | author, then Claude |
+| W3.3 PED four-label decomposition: masks now come from TCIA, no account needed (`ped_labels_download_guide.md`) | author's yes to the download, then Claude |
 | W5.6 second internal review (March 2027), W5.7 one outside reader and a clinician | author finds readers |
 | W8 explain-backs, last by choice, but due before submission | author |
 | W5.8 submit, 2027-04-15 | author |

@@ -1,6 +1,6 @@
 # Pre-registration — PED tumour-core miss decomposed by 2024 sub-region (MasterPlan W3.3)
 
-**Status: DRAFT, 2026-12-07. Not registered.** Written before any 2024 BraTS-PEDs file has been
+**Status: DRAFT, 2026-12-07, source corrected 2026-12-22. Not registered.** Written before any 2024 BraTS-PEDs file has been
 downloaded or opened. Registration (GitHub release `w3.3-prereg` → Zenodo) happens after the
 download facts in §1 are filled in and before any analysis in §4 runs. The registration DOI must
 predate every output file of §4 (MasterPlan §B10).
@@ -17,15 +17,22 @@ tissue the missed TC voxels are.
 
 ## 1. Data (fill in at download; these facts are not results)
 
-- Source: Synapse, BraTS 2024 PEDs training release (261 patients; four labels 1 ET, 2 non-enhancing
-  tumour (NET), 3 cystic component (CC), 4 oedema (ED); images defaced, not skull-stripped). Synapse
-  IDs from a search summary, **VERIFY on the page**: training set `syn58894928` under `syn58894466`;
-  corrected case BraTS-PED-00255-000 at `syn60140557`.
-- Files used: the `seg` file per case only. Images are not opened.
-- Terms: dated copy saved to `docs/data_terms/` at download (also needed for W7.4).
+- Source (**changed 2026-12-22**): The Cancer Imaging Archive, BraTS-PEDs version 1 (2025-12-19), DOI
+  10.7937/DX5C-TJ86, CC BY 4.0. 257 training patients with masks, 91 validation patients without. The Synapse
+  route planned before is gone: the challenge page says the data are no longer downloadable there, the public
+  folder `syn68156871` holds only a README and a citation file, and the 2025 and 2026 pages point to TCIA.
+- Labels: 1 ET, 2 non-enhancing tumour (NET), 3 cystic component (CC), 4 oedema (ED). Integers read on the
+  BraTS-PEDs 2025 and 2026 challenge pages; TCIA gives the names only. Check on the first file.
+- The TCIA masks are a later version of the annotations (2024 release had 261 training patients). Wherever this
+  protocol says "2024", read "TCIA version 1". How many of our 99 patients are among the 257 is not known yet.
+- Files used: the `seg` file per case only. Images are not downloaded. TCIA offers one 32.7 GB package, so the
+  masks are picked out by path (`docs/research/ped_labels_download_guide.md`).
+- Terms: CC BY 4.0, cite the TCIA DOI and Fathi Kazerooni et al., MELBA 2025.
 - Local path: `data/raw/brats_ped_2024/` (gitignored). SHA-256 manifest committed to
   `docs/data_manifests/brats_ped_2024_seg_sha256.txt` before any file is read by analysis code.
-- To fill: download date, file count, archive name(s), whether segs could be fetched alone.
+- Our side of the grid is already on disk: `meta.json` of each case holds the original shape (240×240×155),
+  affine and crop box of the 2023 release.
+- To fill: download date, file count, how many of our 99 IDs are present.
 
 ## 2. Matching and alignment (a data check, run before §4)
 

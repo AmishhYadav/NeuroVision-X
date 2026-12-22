@@ -21,11 +21,12 @@ UPENN-GBM fixtures are CC BY 4.0. SRI24 is CC BY-SA. All seven Kaggle datasets h
 were confirmed private on 2026-11-30 (W7.5).
 
 **Found 2026-12-22** (`availability.md` Part 2): BraTS 2021 is free for research use with citation. The TCIA
-releases of BraTS-Africa, BraTS-PEDs and UCSF-PDGM are CC BY 4.0. The Synapse terms of the BraTS 2023 copies
-and the Kaggle rules could not be read by script.
+releases of BraTS-Africa, BraTS-PEDs and UCSF-PDGM are CC BY 4.0. The BraTS 2023 copies we used (SSA, PED) are
+CC BY-NC 4.0 under the post-challenge terms, with a fixed credit sentence now in the manuscript. The Kaggle rules
+could not be read by script.
 
-**Unknown.** The Synapse and Kaggle texts; whether any of
-them says anything about trained weights, figures that show images, or derived files such as meshes
+**Unknown.** The Kaggle text; whether any of
+the terms says anything about trained weights, figures that show images, or derived files such as meshes
 and per-case tables; whether the Kaggle copy of BraTS 2021 that was used is an authorised
 distribution; whether the college has its own intellectual-property rule for student work.
 
