@@ -66,7 +66,7 @@ logits on the Mac, no GPU.
 |---|---|---|
 | m1 | Intro contribution 6 gave the favourable E2 denominator only (18 of 20); Results give the sensitivity (18 of 35, inconclusive). | **Fixed:** intro (main and supplement) now gives both. |
 | m2 | Abstract said the miss rate "rose with severity" for four kinds; on tumour core Rician (nnU-Net) and motion (dual encoder) were not graded, and bias and gamma ran on two models. | **Fixed:** abstract now says "whole-tumour miss rate", which is true for every model measured. 241 words. |
-| m3 | No precision-side bound: the paper shows the miss-rate bound is blind to over-segmentation but offers nothing for it. Expect "why not a two-sided or Dice-based risk?" | Stated as not built (Discussion). Reply in the response letter, or add as future work. |
+| m3 | No precision-side bound: the paper shows the miss-rate bound is blind to over-segmentation but offers nothing for it. Expect "why not a two-sided or Dice-based risk?" | **Answered 2026-12-22:** built and run as an exploratory analysis (note 83, C46). In the main Results, the Discussion and supplement Section S-IV. |
 | m4 | "Usable" = Dice ≥ 0.7 on WT and TC is a convention; gate quantiles (2 %, 10 %) are arbitrary. | Disclosed (Limitations 5). |
 | m5 | No clinician co-author; JBHI likes clinical framing. | Disclosed (Limitations 7). |
 | m6 | Author placeholders: affiliation and e-mail, conflict of interest, acknowledgment, dataset terms. | Author. |
@@ -128,4 +128,5 @@ Run under a committed exploratory protocol (`docs/research_docs/protocols/calibr
 models and both held-out cohorts: 27 of the 33 published whole-tumour and tumour-core violations stay violated when the
 calibration cases are resampled together with the cohort. UCSF-PDGM tumour core for the dual encoder does not (0.0996
 against 0.10). In the paper: main Limitations 3 and Methods, supplement Section "UCSF-PDGM" and Limitations. Note 81, C45.
-Points 1 and 2 stand; m3 (no precision-side bound) stands and now has a real-patient example (note 80, C44).
+Points 1 and 2 stand. m3 was answered the same day: a bound on both errors holds on BraTS on average and breaks for
+tumour core on every shifted cohort (note 83, C46).

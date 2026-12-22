@@ -79,3 +79,12 @@ every file. Numbers the script reports as unregistered, each checked by hand on 
 | sections 05:80 (2026-12-15, C43) | UCSF tumour-core intervals 0.062 to 0.076 wide at alpha 0.10 | `results/lockbox_apply/lockbox_ucsf/realised.csv`, TC CRC alpha 0.10, `ci_hi - ci_lo`: 0.0760, 0.0698, 0.0617 | ok |
 | sections 05:80 (2026-12-15, C43) | about 0.045 in the power line | protocol constant, `preregistration_lockbox_amendment1_ucsf.md` §Power line | n/a |
 | sections 05:77, appendix_a, main 04:42 | Zenodo DOI 10.5281/zenodo.25112686 | identifier | n/a |
+
+## Supplement (`paper/supp_text/body.tex`), 2026-12-22
+
+Two results are not stored in one file; recomputed from the per-case files on 2026-12-22 (percentile bootstrap, 10,000 resamples, seed 42).
+
+| Number | Source | Status |
+|---|---|---|
+| $+0.0165$ [0.0125, 0.0211], 184 ET-present cases | `results/neurovision/eval_test` minus `results/eval_test_baseline_unet3d`, `per_case_metrics.csv`, `gt_empty_ET` false | ok: +0.0165 [0.0125, 0.0211] |
+| $+0.0022$ [$-0.0067$, $+0.0152$], disagreement gate removed | `results/neurovision/eval_test` minus `results/eval_test_ablation_content_only_gate` | ok: +0.0022 [-0.0067, +0.0152] |

@@ -1,0 +1,245 @@
+% Written 2026-12-22 from the audited long-form sections (paper/sections/); disclose in ai_assistance.md.
+\noindent This supplement gives what the main text refers to: the cohorts and their sources (S-I), rules not spelled out there (S-II), the protocol timeline with deviations (S-III), further results (S-IV), the architecture study that preceded this work (S-V) and further limitations (S-VI). An extended report with the full-length methods and every per-cell table is archived with the code. V, H and I in the tables stand for \textsc{violated}, \textsc{holds} and \textsc{inconclusive}.
+
+\section{Cohorts, sources and labels}
+\label{sec:s-cohorts}
+Table~\ref{tab:s-cohorts} lists the cohorts. The BraTS 2021 split is random (seed 42) and frozen, so scores on its test part are not comparable with the hidden BraTS test set.
+
+\begin{table*}[!t]
+\centering\footnotesize
+\caption{Cohorts, roles, and reference-mask composition (median share of whole-tumour voxels; NCR/NET is the necrotic and non-enhancing label, for PED the non-enhancing component of the 2023 release). A dash: not computed.}
+\label{tab:s-cohorts}
+\begin{tabular}{@{}lrllccccc@{}}
+\toprule
+Cohort & $n$ & Role & Copy used & NCR/NET & Oedema & ET & TC/WT & Oedema $<5\%$ \\
+\midrule
+BraTS 2021 \cite{baid2021brats} & 1251 & 875 train, 187 val., 189 test & Kaggle & 0.09 & 0.65 & 0.22 & 0.35 & 0\% of cases \\
+SSA \cite{adewole2023braTSafrica} & 60 & External, adult & BraTS 2023 release & 0.05 & 0.66 & 0.23 & 0.34 & 0\% \\
+PED \cite{kazerooni2023bratspeds} & 99 & External, paediatric & BraTS 2023 release & 0.84 & 0.00 & 0.11 & 1.00 & 75\% \\
+BraTS-Africa \cite{tcia_bratsafrica} & 34 & Held out, read once & Kaggle, from TCIA & --- & --- & --- & --- & --- \\
+UCSF-PDGM \cite{tcia_ucsfpdgm} & 235 & Held out, read once & Hugging Face, from TCIA & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\emph{Two source caveats.} Both held-out cohorts were read from public copies, not from The Cancer Imaging Archive (TCIA) directly. For BraTS-Africa, every file of our 60 known cases matched the checksums of the original challenge download and the case list equals TCIA's own sheet, but the held-out cases themselves could not be compared with TCIA's bytes. One of 35 candidates had images identical to an SSA case and was excluded. For UCSF-PDGM, the metadata file is identical to TCIA's. Patients with a scan among the BraTS 2021 training cases were excluded by the provider's own identifier column and an exact file comparison; an image-similarity screen could not tell a patient's second copy from another patient, so a training patient missing from that column cannot be ruled out. Of the 235, 199 were never in BraTS 2021 and 36 were in its validation release, which we did not use; 136 are WHO grade 4, 43 grade 3 and 56 grade 2. UCSF contributed 262 of our 1,251 BraTS cases (184 training, 30 validation, 48 test).
+
+\emph{Labels.} Images are reoriented from their own affine and labels remapped to nested ET, TC and WT. The 99 PED cases include one exact duplicate pair in the upstream release; in the fine-tuning analysis, where we checked, dropping both cases changed no verdict.
+
+\section{Rules not given in the main text}
+\label{sec:s-rules}
+\emph{Severity ladder.} Table~\ref{tab:corruptions} gives the corruption levels. Each corruption acts on the preprocessed image in a positive magnitude domain inside the brain mask, followed by the pipeline's own normalisation; the random seed is a hash of case, kind and level. The secondary family tests, per kind and region, the paired difference between two models in the per-case slope of miss rate on level (16 tests after the cut, Holm).
+
+\begin{table}[!t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Corruption kinds and registered levels. Level 1 was dropped before the main run; level 0 is the clean image.}
+\label{tab:corruptions}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Kind & Parameter & 1 & 2 & 3 & 4 \\
+\midrule
+Thick slices & slice thickness (mm) & 2 & 3 & 5 & 7 \\
+Rician noise & $\sigma$ / brain SD & 0.05 & 0.10 & 0.20 & 0.30 \\
+Bias field & Legendre bound, degree 3 & 0.1 & 0.2 & 0.3 & 0.5 \\
+Gamma & $|\log\gamma|$ & 0.1 & 0.2 & 0.4 & 0.7 \\
+Motion & shift (mm), 40\% of lines & 1 & 2 & 4 & 8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Learn-then-Test gate.} A gate accepts a case if its signal is at most $\lambda$. Candidates $\lambda_c$ are the calibration quantiles at coverage $c\in\{0.50,0.55,\dots,1.00\}$. With $n_c$ accepted calibration cases and $k_c$ unusable among them, the null ``selective risk above $\beta$'' has the exact $p$-value $P(\mathrm{Bin}(n_c,\beta)\le k_c)$. Testing starts at $c=0.50$, moves up while $p\le\delta=0.1$ and stops at the first non-rejection. If $c=0.50$ is not rejected, the gate is infeasible.
+
+\emph{Deployed gate.} The end-to-end evaluation used predicted Dice and the width of the conformal band as signals, with the OOD score off. The conformal band was later made display-only, and an adult-glioma scope check was added; all numbers here are from the evaluated configuration.
+
+\emph{Failure detection.} ENS-PD is one minus the smaller, over WT and TC, of the mean pairwise Dice between the three members' masks. A case with no predicted voxel has no entropy and was ranked as most suspicious. A cohort and target with fewer than five usable or unusable cases left the family.
+
+\emph{Two-sided window.} For case $i$ with mask $M_i(\tau)$, the over-draw rate is $|M_i\setminus G_i|/|M_i|$, taken as 0 for an empty mask, so any mask on a patient without that region scores 1 and no patient is excluded. It usually falls as $\tau$ rises but need not, so it is replaced by its running maximum over larger thresholds, which bounds it from above. The miss rate then gives a largest allowed threshold and the over-draw rate a smallest allowed one; the thresholds between them, if any, form the window. Under RCPS each side uses $\delta=0.05$, so both bounds hold together with probability at least 0.90; under CRC each side holds in expectation. The operating point is the threshold in the window nearest 0.5.
+
+\section{Protocols, amendments and deviations}
+\label{sec:s-protocols}
+Table~\ref{tab:s-protocols} lists the protocols behind the main text; the extended report lists all of the project's protocols with commit identifiers. A commit date is set by the committer, so without an external deposit before the run the ordering rests on the author's own records.
+
+\begin{table*}[!t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Protocols behind the main text, in order of writing (dates in 2026, month-day). \emph{Deposit}: Z is Zenodo 10.5281/zenodo.24491280, G 24498229, D 24519277, L 25076626, U 25112686 (same prefix). C confirmatory, D descriptive, E exploratory.}
+\label{tab:s-protocols}
+\begin{tabular}{@{}p{0.235\textwidth}p{0.075\textwidth}p{0.10\textwidth}cp{0.515\textwidth}@{}}
+\toprule
+Protocol & Written & Deposit & Type & What was known when it was written; amendments and deviations \\
+\midrule
+Conformal risk control, version 1 & 08-23 & Z, after run & C & Before the code, after a 3-case feasibility probe. Superseded by version 2 for the main numbers \\
+nnU-Net as strong baseline & 08-23, 09-26 & Z, after run & C & Amendment~1 (compute bound, fold, 18-test family) before any accuracy number. Withdrew the architecture claim \\
+End-to-end error budget & 09-18 & Z, after run & D & Before pipeline-level numbers; the gate's signals were changed after the run \\
+Cross-fitted fine-tuning & 09-26 & Z, after run & C & Before the split files. A duplicate PED pair was found later; dropping it changed no verdict \\
+Real DICOM & 09-26, 11-25 & Am.~1: D, before & C & Amendment~1 defines E1 and E2. Deviations: registrations were not seeded, and a check against earlier masks failed \\
+Conformal bound on nnU-Net & 10-13 & Z, after run & C & Before any nnU-Net probability, after its accuracy was known \\
+Conformal risk control, version 2 & 11-23 & Z, before run & C & After the version~1 results. Two of six directional predictions failed. Deviation: a point-estimate rule was applied to the frozen test cells; under the registered interval rule four are inconclusive \\
+Severity ladder & 11-23, 11-24 & Z, before run & C & Three amendments before the main run (test-time augmentation on; a window-size error in a probe; the cut). Four of six directional predictions failed \\
+Failure detection & 11-24 & Z, before run & C & Some detector results were already known and are disclosed in the protocol \\
+Risk-targeted gate & 11-24 & G, before run & C & Signals chosen with the failure-detection results known \\
+Cost of local recalibration & 11-25 & none & D & With the CRC result known. A first run was discarded for a grid error and repeated in full \\
+Held-out BraTS-Africa cohort & 12-03, 12-10 & L, before run & C & With every SSA result known. Seven of nine directions of the first prediction held \\
+Held-out UCSF-PDGM cohort & 12-11, 12-12 & U, before run & C & With the BraTS-Africa held-out result known. The first prediction (no primary violation) failed \\
+Calibration on half of the test split & 12-01 & none & E & Before its script; raised in internal review \\
+False tumour cores on UCSF-PDGM & 12-22 & none & E & Read after the registered pass \\
+Resampling the calibration set & 12-22 & none & E & Protocol committed before its script, with every cell already published \\
+Two-sided bound & 12-22 & none & E & Protocol committed before its script, with every miss-rate cell known \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Further results}
+\label{sec:s-results}
+\subsection{In distribution}
+Table~\ref{tab:indist} gives the frozen application to BraTS test at $\alpha=0.10$. ``Inconclusive'' there means that the point estimate is below $\alpha$ but its interval is not.
+
+\input{tables/tab_indist}
+
+\subsection{The two held-out cohorts}
+Table~\ref{tab:s-heldout} gives both cohorts at $\alpha=0.10$. On the BraTS-Africa cases four of the six primary cells were \textsc{violated}; the protocol's power estimate, that whole tumour could read only \textsc{inconclusive} or holds at $n=34$, was wrong for nnU-Net. On UCSF-PDGM one of six was, and 71 patients without a tumour-core reference are excluded from tumour core. Over all 54 cells (three $\alpha$, both guarantees) CRC was \textsc{violated} in 15 of the BraTS-Africa cells and 2 of the UCSF-PDGM cells, and RCPS in 7 and none. The risk-targeted gate was \textsc{inconclusive} in every feasible cell on both cohorts.
+
+\begin{table*}[!t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Held-out cohorts at $\alpha=0.10$: realised miss rate at the frozen thresholds with 95\% bootstrap interval and verdict. TC and WT under CRC are the primary cells for both cohorts.}
+\label{tab:s-heldout}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+ & & \multicolumn{2}{c}{BraTS-Africa, $n=34$} & \multicolumn{2}{c}{UCSF-PDGM, $n=235$ (TC: 164)} \\
+Model & Region & CRC & RCPS & CRC & RCPS \\
+\midrule
+Dual encoder & WT & 0.143 [0.099, 0.195] I & 0.125 [0.083, 0.176] I & 0.095 [0.080, 0.112] I & 0.080 [0.066, 0.096] H \\
+Dual encoder & TC & 0.191 [0.130, 0.262] V & 0.157 [0.099, 0.228] I & 0.139 [0.103, 0.179] V & 0.120 [0.084, 0.160] I \\
+Dual encoder & ET & 0.195 [0.121, 0.286] V & 0.144 [0.071, 0.236] I & 0.082 [0.060, 0.107] I & 0.057 [0.036, 0.081] H \\
+\addlinespace
+Baseline U-Net & WT & 0.095 [0.079, 0.115] I & 0.074 [0.059, 0.092] H & 0.086 [0.071, 0.103] I & 0.068 [0.054, 0.085] H \\
+Baseline U-Net & TC & 0.173 [0.125, 0.231] V & 0.136 [0.093, 0.187] I & 0.126 [0.093, 0.162] I & 0.103 [0.071, 0.139] I \\
+Baseline U-Net & ET & 0.135 [0.098, 0.183] I & 0.103 [0.070, 0.147] I & 0.081 [0.061, 0.104] I & 0.066 [0.047, 0.088] H \\
+\addlinespace
+nnU-Net & WT & 0.123 [0.106, 0.142] V & 0.097 [0.081, 0.115] I & 0.075 [0.062, 0.089] H & 0.059 [0.047, 0.073] H \\
+nnU-Net & TC & 0.195 [0.136, 0.269] V & 0.150 [0.093, 0.223] I & 0.109 [0.080, 0.142] I & 0.086 [0.058, 0.116] I \\
+nnU-Net & ET & 0.186 [0.133, 0.254] V & 0.116 [0.071, 0.178] I & 0.063 [0.047, 0.081] H & 0.040 [0.027, 0.056] H \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\emph{By grade (registered as exploratory).} The UCSF-PDGM tumour-core misses came from the 28 grade 2--3 cases that have a tumour-core reference (0.475, 0.393 and 0.321 for the dual encoder, the baseline U-Net and nnU-Net); on the 136 grade 4 cases the three models read 0.070, 0.070 and 0.065. Twenty-eight cases support a lead, not a finding.
+
+\emph{Patients without a tumour core (exploratory).} A miss rate is undefined for the 71 patients without a tumour-core reference. At threshold 0.5 nnU-Net drew a core in 53 of them (75\% [63\%, 84\%]; median 4.7\,cm$^3$), the baseline U-Net in 60 (85\% [74\%, 92\%]; 1.9\,cm$^3$) and the dual encoder in 24 (34\% [23\%, 46\%]; 0.2\,cm$^3$). Counting those patients, mean tumour-core Dice was 0.680 for nnU-Net and 0.791 for the dual encoder. Two causes are possible and were not separated: only 6 of the 875 training cases have no tumour core, and over 98\% of each model's false-core volume lies inside the reference tumour, so part may be a difference in whether solid non-enhancing tissue is called core.
+
+\subsection{Would another calibration set change the readings? (exploratory)}
+Every frozen cell uses one set of 187 calibration cases. We resampled those cases 2{,}000 times with replacement, refitted CRC on each resample and paired each refit with a resample of the cohort. Of the 33 WT and TC cells read as \textsc{violated} on the four shifted cohorts, 27 stayed \textsc{violated}, among them PED tumour core at every $\alpha$ and tumour core on both BraTS-Africa sets at $\alpha=0.10$ and 0.20, for all three models. Six became \textsc{inconclusive}: the dual encoder's UCSF-PDGM tumour core at $\alpha=0.10$ (lower limit 0.0996), nnU-Net's whole tumour on the 34 BraTS-Africa cases at $\alpha=0.10$, and four cells at $\alpha=0.05$. With the cohort held fixed, at least 97.4\% of the refitted thresholds exceeded $\alpha$ in each of the 33 cells.
+
+\subsection{One threshold for both errors (exploratory)}
+\label{sec:s-twosided}
+Table~\ref{tab:s-twosided} applies the window of Section~\ref{sec:s-rules} at level 0.10. On BraTS validation a window existed under CRC for WT and TC in all three models. Under RCPS, the protocol's main guarantee, it existed only for WT of the dual encoder and nnU-Net, although the protocol expected all six cells. ET had none at 0.10, and no cell had one at 0.05. Over 1{,}000 halvings of validation and test the promise held in all 24 cells in which at least 90\% of halvings gave a window; in the other 30 windows were too rare to judge.
+
+On the four shifted cohorts 14 of the 24 WT and TC cells were \textsc{violated}, against 12 for the one-sided bound, and every TC cell was among them. At level 0.20 TC was still \textsc{violated} on PED for every model, by the miss rate, and on UCSF-PDGM for nnU-Net and the baseline U-Net, by the over-draw rate. The two-sided floor is the smallest value, over all thresholds, of the larger of the two mean rates. It is fitted on the cohort it describes, so it flatters the model. For TC its lower limit was above 0.10 on SSA, PED and UCSF-PDGM for every model, and above 0.20 on PED.
+
+The one-sided threshold in the main text hides this. At $\alpha=0.10$ its mean TC over-draw rate was 0.046 to 0.072 on BraTS test, but 0.166, 0.286 and 0.341 on UCSF-PDGM (dual encoder, nnU-Net, baseline U-Net). On the severity ladder, thick slices raised WT over-draw from 0.051, 0.038 and 0.060 to 0.162, 0.117 and 0.192 at level 4 (same order) while the miss rate fell; bias field raised both errors. If false masks under 100 voxels on patients without the region are ignored, 7 of 270 frozen cells change, all on UCSF-PDGM, and the dual encoder's TC at 0.10 becomes \textsc{inconclusive}. No validation patient lacks a tumour core, so the over-draw side never saw one.
+
+\begin{table*}[!t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{One threshold for both errors at level 0.10 (CRC; exploratory). A cell is V if either rate is \textsc{violated}, H if both hold, otherwise I.}
+\label{tab:s-twosided}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+Model & Region & BraTS test & SSA & PED & BraTS-Africa, held out & UCSF-PDGM, held out \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Frozen window: miss rate / over-draw rate, verdict}} \\
+Dual encoder & WT & 0.065 / 0.066 H & 0.088 / 0.095 I & 0.125 / 0.140 V & 0.121 / 0.048 I & 0.077 / 0.073 H \\
+Baseline U-Net & WT & 0.068 / 0.071 H & 0.083 / 0.096 I & 0.107 / 0.136 V & 0.082 / 0.059 H & 0.074 / 0.083 H \\
+nnU-Net & WT & 0.057 / 0.053 H & 0.097 / 0.044 I & 0.098 / 0.110 I & 0.097 / 0.032 I & 0.059 / 0.071 H \\
+\addlinespace
+Dual encoder & TC & 0.086 / 0.065 I & 0.162 / 0.183 V & 0.646 / 0.067 V & 0.184 / 0.078 V & 0.136 / 0.173 V \\
+Baseline U-Net & TC & 0.088 / 0.079 I & 0.169 / 0.185 V & 0.615 / 0.048 V & 0.163 / 0.099 V & 0.119 / 0.346 V \\
+nnU-Net & TC & 0.078 / 0.057 H & 0.153 / 0.150 V & 0.607 / 0.038 V & 0.168 / 0.067 V & 0.094 / 0.304 V \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Two-sided floor, fitted on the cohort itself [95\% interval]}} \\
+Dual encoder & WT & 0.066 [0.058, 0.074] & 0.092 [0.072, 0.119] & 0.132 [0.111, 0.157] & 0.090 [0.064, 0.120] & 0.075 [0.066, 0.085] \\
+Baseline U-Net & WT & 0.070 [0.061, 0.080] & 0.090 [0.071, 0.116] & 0.121 [0.103, 0.144] & 0.072 [0.060, 0.085] & 0.078 [0.068, 0.092] \\
+nnU-Net & WT & 0.056 [0.049, 0.063] & 0.072 [0.056, 0.098] & 0.104 [0.091, 0.118] & 0.066 [0.055, 0.076] & 0.064 [0.056, 0.074] \\
+\addlinespace
+Dual encoder & TC & 0.076 [0.062, 0.094] & 0.174 [0.132, 0.232] & 0.356 [0.305, 0.428] & 0.131 [0.092, 0.178] & 0.154 [0.125, 0.186] \\
+Baseline U-Net & TC & 0.084 [0.070, 0.102] & 0.179 [0.136, 0.238] & 0.268 [0.239, 0.314] & 0.131 [0.096, 0.171] & 0.267 [0.221, 0.301] \\
+nnU-Net & TC & 0.068 [0.055, 0.084] & 0.152 [0.113, 0.205] & 0.486 [0.421, 0.555] & 0.121 [0.076, 0.181] & 0.239 [0.197, 0.280] \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Local cases needed}
+Table~\ref{tab:s-k} gives the counts behind the ranges in the main text, for whole tumour on SSA and PED and tumour core on SSA. PED TC could not be restored at any $k$, $\alpha$, model or guarantee.
+
+\begin{table}[!t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Local labelled cases needed to restore the bound (dual encoder/baseline U-Net/nnU-Net). ``None'' or --: not restorable at any registered $k$.}
+\label{tab:s-k}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{$\alpha=0.20$} & \multicolumn{2}{c}{$\alpha=0.10$} & \multicolumn{2}{c}{$\alpha=0.05$} \\
+Cell & CRC & RCPS & CRC & RCPS & CRC & RCPS \\
+\midrule
+SSA WT & 5/5/5 & 15/15/20 & 15/15/20 & 30/30/50 & 30/25/40 & none \\
+SSA TC & 10/5/15 & 20/20/30 & 25/20/40 & 50/40/-- & 50/40/-- & none \\
+PED WT & 5/5/5 & 20/15/15 & 15/15/15 & 40/30/40 & 40/25/40 & none \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Failure detection}
+Table~\ref{tab:s-det} gives the AUROC of every signal under both definitions of an unusable mask. Under the volume definition no signal beat entropy in any cohort.
+
+\begin{table}[!t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{AUROC for detecting an unusable mask of the dual encoder. Dice: below 0.7 on WT or TC; Volume: error above 25\% on WT or ET. $^{+}$/$^{-}$: better/worse than ENT after Holm correction over the 24 contrasts; unmarked: inconclusive.}
+\label{tab:s-det}
+\begin{tabular}{@{}lllccccc@{}}
+\toprule
+Target & Cohort & Unusable & ENT & QC & ENS-PD & ENS-ENT & OOD \\
+\midrule
+Dice & BraTS test & 12/189 & 0.906 & 0.917 & 0.957 & 0.935 & 0.565$^{-}$ \\
+Dice & SSA & 12/60 & 0.922 & 0.722 & 0.720 & 0.880 & 0.589$^{-}$ \\
+Dice & PED & 72/99 & 0.588 & 0.833$^{+}$ & 0.788$^{+}$ & 0.678$^{+}$ & 0.600 \\
+\addlinespace
+Volume & BraTS test & 37/189 & 0.748 & 0.735 & 0.797 & 0.782 & 0.659 \\
+Volume & SSA & 28/60 & 0.762 & 0.578 & 0.642 & 0.758 & 0.552 \\
+Volume & PED & 58/99 & 0.801 & 0.703 & 0.796 & 0.831 & 0.566$^{-}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Severity ladder: does a stronger model degrade more slowly?}
+On the secondary family nnU-Net was flatter than the dual encoder on Rician noise (WT and TC) and on gamma (WT), and steeper on motion (WT and TC). The dual encoder was never flatter than the baseline U-Net. For the dual encoder, bias field raised the silent-failure rate from 4\% to 38\% while the refusal rate went only from 4\% to 12\%.
+
+\subsection{Gates}
+Fig.~\ref{fig:s-gates} shows the outcome of each gate on every case at $\beta=0.10$. At $\beta=0.05$ the guarantee cost coverage in distribution: dual-encoder entropy refused 42\% of test cases and ensemble disagreement 15\%, and nnU-Net entropy could not be certified. By the registered rule the deployed gate stayed, because neither new gate matched its selective risk on test (0.055 and 0.049 against 0.047). End to end with nnU-Net (exploratory) a usable mask came out for 88.9\%, 86.7\% and 29.3\% of test, SSA and PED studies.
+
+\begin{figure*}[!t]
+	\centering
+	\includegraphics[width=0.78\textwidth]{figures/fig_risk_gate_outcomes.pdf}
+	\caption{Outcome of each gate on every case, as a fraction of the cohort. Green: accepted and usable; vermillion: accepted but unusable (silent failure); grey: refused and unusable; orange: refused but usable. Above each bar: verdict against $\beta=0.10$, selective risk and its 95\% Clopper--Pearson interval. The other bars beside the deployed gate are Learn-then-Test gates.}
+	% source: results/risk_gate/cells.csv; results/risk_gate/deployed.csv
+	\label{fig:s-gates}
+\end{figure*}
+
+\subsection{Real DICOM}
+All 35 thick-slice refusals had an anisotropy ratio of at least 6. For the 37 studies of E1, the median paired difference was $-0.028$ [$-0.047$, $-0.022$] for TC and $-0.058$ [$-0.074$, $-0.046$] for ET. The probability of an accepted and usable study was 0.23 when scored in atlas space ($n=90$), 0.40 against the carried reference ($n=72$) and 0.79 with the overridden refusals added ($n=57$), with silent failure 0.34, 0.08 and 0.11; the denominators differ, so these are not paired contrasts. After the front-end registration was seeded and run on one thread, three studies were each run twice and gave voxel-identical masks. How far E1 and E2 would move across the unseeded draws was not measured.
+
+\section{The architecture study that preceded this work}
+\label{sec:s-arch}
+The project began as a comparison of the dual encoder with the baseline U-Net. On ET Dice the dual encoder led by $+0.0267$ [0.0143, 0.0432] on all 189 test cases and by $+0.0165$ [0.0125, 0.0211] on the 184 with reference ET, a margin that repeated with a second seed ($+0.0247$ [0.0116, 0.0420]). The two were trained with different losses, so the margin belongs to architecture and training objective together. Removing the disagreement-conditioned gate that motivated the design made no detectable difference ($+0.0022$ [$-0.0067$, $+0.0152$]), the outcome registered in advance as the null. nnU-Net then led the dual encoder by 0.0170 [0.0069, 0.0309], and the architecture claim was withdrawn by the registered rule. nnU-Net took about 59 GPU-hours of training against 23.1.
+
+\section{Further limitations}
+\label{sec:s-limits}
+\begin{enumerate}
+\item The usable bar (Dice 0.7 on WT and TC) is a convention. Under a second one (volume error at most 25\% on WT and ET) the dual encoder's usable rate was 0.804, 0.533 and 0.414 on test, SSA and PED, against 0.937, 0.800 and 0.273, and the two agreed on 84\%, 60\% and 64\% of cases.
+\item The SegQC model was trained on the dual encoder's validation masks and transferred to nnU-Net without refitting, and the ensemble has three members from one recipe.
+\item Local recalibration draws calibration and evaluation cases from the same cohort, so it describes what a site would need and is not external validation. Annotation time is a literature rate of about one hour per case \cite{lotan2022segmentation} times $k$.
+\item In the DICOM study E1 and E2 ran on 37 and 20 studies against about 54 and 36 planned, and nothing is claimed for slices thicker than those scored (6.5\,mm).
+\item The models other than nnU-Net were trained under a compute-limited recipe ($64^3$ patches, 80 epochs), so absolute scores are below the state of the art.
+\end{enumerate}

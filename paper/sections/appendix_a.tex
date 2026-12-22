@@ -3,12 +3,12 @@
 \renewcommand{\thetable}{A-\Roman{table}}
 \setcounter{table}{0}
 
-Table~\ref{tab:protocols} lists the 23 protocol files of the project: 20 pre-registrations and 3 other protocols. A draft protocol for the paediatric label decomposition (W3.3) is not registered and is not listed. It records what was written first and what was already known at the time. It is not a claim that every analysis was blind.
+Table~\ref{tab:protocols} lists the 27 protocol files of the project: 20 pre-registrations and 7 other protocols, the last four of them exploratory. A draft protocol for the paediatric label decomposition (W3.3) is not registered and is not listed. It records what was written first and what was already known at the time. It is not a claim that every analysis was blind.
 
-Two limits apply to the whole table. First, a git timestamp is set by the committer, so for an analysis with no external deposit before its run the ordering rests on the author's own records. Second, the Zenodo snapshot of 2026-11-24 contains every protocol that existed on that day. For most of them the results already existed, so that deposit fixes their text from then on and proves nothing about their ordering. A deposit is known to have preceded the confirmatory results only for rows 17 to 20 and for Amendment~1 of row 11.
+Two limits apply to the whole table. First, a git timestamp is set by the committer, so for an analysis with no external deposit before its run the ordering rests on the author's own records. Second, the Zenodo snapshot of 2026-11-24 contains every protocol that existed on that day. For most of them the results already existed, so that deposit fixes their text from then on and proves nothing about their ordering. A deposit is known to have preceded the confirmatory results only for rows 17 to 20, 22 and 23 and for Amendment~1 of row 11.
 
 The founding pre-registration of the architecture study (written 2026-08-04) lies outside the two protocol directories and is described in Appendix~B.
-% claims: none (record keeping); src: docs/research_docs/preregistrations/ (18 files), docs/research_docs/protocols/ (3 files); docs/research_docs/project_review_2026-11-15.md:P4 (committer-set timestamps); docs/research/MasterPlan.md:W7.3 and docs/research_docs/project_history.md (2026-11-24, tag semester-2026 on 894a607); docs/research_docs/contribution.md (founding pre-registration, 2026-08-04)
+% claims: none (record keeping); src: docs/research_docs/preregistrations/ (21 files, one unregistered draft), docs/research_docs/protocols/ (7 files); docs/research_docs/project_review_2026-11-15.md:P4 (committer-set timestamps); docs/research/MasterPlan.md:W7.3 and docs/research_docs/project_history.md (2026-11-24, tag semester-2026 on 894a607); docs/research_docs/contribution.md (founding pre-registration, 2026-08-04)
 
 \begin{table*}[!t]
 \centering\scriptsize
@@ -42,6 +42,10 @@ No. & Protocol & Written & Commit & Deposit & Written against its own results & 
 21 & Cost of local recalibration & 11-25 & \texttt{6e73782} & none & Before any RCPS recalibration number, with the CRC result known & D & C39 \\
 22 & Lockbox external cohort, one frozen pass & 12-03, 12-10 & \texttt{c3eeb00} & Z, before run & Before any model output on a lockbox case, with every SSA result known and stated in it & C; gate and detection D & C42 \\
 23 & Lockbox Amendment~1, second cohort (UCSF-PDGM), one frozen pass & 12-11, 12-12 & \texttt{4837519} & Z, before run & Before any UCSF-PDGM image was downloaded, with every W3.1 lockbox result known & C; gate and detection D & C43 \\
+24 & Conformal calibration on half of the test split & 12-01 & \texttt{faa3a91} & none & Before its script, with every conformal result known & D & C41 \\
+25 & Model choice and false tumour cores on UCSF-PDGM & 12-22 & \texttt{2d18de6} & none & Before any ensemble was scored, with both held-out results known & D & C44 \\
+26 & Resampling the calibration set & 12-22 & \texttt{92b7522} & none & Before its script, with every frozen cell published & D & C45 \\
+27 & Two-sided bound & 12-22 & \texttt{fd81d5b} & none & Before its script, with every miss-rate cell known and no over-draw rate computed & D & C46 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -124,6 +128,18 @@ No. & Protocol & Written & Commit & Deposit & Written against its own results & 
 
 \item Committed on 12-11, on the author's decision of that day, before any UCSF-PDGM image or label was downloaded; the cohort facts were completed on 12-12, after the download and before any model ran on a UCSF-PDGM case. Deposited on 12-12 (Zenodo DOI 10.5281/zenodo.25112686, release \texttt{w3.1b-prereg} at \texttt{6da5b7c}) and run once on 12-14. Three deviations, all before the pass and touching no threshold, signal, endpoint or exclusion: the model outputs were fetched with a resumable downloader because the standard download stalled, the files were placed by copy-on-write clones rather than a plain copy, and the QC and OOD signal files were made on the author's laptop, where the OOD model met the registered acceptance rule. The first registered prediction was not met (the dual encoder's tumour core was \textsc{violated}); the other three were met.
 % claims: C43; src: preregistration_lockbox_amendment1_ucsf.md (Result); experiments.md note 79
+
+\item Raised in an internal review. 53 of 54 cells were consistent with the bound.
+% claims: C41; src: protocols/halftest_calibration_protocol.md; experiments.md note 77
+
+\item Written for the choice of the deployed model. Its reading of the 71 patients without a tumour core followed the registered pass of row 23.
+% claims: C44; src: protocols/model_choice_protocol.md; experiments.md note 80
+
+\item One of its readings qualifies row 23: the dual encoder's UCSF-PDGM tumour core becomes \textsc{inconclusive}.
+% claims: C45; src: protocols/calibration_draw_protocol.md; experiments.md note 81
+
+\item Of six written expectations four were met, one was met in part (thick slices, tumour core) and one failed for the main guarantee: RCPS gave a window at 0.10 in two of six cells, not six.
+% claims: C46; src: protocols/two_sided_bound_protocol.md (Result); experiments.md note 83
 \end{enumerate}
 
 \subsection{Real-DICOM study: E3 detail and the registration-seed defect}

@@ -1,0 +1,191 @@
+{
+  "protocol": "docs/research_docs/protocols/two_sided_bound_protocol.md",
+  "label": "exploratory",
+  "git_sha": "fa4a267c6d68ba9b1e85c8cca9e0ae7a9597180a",
+  "config": {
+    "out_dir": "outputs/conformal_two_sided",
+    "seed": 42,
+    "order_seed": 42,
+    "levels": [
+      0.05,
+      0.1,
+      0.2
+    ],
+    "delta": 0.1,
+    "ci_level": 0.95,
+    "n_boot": 10000,
+    "n_boot_floor": 2000,
+    "n_resplits": 1000,
+    "min_window_fraction": 0.9,
+    "default_threshold": 0.5,
+    "small_mask_voxels": 100,
+    "regions": [
+      "ET",
+      "TC",
+      "WT"
+    ],
+    "empty": {
+      "ET": "zero",
+      "TC": "exclude",
+      "WT": "exclude"
+    },
+    "reference_cohorts": [
+      "test"
+    ],
+    "models": {
+      "neurovision": {
+        "calibration": "results/conformal_v2/curves/neurovision/eval_val/curves.npz",
+        "cohorts": {
+          "test": "results/conformal_v2/curves/neurovision/eval_test/curves.npz",
+          "ssa": "results/conformal_v2/curves/neurovision/eval_ssa_neurovision/curves.npz",
+          "ped": "results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz",
+          "lockbox_ssa35": "results/lockbox_apply/lockbox_ssa35/curves/neurovision/eval_neurovision/curves.npz",
+          "lockbox_ucsf": "results/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz"
+        }
+      },
+      "baseline_unet3d": {
+        "calibration": "results/conformal_v2/curves/baseline_unet3d/eval_val_baseline_unet3d/curves.npz",
+        "cohorts": {
+          "test": "results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz",
+          "ssa": "results/conformal_v2/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves.npz",
+          "ped": "results/conformal_v2/curves/baseline_unet3d/eval_ped_baseline_unet3d/curves.npz",
+          "lockbox_ssa35": "results/lockbox_apply/lockbox_ssa35/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz",
+          "lockbox_ucsf": "results/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz"
+        }
+      },
+      "nnunet_gatea": {
+        "calibration": "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_val/curves.npz",
+        "cohorts": {
+          "test": "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz",
+          "ssa": "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ssa/curves.npz",
+          "ped": "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ped/curves.npz",
+          "lockbox_ssa35": "results/lockbox_apply/lockbox_ssa35/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz",
+          "lockbox_ucsf": "results/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz"
+        }
+      }
+    },
+    "published": [
+      "results/conformal_v2/realised.csv",
+      "results/conformal_v2_nnunet/realised.csv",
+      "results/lockbox_apply/lockbox_ssa35/realised.csv",
+      "results/lockbox_apply/lockbox_ucsf/realised.csv"
+    ],
+    "published_alpha": 0.1,
+    "ladder": {
+      "roots": {
+        "neurovision": "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder",
+        "baseline_unet3d": "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder",
+        "nnunet_gatea": "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder"
+      },
+      "clean_kind": "none",
+      "kinds": [
+        "thick_slice",
+        "rician",
+        "bias",
+        "gamma",
+        "motion"
+      ],
+      "levels": [
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  "wall_time_s": 15.6,
+  "shifted_wt_tc_two_sided": {
+    "crc": {
+      "infeasible": 24,
+      "VIOLATED": 19,
+      "holds": 16,
+      "inconclusive": 13
+    },
+    "rcps": {
+      "infeasible": 40,
+      "holds": 14,
+      "inconclusive": 12,
+      "VIOLATED": 6
+    }
+  },
+  "shifted_wt_tc_failing_side": {
+    "crc": {
+      "miss": 10,
+      "over": 7,
+      "both": 2
+    },
+    "rcps": {
+      "miss": 3,
+      "over": 3
+    }
+  },
+  "ladder_skipped": [
+    "baseline_unet3d/bias",
+    "baseline_unet3d/gamma"
+  ],
+  "inputs_sha256": {
+    "results/conformal_v2/curves/baseline_unet3d/eval_ped_baseline_unet3d/curves.npz": "53ce569876b3e429878757c4b49faf3b67657d2235d2c6428f24c056561b5b95",
+    "results/conformal_v2/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves.npz": "461b32518ccd4c2f719db8f0da759daeb98b948ea6712b3600055e43fd2b53af",
+    "results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz": "43a309725ed1f41e5e8b2238673f7d7200bd4752abff4ace4260e88a26ac493a",
+    "results/conformal_v2/curves/baseline_unet3d/eval_val_baseline_unet3d/curves.npz": "fbec8f0a5212eb35fd6b0940ef4727d5c163efbc33c07453e71ef2f817bf3759",
+    "results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz": "dc6dcb02d7c5e2c55c0f3cf70e390fcbd497fe773c34d03cbf4a6de57fa6c00a",
+    "results/conformal_v2/curves/neurovision/eval_ssa_neurovision/curves.npz": "e60f24b9a80783ac37741856d8490b28f7d689c71116b529b148dd5b90dedef8",
+    "results/conformal_v2/curves/neurovision/eval_test/curves.npz": "9777088f3bb16efdbab70e0dff571b5a4c4fd2e4e208a8dd758a622ee756bae9",
+    "results/conformal_v2/curves/neurovision/eval_val/curves.npz": "0e265fab288e4f6d2c0fb7ff1daa97c01eb619398fed5f9155253151590a93c9",
+    "results/conformal_v2/realised.csv": "79a95e9fb341e23417714d2bce2305572f4529bd3045ec9bd7004f29924f1524",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ped/curves.npz": "5b405b3d1f9aa400fa9d76d662195a82a74345fe997b16b371ac3a85e165f03a",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ssa/curves.npz": "ea7133c747e282c94bf5bc0f79a82b73468d224590f559f979644f504a678f6d",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz": "b3b00e26730534ca75d89fd86e722669caa037d2a7ead4f8fb2c2589993071c5",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_val/curves.npz": "e220dcb445e3c687166844b17fb6a899b705ae295d76f47156e3c14e39e525f5",
+    "results/conformal_v2_nnunet/realised.csv": "fa36079e3f44ef648dbfb2370eaca5810d5e4401ca010a442a8d89d456b2ef0d",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/motion/level2/curves.npz": "3b4bc788641f166b71b2a7a4ffb2f92c708d57d66221f08b1804ccff7d965658",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/motion/level3/curves.npz": "efcd19c7b8d4cceec177cad34d16bd5db526ff93fb1b9148ebf4acc5237b8c30",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/motion/level4/curves.npz": "82b284ecb5d8ce35cfa6ea1405f3efe0b8551ea7c20aac2520d863686c90a87c",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/none/level0/curves.npz": "7c4c433dce6bef07159e2d8c9f6940649bc5d4a4b9e64bd220707104a3304e33",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/rician/level2/curves.npz": "388951ee3c1c4b2466db560b8d6c10179590ca31e294e5aeed5b3d810065c33a",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/rician/level3/curves.npz": "3f9656c6b2cfcb2d950478ea7f1938b893a8c3af47976663cf2a2639b25a0532",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/rician/level4/curves.npz": "e868cce7276d793893092cda1bf10b12d17843e7d0d0824f6704184633ffc9e6",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/thick_slice/level2/curves.npz": "9cfc1017f9d863d686c0c8cffb2b8f5ce6f24cc5607e19cd98bbba57074d62c3",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/thick_slice/level3/curves.npz": "d815c33365c32f05ad5b8e7d33faee3851fad769e7e5169f048fa780e5f91005",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/thick_slice/level4/curves.npz": "f509d89877102362a788c248bb70ffe666ff1036a7760b15e201bbd1cae4a7a4",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/bias/level2/curves.npz": "d768e312c5e02f43ab93a1ac2f37efb45bbd7bfbb5622dbd868e3506de1cdb04",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/bias/level3/curves.npz": "2c739119ab781b6f189ac7ebf9cce8a2707ed8d24180c19ba254398a2bcc6986",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/bias/level4/curves.npz": "71f3391df7bc615114143a5bcd5ff3752e9806cce5750a79bcfb37169829a7d6",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/gamma/level2/curves.npz": "e0fdc83d2c499e35b08099406178bccad7a9eb5a9317b78b6f61ee2b7b162f3f",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/gamma/level3/curves.npz": "f713495953dd5e88e9e7da7c8f69786d0583fc4dd9d32a9c26432ab45e0a5ae1",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/gamma/level4/curves.npz": "7266c41614a8a2a28e48f378ed8aa525ad18880253626b746e220f5acb388bd4",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/motion/level2/curves.npz": "783aa4307bbba540025cc9c46bc96458db5794188210fc6e3b36f510d098ced8",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/motion/level3/curves.npz": "325c2812d19b5ddaeb77f86d195723b65b6b79afb16279941565dae4c2a1cbe0",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/motion/level4/curves.npz": "71083ab149af24c0b2b8e6ab93988f4d506f6f81bc7dd919a6cd764d850dbfe5",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/none/level0/curves.npz": "1000fbec2d8598d110b57569e9ac5426ac46b3bc727ccb97cf72d8f45e41218d",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/rician/level2/curves.npz": "b92ea569c310072b3841cd440a7f1e1daa39f59eae7f464060fe5c0d00e6ee2e",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/rician/level3/curves.npz": "b1103224c783b5a5005d52889ab6e86ddc5a21aea71f4c6442057a5b0d6bf32f",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/rician/level4/curves.npz": "ab3170d4a353a3dee77167085ff6d1703c6378c4914861cadd14fe4008da4421",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/thick_slice/level2/curves.npz": "749f2912b87ab422131369a2052f6a7f45997ade8ab79527ed6b16480179ab6a",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/thick_slice/level3/curves.npz": "d1d789517a10f6c3ecdd209421c3991ec7feb9c0e2d601fc278aa9511d8c2ab7",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/thick_slice/level4/curves.npz": "1a7ab842f0c654b3c3f5dbb8f0c99cca097a51bb8cbd608068fc3608d268d1cb",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/bias/level2/curves.npz": "714976b497516950050ccf2c47db0c8fcfec9ca733a5dc180dd8c1e15093eefe",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/bias/level3/curves.npz": "0ce8ec98e50954145348487baf963948e2bce335356976301a38f19860353095",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/bias/level4/curves.npz": "03592e85a41d17ec0c96697e9aedf38310863d248043d7ba456d9321b04e39a5",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/gamma/level2/curves.npz": "89bb70972271972faeeb8e959f8151ac4e083cb3cf1bdb5e3e13b3dfaa7e2e02",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/gamma/level3/curves.npz": "85f5a8af551fb40225401ca575271415453019f05b23bc15e2c040560b4ff98b",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/gamma/level4/curves.npz": "8fe86dc6d598a025b2c9d61fb0495303b934d7e8d70fb2dd8fb77bfd5886d968",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/motion/level2/curves.npz": "2c563201443d1090f9a5888d83a398b683a8ba0d6966428fc40f23a4dbefc072",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/motion/level3/curves.npz": "4055e4bebe01c93ab62a82d1999b1c6b871080002dd1a7ffe23eedb53b26d3fa",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/motion/level4/curves.npz": "4f0945d869b08f4dc611795db60fd0e542c023a3349904bd5ede99d7fd4da897",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/none/level0/curves.npz": "029697bd0b30fa70c614377fdd01338b87e2733219a24b9b5b68ca71ee413a5f",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/rician/level2/curves.npz": "6c525180d7ac2f98f88838693111cd9099915133d6f24007c16af9c5fd6a20c9",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/rician/level3/curves.npz": "bcdd4a6d7192a316001b9e9c9cd321079777edc5281079c58106ac43a3e529ce",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/rician/level4/curves.npz": "36b4c165ad6dd3ac12d022907b13a019afb62dd4a2902dcef34c2a409c644314",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/thick_slice/level2/curves.npz": "6b62596f9b6e5674bb4f527581797106d58cdc181c1215bed3c5162c0dba7e38",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/thick_slice/level3/curves.npz": "717c64283d5341309f5cb28049ab61be9ce5bb7366bcd744a8317b7c2c0565ea",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/thick_slice/level4/curves.npz": "67975ec04ae35f538b2c692e493d456f3fcf6296e42df3c1a2b01ee4d8259ea4",
+    "results/lockbox_apply/lockbox_ssa35/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz": "7d571191b410b145aa2d714a805fc84e4584adb1f998b9b1fc37092d33edb13d",
+    "results/lockbox_apply/lockbox_ssa35/curves/neurovision/eval_neurovision/curves.npz": "3898aef03f6ae6fdda9d62b3943f9a8051b2621945771d579fa73649b0d4a0a7",
+    "results/lockbox_apply/lockbox_ssa35/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz": "925073dde06ceeccc1e05094ec14c7cb685677ad69a4cbbd2e48ee87b777f4ce",
+    "results/lockbox_apply/lockbox_ssa35/realised.csv": "f7a3bb53d6b73ad9f8880766ec72e88d0eec1cc2d0f2025a7ed59b0338b370a9",
+    "results/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz": "82810103c70714ce3735ef16125afa81d9df651d70856a12c5d570860c217c2b",
+    "results/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz": "f81ad8c7af88597139f2f8c6785e5ee9721d8d85c87b3aac31303aa7deceeeb9",
+    "results/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz": "5edd4b61832971ca66c4485c9ffe604f6d73b2d00f52d9b4f7f62c600e6011a6",
+    "results/lockbox_apply/lockbox_ucsf/realised.csv": "44a142e9e731cb021852999b80b58d7b99a70995f984437a1c0740d117295126"
+  }
+}

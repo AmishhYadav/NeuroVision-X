@@ -9,7 +9,7 @@ Project instructions for Claude Code. Read this before doing anything in this re
 | `docs/research/MasterPlan.md` | **THE ACTIVE PLAN (from 2026-11-15).** Read it before planning any work. Starting cold? §B1–B3 are the goal and the binding rules, §B5 is the board. The Milestone 4–5 plan is in git history |
 | `docs/research_docs/project_review_2026-11-15.md` | Why the plan changed: the owner's review of the science, the process, the paper and the semester report |
 | `docs/research_docs/` | **Everything the paper is written from** — results, claims, pre-registrations, protocols, reproducibility. Index: its `README.md` |
-| `docs/research_docs/experiments.md` | Every run and every measured result, notes 1–82 |
+| `docs/research_docs/experiments.md` | Every run and every measured result, notes 1–83 |
 | `docs/research_docs/claims_and_evidence.md` | The gate on what may be written. A claim not in that table does not go in the paper |
 | `docs/research_docs/lessons.md` | The traps, with evidence. Each one already cost GPU hours, a wrong number, or a silent bug |
 | *(removed 2026-11-24)* | `docs/archive/` (old plans, Milestone 1–3 build record): `git show c1f0ffd:docs/archive/<file>` |
@@ -222,7 +222,7 @@ exists only under `outputs/`. Checkpoint hashes: `docs/data_manifests/checkpoint
 checkpoints themselves are in the private Kaggle dataset `amishyadav123/neurovision-checkpoints`.
 
 **Open right now** (all analyses are run; both lockboxes are read, notes 78–79, C42/C43): W3.3 PED four-label
-decomposition (needs the author's Synapse account), W7.4 release decisions, W5.6 round 2 and W5.7 outside
+decomposition (needs the author's Synapse account), W7.4 release decisions, the author's facts in `paper/main.tex` (printed in bold; the paper is `main.tex` 8 pages + `supplement.tex` 5, JBHI limit 14 together; `extended.tex` is archived, not submitted), W5.6 round 2 and W5.7 outside
 readers, W5.8 submission (2027-04-15), and W8 author explain-backs, last by the author's choice. **Binding rules:** `MasterPlan.md` §B3 — results backed up the day they exist, no new run
 while one is unread, lockbox for new cohorts, tool feature freeze (`app/` changes only to fix a
 measured defect or to label something honestly), no further `neurovision` training.
@@ -243,7 +243,7 @@ usable mask for 85% / 78% / 24% of test / SSA / PED studies, with silent failure
 `neurovision` on 235 new UCSF patients (C43). **On UCSF patients with no tumour core nnU-Net draws one in 53 of 71,
 `neurovision` in 24 (note 80, C44, exploratory; part may be label convention): the reason `neurovision` stays the
 tool's model although nnU-Net is ahead in 13 of 15 cohort-region cells.** Resampling the calibration set too, 27 of 33
-shifted WT/TC violations stand; UCSF tumour core turns inconclusive (note 81, C45, exploratory). The founding hypothesis is a pre-registered null.
+shifted WT/TC violations stand; UCSF tumour core turns inconclusive (note 81, C45, exploratory). A bound on both errors (missed and over-drawn) at 0.10 exists on BraTS for WT/TC under CRC, only 2 of 6 under RCPS, and tumour core violates it on every shifted cohort (note 83, C46, exploratory). The founding hypothesis is a pre-registered null.
 
 **What is built.** Everything through Milestone 3 (`git show c1f0ffd:docs/archive/project_state.md`), plus lesion-wise
 metrics, TTA (measured, note 59: ET +0.0007, inconclusive), conformal risk control, the QC model, the end-to-end error budget,
@@ -251,7 +251,7 @@ and the full clinical pipeline — DICOM zip in → ingest → input QC → co-r
 HD-BET → input QC → segmentation (deployed `neurovision` seed 42) → QC-model + conformal signals →
 PROCEED / CAUTION / REFUSE, at `/clinical`, with the 3D twin, atlas shells, report, entered-pathology
 molecular panel, DICOM-SEG and zip export. A `"refused"` job is a successful outcome, never a failure.
-3,318 tests passing, 56 skipped in `.venv` (verified 2026-12-22); run the `test_app_*`, DICOM and clinical files in
+3,350 tests passing, 56 skipped in `.venv` (verified 2026-12-22); run the `test_app_*`, DICOM and clinical files in
 `.venv-clinical` too, where fewer skip. Serving command: **`app/start.sh`**, then
 http://localhost:8000. Seven ready-made uploads with expected outcomes: `data/test_uploads/` (local only, RSNA terms;
 rebuild with `scripts/make_test_uploads.py`).

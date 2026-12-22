@@ -1,0 +1,4812 @@
+# Number registry for paper/supp_text/body.tex (the submitted supplement, 2026-12-22).
+# Prose entries are carried over from the long-form registries (id prefix = source registry); the rows of the
+# held-out, two-sided, detection and local-case tables are registered cell by cell from their result files.
+# .venv/bin/python scripts/audit_report_numbers.py --doc paper/supp_text/body.tex --registry paper/number_registry/supplement.yaml
+numbers:
+- id: 03_setting__s_c1
+  text: $+0.0267$
+  claim: C1
+  file: results/compare_family/c1_headline/family.csv
+  decimals: 4
+  where:
+    cohort: test
+    metric: dice_ET
+  column: improvement
+  sign: true
+- id: 05_results__bias_silent_l0
+  text: from 4\% to 38\%
+  claim: C36
+  file: results/severity_ladder_analysis/descriptive.csv
+  decimals: 0
+  where:
+    model: neurovision
+    kind: none
+    level_index: 0
+    quantity: silent_failure_rate
+  column: value
+  scale: 100.0
+- id: 05_results__bias_silent_l4
+  text: 38\% while
+  claim: C36
+  file: results/severity_ladder_analysis/descriptive.csv
+  decimals: 0
+  where:
+    model: neurovision
+    kind: bias
+    level_index: 4
+    quantity: silent_failure_rate
+  column: value
+  scale: 100.0
+- id: 05_results__bias_refuse_l0
+  text: from 4\% to 12\%
+  claim: C36
+  file: results/severity_ladder_analysis/descriptive.csv
+  decimals: 0
+  where:
+    model: neurovision
+    kind: none
+    level_index: 0
+    quantity: refusal_rate
+  column: value
+  scale: 100.0
+- id: 05_results__bias_refuse_l4
+  text: 12\%.
+  claim: C36
+  file: results/severity_ladder_analysis/descriptive.csv
+  decimals: 0
+  where:
+    model: neurovision
+    kind: bias
+    level_index: 4
+    quantity: refusal_rate
+  column: value
+  scale: 100.0
+- id: 05_results__rg_new_ent
+  text: (0.055 and
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: test
+  column: selective_risk
+- id: 05_results__rg_new_enspd
+  text: 0.049 against
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: test
+  column: selective_risk
+- id: 05_results__rg_dep_vs
+  text: against 0.047)
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: test
+  column: selective_risk
+- id: 05_results__e1_tc
+  text: $-0.028$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.1.median_diff
+- id: 05_results__e1_tc_lo
+  text: $-0.047$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.1.median_diff_lo
+- id: 05_results__e1_tc_hi
+  text: $-0.022$]
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.1.median_diff_hi
+- id: 05_results__e1_et
+  text: $-0.058$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.0.median_diff
+- id: 05_results__e1_et_lo
+  text: $-0.074$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.0.median_diff_lo
+- id: 05_results__e1_et_hi
+  text: $-0.046$]
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.0.median_diff_hi
+- id: 05_results__sp_scored
+  text: 6.5\,mm
+  claim: C25
+  file: results/real_dicom_v2/diagnostics/spacing_extremes.json
+  decimals: 1
+  key: scored_in_e2_n20.max_slice_spacing_mm.value
+- id: 05_results__nnb_test_use
+  text: 88.9\%, 86.7
+  claim: C33
+  file: results/error_budget_nnunet/summary.csv
+  decimals: 1
+  where:
+    cohort: test
+    bar: 0.7
+  column: p_accepted_and_usable
+  scale: 100.0
+- id: 05_results__nnb_ssa_use
+  text: 86.7\% and 29.3
+  claim: C33
+  file: results/error_budget_nnunet/summary.csv
+  decimals: 1
+  where:
+    cohort: ssa
+    bar: 0.7
+  column: p_accepted_and_usable
+  scale: 100.0
+- id: 05_results__nnb_ped_use
+  text: 29.3\%
+  claim: C33
+  file: results/error_budget_nnunet/summary.csv
+  decimals: 1
+  where:
+    cohort: ped
+    bar: 0.7
+  column: p_accepted_and_usable
+  scale: 100.0
+- id: 05_results__vol_test_dice
+  text: 0.937, 0.800
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where:
+    name: neurovision_test
+  column: p_usable_dice
+- id: 05_results__vol_test_agree
+  text: 84\%, 60
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 0
+  where:
+    name: neurovision_test
+  column: agreement_rate
+  scale: 100.0
+- id: 05_results__vol_ssa_dice
+  text: 0.800 and 0.273
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where:
+    name: neurovision_ssa
+  column: p_usable_dice
+- id: 05_results__vol_ssa_agree
+  text: 60\% and 64
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 0
+  where:
+    name: neurovision_ssa
+  column: agreement_rate
+  scale: 100.0
+- id: 05_results__vol_ped_agree
+  text: 64\% of cases
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 0
+  where:
+    name: neurovision_ped
+  column: agreement_rate
+  scale: 100.0
+- id: 05_results__lb_tc_nv
+  text: 0.191 [0.130, 0.262]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_tc_nv_lo
+  text: 0.130, 0.262]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__lb_tc_base
+  text: 0.173 [0.125, 0.231]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_tc_base_lo
+  text: 0.125, 0.231]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__lb_tc_nn
+  text: 0.195 [0.136, 0.269]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_tc_nn_lo
+  text: 0.136, 0.269]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__lb_et_base
+  text: 0.135 [0.098, 0.183]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_et_base_lo
+  text: 0.098, 0.183]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__lb_wt_nn
+  text: 0.123 [0.106, 0.142]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: 05_results__lb_wt_nn_lo
+  text: 0.106, 0.142]
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__lockbox_n
+  text: n=34
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/detection.csv
+  decimals: 0
+  where:
+    cohort: lockbox_ssa35
+    target: T-Dice
+    signal: ENT
+  column: n
+- id: 05_results__ucsf_bu_tc_ci_lo
+  text: 0.093, 0.162]
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_nn_tc_ci_lo
+  text: 0.080, 0.142]
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_nv_wt_ci_lo
+  text: 0.080, 0.112]
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_bu_wt_ci_lo
+  text: 0.071, 0.103]
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_nn_wt_ci_lo
+  text: 0.062, 0.089]
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: 05_results__ucsf_grade_neurovision_23
+  text: (0.475,
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: 2-3
+  column: mean_miss_rate
+- id: 05_results__ucsf_grade_baseline_unet3d_23
+  text: 0.393 and 0.321
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: 2-3
+  column: mean_miss_rate
+- id: 05_results__ucsf_grade_nnunet_gatea_23
+  text: and 0.321 for
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: 2-3
+  column: mean_miss_rate
+- id: 05_results__ucsf_grade_neurovision_4
+  text: read 0.070,
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: '4'
+  column: mean_miss_rate
+- id: 05_results__ucsf_grade_baseline_unet3d_4
+  text: 0.070, 0.070 and
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+    group: '4'
+  column: mean_miss_rate
+- id: 05_results__fc_nn_rate
+  text: 75\% [63
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: rate
+  scale: 100.0
+- id: 05_results__fc_nn_lo
+  text: 63\%, 84
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: ci_lo
+  scale: 100.0
+- id: 05_results__fc_bu_n
+  text: 60 (85\%
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: n_false_core
+- id: 05_results__fc_bu_rate
+  text: 85\% [74
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: rate
+  scale: 100.0
+- id: 05_results__fc_bu_lo
+  text: 74\%, 92
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: ci_lo
+  scale: 100.0
+- id: 05_results__fc_bu_med
+  text: 1.9\,cm$^3$)
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 1
+  where:
+    model: baseline_unet3d
+  column: median_vol_cm3
+- id: 05_results__fc_nv_n
+  text: 24 (34\%
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: n_false_core
+- id: 05_results__fc_nv_rate
+  text: 34\% [23
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: rate
+  scale: 100.0
+- id: 05_results__fc_nv_lo
+  text: 23\%, 46
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: ci_lo
+  scale: 100.0
+- id: 05_results__fc_dice_nn
+  text: 0.680 for nnU-Net
+  claim: C44
+  file: results/model_choice/summary.csv
+  decimals: 3
+  where:
+    cohort: ucsf
+    cand: NN
+  column: dice_TC
+- id: 05_results__fc_dice_nv
+  text: 0.791 for the dual
+  claim: C44
+  file: results/model_choice/summary.csv
+  decimals: 3
+  where:
+    cohort: ucsf
+    cand: NV
+  column: dice_TC
+- id: 05_results__fc_train_empty
+  text: 6 of the 875
+  claim: C44
+  file: results/model_choice/empty_reference_brats_splits.csv
+  decimals: 0
+  where:
+    split: train
+  column: n_no_core
+- id: 05_results__fc_train_n
+  text: 875 training cases have no
+  claim: C44
+  file: results/model_choice/empty_reference_brats_splits.csv
+  decimals: 0
+  where:
+    split: train
+  column: n
+- id: 05_results__cd_still
+  text: 27 stayed
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: primary
+    published_verdict: VIOLATED
+    joint_verdict: VIOLATED
+  column: n_cells
+- id: 05_results__cd_ucsf_lo
+  text: 0.0996
+  claim: C45
+  file: results/conformal_calibration_draw/cells.csv
+  decimals: 4
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+  column: joint_lo
+- id: 07_limitations__l_vol_test
+  text: 0.804, 0.533
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where:
+    name: neurovision_test
+  column: p_usable_volume
+- id: 07_limitations__l_vol_ssa
+  text: 0.533 and 0.414
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where:
+    name: neurovision_ssa
+  column: p_usable_volume
+- id: 07_limitations__l_vol_ped
+  text: 0.414 on test
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where:
+    name: neurovision_ped
+  column: p_usable_volume
+- id: 07_limitations__l_dice_ped
+  text: 0.273, and
+  claim: C32
+  file: results/volume_endpoint/summary.csv
+  decimals: 3
+  where:
+    name: neurovision_ped
+  column: p_usable_dice
+- id: 07_limitations__l_e1_n
+  text: ran on 37 and 20
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 0
+  key: n_population
+- id: 07_limitations__l_e2_n
+  text: 20 studies against
+  claim: C25
+  file: results/real_dicom_v2/e2.json
+  decimals: 0
+  key: carried.n
+- id: appendix_a__x_e3_n_atlas
+  text: $n=90$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: p_accepted_and_usable
+    column: atlas
+  column: n
+- id: appendix_a__x_e3_n_carried
+  text: $n=72$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: p_accepted_and_usable
+    column: carried
+  column: n
+- id: appendix_a__x_e3_n_over
+  text: $n=57$
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 0
+  where:
+    row: p_accepted_and_usable
+    column: overridden
+  column: n
+- id: tables_tab_composition__comp_ssa_median_ncr_share
+  text: 0.05 & 0.66 & 0.23 & 0.34 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ssa
+  column: median_ncr_share
+- id: tables_tab_composition__comp_ssa_median_ed_share
+  text: 0.66 & 0.23 & 0.34 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ssa
+  column: median_ed_share
+- id: tables_tab_composition__comp_ssa_median_et_share
+  text: 0.23 & 0.34 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ssa
+  column: median_et_share
+- id: tables_tab_composition__comp_ssa_median_tc_wt
+  text: 0.34 & 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ssa
+  column: median_tc_wt
+- id: tables_tab_composition__comp_ssa_frac_ed_share_below_low_ed_share
+  text: 0\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 0
+  where:
+    kind: reference
+    name: ssa
+  column: frac_ed_share_below_low_ed_share
+  scale: 100.0
+- id: tables_tab_composition__comp_ped_median_ncr_share
+  text: 0.84 & 0.00 & 0.11 & 1.00 & 75\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_ncr_share
+- id: tables_tab_composition__comp_ped_median_ed_share
+  text: 0.00 & 0.11 & 1.00 & 75\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_ed_share
+- id: tables_tab_composition__comp_ped_median_et_share
+  text: 0.11 & 1.00 & 75\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_et_share
+- id: tables_tab_composition__comp_ped_median_tc_wt
+  text: 1.00 & 75\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: reference
+    name: ped
+  column: median_tc_wt
+- id: tables_tab_composition__comp_ped_frac_ed_share_below_low_ed_share
+  text: 75\% \\
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 0
+  where:
+    kind: reference
+    name: ped
+  column: frac_ed_share_below_low_ed_share
+  scale: 100.0
+- id: ts_neurovision_WT_test_miss_point
+  text: 0.065 / 0.066 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_neurovision_WT_test_over_point
+  text: 0.066 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_neurovision_WT_test_two_sided_floor
+  text: 0.066 [0.058, 0.074]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_neurovision_WT_test_floor_lo
+  text: 0.058, 0.074]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_neurovision_WT_test_floor_hi
+  text: 0.074]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_neurovision_WT_ssa_miss_point
+  text: 0.088 / 0.095 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_neurovision_WT_ssa_over_point
+  text: 0.095 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_neurovision_WT_ssa_two_sided_floor
+  text: 0.092 [0.072, 0.119]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_neurovision_WT_ssa_floor_lo
+  text: 0.072, 0.119]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_neurovision_WT_ssa_floor_hi
+  text: 0.119]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_neurovision_WT_ped_miss_point
+  text: 0.125 / 0.140 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_neurovision_WT_ped_over_point
+  text: 0.140 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_neurovision_WT_ped_two_sided_floor
+  text: 0.132 [0.111, 0.157]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_neurovision_WT_ped_floor_lo
+  text: 0.111, 0.157]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_neurovision_WT_ped_floor_hi
+  text: 0.157]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_neurovision_WT_lockbox_ssa35_miss_point
+  text: 0.121 / 0.048 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_neurovision_WT_lockbox_ssa35_over_point
+  text: 0.048 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_neurovision_WT_lockbox_ssa35_two_sided_floor
+  text: 0.090 [0.064, 0.120]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_neurovision_WT_lockbox_ssa35_floor_lo
+  text: 0.064, 0.120]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_neurovision_WT_lockbox_ssa35_floor_hi
+  text: 0.120]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_neurovision_WT_lockbox_ucsf_miss_point
+  text: 0.077 / 0.073 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_neurovision_WT_lockbox_ucsf_over_point
+  text: 0.073 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_neurovision_WT_lockbox_ucsf_two_sided_floor
+  text: 0.075 [0.066, 0.085]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_neurovision_WT_lockbox_ucsf_floor_lo
+  text: 0.066, 0.085]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_neurovision_WT_lockbox_ucsf_floor_hi
+  text: 0.085]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_baseline_unet3d_WT_test_miss_point
+  text: 0.068 / 0.071 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_baseline_unet3d_WT_test_over_point
+  text: 0.071 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_baseline_unet3d_WT_test_two_sided_floor
+  text: 0.070 [0.061, 0.080]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_baseline_unet3d_WT_test_floor_lo
+  text: 0.061, 0.080]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_baseline_unet3d_WT_test_floor_hi
+  text: 0.080]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_baseline_unet3d_WT_ssa_miss_point
+  text: 0.083 / 0.096 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_baseline_unet3d_WT_ssa_over_point
+  text: 0.096 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_baseline_unet3d_WT_ssa_two_sided_floor
+  text: 0.090 [0.071, 0.116]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_baseline_unet3d_WT_ssa_floor_lo
+  text: 0.071, 0.116]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_baseline_unet3d_WT_ssa_floor_hi
+  text: 0.116]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_baseline_unet3d_WT_ped_miss_point
+  text: 0.107 / 0.136 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_baseline_unet3d_WT_ped_over_point
+  text: 0.136 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_baseline_unet3d_WT_ped_two_sided_floor
+  text: 0.121 [0.103, 0.144]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_baseline_unet3d_WT_ped_floor_lo
+  text: 0.103, 0.144]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_baseline_unet3d_WT_ped_floor_hi
+  text: 0.144]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_baseline_unet3d_WT_lockbox_ssa35_miss_point
+  text: 0.082 / 0.059 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_baseline_unet3d_WT_lockbox_ssa35_over_point
+  text: 0.059 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_baseline_unet3d_WT_lockbox_ssa35_two_sided_floor
+  text: 0.072 [0.060, 0.085]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_baseline_unet3d_WT_lockbox_ssa35_floor_lo
+  text: 0.060, 0.085]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_baseline_unet3d_WT_lockbox_ssa35_floor_hi
+  text: 0.085]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_baseline_unet3d_WT_lockbox_ucsf_miss_point
+  text: 0.074 / 0.083 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_baseline_unet3d_WT_lockbox_ucsf_over_point
+  text: 0.083 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_baseline_unet3d_WT_lockbox_ucsf_two_sided_floor
+  text: 0.078 [0.068, 0.092]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_baseline_unet3d_WT_lockbox_ucsf_floor_lo
+  text: 0.068, 0.092]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_baseline_unet3d_WT_lockbox_ucsf_floor_hi
+  text: 0.092]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_nnunet_gatea_WT_test_miss_point
+  text: 0.057 / 0.053 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_nnunet_gatea_WT_test_over_point
+  text: 0.053 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_nnunet_gatea_WT_test_two_sided_floor
+  text: 0.056 [0.049, 0.063]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_nnunet_gatea_WT_test_floor_lo
+  text: 0.049, 0.063]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_nnunet_gatea_WT_test_floor_hi
+  text: 0.063]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_nnunet_gatea_WT_ssa_miss_point
+  text: 0.097 / 0.044 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_nnunet_gatea_WT_ssa_over_point
+  text: 0.044 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_nnunet_gatea_WT_ssa_two_sided_floor
+  text: 0.072 [0.056, 0.098]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_nnunet_gatea_WT_ssa_floor_lo
+  text: 0.056, 0.098]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_nnunet_gatea_WT_ssa_floor_hi
+  text: 0.098]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_nnunet_gatea_WT_ped_miss_point
+  text: 0.098 / 0.110 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_nnunet_gatea_WT_ped_over_point
+  text: 0.110 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_nnunet_gatea_WT_ped_two_sided_floor
+  text: 0.104 [0.091, 0.118]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_nnunet_gatea_WT_ped_floor_lo
+  text: 0.091, 0.118]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_nnunet_gatea_WT_ped_floor_hi
+  text: 0.118]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_nnunet_gatea_WT_lockbox_ssa35_miss_point
+  text: 0.097 / 0.032 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_nnunet_gatea_WT_lockbox_ssa35_over_point
+  text: 0.032 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_nnunet_gatea_WT_lockbox_ssa35_two_sided_floor
+  text: 0.066 [0.055, 0.076]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_nnunet_gatea_WT_lockbox_ssa35_floor_lo
+  text: 0.055, 0.076]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_nnunet_gatea_WT_lockbox_ssa35_floor_hi
+  text: 0.076]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_nnunet_gatea_WT_lockbox_ucsf_miss_point
+  text: 0.059 / 0.071 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_nnunet_gatea_WT_lockbox_ucsf_over_point
+  text: 0.071 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: WT
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_nnunet_gatea_WT_lockbox_ucsf_two_sided_floor
+  text: 0.064 [0.056, 0.074]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: WT
+    variant: all
+  column: two_sided_floor
+- id: ts_nnunet_gatea_WT_lockbox_ucsf_floor_lo
+  text: 0.056, 0.074]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: WT
+    variant: all
+  column: floor_lo
+- id: ts_nnunet_gatea_WT_lockbox_ucsf_floor_hi
+  text: 0.074]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: WT
+    variant: all
+  column: floor_hi
+- id: ts_neurovision_TC_test_miss_point
+  text: 0.086 / 0.065 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_neurovision_TC_test_over_point
+  text: 0.065 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_neurovision_TC_test_two_sided_floor
+  text: 0.076 [0.062, 0.094]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_neurovision_TC_test_floor_lo
+  text: 0.062, 0.094]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_neurovision_TC_test_floor_hi
+  text: 0.094]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: test
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_neurovision_TC_ssa_miss_point
+  text: 0.162 / 0.183 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_neurovision_TC_ssa_over_point
+  text: 0.183 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_neurovision_TC_ssa_two_sided_floor
+  text: 0.174 [0.132, 0.232]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_neurovision_TC_ssa_floor_lo
+  text: 0.132, 0.232]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_neurovision_TC_ssa_floor_hi
+  text: 0.232]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_neurovision_TC_ped_miss_point
+  text: 0.646 / 0.067 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_neurovision_TC_ped_over_point
+  text: 0.067 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_neurovision_TC_ped_two_sided_floor
+  text: 0.356 [0.305, 0.428]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_neurovision_TC_ped_floor_lo
+  text: 0.305, 0.428]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_neurovision_TC_ped_floor_hi
+  text: 0.428]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_neurovision_TC_lockbox_ssa35_miss_point
+  text: 0.184 / 0.078 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_neurovision_TC_lockbox_ssa35_over_point
+  text: 0.078 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_neurovision_TC_lockbox_ssa35_two_sided_floor
+  text: 0.131 [0.092, 0.178]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_neurovision_TC_lockbox_ssa35_floor_lo
+  text: 0.092, 0.178]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_neurovision_TC_lockbox_ssa35_floor_hi
+  text: 0.178]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ssa35
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_neurovision_TC_lockbox_ucsf_miss_point
+  text: 0.136 / 0.173 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_neurovision_TC_lockbox_ucsf_over_point
+  text: 0.173 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_neurovision_TC_lockbox_ucsf_two_sided_floor
+  text: 0.154 [0.125, 0.186]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_neurovision_TC_lockbox_ucsf_floor_lo
+  text: 0.125, 0.186]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_neurovision_TC_lockbox_ucsf_floor_hi
+  text: 0.186]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_baseline_unet3d_TC_test_miss_point
+  text: 0.088 / 0.079 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_baseline_unet3d_TC_test_over_point
+  text: 0.079 I
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_baseline_unet3d_TC_test_two_sided_floor
+  text: 0.084 [0.070, 0.102]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_baseline_unet3d_TC_test_floor_lo
+  text: 0.070, 0.102]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_baseline_unet3d_TC_test_floor_hi
+  text: 0.102]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_baseline_unet3d_TC_ssa_miss_point
+  text: 0.169 / 0.185 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_baseline_unet3d_TC_ssa_over_point
+  text: 0.185 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_baseline_unet3d_TC_ssa_two_sided_floor
+  text: 0.179 [0.136, 0.238]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_baseline_unet3d_TC_ssa_floor_lo
+  text: 0.136, 0.238]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_baseline_unet3d_TC_ssa_floor_hi
+  text: 0.238]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_baseline_unet3d_TC_ped_miss_point
+  text: 0.615 / 0.048 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_baseline_unet3d_TC_ped_over_point
+  text: 0.048 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_baseline_unet3d_TC_ped_two_sided_floor
+  text: 0.268 [0.239, 0.314]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_baseline_unet3d_TC_ped_floor_lo
+  text: 0.239, 0.314]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_baseline_unet3d_TC_ped_floor_hi
+  text: 0.314]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_baseline_unet3d_TC_lockbox_ssa35_miss_point
+  text: 0.163 / 0.099 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_baseline_unet3d_TC_lockbox_ssa35_over_point
+  text: 0.099 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_baseline_unet3d_TC_lockbox_ssa35_two_sided_floor
+  text: 0.131 [0.096, 0.171]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_baseline_unet3d_TC_lockbox_ssa35_floor_lo
+  text: 0.096, 0.171]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_baseline_unet3d_TC_lockbox_ssa35_floor_hi
+  text: 0.171]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ssa35
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_baseline_unet3d_TC_lockbox_ucsf_miss_point
+  text: 0.119 / 0.346 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_baseline_unet3d_TC_lockbox_ucsf_over_point
+  text: 0.346 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_baseline_unet3d_TC_lockbox_ucsf_two_sided_floor
+  text: 0.267 [0.221, 0.301]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_baseline_unet3d_TC_lockbox_ucsf_floor_lo
+  text: 0.221, 0.301]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_baseline_unet3d_TC_lockbox_ucsf_floor_hi
+  text: 0.301]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_nnunet_gatea_TC_test_miss_point
+  text: 0.078 / 0.057 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_nnunet_gatea_TC_test_over_point
+  text: 0.057 H
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_nnunet_gatea_TC_test_two_sided_floor
+  text: 0.068 [0.055, 0.084]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_nnunet_gatea_TC_test_floor_lo
+  text: 0.055, 0.084]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_nnunet_gatea_TC_test_floor_hi
+  text: 0.084]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_nnunet_gatea_TC_ssa_miss_point
+  text: 0.153 / 0.150 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_nnunet_gatea_TC_ssa_over_point
+  text: 0.150 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_nnunet_gatea_TC_ssa_two_sided_floor
+  text: 0.152 [0.113, 0.205]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_nnunet_gatea_TC_ssa_floor_lo
+  text: 0.113, 0.205]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_nnunet_gatea_TC_ssa_floor_hi
+  text: 0.205]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_nnunet_gatea_TC_ped_miss_point
+  text: 0.607 / 0.038 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_nnunet_gatea_TC_ped_over_point
+  text: 0.038 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_nnunet_gatea_TC_ped_two_sided_floor
+  text: 0.486 [0.421, 0.555]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_nnunet_gatea_TC_ped_floor_lo
+  text: 0.421, 0.555]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_nnunet_gatea_TC_ped_floor_hi
+  text: 0.555]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_nnunet_gatea_TC_lockbox_ssa35_miss_point
+  text: 0.168 / 0.067 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_nnunet_gatea_TC_lockbox_ssa35_over_point
+  text: 0.067 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_nnunet_gatea_TC_lockbox_ssa35_two_sided_floor
+  text: 0.121 [0.076, 0.181]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_nnunet_gatea_TC_lockbox_ssa35_floor_lo
+  text: 0.076, 0.181]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_nnunet_gatea_TC_lockbox_ssa35_floor_hi
+  text: 0.181]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ssa35
+    region: TC
+    variant: all
+  column: floor_hi
+- id: ts_nnunet_gatea_TC_lockbox_ucsf_miss_point
+  text: 0.094 / 0.304 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: miss_point
+- id: ts_nnunet_gatea_TC_lockbox_ucsf_over_point
+  text: 0.304 V
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: ts_nnunet_gatea_TC_lockbox_ucsf_two_sided_floor
+  text: 0.239 [0.197, 0.280]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: two_sided_floor
+- id: ts_nnunet_gatea_TC_lockbox_ucsf_floor_lo
+  text: 0.197, 0.280]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: floor_lo
+- id: ts_nnunet_gatea_TC_lockbox_ucsf_floor_hi
+  text: 0.280]
+  claim: C46
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: floor_hi
+- id: det_T-Dice_test_ENT
+  text: 0.906 & 0.917 & 0.957 & 0.935 & 0.565$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: test
+    signal: ENT
+  column: auroc
+- id: det_T-Dice_test_QC
+  text: 0.917 & 0.957 & 0.935 & 0.565$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: test
+    signal: QC
+  column: auroc
+- id: det_T-Dice_test_ENS-PD
+  text: 0.957 & 0.935 & 0.565$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: test
+    signal: ENS-PD
+  column: auroc
+- id: det_T-Dice_test_ENS-ENT
+  text: 0.935 & 0.565$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: test
+    signal: ENS-ENT
+  column: auroc
+- id: det_T-Dice_test_OOD
+  text: 0.565$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: test
+    signal: OOD
+  column: auroc
+- id: det_T-Dice_test_u
+  text: 12/189 & 0.906
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 0
+  where:
+    target: T-Dice
+    cohort: test
+    signal: ENT
+  column: n_unusable
+- id: det_T-Dice_ssa_ENT
+  text: 0.922 & 0.722 & 0.720 & 0.880 & 0.589$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: ssa
+    signal: ENT
+  column: auroc
+- id: det_T-Dice_ssa_QC
+  text: 0.722 & 0.720 & 0.880 & 0.589$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: ssa
+    signal: QC
+  column: auroc
+- id: det_T-Dice_ssa_ENS-PD
+  text: 0.720 & 0.880 & 0.589$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: ssa
+    signal: ENS-PD
+  column: auroc
+- id: det_T-Dice_ssa_ENS-ENT
+  text: 0.880 & 0.589$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: ssa
+    signal: ENS-ENT
+  column: auroc
+- id: det_T-Dice_ssa_OOD
+  text: 0.589$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: ssa
+    signal: OOD
+  column: auroc
+- id: det_T-Dice_ssa_u
+  text: 12/60 & 0.922
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 0
+  where:
+    target: T-Dice
+    cohort: ssa
+    signal: ENT
+  column: n_unusable
+- id: det_T-Dice_ped_ENT
+  text: 0.588 & 0.833$^{+}$ & 0.788$^{+}$ & 0.678$^{+}$ & 0.600 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: ped
+    signal: ENT
+  column: auroc
+- id: det_T-Dice_ped_QC
+  text: 0.833$^{+}$ & 0.788$^{+}$ & 0.678$^{+}$ & 0.600 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: ped
+    signal: QC
+  column: auroc
+- id: det_T-Dice_ped_ENS-PD
+  text: 0.788$^{+}$ & 0.678$^{+}$ & 0.600 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: ped
+    signal: ENS-PD
+  column: auroc
+- id: det_T-Dice_ped_ENS-ENT
+  text: 0.678$^{+}$ & 0.600 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: ped
+    signal: ENS-ENT
+  column: auroc
+- id: det_T-Dice_ped_OOD
+  text: 0.600 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Dice
+    cohort: ped
+    signal: OOD
+  column: auroc
+- id: det_T-Dice_ped_u
+  text: 72/99 & 0.588
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 0
+  where:
+    target: T-Dice
+    cohort: ped
+    signal: ENT
+  column: n_unusable
+- id: det_T-Vol_test_ENT
+  text: 0.748 & 0.735 & 0.797 & 0.782 & 0.659 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: test
+    signal: ENT
+  column: auroc
+- id: det_T-Vol_test_QC
+  text: 0.735 & 0.797 & 0.782 & 0.659 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: test
+    signal: QC
+  column: auroc
+- id: det_T-Vol_test_ENS-PD
+  text: 0.797 & 0.782 & 0.659 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: test
+    signal: ENS-PD
+  column: auroc
+- id: det_T-Vol_test_ENS-ENT
+  text: 0.782 & 0.659 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: test
+    signal: ENS-ENT
+  column: auroc
+- id: det_T-Vol_test_OOD
+  text: 0.659 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: test
+    signal: OOD
+  column: auroc
+- id: det_T-Vol_test_u
+  text: 37/189 & 0.748
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 0
+  where:
+    target: T-Vol
+    cohort: test
+    signal: ENT
+  column: n_unusable
+- id: det_T-Vol_ssa_ENT
+  text: 0.762 & 0.578 & 0.642 & 0.758 & 0.552 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: ssa
+    signal: ENT
+  column: auroc
+- id: det_T-Vol_ssa_QC
+  text: 0.578 & 0.642 & 0.758 & 0.552 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: ssa
+    signal: QC
+  column: auroc
+- id: det_T-Vol_ssa_ENS-PD
+  text: 0.642 & 0.758 & 0.552 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: ssa
+    signal: ENS-PD
+  column: auroc
+- id: det_T-Vol_ssa_ENS-ENT
+  text: 0.758 & 0.552 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: ssa
+    signal: ENS-ENT
+  column: auroc
+- id: det_T-Vol_ssa_OOD
+  text: 0.552 \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: ssa
+    signal: OOD
+  column: auroc
+- id: det_T-Vol_ssa_u
+  text: 28/60 & 0.762
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 0
+  where:
+    target: T-Vol
+    cohort: ssa
+    signal: ENT
+  column: n_unusable
+- id: det_T-Vol_ped_ENT
+  text: 0.801 & 0.703 & 0.796 & 0.831 & 0.566$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: ped
+    signal: ENT
+  column: auroc
+- id: det_T-Vol_ped_QC
+  text: 0.703 & 0.796 & 0.831 & 0.566$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: ped
+    signal: QC
+  column: auroc
+- id: det_T-Vol_ped_ENS-PD
+  text: 0.796 & 0.831 & 0.566$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: ped
+    signal: ENS-PD
+  column: auroc
+- id: det_T-Vol_ped_ENS-ENT
+  text: 0.831 & 0.566$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: ped
+    signal: ENS-ENT
+  column: auroc
+- id: det_T-Vol_ped_OOD
+  text: 0.566$^{-}$ \\
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 3
+  where:
+    target: T-Vol
+    cohort: ped
+    signal: OOD
+  column: auroc
+- id: det_T-Vol_ped_u
+  text: 58/99 & 0.801
+  claim: C35
+  file: results/failure_detection/metrics.csv
+  decimals: 0
+  where:
+    target: T-Vol
+    cohort: ped
+    signal: ENT
+  column: n_unusable
+- id: k_ssa_WT_0.2_crc_neurovision
+  text: 5/5/5 & 15/15/20 & 15/15/20 & 30/30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: k_ssa_WT_0.2_crc_baseline_unet3d
+  text: 5/5 & 15/15/20 & 15/15/20 & 30/30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: k_ssa_WT_0.2_crc_nnunet_gatea
+  text: 5 & 15/15/20 & 15/15/20 & 30/30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: k_ssa_WT_0.2_rcps_neurovision
+  text: 15/15/20 & 15/15/20 & 30/30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: rcps
+  column: k_needed
+- id: k_ssa_WT_0.2_rcps_baseline_unet3d
+  text: 15/20 & 15/15/20 & 30/30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: rcps
+  column: k_needed
+- id: k_ssa_WT_0.2_rcps_nnunet_gatea
+  text: 20 & 15/15/20 & 30/30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    alpha: 0.2
+    method: rcps
+  column: k_needed
+- id: k_ssa_WT_0.1_crc_neurovision
+  text: 15/15/20 & 30/30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.1
+    method: crc
+  column: k_needed
+- id: k_ssa_WT_0.1_crc_baseline_unet3d
+  text: 15/20 & 30/30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    alpha: 0.1
+    method: crc
+  column: k_needed
+- id: k_ssa_WT_0.1_crc_nnunet_gatea
+  text: 20 & 30/30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    alpha: 0.1
+    method: crc
+  column: k_needed
+- id: k_ssa_WT_0.1_rcps_neurovision
+  text: 30/30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.1
+    method: rcps
+  column: k_needed
+- id: k_ssa_WT_0.1_rcps_baseline_unet3d
+  text: 30/50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    alpha: 0.1
+    method: rcps
+  column: k_needed
+- id: k_ssa_WT_0.1_rcps_nnunet_gatea
+  text: 50 & 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    alpha: 0.1
+    method: rcps
+  column: k_needed
+- id: k_ssa_WT_0.05_crc_neurovision
+  text: 30/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: k_ssa_WT_0.05_crc_baseline_unet3d
+  text: 25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: k_ssa_WT_0.05_crc_nnunet_gatea
+  text: 40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: k_ssa_TC_0.2_crc_neurovision
+  text: 10/5/15 & 20/20/30 & 25/20/40 & 50/40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: k_ssa_TC_0.2_crc_baseline_unet3d
+  text: 5/15 & 20/20/30 & 25/20/40 & 50/40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: k_ssa_TC_0.2_crc_nnunet_gatea
+  text: 15 & 20/20/30 & 25/20/40 & 50/40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: TC
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: k_ssa_TC_0.2_rcps_neurovision
+  text: 20/20/30 & 25/20/40 & 50/40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.2
+    method: rcps
+  column: k_needed
+- id: k_ssa_TC_0.2_rcps_baseline_unet3d
+  text: 20/30 & 25/20/40 & 50/40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    alpha: 0.2
+    method: rcps
+  column: k_needed
+- id: k_ssa_TC_0.2_rcps_nnunet_gatea
+  text: 30 & 25/20/40 & 50/40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: TC
+    alpha: 0.2
+    method: rcps
+  column: k_needed
+- id: k_ssa_TC_0.1_crc_neurovision
+  text: 25/20/40 & 50/40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.1
+    method: crc
+  column: k_needed
+- id: k_ssa_TC_0.1_crc_baseline_unet3d
+  text: 20/40 & 50/40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    alpha: 0.1
+    method: crc
+  column: k_needed
+- id: k_ssa_TC_0.1_crc_nnunet_gatea
+  text: 40 & 50/40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ssa
+    region: TC
+    alpha: 0.1
+    method: crc
+  column: k_needed
+- id: k_ssa_TC_0.1_rcps_neurovision
+  text: 50/40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.1
+    method: rcps
+  column: k_needed
+- id: k_ssa_TC_0.1_rcps_baseline_unet3d
+  text: 40/-- & 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    alpha: 0.1
+    method: rcps
+  column: k_needed
+- id: k_ssa_TC_0.05_crc_neurovision
+  text: 50/40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ssa
+    region: TC
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: k_ssa_TC_0.05_crc_baseline_unet3d
+  text: 40/-- & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ssa
+    region: TC
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: k_ped_WT_0.2_crc_neurovision
+  text: 5/5/5 & 20/15/15 & 15/15/15 & 40/30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: k_ped_WT_0.2_crc_baseline_unet3d
+  text: 5/5 & 20/15/15 & 15/15/15 & 40/30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: k_ped_WT_0.2_crc_nnunet_gatea
+  text: 5 & 20/15/15 & 15/15/15 & 40/30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: WT
+    alpha: 0.2
+    method: crc
+  column: k_needed
+- id: k_ped_WT_0.2_rcps_neurovision
+  text: 20/15/15 & 15/15/15 & 40/30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.2
+    method: rcps
+  column: k_needed
+- id: k_ped_WT_0.2_rcps_baseline_unet3d
+  text: 15/15 & 15/15/15 & 40/30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: WT
+    alpha: 0.2
+    method: rcps
+  column: k_needed
+- id: k_ped_WT_0.2_rcps_nnunet_gatea
+  text: 15 & 15/15/15 & 40/30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: WT
+    alpha: 0.2
+    method: rcps
+  column: k_needed
+- id: k_ped_WT_0.1_crc_neurovision
+  text: 15/15/15 & 40/30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.1
+    method: crc
+  column: k_needed
+- id: k_ped_WT_0.1_crc_baseline_unet3d
+  text: 15/15 & 40/30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: WT
+    alpha: 0.1
+    method: crc
+  column: k_needed
+- id: k_ped_WT_0.1_crc_nnunet_gatea
+  text: 15 & 40/30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: WT
+    alpha: 0.1
+    method: crc
+  column: k_needed
+- id: k_ped_WT_0.1_rcps_neurovision
+  text: 40/30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.1
+    method: rcps
+  column: k_needed
+- id: k_ped_WT_0.1_rcps_baseline_unet3d
+  text: 30/40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: WT
+    alpha: 0.1
+    method: rcps
+  column: k_needed
+- id: k_ped_WT_0.1_rcps_nnunet_gatea
+  text: 40 & 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: WT
+    alpha: 0.1
+    method: rcps
+  column: k_needed
+- id: k_ped_WT_0.05_crc_neurovision
+  text: 40/25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ped
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: k_ped_WT_0.05_crc_baseline_unet3d
+  text: 25/40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+    cohort: ped
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: k_ped_WT_0.05_crc_nnunet_gatea
+  text: 40 & none \\
+  claim: C39
+  file: results/recalibration_cost/k_needed.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: WT
+    alpha: 0.05
+    method: crc
+  column: k_needed
+- id: ho_lockbox_ssa35_neurovision_WT_crc_mean_miss_rate
+  text: 0.143 [0.099, 0.195] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_neurovision_WT_crc_ci_lo
+  text: 0.099, 0.195] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ssa35_neurovision_WT_crc_ci_hi
+  text: 0.195] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ssa35_neurovision_WT_rcps_mean_miss_rate
+  text: 0.125 [0.083, 0.176] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_neurovision_WT_rcps_ci_lo
+  text: 0.083, 0.176] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ssa35_neurovision_WT_rcps_ci_hi
+  text: 0.176] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ssa35_neurovision_TC_crc_mean_miss_rate
+  text: 0.191 [0.130, 0.262] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_neurovision_TC_crc_ci_lo
+  text: 0.130, 0.262] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ssa35_neurovision_TC_crc_ci_hi
+  text: 0.262] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ssa35_neurovision_TC_rcps_mean_miss_rate
+  text: 0.157 [0.099, 0.228] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_neurovision_TC_rcps_ci_lo
+  text: 0.099, 0.228] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ssa35_neurovision_TC_rcps_ci_hi
+  text: 0.228] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ssa35_neurovision_ET_crc_mean_miss_rate
+  text: 0.195 [0.121, 0.286] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_neurovision_ET_crc_ci_lo
+  text: 0.121, 0.286] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ssa35_neurovision_ET_crc_ci_hi
+  text: 0.286] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ssa35_neurovision_ET_rcps_mean_miss_rate
+  text: 0.144 [0.071, 0.236] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_neurovision_ET_rcps_ci_lo
+  text: 0.071, 0.236] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ssa35_neurovision_ET_rcps_ci_hi
+  text: 0.236] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ssa35_baseline_unet3d_WT_crc_mean_miss_rate
+  text: 0.095 [0.079, 0.115] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_baseline_unet3d_WT_crc_ci_lo
+  text: 0.079, 0.115] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ssa35_baseline_unet3d_WT_crc_ci_hi
+  text: 0.115] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ssa35_baseline_unet3d_WT_rcps_mean_miss_rate
+  text: 0.074 [0.059, 0.092] H
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_baseline_unet3d_WT_rcps_ci_lo
+  text: 0.059, 0.092] H
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ssa35_baseline_unet3d_WT_rcps_ci_hi
+  text: 0.092] H
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ssa35_baseline_unet3d_TC_crc_mean_miss_rate
+  text: 0.173 [0.125, 0.231] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_baseline_unet3d_TC_crc_ci_lo
+  text: 0.125, 0.231] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ssa35_baseline_unet3d_TC_crc_ci_hi
+  text: 0.231] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ssa35_baseline_unet3d_TC_rcps_mean_miss_rate
+  text: 0.136 [0.093, 0.187] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_baseline_unet3d_TC_rcps_ci_lo
+  text: 0.093, 0.187] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ssa35_baseline_unet3d_TC_rcps_ci_hi
+  text: 0.187] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ssa35_baseline_unet3d_ET_crc_mean_miss_rate
+  text: 0.135 [0.098, 0.183] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_baseline_unet3d_ET_crc_ci_lo
+  text: 0.098, 0.183] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ssa35_baseline_unet3d_ET_crc_ci_hi
+  text: 0.183] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ssa35_baseline_unet3d_ET_rcps_mean_miss_rate
+  text: 0.103 [0.070, 0.147] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_baseline_unet3d_ET_rcps_ci_lo
+  text: 0.070, 0.147] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ssa35_baseline_unet3d_ET_rcps_ci_hi
+  text: 0.147] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ssa35_nnunet_gatea_WT_crc_mean_miss_rate
+  text: 0.123 [0.106, 0.142] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_nnunet_gatea_WT_crc_ci_lo
+  text: 0.106, 0.142] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ssa35_nnunet_gatea_WT_crc_ci_hi
+  text: 0.142] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ssa35_nnunet_gatea_WT_rcps_mean_miss_rate
+  text: 0.097 [0.081, 0.115] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_nnunet_gatea_WT_rcps_ci_lo
+  text: 0.081, 0.115] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ssa35_nnunet_gatea_WT_rcps_ci_hi
+  text: 0.115] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ssa35_nnunet_gatea_TC_crc_mean_miss_rate
+  text: 0.195 [0.136, 0.269] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_nnunet_gatea_TC_crc_ci_lo
+  text: 0.136, 0.269] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ssa35_nnunet_gatea_TC_crc_ci_hi
+  text: 0.269] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ssa35_nnunet_gatea_TC_rcps_mean_miss_rate
+  text: 0.150 [0.093, 0.223] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_nnunet_gatea_TC_rcps_ci_lo
+  text: 0.093, 0.223] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ssa35_nnunet_gatea_TC_rcps_ci_hi
+  text: 0.223] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ssa35_nnunet_gatea_ET_crc_mean_miss_rate
+  text: 0.186 [0.133, 0.254] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_nnunet_gatea_ET_crc_ci_lo
+  text: 0.133, 0.254] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ssa35_nnunet_gatea_ET_crc_ci_hi
+  text: 0.254] V
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ssa35_nnunet_gatea_ET_rcps_mean_miss_rate
+  text: 0.116 [0.071, 0.178] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ssa35_nnunet_gatea_ET_rcps_ci_lo
+  text: 0.071, 0.178] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ssa35_nnunet_gatea_ET_rcps_ci_hi
+  text: 0.178] I
+  claim: C42
+  file: results/lockbox_apply/lockbox_ssa35/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ucsf_neurovision_WT_crc_mean_miss_rate
+  text: 0.095 [0.080, 0.112] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_neurovision_WT_crc_ci_lo
+  text: 0.080, 0.112] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ucsf_neurovision_WT_crc_ci_hi
+  text: 0.112] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ucsf_neurovision_WT_rcps_mean_miss_rate
+  text: 0.080 [0.066, 0.096] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_neurovision_WT_rcps_ci_lo
+  text: 0.066, 0.096] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ucsf_neurovision_WT_rcps_ci_hi
+  text: 0.096] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ucsf_neurovision_TC_crc_mean_miss_rate
+  text: 0.139 [0.103, 0.179] V
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_neurovision_TC_crc_ci_lo
+  text: 0.103, 0.179] V
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ucsf_neurovision_TC_crc_ci_hi
+  text: 0.179] V
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ucsf_neurovision_TC_rcps_mean_miss_rate
+  text: 0.120 [0.084, 0.160] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_neurovision_TC_rcps_ci_lo
+  text: 0.084, 0.160] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ucsf_neurovision_TC_rcps_ci_hi
+  text: 0.160] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ucsf_neurovision_ET_crc_mean_miss_rate
+  text: 0.082 [0.060, 0.107] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_neurovision_ET_crc_ci_lo
+  text: 0.060, 0.107] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ucsf_neurovision_ET_crc_ci_hi
+  text: 0.107] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ucsf_neurovision_ET_rcps_mean_miss_rate
+  text: 0.057 [0.036, 0.081] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_neurovision_ET_rcps_ci_lo
+  text: 0.036, 0.081] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ucsf_neurovision_ET_rcps_ci_hi
+  text: 0.081] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: neurovision
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ucsf_baseline_unet3d_WT_crc_mean_miss_rate
+  text: 0.086 [0.071, 0.103] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_baseline_unet3d_WT_crc_ci_lo
+  text: 0.071, 0.103] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ucsf_baseline_unet3d_WT_crc_ci_hi
+  text: 0.103] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ucsf_baseline_unet3d_WT_rcps_mean_miss_rate
+  text: 0.068 [0.054, 0.085] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_baseline_unet3d_WT_rcps_ci_lo
+  text: 0.054, 0.085] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ucsf_baseline_unet3d_WT_rcps_ci_hi
+  text: 0.085] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ucsf_baseline_unet3d_TC_crc_mean_miss_rate
+  text: 0.126 [0.093, 0.162] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_baseline_unet3d_TC_crc_ci_lo
+  text: 0.093, 0.162] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ucsf_baseline_unet3d_TC_crc_ci_hi
+  text: 0.162] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ucsf_baseline_unet3d_TC_rcps_mean_miss_rate
+  text: 0.103 [0.071, 0.139] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_baseline_unet3d_TC_rcps_ci_lo
+  text: 0.071, 0.139] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ucsf_baseline_unet3d_TC_rcps_ci_hi
+  text: 0.139] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ucsf_baseline_unet3d_ET_crc_mean_miss_rate
+  text: 0.081 [0.061, 0.104] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_baseline_unet3d_ET_crc_ci_lo
+  text: 0.061, 0.104] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ucsf_baseline_unet3d_ET_crc_ci_hi
+  text: 0.104] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ucsf_baseline_unet3d_ET_rcps_mean_miss_rate
+  text: 0.066 [0.047, 0.088] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_baseline_unet3d_ET_rcps_ci_lo
+  text: 0.047, 0.088] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ucsf_baseline_unet3d_ET_rcps_ci_hi
+  text: 0.088] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ucsf_nnunet_gatea_WT_crc_mean_miss_rate
+  text: 0.075 [0.062, 0.089] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_nnunet_gatea_WT_crc_ci_lo
+  text: 0.062, 0.089] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ucsf_nnunet_gatea_WT_crc_ci_hi
+  text: 0.089] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ucsf_nnunet_gatea_WT_rcps_mean_miss_rate
+  text: 0.059 [0.047, 0.073] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_nnunet_gatea_WT_rcps_ci_lo
+  text: 0.047, 0.073] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ucsf_nnunet_gatea_WT_rcps_ci_hi
+  text: 0.073] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: WT
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ucsf_nnunet_gatea_TC_crc_mean_miss_rate
+  text: 0.109 [0.080, 0.142] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_nnunet_gatea_TC_crc_ci_lo
+  text: 0.080, 0.142] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ucsf_nnunet_gatea_TC_crc_ci_hi
+  text: 0.142] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ucsf_nnunet_gatea_TC_rcps_mean_miss_rate
+  text: 0.086 [0.058, 0.116] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_nnunet_gatea_TC_rcps_ci_lo
+  text: 0.058, 0.116] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ucsf_nnunet_gatea_TC_rcps_ci_hi
+  text: 0.116] I
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: ho_lockbox_ucsf_nnunet_gatea_ET_crc_mean_miss_rate
+  text: 0.063 [0.047, 0.081] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_nnunet_gatea_ET_crc_ci_lo
+  text: 0.047, 0.081] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_lo
+- id: ho_lockbox_ucsf_nnunet_gatea_ET_crc_ci_hi
+  text: 0.081] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: crc
+  column: ci_hi
+- id: ho_lockbox_ucsf_nnunet_gatea_ET_rcps_mean_miss_rate
+  text: 0.040 [0.027, 0.056] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: mean_miss_rate
+- id: ho_lockbox_ucsf_nnunet_gatea_ET_rcps_ci_lo
+  text: 0.027, 0.056] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_lo
+- id: ho_lockbox_ucsf_nnunet_gatea_ET_rcps_ci_hi
+  text: 0.056] H
+  claim: C43
+  file: results/lockbox_apply/lockbox_ucsf/realised.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    region: ET
+    alpha: 0.1
+    guarantee: rcps
+  column: ci_hi
+- id: os_t_nn
+  text: 0.046 to 0.072
+  claim: C46
+  file: results/conformal_two_sided/one_sided.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    variant: all
+  column: over
+- id: os_t_bl
+  text: 0.072 on BraTS
+  claim: C46
+  file: results/conformal_two_sided/one_sided.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    variant: all
+  column: over
+- id: os_u_nv
+  text: 0.166, 0.286
+  claim: C46
+  file: results/conformal_two_sided/one_sided.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: over
+- id: os_u_nn
+  text: 0.286 and 0.341
+  claim: C46
+  file: results/conformal_two_sided/one_sided.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: over
+- id: os_u_bl
+  text: 0.341 on UCSF
+  claim: C46
+  file: results/conformal_two_sided/one_sided.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    variant: all
+  column: over
+- id: ld0_nv
+  text: 0.051, 0.038
+  claim: C46
+  file: results/conformal_two_sided/ladder.csv
+  decimals: 3
+  where:
+    model: neurovision
+    kind: none
+    severity: 0
+    region: WT
+  column: over_mean
+- id: ld0_nn
+  text: 0.038 and 0.060
+  claim: C46
+  file: results/conformal_two_sided/ladder.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    kind: none
+    severity: 0
+    region: WT
+  column: over_mean
+- id: ld0_bl
+  text: 0.060 to 0.162
+  claim: C46
+  file: results/conformal_two_sided/ladder.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    kind: none
+    severity: 0
+    region: WT
+  column: over_mean
+- id: ld4_nv
+  text: 0.162, 0.117
+  claim: C46
+  file: results/conformal_two_sided/ladder.csv
+  decimals: 3
+  where:
+    model: neurovision
+    kind: thick_slice
+    severity: 4
+    region: WT
+  column: over_mean
+- id: ld4_nn
+  text: 0.117 and 0.192
+  claim: C46
+  file: results/conformal_two_sided/ladder.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    kind: thick_slice
+    severity: 4
+    region: WT
+  column: over_mean
+- id: ld4_bl
+  text: 0.192 at level 4
+  claim: C46
+  file: results/conformal_two_sided/ladder.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    kind: thick_slice
+    severity: 4
+    region: WT
+  column: over_mean
+- id: arch_c1_lo
+  text: '[0.0143, 0.0432]'
+  claim: C1
+  file: results/compare_family/c1_headline/family.csv
+  decimals: 4
+  where:
+    cohort: test
+    metric: dice_ET
+  column: ci_lo
+- id: arch_c1_hi
+  text: 0.0432] on all
+  claim: C1
+  file: results/compare_family/c1_headline/family.csv
+  decimals: 4
+  where:
+    cohort: test
+    metric: dice_ET
+  column: ci_hi
+- id: arch_s43
+  text: $+0.0247$
+  claim: C1
+  file: results/compare_family/multiseed_a1_headline_seed43/family.csv
+  decimals: 4
+  sign: true
+  where:
+    cohort: test
+    metric: dice_ET
+  column: improvement
+- id: arch_s43_lo
+  text: '[0.0116, 0.0420]'
+  claim: C1
+  file: results/compare_family/multiseed_a1_headline_seed43/family.csv
+  decimals: 4
+  where:
+    cohort: test
+    metric: dice_ET
+  column: ci_lo
+- id: arch_s43_hi
+  text: 0.0420])
+  claim: C1
+  file: results/compare_family/multiseed_a1_headline_seed43/family.csv
+  decimals: 4
+  where:
+    cohort: test
+    metric: dice_ET
+  column: ci_hi
+- id: arch_nn
+  text: 0.0170 [0.0069
+  claim: C29
+  file: results/compare_family/gatea/family.csv
+  decimals: 4
+  scale: -1.0
+  where:
+    cohort: test_nv_minus_nnunet
+    metric: dice_ET
+  column: improvement
+- id: arch_nn_lo
+  text: 0.0069, 0.0309]
+  claim: C29
+  file: results/compare_family/gatea/family.csv
+  decimals: 4
+  scale: -1.0
+  where:
+    cohort: test_nv_minus_nnunet
+    metric: dice_ET
+  column: ci_hi
+- id: arch_nn_hi
+  text: 0.0309], and
+  claim: C29
+  file: results/compare_family/gatea/family.csv
+  decimals: 4
+  scale: -1.0
+  where:
+    cohort: test_nv_minus_nnunet
+    metric: dice_ET
+  column: ci_lo
+- id: dicom_atlas
+  text: 0.23 when scored
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: atlas
+  column: value
+- id: dicom_carried
+  text: 0.40 against
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: carried
+  column: value
+- id: dicom_over
+  text: 0.79 with
+  claim: C25
+  file: results/real_dicom_v2/e3_table.csv
+  decimals: 2
+  where:
+    row: p_accepted_and_usable
+    column: overridden
+  column: value

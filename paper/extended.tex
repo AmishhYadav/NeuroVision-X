@@ -1,0 +1,51 @@
+% Extended report, archived with the code (was the supplement until 2026-12-22). JBHI counts supplementary
+% material inside its 14-page limit, so the submitted supplement is now the short supplement.tex.
+% It is the full-length text the condensed main text (main.tex, paper/main_text/) was cut from, plus
+% Appendices A-D. Every number here is audited by its registry in paper/number_registry/ (files named
+% after the section, e.g. 05_results.yaml). Build: make -C paper extended.
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+% Numbering: sections E-I, E-II, ...; tables and figures E-I, E-1, ... (the appendices
+% reset tables to A-I, B-I, ... themselves).
+\renewcommand{\thesection}{E-\Roman{section}}
+\renewcommand{\thetable}{E-\Roman{table}}
+\renewcommand{\thefigure}{E-\arabic{figure}}
+
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+
+\title{Extended report: Where a conformal guarantee breaks: acquisition, population and label-definition change around a brain-tumour segmentation model}
+
+\author{Amish Yadav}
+
+\markboth{Extended report, archived with the code}%
+{Yadav: Where a conformal guarantee breaks (extended report)}
+
+\maketitle
+
+\noindent This report holds the full-length text from which the paper and its supplement were condensed: extended related work (\ref{sec:related}), setting (\ref{sec:setting}), methods with every decision rule, results including the end-to-end error budget, the second definition of a usable mask and the remaining real-DICOM endpoints, discussion including the architecture study's summary, and the complete numbered limitations (\ref{sec:limitations}). Appendix~A lists every protocol with its timeline, Appendix~B reports the architecture study as a worked example, Appendix~C records engineering traps, and Appendix~D gives the full per-cell tables. The numbers are the same as in the paper; where the two differ in detail, this report is complete. Identifiers in parentheses such as (C34) refer to the rows of the project's claims record, archived with the code.
+
+\input{sections/02_related_work}
+\input{sections/03_setting}
+\input{sections/04_methods}
+\input{sections/05_results}
+\input{sections/06_discussion}
+\input{sections/07_limitations}
+
+\appendices
+\input{sections/appendix_a}
+\input{sections/appendix_b}
+\input{sections/appendix_c}
+\input{sections/appendix_d}
+
+\bibliographystyle{IEEEtran}
+\bibliography{IEEEcontrol,refs}
+
+\end{document}
