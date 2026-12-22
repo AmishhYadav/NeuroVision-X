@@ -2,7 +2,7 @@
 name: docs-writer
 description: Writes docstrings, Markdown docs, README sections, and appends run records to docs/research_docs/experiments.md. Use for documentation work, never for implementation or analysis.
 tools: Read, Write, Edit, Grep, Glob
-model: claude-sonnet-5-6
+model: sonnet
 effort: medium
 color: cyan
 ---

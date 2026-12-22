@@ -652,12 +652,39 @@ results**. They cost 3.4 GB per model per split and are rebuilt on demand.
 Results are `per_case_metrics.csv`, `summary.csv`, `eval_config.yaml` and the
 `compare_*` tables — all under 1 MB and kept permanently.
 
+### Saved logits: what exists
+
+**Saved fp16 logits, the artifact every re-scoring plan runs on** (inventory checked 2026-12-22; note
+that `neurovision`'s live directories are nested one level deeper than the others, so a
+`outputs/*/logits` glob misses them):
+
+| Run | val (187) | test (189) | SSA (60) | PED (99) |
+|---|---|---|---|---|
+| `neurovision` | `outputs/neurovision/eval_val/logits` | `outputs/neurovision/eval_test/logits` | `outputs/eval_ssa_neurovision/logits` | `outputs/eval_ped_neurovision/logits` |
+| `baseline_unet3d` | `outputs/eval_val_baseline_unet3d/logits` | `outputs/eval_test_baseline_unet3d/logits` | `outputs/eval_ssa_baseline_unet3d/logits` | `outputs/eval_ped_baseline_unet3d/logits` |
+| `neurovision_heavy_aug` | `outputs/eval_val_neurovision_heavy_aug/logits` | `outputs/eval_test_neurovision_heavy_aug/logits` | `outputs/eval_ssa_neurovision_heavy_aug/logits` | `outputs/eval_ped_neurovision_heavy_aug/logits` |
+| `neurovision_seed43` | `outputs/eval_val_neurovision_seed43/logits` | `outputs/eval_test_neurovision_seed43/logits` | `outputs/eval_ssa_neurovision_seed43/logits` | `outputs/eval_ped_neurovision_seed43/logits` |
+| nnU-Net Gate A (TTA on; W2.6, note 68) | `outputs/nnunet_gatea_probs/eval_val/logits` | `outputs/nnunet_gatea_probs/eval_test/logits` | `outputs/nnunet_gatea_probs/eval_ssa/logits` | `outputs/nnunet_gatea_probs/eval_ped/logits` |
+| `baseline_unet3d_seed43` | — | `outputs/eval_test_baseline_unet3d_seed43/logits` | `outputs/eval_ssa_baseline_unet3d_seed43/logits` | `outputs/eval_ped_baseline_unet3d_seed43/logits` |
+| `capacity_control_unet3d_r2` | — | `outputs/eval_test_capacity_control_r2/logits` | — | — |
+| `ablation_content_only_gate` | — | — | — | — |
+| `capacity_control` (original) | — | — | — | — |
+
+Also saved: `outputs/eval_ft_*`, `outputs/eval_d2_heldout_*`, `outputs/eval_pooled_test_neurovision_pooled` and
+`outputs/lockbox_{ssa35,ucsf}/eval_*`, each with a `logits/` directory.
+
+About 91 GB by `du` for every `logits/` directory under `outputs/` (2026-12-22). Check free space with `df -h` before a
+large pull or run. The "What was deleted" lists below say what each disk reclaim removed. The five
+rows with all four splits mean lesion-wise re-scoring and the whole conformal phase need **zero inference**.
+`ablation_content_only_gate` has no saved volume artifact at all but its checkpoint survives, so it costs one CPU pass
+per split to bring back: ~4.5 h for test at the measured ~1.4 min/case.
+
 ### Rebuild commands
 
 | Artifact | Rebuild command | Cost |
 |---|---|---|
 | `predictions/` | Reconstruct from `logits/` via `postprocess_logits`, using that run's own `eval_config.yaml` | Verified exact: recomputed test Dice reproduced the published `summary.csv` value to a delta of 0 (ET 0.870859 vs 0.870859) |
-| `logits/` | `scripts/evaluate.py` with `save_logits` enabled, on the Mac CPU | ~15 cases/min → ~25 min for a 189-case split. Requires the run's checkpoint to still exist |
+| `logits/` | `scripts/evaluate.py` with `save_logits` enabled, on the Mac CPU | ~1.4 min/case → ~4.5 h for a 189-case split (note 48). Requires the run's checkpoint to still exist |
 | `uncertainty/` | `scripts/evaluate.py` with `inference.mc_dropout.enabled=true` | 48 s/case on the Mac CPU at N=10 → ~2.5 h for a 189-case split |
 | `outputs/burden_*` | `scripts/burden.py` | Cheap CPU regeneration from predictions |
 | `outputs/localize_*` | `scripts/localize.py` | Cheap CPU regeneration from predictions |
@@ -734,7 +761,7 @@ and whose checkpoint (where one is needed to rebuild) still exists.
 | `outputs/kaggle_upload/` | 0 GB real | Hard-link tree of `data/preprocessed/brats` (same inodes), staged for the upload that already happened. `data/preprocessed/brats` untouched — 1,253 entries after deletion | — |
 
 **Kept on purpose:** all eight `logits/` directories (~19 GB — the re-scoring
-artifact from the table in `CLAUDE.md`), the three surviving checkpoints, the
+artifact, listed under "Saved logits" above), the three surviving checkpoints, the
 irreplaceable `outputs/eval_test/predictions`, and `outputs/conformal/*/curves.npz`.
 
 ### What was deleted on 2026-09-27, and why

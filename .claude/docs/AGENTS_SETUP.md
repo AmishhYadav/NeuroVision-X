@@ -43,7 +43,7 @@ The agent files are the source of truth for what each agent does.
 
 ## Two ways the model gets set, and why both
 
-**1. `model: claude-sonnet-5-6` in each agent's frontmatter.** The documented per-agent setting.
+**1. `model: sonnet` in each agent's frontmatter.** The documented per-agent setting. The alias follows the current Sonnet, so a new release needs no edit here.
 
 **2. `CLAUDE_CODE_SUBAGENT_MODEL: "sonnet"` in `.claude/settings.json`.** The environment variable sits at the top of the resolution order — above the per-invocation parameter and above frontmatter — so it forces every subagent onto Sonnet regardless of what anything else says. `sonnet` is an alias for the current Sonnet; on 2026-12-22 it resolved to `claude-sonnet-5-6`.
 

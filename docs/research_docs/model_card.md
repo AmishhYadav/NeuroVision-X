@@ -257,7 +257,7 @@ Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not
 | Artifact | Where |
 |---|---|
 | Deployed checkpoint | `outputs/neurovision/checkpoints/best.pt` |
-| Saved fp16 logits (val / test / SSA / PED) | the table in `CLAUDE.md`; every re-scoring runs off these with zero inference |
+| Saved fp16 logits (val / test / SSA / PED) | the table in `reproducibility.md` §11; every re-scoring runs off these with zero inference |
 | Exact rebuild commands | `docs/research_docs/reproducibility.md` (§5 for the clinical demo) |
 | Every measured result | `docs/research_docs/experiments.md`, notes 1–77 |
 | What may be asserted | `docs/research_docs/claims_and_evidence.md` |

@@ -2,7 +2,7 @@
 
 Project instructions for Claude Code. Read this before doing anything in this repo.
 
-**This file is deliberately short.** The long-form records live where they belong:
+**The long-form records live where they belong**, not in this file:
 
 | File | What it holds |
 |---|---|
@@ -44,14 +44,15 @@ models violate 7 of 12 shifted WT/TC cells; nnU-Net is lower in 6/6 PED cells bu
 
 **Not** "fails in proportion to the shift" — the 2026-09-26 wording. Three cohorts cannot order
 shifts by size, and the largest failure (PED tumour core) is mostly a label-definition mismatch.
-Retired until the severity ladder (`MasterPlan.md` W3.2) measures it.
+The severity ladder (`MasterPlan.md` W3.2, note 71, C36) found graded degradation only for some
+synthetic corruptions; it does not order SSA and PED by shift size, so this wording stays retired.
 
 **Not** "safe to deploy on data it was not trained on" — that was the Milestone 4 thesis and note 47
 refuted it (paediatric silent-failure rate 49.5%; the gate is nearly inert on SSA).
 **Not** "reliability, not raw accuracy" — that was the Milestone 1–3 framing and the data refuted it.
 **Not** a SOTA architecture claim — the founding hypothesis returned a pre-registered null.
 
-**What this is for:** a college course project (semester demo + report, late Nov 2026), then the
+**What this is for:** a college course project (semester demo and report delivered 2026-11-24), then the
 author's capstone (summer 2027), plus a journal paper (working target: IEEE JBHI).
 Not a product, not deployed, not for clinical use.
 
@@ -62,8 +63,8 @@ Prefer clear code over clever code.
 
 ## Orchestration model
 
-**You (the main session) are the architect and the reviewer, not the typist.** Subagents write;
-you review and verify everything they return.
+**You (the main session) design, review and verify.** Subagents write whole modules; you make small
+changes yourself, and you check everything a subagent returns.
 
 | Do yourself | Delegate |
 |---|---|
@@ -125,8 +126,7 @@ understand each piece.
 | Kaggle GPU (fallback) | Same role, rationed and session-capped; keep configs runnable there |
 
 If it can run on a CPU, it does not belong in a GPU session. Deterministic evaluation measures **~1.4 min/case** on the M4 at `sw_batch_size=1` — all 189 test
-cases in ~4.5 h (measured 2026-09-20, note 48; the old "~15 cases/min / 25 minutes" figure here was
-wrong by two orders of magnitude and made a healthy run look stalled). Only checkpoints and logs cross the wire
+cases in ~4.5 h (measured 2026-09-20, note 48). Only checkpoints and logs cross the wire
 back from the GPU box; not `predictions/` or `uncertainty/`, which are caches and are cheaper to
 rebuild locally. Pull `logits/` only when rebuilding them on the Mac would cost more than the transfer
 (as for the D3 fine-tunes, `reproducibility.md` §12).
@@ -203,8 +203,8 @@ package's `__init__.py` for the decorator to run.
 - **One module at a time.** No large multi-file implementations in a single turn, even via subagents.
 - After each module: what it does, how to run its test, what I should verify by eye.
 - **Explain delegated code back to me.** A subagent wrote it; I still have to understand it.
-- If a design decision has a real trade-off, say so and give a recommendation rather than silently
-  picking.
+- If a design decision has a real trade-off, pick the best option, act on it, and tell me what the
+  trade-off was. Stop only for steps that only I can take, or that a constraint above says to ask about.
 - If something I ask for conflicts with a constraint above, say so instead of doing it.
 - Sanity-check anything touching memory (models, batch sizes, caching) against the VRAM budget first.
 
@@ -213,7 +213,7 @@ package's `__init__.py` for the decorator to run.
 ## Current status — 2026-12-22
 
 **The live plan is `docs/research/MasterPlan.md`; its board is §B5.** Why it replaced the Milestone 5
-plan: `docs/research_docs/project_review_2026-11-15.md`. Short status: `status_2026-11-15.md`.
+plan: `docs/research_docs/project_review_2026-11-15.md`. Short status: `docs/research_docs/status_2026-11-15.md`.
 GPU sessions are logged in `docs/research_docs/gpu_ledger.md`, never in the board.
 
 **Results are tracked.** `results/` mirrors the small files of `outputs/` (`scripts/sync_results.py`,
@@ -256,7 +256,7 @@ molecular panel, DICOM-SEG and zip export. A `"refused"` job is a successful out
 http://localhost:8000. Seven ready-made uploads with expected outcomes: `data/test_uploads/` (local only, RSNA terms;
 rebuild with `scripts/make_test_uploads.py`).
 
-**Open author actions:** P0.7 twin eyeball done 2026-12-03 (OK). The Kaggle RSNA-MICCAI rules
+**Closed author actions:** P0.7 twin eyeball done 2026-12-03 (OK). The Kaggle RSNA-MICCAI rules
 are accepted (2026-09-26); T0.4 CLOSED 2026-12-07 as superseded — its question (clinical vs research
 preprocessing on the same BraTS patient) was answered at scale by P1.2 (note 55, 40 studies) and W3.4
 (note 75, 90 studies); its own pilot case 00000 was refused at input QC.
@@ -274,30 +274,14 @@ not a deployment candidate), plus four others
 (`outputs/ablation_content_only_gate/checkpoints/checkpoints/best.pt`, epoch 79, val dice_mean
 0.8933, verified loadable 2026-08-23), and `neurovision_heavy_aug`
 (`outputs/neurovision_heavy_aug/checkpoints/best.pt`, epoch 79, val dice_mean 0.89375, D0's arm —
-note 48, verdict NULL, so it is a measurement and never a deployment candidate). Only `capacity_control` is permanently lost, and it has
-neither predictions, logits nor checkpoint — so **no capacity-control number can ever be re-scored
-under a new metric.**
+note 48, verdict NULL, so it is a measurement and never a deployment candidate). The original `capacity_control` is
+permanently lost: no predictions, logits or checkpoint, so its own numbers can never be re-scored under a new metric.
+Its rerun can (`capacity_control_unet3d_r2`, note 60: checkpoint and test logits are on disk).
 
-**Saved fp16 logits, the artifact every re-scoring plan runs on** (inventory taken 2026-08-23; note
-that `neurovision`'s live directories are nested one level deeper than the others, so a
-`outputs/*/logits` glob misses them):
-
-| Run | val (187) | test (189) | SSA (60) | PED (99) |
-|---|---|---|---|---|
-| `neurovision` | `outputs/neurovision/eval_val/logits` | `outputs/neurovision/eval_test/logits` | `outputs/eval_ssa_neurovision/logits` | `outputs/eval_ped_neurovision/logits` |
-| `baseline_unet3d` | `outputs/eval_val_baseline_unet3d/logits` | `outputs/eval_test_baseline_unet3d/logits` | `outputs/eval_ssa_baseline_unet3d/logits` | `outputs/eval_ped_baseline_unet3d/logits` |
-| `neurovision_heavy_aug` | — | `outputs/eval_test_neurovision_heavy_aug/logits` | `outputs/eval_ssa_neurovision_heavy_aug/logits` | `outputs/eval_ped_neurovision_heavy_aug/logits` |
-| `neurovision_seed43` | — | `outputs/eval_test_neurovision_seed43/logits` | `outputs/eval_ssa_neurovision_seed43/logits` | `outputs/eval_ped_neurovision_seed43/logits` |
-| nnU-Net Gate A (TTA on; W2.6, note 68) | `outputs/nnunet_gatea_probs/eval_val/logits` | `outputs/nnunet_gatea_probs/eval_test/logits` | `outputs/nnunet_gatea_probs/eval_ssa/logits` | `outputs/nnunet_gatea_probs/eval_ped/logits` |
-| `ablation_content_only_gate` | — | — | — | — |
-| `capacity_control` | — | — | — | — |
-
-~31 GB in total (D0 and D1 each added ~6 GB). Check free space with `df -h` before a large pull or
-run. The last reclaim was 2026-09-15 (`docs/research_docs/reproducibility.md` §11 lists
-exactly what went — every `ambiguity_*` and MC `uncertainty/` cache, `nnunet_raw`, `data/raw`). Both
-complete rows mean lesion-wise re-scoring and the whole conformal phase need **zero inference**. `ablation_content_only_gate` has no saved volume artifact at all but
-its checkpoint survives, so it costs one CPU pass per split to bring back — at the measured ~1.4 min/case that is ~4.5 h for
-test, not the 15 minutes this file used to claim.
+**Saved fp16 logits, the artifact every re-scoring plan runs on:** the table of what exists, per run and split, is in
+`docs/research_docs/reproducibility.md` §11. All four splits exist for `neurovision`, `baseline_unet3d`,
+`neurovision_heavy_aug`, `neurovision_seed43` and nnU-Net, so lesion-wise re-scoring and the whole conformal phase need
+**zero inference**. Check free space with `df -h` before a large pull or run.
 
 Two traps in that table. `outputs/eval_test` is **not** `neurovision` — it is the superseded
 200-epoch/96³ U-Net (ET 0.8587), and it is the only directory holding `predictions/` rather than
