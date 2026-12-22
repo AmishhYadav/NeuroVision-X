@@ -632,7 +632,7 @@ force.
 | 08-23 | **Binding.** `claims_and_evidence.md` is the gate: a claim not in it does not go in the paper | Eight negatives make it easy to write around them |
 | 08-23 | **Binding.** New dependencies isolated in `requirements-analysis.txt` / `requirements-clinical.txt`; root `requirements.txt` unchanged | Keep the Kaggle training environment clean |
 | 08-23 | **Binding.** Additive only — a new feature must not move a published number (tested by frame equality) | Protects every published row |
-| 12-22 | **Binding (author).** When subagents are used, the main session does the review and the verification itself; `code-reviewer` and `test-runner` run only when the author asks for them. New modules and substantial refactors still go to `py-implementer` from a spec, one at a time; small fixes are made directly. Still explained back to the author | A subagent's report is a claim to check, not a result |
+| 12-22 | **Binding (author).** When subagents are used, the main session does the review and the verification itself; the `code-reviewer` and `test-runner` agents were removed the same day. New modules and substantial refactors still go to `py-implementer` from a spec, one at a time; small fixes are made directly. Still explained back to the author | A subagent's report is a claim to check, not a result |
 
 ### Research direction
 

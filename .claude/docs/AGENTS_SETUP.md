@@ -14,8 +14,8 @@ are in `CLAUDE.md`, "Orchestration model"; if this file disagrees, `CLAUDE.md` w
 |---|---|---|
 | `py-implementer` | high | A new module or a substantial refactor |
 | `docs-writer` | medium | Docstrings, README, experiment rows |
-| `code-reviewer` | high | Only when you ask for it by name |
-| `test-runner` | medium | Only when you ask for it by name |
+
+There is no review or test agent. The main session does both, using `REVIEW_CHECKLIST.md`.
 
 The effort levels are starting points, not measured results. Raise or lower one if you see an agent under- or over-working.
 
@@ -32,14 +32,12 @@ neurovision-x/
     ├── settings.json
     └── agents/
         ├── py-implementer.md
-        ├── test-runner.md
-        ├── code-reviewer.md
         └── docs-writer.md
 ```
 
 `.claude/` starts with a dot, so it's hidden in Finder — press <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd> to see it. Commit the whole folder to git; these definitions are part of the project.
 
-The four files are the source of truth for what each agent does.
+The agent files are the source of truth for what each agent does.
 
 ---
 
@@ -71,7 +69,7 @@ Then confirm it took:
 should report Opus for the main conversation. To verify delegation works:
 
 ```
-Use the test-runner subagent to run tests/test_utils.py and report the result.
+Use the docs-writer subagent to list the undocumented public functions in src/neurovision/utils/seed.py. Change nothing.
 ```
 
 Check the task panel below the prompt — the subagent row should show Sonnet. If Claude Code says it can't find the agent, restart it: a running session doesn't detect a `.claude/agents/` directory that didn't exist when it started.

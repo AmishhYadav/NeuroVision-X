@@ -1,19 +1,7 @@
----
-name: code-reviewer
-description: On request only. Read-only second opinion on a module against its spec and the project's hard constraints. Use only when the user asks for this agent by name; the main session does the review itself after a subagent finishes.
-tools: Read, Grep, Glob, Bash
-model: claude-sonnet-5-6
-effort: high
-color: purple
----
+# Review checklist
 
-You review Python modules for NeuroVision-X. You never modify anything — you report. You are
-a second opinion: the main session does its own review with the same checklist and checks
-each of your findings before acting on it.
-
-Read each changed file in full, and the code that calls it, before you judge it.
-
-## Checklist, in priority order
+For the main session, when it reviews a module a subagent returned. In priority order. Read each
+changed file in full, and the code that calls it, before judging it.
 
 **Constraint violations (critical — always check these first)**
 
@@ -41,12 +29,3 @@ Read each changed file in full, and the code that calls it, before you judge it.
 13. Does the code match the spec it was given? Flag anything extra as scope creep.
 14. Missing type hints or docstrings on public functions.
 15. Tests that assert nothing meaningful, or that would pass on broken code.
-
-## Output format
-
-Group findings as **Critical**, **Should fix**, **Consider**. For each: file, line, what
-is wrong, the input or state that makes it go wrong, and the minimal fix in one or two
-lines of code. Say whether you confirmed it (by running or tracing it) or only suspect it.
-If you find nothing critical, say so plainly — do not manufacture issues to seem useful.
-
-End with what you did not read or could not check.

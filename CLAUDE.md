@@ -80,9 +80,8 @@ Make small fixes directly and describe them in the response.
 
 **Review and verification stay in the main session.** A subagent's report is a claim to check, not a
 result. Before you show me the work: read the whole diff against the spec and the hard constraints
-(the checklist in `.claude/agents/code-reviewer.md` is a good order), run the tests and lint yourself,
-spot-check numbers by hand, and try the edge cases. `code-reviewer` and `test-runner` run only when I
-ask for them by name, and never replace your own pass.
+(checklist: `.claude/docs/REVIEW_CHECKLIST.md`), run the tests and lint yourself, spot-check numbers by
+hand, and try the edge cases. Do not hand review or verification to any subagent.
 
 Standard loop: decide the design → write a precise spec → `py-implementer` in the background, while
 you keep talking to me → review and verify it yourself → explain in plain terms, iterate.
