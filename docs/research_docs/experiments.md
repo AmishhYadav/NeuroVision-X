@@ -2143,64 +2143,6 @@ sessions by resume is still ONE row — sum the GPU hours.
     summary.csv, run_meta.json}` (re-run after the review fixes: byte-identical
     verdicts and risks).
 
-80. **WHICH MODEL SHOULD THE TOOL RUN? `neurovision` STAYS. nnU-Net MARKS A TUMOUR
-    CORE IN 53 OF 71 UCSF PATIENTS WHOSE REFERENCE HAS NONE (2026-12-22,
-    EXPLORATORY, no registration).**
-    Rule written before any ensemble was scored:
-    `protocols/model_choice_protocol.md` (`2d18de6`). Saved logits only, no
-    inference. Results `results/model_choice/`.
-
-    **Head to head, mean Dice WT / TC / ET** (`neurovision` then nnU-Net, both
-    from saved logits through the project's post-processing, so nnU-Net's test
-    ET reads 0.8881 here and 0.8879 in note 61):
-
-        BraTS test  (189)  0.9321 / 0.9161 / 0.8709   0.9424 / 0.9246 / 0.8881
-        UCSF-PDGM   (235)  0.9154 / 0.7911 / 0.8193   0.9274 / 0.6802 / 0.6849
-        SSA          (60)  0.8959 / 0.7846 / 0.7784   0.9198 / 0.8091 / 0.7622
-        SSA lockbox  (34)  0.9062 / 0.8340 / 0.8028   0.9333 / 0.8714 / 0.8347
-        PED          (99)  0.8490 / 0.4394 / 0.5634   0.8913 / 0.4866 / 0.5781
-
-    nnU-Net is ahead in 13 of 15 cells. The exceptions are SSA ET (inconclusive)
-    and the two large ones, UCSF TC (-0.111 [-0.157, -0.067]) and ET (-0.134
-    [-0.185, -0.086]).
-
-    **Why UCSF reverses.** 71 of 235 patients have no tumour core in the
-    reference and 75 have no enhancing tumour (all 71 are grade 2-3, note 79).
-    Dice for such a case is 1 if the model also draws nothing and 0 otherwise.
-
-        model             core drawn    over 1 cm3   median volume
-        neurovision        24 of 71          7         0.21 cm3
-        baseline_unet3d    60 of 71         39         1.93 cm3
-        nnU-Net            53 of 71         36         4.69 cm3
-
-    Every patient with a false core from `neurovision` also has one from
-    nnU-Net (29 have one from nnU-Net only). False enhancing tumour: 17 of 75
-    against 51 of 75. On patients who do have a core nnU-Net is still ahead (TC
-    0.8650 against 0.8469).
-
-    **Two readings, not separated.** (a) Training contained almost no such
-    patients: 6 of 875 training cases have no core and 26 no ET; val has 0 and
-    2, test 0 and 5. In-distribution testing could not have shown this. (b)
-    Label convention: over 98% of each model's false-core volume lies inside
-    the reference tumour, and most of nnU-Net's is non-enhancing (its false ET
-    has a median of only 0.23 cm3). BraTS counts solid non-enhancing tumour as
-    core, so part of this may be UCSF annotators calling the same tissue
-    oedema. It is not all convention, because an enhancing label on a patient
-    with no enhancement is wrong under either one.
-
-    **Why the paper should care.** The registered miss-rate bound cannot see
-    this. nnU-Net has the best UCSF TC miss rate of the three (0.109,
-    inconclusive) and `neurovision` the worst (0.139, VIOLATED), while on
-    patients with no core the order is reversed. Those 71 patients are excluded
-    from the bound by the registered convention, because a miss rate is
-    undefined without a reference. It is the first example in this project of
-    the one-sidedness on real patients rather than on synthetic thick slices.
-
-    **Decision.** `neurovision` is the only eligible candidate and stays
-    deployed. VETO (nnU-Net's mask, core and ET removed when `neurovision` sees
-    no core) scores best, 0.8674 against 0.8539, and misses the floor by 0.007
-    on UCSF ET. Not adopted; it needs a cohort nobody has read. Claim C44.
-
 ---
 
 ## Planned
@@ -4115,3 +4057,100 @@ evidence about the setup, and forgetting it means repeating it.
     / 0.321 (`neurovision` / baseline / nnU-Net), against 0.070 / 0.070 / 0.065
     on 136 grade-4 cases, all of whose intervals lie below α. All 71 empty TC
     references are grade 2–3. Descriptive, no test; a lead, not a claim.
+
+80. **WHICH MODEL SHOULD THE TOOL RUN? `neurovision` STAYS. nnU-Net MARKS A TUMOUR
+    CORE IN 53 OF 71 UCSF PATIENTS WHOSE REFERENCE HAS NONE (2026-12-22,
+    EXPLORATORY, no registration).**
+    Rule written before any ensemble was scored:
+    `protocols/model_choice_protocol.md` (`2d18de6`). Saved logits only, no
+    inference. Results `results/model_choice/`.
+
+    **Head to head, mean Dice WT / TC / ET** (`neurovision` then nnU-Net, both
+    from saved logits through the project's post-processing, so nnU-Net's test
+    ET reads 0.8881 here and 0.8879 in note 61):
+
+        BraTS test  (189)  0.9321 / 0.9161 / 0.8709   0.9424 / 0.9246 / 0.8881
+        UCSF-PDGM   (235)  0.9154 / 0.7911 / 0.8193   0.9274 / 0.6802 / 0.6849
+        SSA          (60)  0.8959 / 0.7846 / 0.7784   0.9198 / 0.8091 / 0.7622
+        SSA lockbox  (34)  0.9062 / 0.8340 / 0.8028   0.9333 / 0.8714 / 0.8347
+        PED          (99)  0.8490 / 0.4394 / 0.5634   0.8913 / 0.4866 / 0.5781
+
+    nnU-Net is ahead in 13 of 15 cells. The exceptions are SSA ET (inconclusive)
+    and the two large ones, UCSF TC (-0.111 [-0.157, -0.067]) and ET (-0.134
+    [-0.185, -0.086]).
+
+    **Why UCSF reverses.** 71 of 235 patients have no tumour core in the
+    reference and 75 have no enhancing tumour (all 71 are grade 2-3, note 79).
+    Dice for such a case is 1 if the model also draws nothing and 0 otherwise.
+
+        model             core drawn    over 1 cm3   median volume
+        neurovision        24 of 71          7         0.21 cm3
+        baseline_unet3d    60 of 71         39         1.93 cm3
+        nnU-Net            53 of 71         36         4.69 cm3
+
+    Every patient with a false core from `neurovision` also has one from
+    nnU-Net (29 have one from nnU-Net only). False enhancing tumour: 17 of 75
+    against 51 of 75. On patients who do have a core nnU-Net is still ahead (TC
+    0.8650 against 0.8469).
+
+    **Two readings, not separated.** (a) Training contained almost no such
+    patients: 6 of 875 training cases have no core and 26 no ET; val has 0 and
+    2, test 0 and 5. In-distribution testing could not have shown this. (b)
+    Label convention: over 98% of each model's false-core volume lies inside
+    the reference tumour, and most of nnU-Net's is non-enhancing (its false ET
+    has a median of only 0.23 cm3). BraTS counts solid non-enhancing tumour as
+    core, so part of this may be UCSF annotators calling the same tissue
+    oedema. It is not all convention, because an enhancing label on a patient
+    with no enhancement is wrong under either one.
+
+    **Why the paper should care.** The registered miss-rate bound cannot see
+    this. nnU-Net has the best UCSF TC miss rate of the three (0.109,
+    inconclusive) and `neurovision` the worst (0.139, VIOLATED), while on
+    patients with no core the order is reversed. Those 71 patients are excluded
+    from the bound by the registered convention, because a miss rate is
+    undefined without a reference. It is the first example in this project of
+    the one-sidedness on real patients rather than on synthetic thick slices.
+
+    **Decision.** `neurovision` is the only eligible candidate and stays
+    deployed. VETO (nnU-Net's mask, core and ET removed when `neurovision` sees
+    no core) scores best, 0.8674 against 0.8539, and misses the floor by 0.007
+    on UCSF ET. Not adopted; it needs a cohort nobody has read. Claim C44.
+
+81. **CALIBRATION-DRAW CHECK (EXPLORATORY) -- 27 OF THE 33 PUBLISHED WT/TC
+    VIOLATIONS SURVIVE A DIFFERENT CALIBRATION SET; THE UCSF TUMOUR-CORE ONE
+    BECOMES INCONCLUSIVE, BY 0.0004 (2026-12-22).** Protocol (committed `92b7522`,
+    before the script): `protocols/calibration_draw_protocol.md`. Script
+    `scripts/conformal_calibration_draw.py` at `aa32cc9`, 0.4 s, saved curves
+    only. Results: `results/conformal_calibration_draw/`. Raised by the mock
+    referee (2026-12-11, point 3).
+
+    **Method.** 2,000 bootstrap resamples of the 187 validation cases, CRC
+    refitted on each, paired with 2,000 resamples of the cohort. The script
+    first reproduces every published threshold and miss rate to 1e-9, else it
+    stops. Verdict rule unchanged, percentile interval.
+
+    **Result, WT and TC on the four shifted cohorts (72 cells).** Of 33
+    published VIOLATED cells, 27 stay VIOLATED and 6 become inconclusive. The
+    27 include tumour core on PED at every α and on both BraTS-Africa sets at α
+    0.10 and 0.20, for all three models. Development cohorts only (the "7 of 12
+    per model" of C34): 21 become 18 (`neurovision` 7, baseline 5, nnU-Net 6).
+    ET: 18 of 19 stay. 5 of the 8 "holds" cells also become inconclusive. No
+    cell was unreadable (feasible in at least 99.7% of resamples).
+
+    **The six that turn:** `neurovision` UCSF TC α 0.10 (joint lower limit
+    0.0996); baseline SSA TC, PED WT and lockbox SSA TC, all α 0.05; nnU-Net PED
+    WT α 0.05 and lockbox SSA WT α 0.10. The baseline PED WT cell already turns
+    from the change of interval type (BCa to percentile), without touching the
+    calibration set.
+
+    **Reading.** With the cohort fixed, at least 97.4% of the refitted
+    thresholds still break α in every one of the 33 cells, and 100% in the UCSF
+    cell. So no violation is an artefact of an unlucky calibration set; the six
+    turn because two sources of spread add up and their margin was small. The
+    registered verdicts stand as readings of the one deployed threshold. What
+    changes is what may be said about UCSF: C43's "still VIOLATED" holds for that
+    threshold and not for the procedure.
+
+    **Checked by hand.** An independent implementation (own loop, own loader, 5
+    seeds x 4,000 resamples) gave 0.098 to 0.0998 for the UCSF cell and matched
+    four other cells within 0.002. Claim C45.

@@ -1,4 +1,36 @@
 # Number registry for paper/main_text/07_limitations.tex (condensed main text, 2026-12-03).
 # Entries carried over verbatim from the long-form registries (id prefix = source registry).
 # .venv/bin/python scripts/audit_report_numbers.py --doc paper/main_text/07_limitations.tex --registry paper/number_registry/main_07_limitations.yaml
-numbers: []
+numbers:
+- id: m7_cd_still
+  text: 27 of the 33
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: primary
+    published_verdict: VIOLATED
+    joint_verdict: VIOLATED
+  column: n_cells
+- id: m7_cd_was
+  text: 33 violated
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: primary
+    published_verdict: VIOLATED
+  column: n_cells
+  agg: sum
+- id: m7_cd_n
+  text: 187 calibration cases
+  claim: C45
+  file: results/conformal_calibration_draw/cells.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+  column: n_calibration
+

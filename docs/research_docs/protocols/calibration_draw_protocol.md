@@ -61,3 +61,13 @@ does not cover a different calibration population, another training seed or anot
 validation cases cannot repair the fact that the checkpoints were selected on that split (see
 `halftest_calibration_protocol.md`). Bootstrap resamples repeat cases, so the refitted thresholds vary a
 little differently from thresholds fitted on truly new cases.
+
+## Result (2026-12-22, run after the protocol commit `92b7522`; script at `aa32cc9`)
+
+**Primary count: 27 of 33 stay VIOLATED.** The other six become inconclusive: `neurovision` UCSF TC at 0.10
+(joint lower limit 0.0996); `baseline_unet3d` SSA TC, PED WT and lockbox SSA TC at 0.05; nnU-Net PED WT at 0.05
+and lockbox SSA WT at 0.10. ET: 18 of 19 stay. Every cell with a published threshold was readable. As expected, tumour core on
+PED and on both BraTS-Africa sets at 0.10 and 0.20 stays VIOLATED for every model, and the cells that turn are
+ones whose published lower limit was within 0.007 of α. Not expected: `neurovision` PED WT at 0.10 stays.
+With the cohort fixed, at least 97.4% of refitted thresholds exceed α in each of the 33 cells. Full reading:
+`experiments.md` note 81; claim C45.

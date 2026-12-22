@@ -2841,3 +2841,65 @@ numbers:
   where:
     split: train
   column: n
+- id: cd_n_cal
+  text: 187 validation cases
+  claim: C45
+  file: results/conformal_calibration_draw/cells.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+  column: n_calibration
+- id: cd_was
+  text: 33 whole-tumour
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: primary
+    published_verdict: VIOLATED
+  column: n_cells
+  agg: sum
+- id: cd_still
+  text: 27 stayed
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: primary
+    published_verdict: VIOLATED
+    joint_verdict: VIOLATED
+  column: n_cells
+- id: cd_ucsf_lo
+  text: 0.0996
+  claim: C45
+  file: results/conformal_calibration_draw/cells.csv
+  decimals: 4
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+  column: joint_lo
+- id: cd_et_still
+  text: 18 of 19 stayed
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: ET
+    published_verdict: VIOLATED
+    joint_verdict: VIOLATED
+  column: n_cells
+- id: cd_et_was
+  text: 19 stayed
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: ET
+    published_verdict: VIOLATED
+  column: n_cells
+  agg: sum
