@@ -1,0 +1,11 @@
+import numpy as np, pandas as pd, yaml
+from multiprocessing import Pool
+S=yaml.safe_load(open("configs/data/splits.yaml"))
+def f(c):
+    l=np.load(f"data/preprocessed/brats/{c}/label.npy",mmap_mode="r"); return (bool(((l==1)|(l==3)).any()),bool((l==3).any()))
+if __name__=="__main__":
+    r=[]
+    with Pool(3) as p:
+        for s in ["train","val","test"]:
+            x=p.map(f,S[s],chunksize=20); r.append(dict(split=s,n=len(x),n_no_core=sum(not a for a,_ in x),n_no_enhancing=sum(not b for _,b in x)))
+    d=pd.DataFrame(r); print(d); d.to_csv("outputs/model_choice/empty_reference_brats_splits.csv",index=False)

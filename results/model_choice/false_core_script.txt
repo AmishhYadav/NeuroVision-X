@@ -1,0 +1,25 @@
+import numpy as np, pandas as pd, warnings; warnings.filterwarnings("ignore")
+from multiprocessing import Pool
+import torch; torch.set_num_threads(1)
+from neurovision.inference.postprocess import remove_small_components, enforce_nesting
+R="results/lockbox_ucsf/"
+A=pd.read_csv(R+"eval_neurovision/per_case_metrics.csv").set_index("case_id")
+IDS=list(A.index[A.gt_empty_TC==1])
+def f(c):
+    lab=np.load(f"data/preprocessed/lockbox_ucsf/{c}/label.npy").squeeze(); o={"case":c,"ref_WT":int((lab>0).sum())}
+    for m in ["neurovision","baseline_unet3d","nnunet_gatea"]:
+        l=np.load(f"outputs/lockbox_ucsf/eval_{m}/logits/{c}.npy")
+        t=torch.from_numpy((l>=0).astype("float32"))
+        ix=np.where((l>=0).any(0)|(lab>0)); sl=tuple(slice(max(0,i.min()-1),i.max()+2) for i in ix)
+        p=enforce_nesting(remove_small_components(t[(slice(None),)+sl],min_size=50,connectivity=1)).numpy()>0
+        o[m+"_TC"]=int(p[1].sum()); o[m+"_TC_inWT"]=int((p[1]&(lab[sl]>0)).sum())
+    return o
+if __name__=="__main__":
+    with Pool(4) as p: d=pd.DataFrame(p.map(f,IDS))
+    d.to_csv("/private/tmp/claude-501/s/568793396710/scratchpad/false_core_ucsf.csv",index=False)
+    from scipy.stats import binomtest
+    for m in ["neurovision","baseline_unet3d","nnunet_gatea"]:
+        x=d[d[m+"_TC"]>0]; ci=binomtest(len(x),len(d)).proportion_ci(method="exact")
+        print(m,f"{len(x)}/{len(d)} = {len(x)/len(d):.2f} [{ci.low:.2f},{ci.high:.2f}] median {x[m+'_TC'].median():.0f} mm3; >1cm3 {(x[m+'_TC']>1000).sum()}; share of false core inside reference tumour (pooled) {x[m+'_TC_inWT'].sum()/x[m+'_TC'].sum():.3f}; median frac of ref WT called core {(x[m+'_TC']/x.ref_WT).median():.2f}")
+    a,b=d.neurovision_TC>0,d.nnunet_gatea_TC>0
+    n10,n01=int((a&~b).sum()),int((~a&b).sum()); print("discordant NV-only",n10,"NN-only",n01,"exact McNemar p",binomtest(min(n10,n01),n10+n01).pvalue)

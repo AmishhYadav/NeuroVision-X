@@ -1,0 +1,28 @@
+import pandas as pd, numpy as np, sys
+d=pd.read_csv(sys.argv[1]); R="results/"
+co={"test":(R+"neurovision/eval_test",R+"nnunet_gatea_probs/eval_test"),"ucsf":(R+"lockbox_ucsf/eval_neurovision",R+"lockbox_ucsf/eval_nnunet_gatea"),"ssa":(R+"eval_ssa_neurovision",R+"nnunet_gatea_probs/eval_ssa"),"lock_ssa":(R+"lockbox_ssa35/eval_neurovision",R+"lockbox_ssa35/eval_nnunet_gatea"),"ped":(R+"eval_ped_neurovision",R+"nnunet_gatea_probs/eval_ped"),"val":(R+"neurovision/eval_val",R+"nnunet_gatea_probs/eval_val")}
+mx={}
+for c,p in co.items():
+    for k,f in zip(["NV","NN"],p):
+        a=pd.read_csv(f+"/per_case_metrics.csv").set_index("case_id"); b=d[(d.cohort==c)&(d.cand==k)].set_index("case").loc[a.index]
+        mx[(c,k)]=max((a["dice_"+r]-b["dice_"+r]).abs().max() for r in ["ET","TC","WT"])
+print("max |per-case Dice diff| vs stored:",{k:round(v,6) for k,v in mx.items()})
+t=d.groupby(["cohort","cand"])[["dice_WT","dice_TC","dice_ET"]].mean()
+H=["test","ucsf","ssa","lock_ssa"]; order=["NV","NN","NV3","ENS2","ENS4","VETO"]
+for c in H+["ped","val"]: print(c,"n",d[d.cohort==c].case.nunique()); print(t.loc[c].loc[order].round(4).to_string())
+nv=t.xs("NV",level=1).loc[H]; print("\nRULE")
+for k in order:
+    x=t.xs(k,level=1).loc[H]; w=(x-nv); print(f"{k:5s} worst cell vs NV {w.min().min():+.4f} ({w.min(axis=1).idxmin()}) eligible={w.min().min()>=-0.01} score={x.mean(axis=1).mean():.4f}")
+u=d[d.cohort=="ucsf"]
+for k in order:
+    x=u[u.cand==k]; e=x[x.gv_TC==0]; ne=x[x.gv_TC>0]; ee=x[x.gv_ET==0]; pv=e.pv_TC[e.pv_TC>0]
+    print(k,"UCSF false core %d/%d median mm3 %.0f >1cm3 %d | false ET %d/%d | core missed entirely %d/%d, dice_TC nonempty %.4f"%(len(pv),len(e),pv.median(),(pv>1000).sum(),(ee.pv_ET>0).sum(),len(ee),(ne.pv_TC==0).sum(),len(ne),ne.dice_TC.mean()))
+for c in ["test","ssa","lock_ssa","ped"]:
+    x=d[(d.cohort==c)&(d.gv_TC>0)]; print(c,"core missed entirely:",{k:int((x[x.cand==k].pv_TC==0).sum()) for k in order})
+rng=np.random.default_rng(42); print()
+for k,ref in [("ENS2","NV"),("ENS4","NV"),("VETO","NV"),("VETO","NN")]:
+    for c in H+["ped"]:
+        a=d[(d.cohort==c)&(d.cand==k)].set_index("case"); b=d[(d.cohort==c)&(d.cand==ref)].set_index("case").loc[a.index]; s=[]
+        for r in ["WT","TC","ET"]:
+            v=(a["dice_"+r]-b["dice_"+r]).values; bs=v[rng.integers(0,len(v),(5000,len(v)))].mean(1); s.append(f"{r} {v.mean():+.4f} [{np.quantile(bs,.025):+.4f},{np.quantile(bs,.975):+.4f}]")
+        print(k,"-",ref,c,"  ".join(s))

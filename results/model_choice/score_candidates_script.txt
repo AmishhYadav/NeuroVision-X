@@ -1,0 +1,45 @@
+import numpy as np, pandas as pd, sys
+from pathlib import Path
+from multiprocessing import Pool
+import warnings; warnings.filterwarnings('ignore')
+import torch; torch.set_num_threads(1)
+from neurovision.inference.postprocess import remove_small_components, enforce_nesting
+O=Path("outputs"); P=Path("data/preprocessed")
+C={"val":(O/"neurovision/eval_val",O/"nnunet_gatea_probs/eval_val",O/"eval_val_neurovision_seed43",O/"eval_val_neurovision_heavy_aug",P/"brats"),
+"test":(O/"neurovision/eval_test",O/"nnunet_gatea_probs/eval_test",O/"eval_test_neurovision_seed43",O/"eval_test_neurovision_heavy_aug",P/"brats"),
+"ssa":(O/"eval_ssa_neurovision",O/"nnunet_gatea_probs/eval_ssa",O/"eval_ssa_neurovision_seed43",O/"eval_ssa_neurovision_heavy_aug",P/"brats_ssa"),
+"ped":(O/"eval_ped_neurovision",O/"nnunet_gatea_probs/eval_ped",O/"eval_ped_neurovision_seed43",O/"eval_ped_neurovision_heavy_aug",P/"brats_ped"),
+"lock_ssa":tuple(O/"lockbox_ssa35"/f"eval_{m}" for m in ["neurovision","nnunet_gatea","neurovision_seed43","neurovision_heavy_aug"])+(P/"lockbox_ssa35",),
+"ucsf":tuple(O/"lockbox_ucsf"/f"eval_{m}" for m in ["neurovision","nnunet_gatea","neurovision_seed43","neurovision_heavy_aug"])+(P/"lockbox_ucsf",)}
+def post(p):
+    t=torch.from_numpy((p>=0.5).astype("float32"))
+    return enforce_nesting(remove_small_components(t,min_size=50,connectivity=1)).numpy().astype(bool)
+def dice(a,b):
+    s=a.sum()+b.sum(); return 1.0 if s==0 else 2.0*(a&b).sum()/s
+def one(a):
+    co,cid=a; d=C[co]
+    lab=np.load(d[4]/cid/"label.npy"); lab=lab.squeeze()
+    L=[np.load(x/"logits"/f"{cid}.npy") for x in d[:4]]
+    any_=(lab>0)
+    for l in L: any_|=(l>=0).any(0)
+    # union of >0.5 voxels of members contains every mean-probability >0.5 voxel
+    ix=np.where(any_); 
+    sl=tuple(slice(max(0,i.min()-1),i.max()+2) for i in ix)
+    lab=lab[sl]; pr=[1/(1+np.exp(-l[(slice(None),)+sl].astype("float32"))) for l in L]
+    g=[lab==3,(lab==1)|(lab==3),lab>0]
+    nv,nn,s43,ha=pr; nv3=(nv+s43+ha)/3
+    M={"NV":post(nv),"NN":post(nn),"NV3":post(nv3),"ENS2":post((nv+nn)/2),"ENS4":post((nv3+nn)/2)}
+    v=M["NN"].copy()
+    if not M["NV"][1].any(): v[0]=False; v[1]=False
+    M["VETO"]=v
+    r=[]
+    for k,m in M.items():
+        o={"cohort":co,"case":cid,"cand":k}
+        for i,n in enumerate(["ET","TC","WT"]):
+            o["dice_"+n]=dice(m[i],g[i]); o["pv_"+n]=int(m[i].sum()); o["gv_"+n]=int(g[i].sum())
+        r.append(o)
+    return r
+if __name__=="__main__":
+    jobs=[(c,p.stem) for c,d in C.items() for p in sorted((d[0]/"logits").glob("*.npy"))]
+    with Pool(6) as p: rows=[x for r in p.imap_unordered(one,jobs,chunksize=4) for x in r]
+    pd.DataFrame(rows).to_csv(sys.argv[1],index=False); print(len(jobs),"cases")

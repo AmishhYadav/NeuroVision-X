@@ -50,3 +50,32 @@ means they are no longer untouched data **for the chosen model**. The registered
 concern the three registered models and are not affected. If a combined model is deployed, its conformal
 thresholds and gate cut-points must be refitted on val before the tool shows them: the existing ones
 belong to NV.
+
+## Result (2026-12-22, same day, after the rule above was committed as `2d18de6`)
+
+**The rule keeps `neurovision` in the tool.** It is the only eligible candidate.
+
+| Candidate | Score (mean of 4 cohorts) | Worst cell against NV | Eligible (≥ −0.01) |
+|---|---|---|---|
+| **NV** | 0.8539 | 0 | **yes** |
+| NN | 0.8482 | −0.134 (UCSF ET) | no |
+| NV3 | 0.8575 | −0.019 (UCSF TC) | no |
+| ENS2 | 0.8579 | −0.086 (UCSF TC) | no |
+| ENS4 | 0.8613 | −0.089 (UCSF TC) | no |
+| VETO | **0.8674** | −0.017 (UCSF ET; paired CI [−0.043, +0.007]) | no |
+
+- Without UCSF-PDGM the answer would have been different: nnU-Net leads `neurovision` in 8 of the other 9
+  cells (all except SSA ET). The floor in step 1 decides, not the score.
+- **VETO has the best score and fails the floor by 0.007.** It is the candidate to test next, but no
+  untouched adult cohort is left to test it on. It is not adopted: relaxing the floor after seeing the
+  number would make the rule worthless.
+- Step 4 (CPU time) was not reached, so nnU-Net's time per study on the Mac is still unmeasured.
+- The deployed conformal thresholds, SegQC model and gate cut-points stay valid because the model stays.
+
+**Scoring check.** The first version of the scorer nested regions by intersection and filtered components
+per channel; it disagreed with the stored per-case Dice and was discarded. The version used here calls the
+project's own `remove_small_components` and `enforce_nesting`. Against the stored per-case files the largest
+difference is 0.0009 (fp16 rounding of the logits).
+
+Files: `results/model_choice/` (`rule.csv`, `summary.csv`, `per_case.csv`, `empty_reference_ucsf.csv`,
+`false_core_summary.csv`; the scripts are stored beside them as `.txt`). Reading: note 80, claim C44.

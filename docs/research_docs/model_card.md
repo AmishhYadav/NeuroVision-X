@@ -92,6 +92,13 @@ trained on the same data and schedule with a plainer loss", with nnU-Net's 0.887
 an architecture advance. nnU-Net also beats the baseline U-Net by +0.0437 ET, so the weak link is this
 project's 80-epoch/64³ recipe. The comparison is not cost-matched (nnU-Net ~59 GPU-h vs 23.1).
 
+**Why the tool still runs this model** (note 80, C44, exploratory). On UCSF-PDGM, 71 of 235 patients have no
+tumour core in the reference. nnU-Net draws one in 53 of them and this model in 24, so nnU-Net's mean Dice
+there is lower (TC 0.680 vs 0.791, ET 0.685 vs 0.819). A rule written before any ensemble was scored allows
+no cohort-region cell to fall more than 0.01 below the deployed model, and only this model passes it. Part
+of the difference may be label convention for non-enhancing tumour. This model still draws a core in 34% of
+those patients, so **a small reported core in a non-enhancing tumour needs checking by eye.**
+
 A width-matched capacity control, trained with the U-Net's loss, shows that about 80% (0.79–0.80 over
 two draws) of the matched-U-Net margin is **not explained by parameter count**. That remainder is
 architecture and training loss together; the two were never separated. Conditioning the gate on
