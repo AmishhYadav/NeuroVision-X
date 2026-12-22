@@ -1,9 +1,8 @@
 <!--
-Draft cover letter, MasterPlan W5.8. Machine-drafted 2026-11-30, rewritten for IEEE JBHI 2026-12-03
-(working venue, MasterPlan W5.9). Not approved, not signed, not sent. Every [AUTHOR: ...] marker is
-for the author. Re-check JBHI's current cover-letter and AI-use policy at submission.
-Result sentences are held to the strength of docs/research_docs/claims_and_evidence.md rows
-C34, C14, C36, C37, C21, C39, C29, C25. Re-check them against the final manuscript.
+Draft cover letter, MasterPlan W5.8. Machine-drafted 2026-11-30, rewritten for IEEE JBHI 2026-12-03 and again
+2026-12-22 (held-out cohorts, new supplement, journal rules read that day: availability.md Part 5).
+Not approved, not signed, not sent. Every [AUTHOR: ...] marker is for the author.
+Result sentences follow claims_and_evidence.md rows C34, C14, C36, C39, C42, C43, C45, C46, C37, C25.
 -->
 
 [AUTHOR: date]
@@ -13,60 +12,56 @@ IEEE Journal of Biomedical and Health Informatics
 
 Dear Editor,
 
-[AUTHOR: I / we] submit the manuscript "Where a conformal guarantee breaks: acquisition, population
-and label-definition change around a brain-tumour segmentation model" for consideration as a regular paper in IEEE JBHI. The main text is eight pages; the full-length
-methods and results, the protocol timeline and the per-cell tables are in the supplementary material.
+I submit the manuscript "Where a conformal guarantee breaks: acquisition, population and label-definition change
+around a brain-tumour segmentation model" as a regular paper. The main text is 8 pages and the supplementary
+material 5, within the journal's limit of 14.
 
-The manuscript asks which kinds of deployment change break a safety wrapper placed around a brain
-tumour segmentation model: a conformal bound on the mask's miss rate and a refusal gate. It measures
-the same wrapper under a change of acquisition, a change of population and a change in what the
-reference label means. The conformal analyses cover three segmentation models, including nnU-Net.
-The study uses no new conformal method.
+A conformal bound promises that a segmentation model misses no more than a chosen fraction of the tumour, on
+condition that new patients resemble the calibration patients. A hospital adopting such a model cannot take that
+condition for granted. The manuscript measures where the promise breaks, separately for a change of scanner, of
+population and of what the reference label means, and what local data restores it.
 
-The main results are these.
+**What is new.** Recent preprints have shown conformal bounds failing between hospitals or organs. This study
+separates the three kinds of change with one wrapper and three models, including nnU-Net, and measures the number
+of local labelled cases a site needs. It proposes no new conformal method.
 
-- In distribution, the bound held in 50 of 54 re-split cells across three models and three tumour
-  regions. The failures sat mostly in enhancing tumour at the strictest level; our explanation for
-  them is exploratory.
-- On the two external cohorts the bound under conformal risk control was violated in 7 of 12 whole
-  tumour and tumour core cells for every model. Paediatric tumour core, where the reference label is
-  defined differently, was violated at every level for every model.
-- In a controlled ladder of synthetic image corruptions, the miss rate rose with severity for four of
-  five corruption kinds, in specific tumour regions (two of the four kinds were run on two models
-  only), and not for thick slices, where the models over-segmented and a miss-rate bound cannot see
-  the error.
-- A risk-targeted refusal threshold held on every feasible in-distribution cell and was violated on
-  every paediatric cell; the cells for the second external cohort were inconclusive.
-- A descriptive, counterfactual analysis estimates how many local labelled cases a site would need to
-  restore the bound; for the frozen models, paediatric tumour core could not be restored with any
-  number.
+**Main results.**
 
-The confirmatory analyses of the main results were written down before their own numbers existed,
-several of them after related results had been seen, and the later ones were deposited externally
-before their runs. Supplementary Appendix A gives the full timeline, including the protocols that rest on the
-author's own commit history, the amendments and the deviations. A deviation from a registered verdict
-rule, found while drafting, is reported in the manuscript.
+- On data like the calibration set, the bound held in 50 of 54 cells.
+- On an adult sub-Saharan African and a paediatric cohort it was violated in 7 of 12 whole-tumour and tumour-core
+  cells for every model. The strongest model changed the size of the violations, not their number.
+- Two further cohorts were each evaluated once under a protocol deposited beforehand. On 34 held-out BraTS-Africa
+  cases tumour core was violated for all three models. On 235 patients from a hospital that contributed to
+  training, one of six primary cells was violated, narrowly, and that reading does not survive resampling of the
+  calibration set.
+- Where the paediatric label is defined differently, no threshold restored the bound at any number of local cases.
+  For whole tumour, about 5 to 40 local cases did.
+- A miss-rate bound cannot see tumour drawn where there is none. An exploratory bound on both errors held on
+  average in distribution and failed for tumour core in every shifted cohort.
 
-The limits matter and are stated in the manuscript. The system is a research prototype without a
-clinical co-author, it was not evaluated with clinicians, and it is not for clinical use. The external
-cohorts are small. The real-DICOM measurement uses patients from the test split and is not external
-validation. The one cohort held out until a single registered evaluation, 34 further BraTS-Africa cases, shares the SSA population, so it replicates the SSA reading (tumour core violated for all three models) and not the paediatric results. An architecture study that preceded this
-work did not survive comparison with nnU-Net and is reported only as a worked example in the supplementary material.
+**Fit to the journal.** The paper concerns the safe use of learned models on clinical images. It gives a site a
+concrete order of work: confirm the label definitions, recalibrate on local cases, check the size of the mask.
 
-[AUTHOR: confirm each of the following statements, or edit it.]
+**Limits.** This is a research prototype by a single author without a clinical co-author, not evaluated with
+clinicians. The external cohorts are small, and no paediatric cohort was held out. The rules of the confirmatory
+analyses were written before their runs, several after related results were known, and only the later ones were
+deposited externally first; the supplement lists each protocol with its deviations.
 
-- [AUTHOR: The manuscript has not been published and is not under consideration elsewhere. State any
-  preprint here with its identifier, and say whether any part overlaps the course report submitted in
-  November 2026.]
-- [AUTHOR: funding statement.]
-- [AUTHOR: conflicts of interest.]
-- [AUTHOR: ethics statement. The study used public challenge data and collected no new patient data;
-  confirm the wording the journal requires.]
-- AI assistance was used extensively for code and drafting. [AUTHOR: attach or summarise
-  `ai_assistance.md` after completing it, and check JBHI's current policy.]
-- Code and data availability: see the manuscript's statement. [AUTHOR: insert the final release DOI.]
+**Statements.**
 
-[AUTHOR: suggested reviewers or reviewers to exclude, if the journal asks.]
+- [AUTHOR: confirm.] The manuscript is original, has not been published and is not under consideration elsewhere.
+- [AUTHOR: confirm.] Related material is public: a course report of November 2026 and, in the code repository, an
+  extended report with the full-length methods and tables. [AUTHOR: name any preprint.]
+- [AUTHOR: funding. Conflicts of interest.]
+- The study used public, de-identified data and collected no new patient data. [AUTHOR: confirm that your
+  institution required no review.]
+- An AI assistant drafted the text and wrote most of the code. The acknowledgment names the system and the extent
+  of its use.
+- Data sources, code address and the reason the weights are not released are in the manuscript. [AUTHOR: final
+  release DOI.]
+
+**Suggested reviewers.** [AUTHOR: four independent reviewers with e-mail and affiliation, no recent co-authors or
+colleagues. Useful fields: conformal prediction in imaging, brain-tumour segmentation, failure detection.]
 
 Sincerely,
 

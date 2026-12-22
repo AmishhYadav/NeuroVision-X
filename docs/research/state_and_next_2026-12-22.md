@@ -1,7 +1,7 @@
 # Where the project stands and what is left (2026-12-22, IST)
 
 Written by Claude at the author's request: whole-project check, both models' numbers, which one the tool
-runs, what can still be improved. Numbers come from notes 47–82; the board is `MasterPlan.md` §B5.
+runs, what can still be improved. Numbers come from notes 47–83; the board is `MasterPlan.md` §B5.
 
 ## 1. The two models
 
@@ -35,11 +35,15 @@ Dice and the conformal thresholds are all fitted on `neurovision`.
 
 **Paper.** The analyses are finished. Added today: the false tumour cores a miss-rate bound cannot see (note
 80), and a check that 27 of the 33 violations on shifted cohorts survive another calibration set (note 81).
-One does not: `neurovision` tumour core on UCSF, by 0.0004, and the paper says so. Left:
+One does not: `neurovision` tumour core on UCSF, by 0.0004, and the paper says so. Also added: a bound on both
+errors, missed and over-drawn tumour (note 83). It exists on BraTS and breaks for tumour core on every shifted cohort.
+The paper is now 8 pages plus a 5-page supplement (journal limit 14 together); the old long supplement is archived as
+`paper/extended.tex`. Left:
 
 | Item | Who |
 |---|---|
-| Affiliation, e-mail, conflict of interest, acknowledgment, data-use wording (`TODO(author)` in `paper/main.tex`) | author |
+| Affiliation, address, institutional e-mail, ORCID, conflict of interest, funding, own role, review not needed (bold text in `paper/main.pdf`) | author |
+| Cover letter: four reviewers, overlap with the course report (`paper/submission/cover_letter.md`) | author |
 | W7.4 licence, data terms, image-derived files in the git history, weights | author decides |
 | W3.3 PED four-label decomposition: Synapse account and terms, then Claude runs it | author, then Claude |
 | W5.6 second internal review (March 2027), W5.7 one outside reader and a clinician | author finds readers |
@@ -59,9 +63,9 @@ In order of value for effort.
 2. **Test the veto.** nnU-Net's outline, with the core removed when `neurovision` sees none, scored best of
    everything tried (0.867 against 0.854) and failed the rule by 0.007. No training needed, but it needs an
    adult cohort nobody has looked at yet.
-3. **A bound on over-drawing.** The paper's bound covers missed tumour only. A second bound on false tumour
-   would cover the failure found today. CPU only, from saved outputs. This suits the capstone,
-   where the onboarding kit needs it: on the lockbox it recommended two thresholds with poor masks (note 82).
+3. **A bound on over-drawing.** Done the same day (note 83, exploratory): it makes the error visible and does not
+   cure it. What is left is to put it in the onboarding kit, which on the lockbox recommended two thresholds with
+   poor masks (note 82). That suits the capstone.
 
 Not worth doing: more `neurovision` training for accuracy. A second seed, heavier augmentation and the
 gating ablation all came back inconclusive (notes 48, 49), and nnU-Net already shows what a stronger recipe
