@@ -848,9 +848,9 @@ def judge_intended_use(
             available=False,
             enabled=True,
             message=(
-                "patient age not recorded in the DICOM header; the tool is validated "
-                f"for adults only, so a missing age is a {decision.value} under the "
-                f"configured '{missing_age}' policy."
+                "No patient age was given (not in the scan files, not typed in at upload). "
+                "The tool is validated for adults only, so a study without an age "
+                + ("needs caution." if missing_age == "caution" else "is refused.")
             ),
             detail={
                 "age_years": None,

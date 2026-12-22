@@ -117,3 +117,23 @@ numbers:
   file: results/real_dicom_v2/e2.json
   decimals: 0
   key: n_excluded
+- id: l_cd_still
+  text: 27 of 33 violated
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: primary
+    published_verdict: VIOLATED
+    joint_verdict: VIOLATED
+  column: n_cells
+- id: l_cd_was
+  text: 33 violated WT
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: primary
+    published_verdict: VIOLATED
+  column: n_cells
+  agg: sum

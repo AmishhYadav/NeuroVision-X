@@ -6,7 +6,7 @@ import { PRIMARY_BUTTON, GHOST_BUTTON } from "./intake/ui";
 import { tween, useReduce } from "../../components/workspace/motionKit";
 
 interface ClinicalUploadPanelProps {
-  onJobCreated: (jobId: string, file: File) => void;
+  onJobCreated: (jobId: string, file: File, age: string) => void;
 }
 
 /** Bytes as B / KB / MB (1 decimal, base 1024). */
@@ -23,7 +23,9 @@ function formatBytes(n: number): string {
  * lifts and the words become "Release to upload". Without a pointer there is
  * still a real "Browse files" button. Once a file is chosen the same box turns
  * into a ready state (name, size, "Start pipeline") instead of adding a second
- * card, so there is exactly one primary button at any moment.
+ * card, so there is exactly one primary button at any moment. That state also
+ * asks for the patient's age, optionally: anonymised DICOM usually has none, and
+ * without one the gate can never do better than CAUTION.
  *
  * The file input is hidden but labelled; the button opens it. Motion is
  * transform/opacity/clip-path only, and reduced motion drops the lift and the
@@ -32,6 +34,7 @@ function formatBytes(n: number): string {
 export function ClinicalUploadPanel({ onJobCreated }: ClinicalUploadPanelProps) {
   const reduce = useReduce();
   const [file, setFile] = useState<File | null>(null);
+  const [age, setAge] = useState("");
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { submitting, error, setError, submit } = useStudyUpload(onJobCreated);
@@ -109,8 +112,38 @@ export function ClinicalUploadPanel({ onJobCreated }: ClinicalUploadPanelProps) 
                     </p>
                     <p className="tabular font-mono text-xs text-text-dim">{formatBytes(file.size)}</p>
                   </div>
+                  <div className="flex flex-col items-center gap-1.5">
+                    <label className="flex items-center gap-2 text-sm text-text-primary">
+                      Patient age in years
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={120}
+                        value={age}
+                        disabled={submitting}
+                        aria-describedby="age-hint"
+                        onChange={(e) => {
+                          setAge(e.target.value);
+                          setError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") void submit(file, age);
+                        }}
+                        className="tabular min-h-9 w-20 rounded-lg border border-text-dim/40 bg-surface-panel px-2 text-center font-mono text-sm text-text-primary focus-visible:border-brand-primary pointer-coarse:min-h-touch"
+                      />
+                    </label>
+                    <p id="age-hint" className="max-w-sm text-xs leading-relaxed text-text-dim">
+                      Optional. Used only if the scan files carry no age. Without any age the result is marked Caution.
+                    </p>
+                  </div>
                   <div className="flex flex-wrap items-center justify-center gap-2">
-                    <button type="button" className={PRIMARY_BUTTON} disabled={submitting} onClick={() => submit(file)}>
+                    <button
+                      type="button"
+                      className={PRIMARY_BUTTON}
+                      disabled={submitting}
+                      onClick={() => submit(file, age)}
+                    >
                       <Play className="h-4 w-4" aria-hidden="true" />
                       {submitting ? "Uploading…" : "Start pipeline"}
                     </button>
@@ -143,7 +176,12 @@ export function ClinicalUploadPanel({ onJobCreated }: ClinicalUploadPanelProps) 
           aria-label="DICOM study (.zip)"
           className="hidden"
           onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
+            const picked = e.target.files?.[0] ?? null;
+            if (picked && !picked.name.toLowerCase().endsWith(".zip")) {
+              setError("Choose a .zip file.");
+              return;
+            }
+            setFile(picked);
             setError(null);
           }}
         />

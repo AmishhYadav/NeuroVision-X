@@ -105,6 +105,12 @@ _ATLAS_NAMES: tuple[str, ...] = (
 # must validate `hd_bet_mode` with no heavy import at module scope.
 _HD_BET_MODES: tuple[str, ...] = ("fast", "accurate")
 
+# The atlas version every real-DICOM result in this project was measured with
+# (experiments.md notes 55 and 75). Pinned on purpose and never "latest": the
+# library's own lookup asks Zenodo for the newest version and would delete our
+# local copy if a newer one appeared, silently changing the reference space.
+_ATLAS_VERSION = "2.0.0"
+
 _SAVE_DIR_KWARG_BY_STAGE: dict[str, str] = {
     "coregistration": "save_dir_coregistration",
     "atlas_registration": "save_dir_atlas_registration",
@@ -581,6 +587,51 @@ def run_plan(plan: PreprocessPlan) -> PreprocessResult:
         return _run_plan(plan)
 
 
+def resolve_atlas_image(atlas_member: Any) -> Path:
+    """Return the path of the pinned atlas file, without any network call if it is on disk.
+
+    Args:
+        atlas_member: A `brainles_preprocessing.constants.Atlas` member; its
+            `.value` is the atlas file name.
+
+    Returns:
+        Path to `<atlases folder>/<record>_v<_ATLAS_VERSION>/<file>`.
+
+    Raises:
+        RuntimeError: If the file is absent and the library's download cannot
+            put it there (e.g. offline, or Zenodo's reply changed).
+    """
+    # Lazy import, like every other brainles use in this module.
+    from brainles_preprocessing.utils.zenodo import (
+        ATLASES_FOLDER,
+        ATLASES_RECORD_ID,
+        fetch_atlases,
+    )
+
+    folder = Path(ATLASES_FOLDER) / f"{ATLASES_RECORD_ID}_v{_ATLAS_VERSION}"
+    local = folder / atlas_member.value
+    if local.is_file():
+        return local
+
+    # First use on a new machine: let the library download. It always contacts
+    # Zenodo, which is why we only get here when the pinned file is missing.
+    logger.info("Atlas file %s not found locally; asking brainles to download it.", local)
+    error: Exception | None = None
+    try:
+        fetch_atlases()
+    except Exception as exc:  # noqa: BLE001 - any failure gets the same actionable message
+        error = exc
+    if local.is_file():
+        return local
+
+    raise RuntimeError(
+        f"Atlas file {atlas_member.value!r} is missing and could not be downloaded "
+        f"({error!r}). Place it in the folder {folder} -- it is Zenodo record "
+        f"{ATLASES_RECORD_ID} version {_ATLAS_VERSION} (https://zenodo.org/records/"
+        f"{ATLASES_RECORD_ID}); the pinned version is the one all results were measured with."
+    ) from error
+
+
 def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
     """Body of `run_plan`; see that function."""
     from brainles_preprocessing.constants import Atlas
@@ -653,7 +704,7 @@ def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
         moving_modalities=moving_modalities,
         registrator=ANTsRegistrator(),
         brain_extractor=brain_extractor,
-        atlas_image_path=Atlas[plan.atlas],
+        atlas_image_path=resolve_atlas_image(Atlas[plan.atlas]),
         n4_bias_corrector=SitkN4BiasCorrector() if plan.run_n4 else None,
         temp_folder=plan.out_dir / "_brainles_tmp",
         # This is exactly the guard resolve_use_gpu exists for --

@@ -269,7 +269,7 @@ def _write_report(
 def test_health_everything_present(client: TestClient) -> None:
     body = client.get("/api/health").json()
     assert body["status"] == "ok"
-    assert body["experiment"] == "baseline_unet3d"
+    assert body["experiment"] == "neurovision"
     assert body["checkpoint_present"] is True
     assert body["has_metrics"] is True
     # CaseBadGeo has no image.npy, so list_cases() excludes it.
@@ -681,6 +681,23 @@ def test_has_report_flag_in_cases_list_and_detail(
     assert client.get("/api/cases/CaseLow").json()["has_report"] is False
 
 
+def test_has_report_false_when_provenance_names_another_segmentation_dir(
+    client: TestClient, backend: tuple[Path, Path], report_dir: Path, tmp_path: Path
+) -> None:
+    """has_report must mean "the report route works": a mismatched report is False, route is 500."""
+    _write_report(
+        report_dir,
+        "CaseHigh",
+        segmentation_source="prediction",
+        segmentation_dir=tmp_path / "some_other_model" / "predictions",
+    )
+
+    cases = client.get("/api/cases").json()["cases"]
+    assert next(c for c in cases if c["case_id"] == "CaseHigh")["has_report"] is False
+    assert client.get("/api/cases/CaseHigh").json()["has_report"] is False
+    assert client.get("/api/report/CaseHigh").status_code == 500
+
+
 def test_health_has_reports_false_then_true(
     client: TestClient, backend: tuple[Path, Path], report_dir: Path
 ) -> None:
@@ -732,3 +749,56 @@ def test_case_atlas_unknown_case_is_404(
 
     response = client.get("/api/cases/does-not-exist/atlas")
     assert response.status_code == 404
+
+
+# --- built-frontend page URLs --------------------------------------------------
+
+_FAKE_INDEX = "<!doctype html><title>fake spa</title>"
+
+
+def _fake_dist_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, with_dist: bool):
+    """A client whose `REPO_ROOT` holds (or lacks) a tiny fake `app/frontend/dist`."""
+    root = tmp_path / "repo"
+    dist = root / "app" / "frontend" / "dist"
+    if with_dist:
+        (dist / "assets").mkdir(parents=True)
+        (dist / "index.html").write_text(_FAKE_INDEX)
+        (dist / "assets" / "x.js").write_text("// js")
+    else:
+        root.mkdir()
+    monkeypatch.setattr(api, "REPO_ROOT", root)
+    return TestClient(api.create_app())
+
+
+@pytest.mark.parametrize(
+    "path", ["/", "/app", "/clinical", "/report/BraTS2021_00156", "/report/job/abc123"]
+)
+def test_spa_page_urls_serve_index_html(
+    backend: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    client = _fake_dist_client(tmp_path, monkeypatch, with_dist=True)
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.text == _FAKE_INDEX
+    assert response.headers["content-type"].startswith("text/html")
+    if path != "/":
+        assert response.headers["cache-control"] == "no-cache"
+
+
+def test_spa_unknown_paths_stay_404(
+    backend: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _fake_dist_client(tmp_path, monkeypatch, with_dist=True)
+    assert client.get("/nope").status_code == 404
+    assert client.get("/assets/x.js").status_code == 200
+    api_404 = client.get("/api/nope")
+    assert api_404.status_code == 404
+    assert api_404.headers["content-type"].startswith("application/json")
+
+
+def test_no_dist_api_still_works_and_pages_404(
+    backend: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _fake_dist_client(tmp_path, monkeypatch, with_dist=False)
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/clinical").status_code == 404

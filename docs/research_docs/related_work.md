@@ -467,6 +467,7 @@ above did not do. Sources read: arXiv HTML/PDF text of 2208.02814, 2101.02703, 2
 | 53 | `04_methods.tex:65` (`lotan2022segmentation`): 60 min per case | Full text, 2026-11-25 (row 9): "approximately 1 hour" for the tumour sub-regions | supported (wording "BraTS-style" is ours) |
 | 54 | `04_methods.tex:65` (`shirokikh2019`): 2.21 times faster correcting than drawing | Row 10 | supported |
 | 55 | `04_methods.tex:90` (`angelopoulos2025ltt`); `04_methods.tex:97` (`clopper1934use`); `04_methods.tex:49` (`page1963ordered`); `04_methods.tex:109` (`avants2011ants`); `04_methods.tex:123` (`holm1979simple`) | Method citations, no quantitative claim attributed to the source | could not check beyond the record (full texts not read); uses are standard |
+| 56 | `07_limitations.tex:9` (`wen2023rano2`, added 2026-12-22): the 25% in response assessment is an increase over time in a two-dimensional measure, with 40% as the volumetric counterpart | Full text (PMC10860967): progression is "≥25% increase in the sum of products of perpendicular diameters … or ≥40% in volume"; record re-checked on PubMed (PMID 37774317): 41(33):5187–5199 | supported |
 
 **Holm 1979, second attempt (2026-12-01).** OpenAlex biblio for W2121044470: volume 6, first page 65, last page 70,
 **issue null**. Crossref has no record in journal 0303-6898 for 1979 (0 results), and the JSTOR stable page

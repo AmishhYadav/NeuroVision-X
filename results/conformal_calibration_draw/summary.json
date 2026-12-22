@@ -1,0 +1,86 @@
+{
+  "protocol": "docs/research_docs/protocols/calibration_draw_protocol.md",
+  "label": "exploratory",
+  "sources": [
+    "results/conformal_v2/realised.csv",
+    "results/conformal_v2_nnunet/realised.csv",
+    "results/lockbox_apply/lockbox_ssa35/realised.csv",
+    "results/lockbox_apply/lockbox_ucsf/realised.csv",
+    "results/conformal_v2/curves/neurovision/eval_val/curves.npz",
+    "results/conformal_v2/curves/neurovision/eval_test/curves.npz",
+    "results/conformal_v2/curves/neurovision/eval_ssa_neurovision/curves.npz",
+    "results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz",
+    "results/lockbox_apply/lockbox_ssa35/curves/neurovision/eval_neurovision/curves.npz",
+    "results/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz",
+    "results/conformal_v2/curves/baseline_unet3d/eval_val_baseline_unet3d/curves.npz",
+    "results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz",
+    "results/conformal_v2/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves.npz",
+    "results/conformal_v2/curves/baseline_unet3d/eval_ped_baseline_unet3d/curves.npz",
+    "results/lockbox_apply/lockbox_ssa35/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz",
+    "results/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_val/curves.npz",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ssa/curves.npz",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ped/curves.npz",
+    "results/lockbox_apply/lockbox_ssa35/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz",
+    "results/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz"
+  ],
+  "git_sha": "aa32cc97692a4f3a60c170102b5f48d1e2ac9cdd",
+  "n_boot": 2000,
+  "seed": 42,
+  "ci_level": 0.95,
+  "min_feasible_fraction": 0.95,
+  "wall_time_s": 0.4,
+  "primary_violated_published": 33,
+  "primary_violated_still": 27,
+  "primary_changed_from_violated": [
+    {
+      "model": "neurovision",
+      "cohort": "lockbox_ucsf",
+      "region": "TC",
+      "alpha": 0.1,
+      "joint_verdict": "inconclusive",
+      "joint_lo": 0.09964017686654507
+    },
+    {
+      "model": "baseline_unet3d",
+      "cohort": "ssa",
+      "region": "TC",
+      "alpha": 0.05,
+      "joint_verdict": "inconclusive",
+      "joint_lo": 0.03871832653805359
+    },
+    {
+      "model": "baseline_unet3d",
+      "cohort": "ped",
+      "region": "WT",
+      "alpha": 0.05,
+      "joint_verdict": "inconclusive",
+      "joint_lo": 0.04349196544983153
+    },
+    {
+      "model": "baseline_unet3d",
+      "cohort": "lockbox_ssa35",
+      "region": "TC",
+      "alpha": 0.05,
+      "joint_verdict": "inconclusive",
+      "joint_lo": 0.04127362245742694
+    },
+    {
+      "model": "nnunet_gatea",
+      "cohort": "ped",
+      "region": "WT",
+      "alpha": 0.05,
+      "joint_verdict": "inconclusive",
+      "joint_lo": 0.04542468035385192
+    },
+    {
+      "model": "nnunet_gatea",
+      "cohort": "lockbox_ssa35",
+      "region": "WT",
+      "alpha": 0.1,
+      "joint_verdict": "inconclusive",
+      "joint_lo": 0.09582181125935452
+    }
+  ]
+}

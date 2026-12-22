@@ -36,7 +36,7 @@ def job_root(settings: Settings) -> Path:
         The resolved job root directory. Created if it did not already
         exist.
     """
-    raw = os.environ.get("NVX_JOB_DIR", "outputs/demo_jobs")
+    raw = os.environ.get("NVX_JOB_DIR", "outputs/clinical_jobs")
     p = Path(raw).expanduser()
     root = p if p.is_absolute() else (REPO_ROOT / p)
     root.mkdir(parents=True, exist_ok=True)

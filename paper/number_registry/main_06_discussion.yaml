@@ -45,3 +45,27 @@ numbers:
     alpha: 0.05
     method: crc
   column: k_needed
+- id: main_06_discussion__fc_n
+  text: 71 UCSF-PDGM patients
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: n_no_core
+- id: main_06_discussion__fc_nn
+  text: 53 and the dual encoder
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: n_false_core
+- id: main_06_discussion__fc_nv
+  text: 24, although nnU-Net
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: n_false_core

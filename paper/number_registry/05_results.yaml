@@ -2627,3 +2627,279 @@ numbers:
     guarantee: crc
     group: '4'
   column: mean_miss_rate
+- id: 05_results__fc_nn_n
+  text: 53 of the 71 (75\%
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: n_false_core
+- id: 05_results__fc_n
+  text: 71 (75\%
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: n_no_core
+- id: 05_results__fc_nn_rate
+  text: 75\% [63
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: rate
+  scale: 100.0
+- id: 05_results__fc_nn_lo
+  text: 63\%, 84
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: ci_lo
+  scale: 100.0
+- id: 05_results__fc_nn_hi
+  text: 84\%], Clopper
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: ci_hi
+  scale: 100.0
+- id: 05_results__fc_nn_med
+  text: 4.7\,cm$^3$, 36
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 1
+  where:
+    model: nnunet_gatea
+  column: median_vol_cm3
+- id: 05_results__fc_nn_big
+  text: 36 of them above
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: n_over_1cm3
+- id: 05_results__fc_bu_n
+  text: 60 (85\%
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: n_false_core
+- id: 05_results__fc_bu_rate
+  text: 85\% [74
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: rate
+  scale: 100.0
+- id: 05_results__fc_bu_lo
+  text: 74\%, 92
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: ci_lo
+  scale: 100.0
+- id: 05_results__fc_bu_hi
+  text: 92\%]; median
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: ci_hi
+  scale: 100.0
+- id: 05_results__fc_bu_med
+  text: 1.9\,cm$^3$)
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 1
+  where:
+    model: baseline_unet3d
+  column: median_vol_cm3
+- id: 05_results__fc_nv_n
+  text: 24 (34\%
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: n_false_core
+- id: 05_results__fc_nv_rate
+  text: 34\% [23
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: rate
+  scale: 100.0
+- id: 05_results__fc_nv_lo
+  text: 23\%, 46
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: ci_lo
+  scale: 100.0
+- id: 05_results__fc_nv_hi
+  text: 46\%]; median
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: ci_hi
+  scale: 100.0
+- id: 05_results__fc_nv_med
+  text: 0.2\,cm$^3$, 7
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 1
+  where:
+    model: neurovision
+  column: median_vol_cm3
+- id: 05_results__fc_nv_big
+  text: 7 above 1
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: n_over_1cm3
+- id: 05_results__fe_n
+  text: 75 patients without an enhancing
+  claim: C44
+  file: results/model_choice/empty_reference_ucsf.csv
+  decimals: 0
+  where:
+    region: ET
+    candidate: NN
+  column: n_empty_reference
+- id: 05_results__fe_nn
+  text: 51 and the dual encoder in 17
+  claim: C44
+  file: results/model_choice/empty_reference_ucsf.csv
+  decimals: 0
+  where:
+    region: ET
+    candidate: NN
+  column: n_false
+- id: 05_results__fe_nv
+  text: 17. nnU-Net had
+  claim: C44
+  file: results/model_choice/empty_reference_ucsf.csv
+  decimals: 0
+  where:
+    region: ET
+    candidate: NV
+  column: n_false
+- id: 05_results__fc_dice_nn
+  text: 0.680 for nnU-Net
+  claim: C44
+  file: results/model_choice/summary.csv
+  decimals: 3
+  where:
+    cohort: ucsf
+    cand: NN
+  column: dice_TC
+- id: 05_results__fc_dice_nv
+  text: 0.791 for the dual
+  claim: C44
+  file: results/model_choice/summary.csv
+  decimals: 3
+  where:
+    cohort: ucsf
+    cand: NV
+  column: dice_TC
+- id: 05_results__fc_train_empty
+  text: 6 of the 875
+  claim: C44
+  file: results/model_choice/empty_reference_brats_splits.csv
+  decimals: 0
+  where:
+    split: train
+  column: n_no_core
+- id: 05_results__fc_train_n
+  text: 875 training cases have no
+  claim: C44
+  file: results/model_choice/empty_reference_brats_splits.csv
+  decimals: 0
+  where:
+    split: train
+  column: n
+- id: cd_n_cal
+  text: 187 validation cases
+  claim: C45
+  file: results/conformal_calibration_draw/cells.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+  column: n_calibration
+- id: cd_was
+  text: 33 whole-tumour
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: primary
+    published_verdict: VIOLATED
+  column: n_cells
+  agg: sum
+- id: cd_still
+  text: 27 stayed
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: primary
+    published_verdict: VIOLATED
+    joint_verdict: VIOLATED
+  column: n_cells
+- id: cd_ucsf_lo
+  text: 0.0996
+  claim: C45
+  file: results/conformal_calibration_draw/cells.csv
+  decimals: 4
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+  column: joint_lo
+- id: cd_et_still
+  text: 18 of 19 stayed
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: ET
+    published_verdict: VIOLATED
+    joint_verdict: VIOLATED
+  column: n_cells
+- id: cd_et_was
+  text: 19 stayed
+  claim: C45
+  file: results/conformal_calibration_draw/transitions.csv
+  decimals: 0
+  where:
+    group: ET
+    published_verdict: VIOLATED
+  column: n_cells
+  agg: sum

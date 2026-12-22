@@ -4,31 +4,34 @@ A viewer for the segmentation results this project produces. Pick a case, scrub
 through the volume, and see where the model is right, where it is wrong, and
 where it is unsure.
 
-It reads **precomputed** artifacts — the output of `scripts/evaluate.py` — so a
-session costs no GPU time and needs no checkpoint present. Nothing here is part
-of the training path, and none of its dependencies are installed on Kaggle.
+It does two jobs. `/app` browses **precomputed** test cases (the output of
+`scripts/evaluate.py`), instantly. `/clinical` takes a raw DICOM study as a
+`.zip`, runs the whole pipeline on it (about 5 to 8 minutes on the M4) and
+either shows a result with a report or refuses with a reason. Nothing here is
+part of the training path.
 
 ## Run it
 
-Two processes. From the repo root:
-
 ```bash
-# 1. API (leave running)
-uv pip install -r app/backend/requirements.txt   # once
-uvicorn app.backend.main:app --reload            # http://127.0.0.1:8000
-
-# 2. Frontend
-cd app/frontend
-npm install                                      # once
-npm run dev                                      # http://localhost:5173
+app/start.sh        # then open http://localhost:8000
 ```
 
-Open <http://localhost:5173>. The dev server proxies `/api` to the backend, so
-CORS is not in play during development.
+One command, one address. It rebuilds the pages when their source changed and
+starts the backend from `.venv-clinical` with the deployed `neurovision`
+model, its reports and the stored studies (`outputs/clinical_jobs`). No
+environment variables are needed. `PORT=8080 app/start.sh` picks another port.
 
-To serve everything from one process instead, build the frontend once
-(`npm run build`) and the API will mount `app/frontend/dist` at `/` — then
-<http://127.0.0.1:8000> alone serves the whole app.
+**To try an upload**, use the ready-made studies in `data/test_uploads/`
+(its `README.md` says what each one should do). Rebuild them with
+`.venv-clinical/bin/python scripts/make_test_uploads.py`; they come from
+RSNA-MICCAI data and must stay on this computer.
+
+For frontend work with hot reload, run two processes instead:
+
+```bash
+.venv-clinical/bin/uvicorn app.backend.main:app --reload   # http://127.0.0.1:8000
+cd app/frontend && npm run dev                             # http://localhost:5173, proxies /api
+```
 
 ## Tests
 
@@ -43,7 +46,7 @@ plausible when they are wrong: the plane-to-screen geometry, the exact overlay
 blend arithmetic, the entropy alpha ramp, and the rule that a fixed colour scale
 is never rescaled per case.
 
-`npm run test:e2e` needs both servers running. It asserts on rendered pixels
+`npm run test:e2e` needs the tool running (either way above). It asserts on rendered pixels
 rather than on elements existing — a viewport that draws pure black passes every
 DOM assertion — and it checks the overlay against `/api/profile`, so "no colour
 here" is only a pass when that slice genuinely contains no tumour. **Run it
@@ -57,12 +60,13 @@ hardcoded to one machine.
 | Variable | Default | What it selects |
 |---|---|---|
 | `NVX_PREP_DIR` | `data/preprocessed/brats` | Preprocessed cases (`image.npy`, `label.npy`, `meta.json`) |
-| `NVX_EVAL_DIR` | `outputs/eval_test_baseline_unet3d` | Which evaluation run to display |
-| `NVX_EXPERIMENT` | `baseline_unet3d` | Name shown in the header |
+| `NVX_EXPERIMENT` | `neurovision` | Name shown in the header. Also picks the default `NVX_EVAL_DIR`, `NVX_CHECKPOINT` and `NVX_REPORT_DIR` together (`baseline_unet3d` is the other built-in row; any other name uses `outputs/<name>/eval_test`, `outputs/<name>/checkpoints/best.pt`, `outputs/report_<name>/reports`) |
+| `NVX_EVAL_DIR` | `outputs/neurovision/eval_test` | Which evaluation run to display (default follows `NVX_EXPERIMENT`) |
+| `NVX_REPORT_DIR` | `outputs/report_neurovision/reports` | Report JSONs. Must have been generated from the same masks as `NVX_EVAL_DIR`, or the report route refuses (HTTP 500) and `has_report` is false (default follows `NVX_EXPERIMENT`) |
 | `NVX_MAX_CASES` | `200` | Upper bound on the case list |
-| `NVX_CHECKPOINT` | `outputs/checkpoints/baseline_unet3d/best.pt` | Reserved for live inference |
+| `NVX_CHECKPOINT` | `outputs/neurovision/checkpoints/best.pt` | Reserved for live inference |
 | `NVX_CLINICAL_CHECKPOINT` | `outputs/neurovision/checkpoints/best.pt` | The clinical pipeline's segmentation checkpoint (see below) — always `neurovision`, independent of `NVX_CHECKPOINT`/`NVX_EXPERIMENT` |
-| `NVX_JOB_DIR` | `outputs/demo_jobs` | Where an uploaded case (either job kind below) is unpacked, preprocessed, and cached |
+| `NVX_JOB_DIR` | `outputs/clinical_jobs` | Where an uploaded study is unpacked, preprocessed, and cached |
 | `NVX_CORS_ORIGINS` | — | Extra allowed origins, comma-separated |
 
 ```bash
@@ -72,23 +76,23 @@ NVX_EVAL_DIR=outputs/eval_val_baseline_unet3d uvicorn app.backend.main:app
 `GET /api/health` reports every resolved path and what it can actually see, so
 a misconfigured setup explains itself rather than showing an empty list.
 
-## Two kinds of upload job
+## The clinical upload
 
-**`/api/upload`** — the original demo path: four already-registered,
-already-skull-stripped BraTS-style NIfTI files in (`t1`/`t1ce`/`t2`/`flair`
-form fields), research preprocessing + segmentation out. Uses whatever
-`NVX_EXPERIMENT`/`NVX_CHECKPOINT` the server is configured with.
+`POST /api/clinical/upload` takes a raw hospital DICOM study as a `.zip` (any
+folder layout, form field `dicom_zip`) and an optional `patient_age_years`.
+The typed age is used only when the DICOM files carry none, which is usual for
+anonymised studies; with no age at all the gate cannot do better than CAUTION.
+A known age under 18 is refused straight after the files are read.
 
-**`/api/clinical/upload`** — the real pipeline (Milestone 4 Phase E): a raw
-hospital DICOM study as a `.zip` (arbitrarily nested folder of `.dcm` files,
-form field `dicom_zip`). Runs DICOM ingest → input QC → co-registration /
-atlas registration / skull-stripping → input QC again → the same research
-preprocessing + segmentation → two safety signals (the QC model's own
-predicted Dice, the conformal band width) → the refusal gate, and always
-segments with the **`neurovision`** checkpoint (`NVX_CLINICAL_CHECKPOINT`),
-never whatever `NVX_EXPERIMENT` the rest of the demo is showing. **Requires
-`.venv-clinical`** (`pydicom`, `dcm2niix`, `brainles-preprocessing`, `HD-BET`
-— see `docs/research_docs/reproducibility.md`); the plain `/api/upload` path above does not.
+Steps: DICOM ingest → input QC → co-registration, atlas registration and
+skull-stripping → input QC again → segmentation → two safety signals (the QC
+model's predicted Dice, the conformal band) → the refusal gate → Grad-CAM,
+DICOM-SEG and report. It always segments with the **`neurovision`** checkpoint
+(`NVX_CLINICAL_CHECKPOINT`), whatever `NVX_EXPERIMENT` the viewer shows; why
+that model and not nnU-Net: `docs/research_docs/protocols/model_choice_protocol.md`.
+It needs **`.venv-clinical`** (`docs/research_docs/reproducibility.md`). After
+the first run on a machine it needs no internet: the atlas is read from the
+pinned local copy.
 
 | Route | |
 |---|---|
@@ -96,11 +100,6 @@ never whatever `NVX_EXPERIMENT` the rest of the demo is showing. **Requires
 | `GET /api/clinical/jobs` / `GET /api/clinical/jobs/{id}` | List / poll one job. `state` is one of `queued`/`running`/`done`/`refused`/`failed` — **`refused` is a normal, successful outcome** (the input QC gate or the refusal gate correctly said no, with a reason in `error` and full detail in `ingest_result`/`input_qc_pre`/`input_qc_post`/`gatekeeper_decision`), never conflated with `failed` (something actually broke) |
 | `DELETE /api/clinical/jobs/{id}` | Removes the job and everything it wrote to disk |
 | `GET /api/clinical/jobs/{id}/volume/{modality}` / `.../mask/prediction` | Only once `state=="done"` (409 otherwise, including a refused job) |
-
-E6 (DICOM-SEG export) is not wired into this pipeline yet — see
-`docs/research/master_plan.md`'s Phase E row for why (the mask lives in atlas
-space after co-registration, and the exporter refuses on a geometry mismatch
-against the source series until a resample-back step exists).
 
 ## What the display means
 

@@ -732,6 +732,8 @@ export interface ClinicalJob {
   input_qc_post: InputQCReportJson | null;
   preprocess_warnings: string[] | null;
   gatekeeper_decision: GatekeeperDecisionJson | null;
+  /** Age typed in at upload. The gate uses it only when the DICOM files carry no age. Optional: older jobs lack it. */
+  entered_age_years?: number | null;
   /**
    * `null` when the study is not a known training patient. Optional so an
    * older backend that does not send the field reads the same as `null`.
@@ -765,15 +767,23 @@ export interface TrainingOverlap {
  * server would fail to parse the body at all.
  *
  * Mirrors `fetchReport`'s error handling exactly: a non-2xx response's body
- * is read for a `detail` string (the server's actual reason - "dicom_zip is
- * empty", a zip-slip attempt, an oversized upload) and that becomes the
+ * is read for a `detail` string (the server's actual reason - an empty file,
+ * a zip-slip attempt, an oversized upload) and that becomes the
  * thrown `ApiError`'s message, falling back to the generic
  * status-line message when the body is not JSON or carries no `detail`.
+ *
+ * `patientAgeYears` is sent as typed; the server checks the range, so there is
+ * one rule and one message. Blank means "not given" and is left out.
  */
-export async function createClinicalJob(dicomZip: Blob, signal?: AbortSignal): Promise<ClinicalJob> {
+export async function createClinicalJob(
+  dicomZip: Blob,
+  patientAgeYears = "",
+  signal?: AbortSignal,
+): Promise<ClinicalJob> {
   const path = "/clinical/upload";
   const formData = new FormData();
   formData.append("dicom_zip", dicomZip);
+  if (patientAgeYears.trim()) formData.append("patient_age_years", patientAgeYears.trim());
 
   let res: Response;
   try {

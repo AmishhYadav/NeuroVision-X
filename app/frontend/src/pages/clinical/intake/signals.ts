@@ -112,7 +112,7 @@ export interface RefusalReason {
  * refused at ingest (only `job.error`), by either input-QC pass, or by the
  * gatekeeper, so all are read and only the ones that fired contribute.
  * `predicted_dice` is rewritten as a sentence from its own numbers instead of
- * the backend's terse "worst region decision is refuse (WT)".
+ * the backend's terse "worst region decision is refuse (WT)", and so is the age rule.
  */
 export function refusalReasons(job: ClinicalJob): RefusalReason[] {
   const reasons: RefusalReason[] = [];
@@ -141,6 +141,12 @@ export function refusalReasons(job: ClinicalJob): RefusalReason[] {
           message: low === undefined ? `${base}.` : `${base}, below the refusal threshold of ${fmt3(low)}.`,
         });
       }
+    } else if (v.signal === "intended_use" && finite(v.detail.age_years) && finite(v.detail.min_age_years)) {
+      reasons.push({
+        key: v.signal,
+        source,
+        message: `This tool is for adults only. The patient's age is ${v.detail.age_years}; the minimum is ${v.detail.min_age_years}.`,
+      });
     } else {
       reasons.push({ key: v.signal, source, message: v.message });
     }

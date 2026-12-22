@@ -10,20 +10,20 @@ import { ApiError, ApiUnreachableError, createClinicalJob } from "../../../api";
  * message itself, not a job state. Shared by the upload hero and the failed
  * screen's "Try again", so both report errors and block double submits alike.
  */
-export function useStudyUpload(onCreated: (jobId: string, file: File) => void) {
+export function useStudyUpload(onCreated: (jobId: string, file: File, age: string) => void) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(file: File) {
+  async function submit(file: File, age: string) {
     if (submitting) return;
     setSubmitting(true);
     setError(null);
     try {
-      const job = await createClinicalJob(file);
-      onCreated(job.job_id, file);
+      const job = await createClinicalJob(file, age);
+      onCreated(job.job_id, file, age);
     } catch (err) {
       if (err instanceof ApiUnreachableError) {
-        setError("No response from the API. Start it with `uvicorn app.backend.main:app --reload`.");
+        setError("The tool's server isn't running. Start it with `app/start.sh`, then try again.");
       } else if (err instanceof ApiError) {
         setError(err.message);
       } else {

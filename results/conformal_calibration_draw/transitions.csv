@@ -1,0 +1,11 @@
+group,published_verdict,joint_verdict,n_cells
+ET,VIOLATED,VIOLATED,18
+ET,VIOLATED,inconclusive,1
+ET,holds,holds,4
+ET,inconclusive,inconclusive,5
+ET,infeasible,infeasible,8
+primary,VIOLATED,VIOLATED,27
+primary,VIOLATED,inconclusive,6
+primary,holds,holds,3
+primary,holds,inconclusive,5
+primary,inconclusive,inconclusive,31
