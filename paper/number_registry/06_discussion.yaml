@@ -449,3 +449,27 @@ numbers:
     alpha: 0.1
     guarantee: crc
   column: mean_miss_rate
+- id: 06_discussion__fc_nn
+  text: 53 of the 71
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: n_false_core
+- id: 06_discussion__fc_n
+  text: 71 patients whose reference has none
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: n_no_core
+- id: 06_discussion__fc_nv
+  text: 24, although nnU-Net
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: n_false_core
