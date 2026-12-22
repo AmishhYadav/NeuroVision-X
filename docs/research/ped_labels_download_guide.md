@@ -11,7 +11,28 @@ Checked on the live pages on 2026-12-22. This replaces the Synapse route in the 
 - TCIA offers one package of 32.7 GB. The masks have no download of their own. The Mac has 17 GB free, so the
   whole package does not fit. Only the files ending in `-seg.nii.gz` are needed.
 
-## Route A: command line (recommended)
+## Tried on 2026-12-22: TCIA's server does not deliver
+
+`aspera-cli` 4.28.0 and its transfer program are installed on the Mac (the program had to be installed from IBM's
+file with `--sdk-url`, because the tool's own download timed out). Then:
+
+- Listing the package fails with error 500 from TCIA, for this collection and for UCSF-PDGM alike.
+- The transfer port (33001) on TCIA's server does not answer. The same port answers on two other Aspera servers
+  from the same Mac, so the block is on TCIA's side. Another group reported the same ports closed on 2026-09-27
+  (GitHub, `AurelienCD/CFB-GBM` issue 1), so waiting may not help soon.
+
+Routes A and B both depend on that server. Help desk: help@cancerimagingarchive.net.
+
+## Route C: public copy on Hugging Face (waiting for the author's yes)
+
+`Astride1/brats-peds-v1`, revision `803bb170b678e4bb0cb2e4b2ffc74b01735b6edc`, labelled CC BY 4.0, no login. It is
+one user's upload, not TCIA's. What supports it: the same number of image files as TCIA lists (1,649), the same
+total size (32.75 GiB against 32.7), and 257 training masks. Every mask can be fetched alone: 257 files, 14.7 MB.
+By file name, 97 of our 99 patients are there; 00023 and 00111 are not.
+What would prove it for our purpose is the protocol's own alignment check, which compares each mask with the 2023
+label we already hold.
+
+## Route A: command line, once TCIA's server works
 
 TCIA's own notebook shows this method: list a package, then fetch chosen files. It needs `aspera-cli`, a
 free IBM tool. The Mac has Ruby 3.2.0, which version 4.28.0 accepts; newer versions want Ruby 3.3.
@@ -22,7 +43,7 @@ free IBM tool. The Mac has Ruby 3.2.0, which version 4.28.0 accepts; newer versi
    gem install aspera-cli -v 4.28.0
    rbenv rehash
    ascli --version
-   ascli conf ascp install
+   ascli conf ascp install      # if it times out: download the macos-arm64 zip named at https://ibm.biz/sdk_location, add --sdk-url=file:////full/path.zip
    ```
 
 2. Get the package link. Open https://www.cancerimagingarchive.net/collection/brats-peds/, go to **Data
@@ -49,7 +70,7 @@ free IBM tool. The Mac has Ruby 3.2.0, which version 4.28.0 accepts; newer versi
 
 5. If its shape is 240 x 240 x 155 and its labels are 0 to 4, fetch the rest the same way, several paths per call.
 
-Not tested here: the tool is not installed, so steps 1 to 5 come from TCIA's notebook and the tool's manual.
+Steps 1 and 2 work. Step 3 fails for now, see above.
 
 ## Route B: browser
 
@@ -58,7 +79,7 @@ Not tested here: the tool is not installed, so steps 1 to 5 come from TCIA's not
 2. On the TCIA page click **Download (32.7gb)**. A package page opens.
 3. Click into the package and look for the case folders. **Do not press Download on the whole package.** Pick the
    `-seg.nii.gz` files. IBM's guide says single files can be downloaded from the package details, but does not name
-   the buttons, and the page did not finish loading in an automated browser, so this part is unconfirmed.
+   the buttons, and the page did not finish loading in an automated browser, so this part is unconfirmed (the listing error above explains why).
 
 With about 257 folders this means hundreds of clicks. Use it only if route A fails.
 

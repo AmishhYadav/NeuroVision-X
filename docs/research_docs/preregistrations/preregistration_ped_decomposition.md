@@ -24,7 +24,8 @@ tissue the missed TC voxels are.
 - Labels: 1 ET, 2 non-enhancing tumour (NET), 3 cystic component (CC), 4 oedema (ED). Integers read on the
   BraTS-PEDs 2025 and 2026 challenge pages; TCIA gives the names only. Check on the first file.
 - The TCIA masks are a later version of the annotations (2024 release had 261 training patients). Wherever this
-  protocol says "2024", read "TCIA version 1". How many of our 99 patients are among the 257 is not known yet.
+  protocol says "2024", read "TCIA version 1". By ID, 97 of our 99 patients
+  are among the 257 (from a file listing on 2026-12-22, no mask opened); BraTS-PED-00023-000 and -00111-000 are not.
 - Files used: the `seg` file per case only. Images are not downloaded. TCIA offers one 32.7 GB package, so the
   masks are picked out by path (`docs/research/ped_labels_download_guide.md`).
 - Terms: CC BY 4.0, cite the TCIA DOI and Fathi Kazerooni et al., MELBA 2025.
