@@ -39,6 +39,7 @@ import math
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -213,7 +214,14 @@ _CONTRAST_TOKENS = frozenset({"gd", "gad", "gadolinium", "post", "ce", "contrast
 # "T1CE" with no separator tokenises to ONE token, "t1ce" -- it can never be
 # decomposed into "t1" + "ce" by `normalise_tokens`, so it needs its own
 # direct rule rather than relying on the T1 + contrast combination below.
-_T1CE_DIRECT_TOKENS = frozenset({"t1ce"})
+# The same holds for every other separator-free post-contrast name in common
+# use: "T1wCE" (RSNA-MICCAI / Kaggle), "t1c" (BraTS 2023), "t1gd" (older BraTS
+# / TCIA), "t1post", "t1wc", "t1wgd". Each is ONE token, so none can be
+# decomposed into T1 + contrast. Matching stays whole-token, never substring.
+# All but "t1ce" were added on 2026-12-22, AFTER the real-DICOM validation
+# (experiments.md notes 55 and 75), which used explicit role overrides for
+# T1wCE and is therefore unaffected.
+_T1CE_DIRECT_TOKENS = frozenset({"t1ce", "t1wce", "t1c", "t1wc", "t1gd", "t1wgd", "t1post"})
 
 # --- Rule weights -----------------------------------------------------
 # Every rule fires at most once per (header, role) and adds a fixed,
@@ -511,7 +519,8 @@ def _score_t1ce(
 
     if tokens & _T1CE_DIRECT_TOKENS:
         score += W_TOKEN_T1CE_DIRECT
-        reasons.append("description token 't1ce' names the role directly")
+        matched = ", ".join(sorted(tokens & _T1CE_DIRECT_TOKENS))
+        reasons.append(f"description token '{matched}' names the role directly")
 
     if t1_evidence > 0 and contrast_evidence > 0:
         score += t1_evidence + contrast_evidence
@@ -830,8 +839,11 @@ def resolve_dcm2niix(configured_path: str | None) -> Path:
 
     Args:
         configured_path: An explicit path to pin a specific build, or
-            `None` to resolve from `PATH` via `shutil.which` -- what makes
-            the same config work unchanged on macOS and Linux.
+            `None` to search, in order, `PATH` and then the directory of
+            the running interpreter (`sys.executable`'s own directory, not
+            its resolved target). The second place is what makes
+            `.venv-clinical/bin/uvicorn ...` work without activating the
+            venv, when the pip-installed binary sits next to python.
 
     Returns:
         Path to the resolved `dcm2niix` executable.
@@ -839,7 +851,7 @@ def resolve_dcm2niix(configured_path: str | None) -> Path:
     Raises:
         FileNotFoundError: If `configured_path` is set but does not exist,
             or if `configured_path` is `None` and no `dcm2niix` is on
-            `PATH`. The message names the fix: build `.venv-clinical` from
+            `PATH` or beside the interpreter. The message names the fix: build `.venv-clinical` from
             `requirements-clinical.txt`.
     """
     if configured_path:
@@ -852,8 +864,14 @@ def resolve_dcm2niix(configured_path: str | None) -> Path:
 
     found = shutil.which("dcm2niix")
     if found is None:
+        # No .resolve(): in a venv bin/python is a symlink to the base
+        # interpreter, and resolving it would leave the venv's bin directory.
+        interpreter_dir = Path(sys.executable).parent
+        found = shutil.which("dcm2niix", path=str(interpreter_dir))
+    if found is None:
         raise FileNotFoundError(
-            "resolve_dcm2niix: no 'dcm2niix' binary found on PATH. Build the clinical "
+            "resolve_dcm2niix: no 'dcm2niix' binary found on PATH or in the "
+            f"interpreter directory ({interpreter_dir}). Build the clinical "
             "environment first: `uv venv --python 3.11 .venv-clinical && "
             ".venv-clinical/bin/pip install -r requirements-clinical.txt -e .`, or set "
             "clinical.ingest.dcm2niix_path explicitly in config."

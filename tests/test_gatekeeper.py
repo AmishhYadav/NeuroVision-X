@@ -522,7 +522,8 @@ def test_judge_intended_use_missing_age_caution() -> None:
     assert verdict.decision is Decision.PROCEED_WITH_CAUTION
     assert verdict.available is False
     assert verdict.enabled is True
-    assert "not recorded" in verdict.message
+    assert "No patient age was given" in verdict.message
+    assert "needs caution" in verdict.message
     assert verdict.detail["age_years"] is None
     assert verdict.detail["missing_age_policy"] == "caution"
 
@@ -531,6 +532,7 @@ def test_judge_intended_use_missing_age_refuse() -> None:
     verdict = judge_intended_use(None, min_age_years=18, missing_age="refuse", enabled=True)
     assert verdict.decision is Decision.REFUSE
     assert verdict.available is False
+    assert "is refused" in verdict.message
 
 
 def test_judge_intended_use_bad_missing_age_policy_raises() -> None:

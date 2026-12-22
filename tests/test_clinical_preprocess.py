@@ -25,6 +25,7 @@ import nibabel as nib
 import numpy as np
 import pytest
 
+from neurovision.data import clinical_preprocess
 from neurovision.data.clinical_preprocess import (
     PreprocessPlan,
     build_plan,
@@ -468,6 +469,7 @@ def test_run_plan_raises_when_outputs_are_missing(
     # AtlasCentricPreprocessor.__init__ fetches the real atlas file over the
     # network when given an Atlas enum member -- avoid that entirely.
     monkeypatch.setattr(acp_module, "fetch_atlases", lambda: tmp_path)
+    monkeypatch.setattr(clinical_preprocess, "resolve_atlas_image", lambda member: tmp_path)
     monkeypatch.setattr(AtlasCentricPreprocessor, "run", lambda self, **kwargs: None)
 
     inputs = {
@@ -546,6 +548,7 @@ def test_run_plan_passes_seed_and_threads(tmp_path: Path, monkeypatch: pytest.Mo
     from neurovision.data.clinical_preprocess import run_plan
 
     monkeypatch.setattr(acp_module, "fetch_atlases", lambda: tmp_path)
+    monkeypatch.setattr(clinical_preprocess, "resolve_atlas_image", lambda member: tmp_path)
     monkeypatch.delenv(_THREADS_ENV, raising=False)
     seen: dict[str, Any] = {}
 
@@ -569,3 +572,107 @@ def test_run_plan_passes_seed_and_threads(tmp_path: Path, monkeypatch: pytest.Mo
     assert ants_config._random_seed is None
     assert seen["threads"] == "1"
     assert _THREADS_ENV not in os.environ
+
+
+# ---------------------------------------------------------------------------
+# Pinned atlas resolution: no network when the file is on disk
+# ---------------------------------------------------------------------------
+
+
+def _fake_zenodo(
+    monkeypatch: pytest.MonkeyPatch, atlases_folder: Path, fetch: Any
+) -> SimpleNamespace:
+    """Inject a fake `brainles_preprocessing.utils.zenodo` and return a fake atlas member."""
+    import sys
+    import types
+
+    zenodo = types.ModuleType("brainles_preprocessing.utils.zenodo")
+    zenodo.ATLASES_FOLDER = atlases_folder  # type: ignore[attr-defined]
+    zenodo.ATLASES_RECORD_ID = "15236131"  # type: ignore[attr-defined]
+    zenodo.fetch_atlases = fetch  # type: ignore[attr-defined]
+    for name in ("brainles_preprocessing", "brainles_preprocessing.utils"):
+        monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
+    monkeypatch.setitem(sys.modules, "brainles_preprocessing.utils.zenodo", zenodo)
+    return SimpleNamespace(value="brats_sri24.nii")
+
+
+def _never_fetch() -> Path:
+    raise AssertionError("fetch_atlases must not be called when the pinned file exists")
+
+
+def test_resolve_atlas_image_uses_local_file_without_network(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pinned = tmp_path / "15236131_v2.0.0" / "brats_sri24.nii"
+    pinned.parent.mkdir()
+    pinned.write_bytes(b"x")
+    member = _fake_zenodo(monkeypatch, tmp_path, _never_fetch)
+    assert clinical_preprocess.resolve_atlas_image(member) == pinned
+
+
+def test_resolve_atlas_image_ignores_newer_version_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pinned = tmp_path / "15236131_v2.0.0" / "brats_sri24.nii"
+    newer = tmp_path / "15236131_v3.0.0" / "brats_sri24.nii"
+    for f in (pinned, newer):
+        f.parent.mkdir()
+        f.write_bytes(b"x")
+    member = _fake_zenodo(monkeypatch, tmp_path, _never_fetch)
+    assert clinical_preprocess.resolve_atlas_image(member) == pinned
+
+
+def test_resolve_atlas_image_downloads_when_absent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pinned = tmp_path / "15236131_v2.0.0" / "brats_sri24.nii"
+
+    def _fetch() -> Path:
+        pinned.parent.mkdir()
+        pinned.write_bytes(b"x")
+        return pinned.parent
+
+    member = _fake_zenodo(monkeypatch, tmp_path, _fetch)
+    assert clinical_preprocess.resolve_atlas_image(member) == pinned
+
+
+def test_resolve_atlas_image_failed_download_gives_actionable_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _fetch() -> Path:
+        raise KeyError("archive")
+
+    member = _fake_zenodo(monkeypatch, tmp_path, _fetch)
+    with pytest.raises(RuntimeError) as excinfo:
+        clinical_preprocess.resolve_atlas_image(member)
+    message = str(excinfo.value)
+    assert str(tmp_path / "15236131_v2.0.0") in message
+    assert "15236131" in message
+    assert "2.0.0" in message
+    assert isinstance(excinfo.value.__cause__, KeyError)
+
+
+def test_run_plan_passes_a_path_not_an_enum_as_atlas(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The preprocessor must receive a file Path (no network), not an `Atlas` member."""
+    pytest.importorskip("brainles_preprocessing")
+    from brainles_preprocessing.preprocessor import AtlasCentricPreprocessor
+
+    seen: dict[str, Any] = {}
+
+    def _fake_init(self: Any, **kwargs: Any) -> None:
+        seen.update(kwargs)
+
+    monkeypatch.setattr(AtlasCentricPreprocessor, "__init__", _fake_init)
+    monkeypatch.setattr(AtlasCentricPreprocessor, "run", lambda self, **kwargs: None)
+    fake_atlas = tmp_path / "atlas.nii"
+    monkeypatch.setattr(clinical_preprocess, "resolve_atlas_image", lambda member: fake_atlas)
+
+    inputs = {"t1ce": _write_tiny_nifti(tmp_path / "t1ce.nii.gz")}
+    plan = build_plan(_make_cfg(tmp_path), inputs, out_dir=tmp_path / "out")
+    with pytest.raises(RuntimeError):  # outputs are not written; irrelevant here
+        clinical_preprocess.run_plan(plan)
+
+    assert seen["atlas_image_path"] == fake_atlas
+    assert isinstance(seen["atlas_image_path"], Path)

@@ -13,6 +13,7 @@ Everything here is synthetic: no real patient data, no real BraTS data.
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -739,7 +740,7 @@ def test_read_headers_to_resolved_age_conflict(tmp_path: Path) -> None:
 
 
 def test_resolve_dcm2niix_raises_when_absent(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    monkeypatch.setattr(shutil, "which", lambda _name, path=None: None)
 
     with pytest.raises(FileNotFoundError, match="requirements-clinical.txt"):
         resolve_dcm2niix(None)
@@ -798,3 +799,112 @@ def test_ingest_study_writes_a_manifest(tmp_path: Path) -> None:
     assert set(manifest["missing_roles"]) == {"t1ce", "t2", "flair"}
     # ...and on the manifest written to disk.
     assert manifest["patient_age_years"] == pytest.approx(61.0)
+
+
+# ---------------------------------------------------------------------------
+# 20. resolve_dcm2niix also looks beside the running interpreter.
+# ---------------------------------------------------------------------------
+
+
+def _fake_binary(directory: Path) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    binary = directory / "dcm2niix"
+    binary.write_text("#!/bin/sh\n")
+    binary.chmod(0o755)
+    return binary
+
+
+def test_resolve_dcm2niix_finds_binary_beside_interpreter(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    binary = _fake_binary(tmp_path / "venv_bin")
+    python = tmp_path / "venv_bin" / "python"
+    python.write_text("")
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(sys, "executable", str(python))
+
+    assert resolve_dcm2niix(None) == binary
+
+
+def test_resolve_dcm2niix_path_hit_wins_over_interpreter_dir(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    on_path = _fake_binary(tmp_path / "on_path")
+    _fake_binary(tmp_path / "venv_bin")
+    python = tmp_path / "venv_bin" / "python"
+    python.write_text("")
+    monkeypatch.setenv("PATH", str(tmp_path / "on_path"))
+    monkeypatch.setattr(sys, "executable", str(python))
+
+    assert resolve_dcm2niix(None) == on_path
+
+
+def test_resolve_dcm2niix_error_names_both_places(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "empty").mkdir()
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "empty" / "python"))
+
+    with pytest.raises(FileNotFoundError, match="PATH") as excinfo:
+        resolve_dcm2niix(None)
+    assert str(tmp_path / "empty") in str(excinfo.value)
+
+
+def test_resolve_dcm2niix_uses_symlink_own_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    base = tmp_path / "base"
+    base.mkdir()
+    real_python = base / "python3"
+    real_python.write_text("")
+    binary = _fake_binary(tmp_path / "venv_bin")
+    link = tmp_path / "venv_bin" / "python"
+    link.symlink_to(real_python)
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(sys, "executable", str(link))
+
+    assert resolve_dcm2niix(None) == binary
+
+
+# ---------------------------------------------------------------------------
+# 21. Whole-token post-contrast names are recognised as t1ce.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "description",
+    ["t1wce", "t1c", "t1wc", "t1gd", "t1wgd", "t1post", "T1wCE", "AX T1wCE"],
+)
+def test_single_token_contrast_names_classify_as_t1ce(description: str) -> None:
+    result = classify_series(_header(series_description=description))
+
+    assert result.role == "t1ce"
+    assert any("names the role directly" in r for r in result.reasons)
+
+
+@pytest.mark.parametrize(
+    ("description", "role"),
+    [("T1w", "t1"), ("T2w", "t2"), ("FLAIR", "flair"), ("T1", "t1")],
+)
+def test_plain_names_are_not_swallowed_by_t1ce_tokens(description: str, role: str) -> None:
+    assert classify_series(_header(series_description=description)).role == role
+
+
+def test_t1wce_study_assigns_all_four_roles() -> None:
+    headers = [
+        _header(series_uid="u-flair", series_description="FLAIR"),
+        _header(series_uid="u-t1", series_description="T1w"),
+        _header(series_uid="u-t1ce", series_description="T1wCE"),
+        _header(series_uid="u-t2", series_description="T2w"),
+    ]
+
+    role_headers, _, rejected, _ = assign_roles(headers, min_instances=8)
+
+    assert {r: h.series_uid for r, h in role_headers.items()} == {
+        "t1": "u-t1",
+        "t1ce": "u-t1ce",
+        "t2": "u-t2",
+        "flair": "u-flair",
+    }
+    assert rejected == ()
