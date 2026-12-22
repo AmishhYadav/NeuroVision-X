@@ -1,58 +1,63 @@
 % Only entries verified in related_work.md §4.7. Add nothing unverified.
-% Authors: where the audit table lists surnames only, only surnames are given (no first names invented);
-% where it says "et al." / "Same group", the first surname and "and others" are used.
+% 2026-12-22: all 40 entries compared with the Crossref and arXiv records (names, titles, volume, pages, year);
+% surnames-only entries completed from those records. IEEEtran.bst ignores eprint, so arXiv-only entries carry
+% the number in howpublished.
 
 @inproceedings{angelopoulos2024crc,
   title     = {Conformal Risk Control},
-  author    = {Angelopoulos and Bates and Fisch and Lei and Schuster},
+  author    = {Angelopoulos, Anastasios N. and Bates, Stephen and Fisch, Adam and Lei, Lihua and Schuster, Tal},
   booktitle = {International Conference on Learning Representations (ICLR)},
   year      = {2024},
   url       = {https://openreview.net/forum?id=33XGfHLtZg},
-  note      = {arXiv:2208.02814}
+  arxiv      = {arXiv:2208.02814}
 }
 
 @article{bates2021rcps,
   title   = {Distribution-Free, Risk-Controlling Prediction Sets},
-  author  = {Bates and Angelopoulos and Lei and Malik and Jordan},
+  author  = {Bates, Stephen and Angelopoulos, Anastasios and Lei, Lihua and Malik, Jitendra and Jordan, Michael I.},
   journal = {Journal of the ACM},
   volume  = {68},
   number  = {6},
   pages   = {1--34},
   year    = {2021},
   doi     = {10.1145/3478535},
-  note    = {arXiv:2101.02703}
+  arxiv    = {arXiv:2101.02703}
 }
 
 @inproceedings{isensee2024nnunetrevisited,
   title     = {{nnU-Net} Revisited: A Call for Rigorous Validation in {3D} Medical Image Segmentation},
-  author    = {Isensee and Wald and Ulrich and Baumgartner and Roy and Maier-Hein and Jaeger},
-  booktitle = {Medical Image Computing and Computer Assisted Intervention (MICCAI)},
+  author    = {Isensee, Fabian and Wald, Tassilo and Ulrich, Constantin and Baumgartner, Michael and Roy, Saikat and Maier-Hein, Klaus and Jaeger, Paul F.},
+  booktitle = {Medical Image Computing and Computer Assisted Intervention -- MICCAI 2024},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {488--498},
   year      = {2024},
-  note      = {arXiv:2404.09556}
+  doi       = {10.1007/978-3-031-72114-4_47},
+  arxiv      = {arXiv:2404.09556}
 }
 
 @article{zenk2025failure,
   title   = {Comparative Benchmarking of Failure Detection Methods in Medical Image Segmentation: Unveiling the Role of Confidence Aggregation},
-  author  = {Zenk and Zimmerer and Isensee and Traub and Norajitra and J{\"a}ger and Maier-Hein},
+  author  = {Zenk, Maximilian and Zimmerer, David and Isensee, Fabian and Traub, Jeremias and Norajitra, Tobias and J{\"a}ger, Paul F. and Maier-Hein, Klaus},
   journal = {Medical Image Analysis},
   volume  = {101},
   pages   = {103392},
   year    = {2025},
   doi     = {10.1016/j.media.2024.103392},
-  note    = {arXiv:2406.03323}
+  arxiv    = {arXiv:2406.03323}
 }
 
 @misc{adewole2023braTSafrica,
-  title         = {{BraTS} 2023: Glioma Segmentation in Sub-Saharan Africa Patient Population ({BraTS-Africa})},
-  author        = {Adewole and Rudie and Gbadamosi and others},
+  title         = {The Brain Tumor Segmentation ({BraTS}) Challenge 2023: Glioma Segmentation in {Sub-Saharan Africa} Patient Population ({BraTS-Africa})},
+  author        = {Adewole, Maruf and Rudie, Jeffrey D. and Gbadamosi, Anu and Toyobo, Oluyemisi and Raymond, Confidence and Zhang, Dong and Omidiji, Olubukola and others},
+  howpublished  = {arXiv:2305.19369},
   year          = {2023},
   eprint        = {2305.19369},
   archiveprefix = {arXiv}
 }
 
 @article{adewole2026noa,
-  title   = {Brain tumor segmentation in Sub-Saharan Africa patient population: The {BraTS-Africa} challenge},
-  author  = {Adewole and others},
+  title   = {Brain tumor segmentation in {Sub-Saharan Africa} patient population: The {BraTS-Africa} challenge},
+  author  = {Adewole, Maruf and Rudie, Jeffrey D and Gbadamosi, Anu and Zhang, Dong and Raymond, Confidence and Toyobo, Oluyemisi and Omidiji, Olubukola and Akinola, Rachel and Suwaid, Mohammad Abba and Daji, Feyisayo and Emegoakor, Adaobi and Aguh, Kenneth and Ojo, Nancy and Kalaiwo, Chinasa and Babatunde, Gabriel and Ogunleye, Afolabi and Gbadamosi, Yewande and Iorpagher, Kator and Onuwaje, Mayomi and Betiku, Bamidele and Saluja, Rachit and LaBella, Dominic and Calabrese, Evan and Baid, Ujjwal and Bakas, Spyridon and Menze, Bjoern and Fatade, Abiodun and Dako, Farouk and Anazodo, Udunna C and BraTS Organizers and Verdier, Maria Correia De and Raymond, Huang and Velichko, Yury and Aboian, Mariam and Moawad, Ahmed and Farahani, Keyvan and Albrecht, Jake and Chung, Verena and Wiestler, Benedikt and Linguraru, Marius George and Kazerooni, Anahita Fathi and Conte, Gian Marco and Li, Hongwei and Iglesias, Juan Eugenio and Anwar, Syed Muhammad and Kofler, Florian and Aristizabal, Alejandro and Kassem, Hasan and Karargyris, Alex},
   journal = {Neuro-Oncology Advances},
   volume  = {8},
   number  = {1},
@@ -62,8 +67,8 @@
 }
 
 @article{adewole2025ryai,
-  title   = {The {BraTS-Africa} Dataset: Expanding the Brain Tumor Segmentation Data to Capture African Populations},
-  author  = {Adewole and others},
+  title   = {The {BraTS-Africa} Dataset: Expanding the Brain Tumor Segmentation Data to Capture {African} Populations},
+  author  = {Adewole, Maruf and Rudie, Jeffrey D. and Gbadamosi, Anu and Zhang, Dong and Raymond, Confidence and Ajigbotoshso, James and Toyobo, Oluyemisi and Aguh, Kenneth and Omidiji, Olubukola and Akinola, Rachel and Suwaid, Mohammad Abba and Emegoakor, Adaobi and Ojo, Nancy and Kalaiwo, Chinasa and Babatunde, Gabriel and Ogunleye, Afolabi and Gbadamosi, Yewande and Iorpagher, Kator and Onuwaje, Mayomi and Betiku, Bamidele and Cakmak, Jasmine and Menze, Björn and Baid, Ujjwal and Bakas, Spyridon and Dako, Farouk and Fatade, Abiodun and Anazodo, Udunna C.},
   journal = {Radiology: Artificial Intelligence},
   volume  = {7},
   number  = {4},
@@ -73,16 +78,18 @@
 }
 
 @misc{kazerooni2023bratspeds,
-  title         = {{BraTS} 2023: Focus on Pediatrics ({CBTN-CONNECT-DIPGR-ASNR-MICCAI BraTS-PEDs})},
-  author        = {Kazerooni and others},
+  title         = {The Brain Tumor Segmentation ({BraTS}) Challenge 2023: Focus on Pediatrics ({CBTN-CONNECT-DIPGR-ASNR-MICCAI} {BraTS-PEDs})},
+  author        = {Fathi Kazerooni, Anahita and Khalili, Nastaran and Liu, Xinyang and Haldar, Debanjan and Jiang, Zhifan and Anwar, Syed Muhammed and Albrecht, Jake and others},
+  howpublished  = {arXiv:2305.17033},
   year          = {2023},
   eprint        = {2305.17033},
   archiveprefix = {arXiv}
 }
 
 @misc{kazerooni2024bratspeds,
-  title         = {The Brain Tumor Segmentation in Pediatrics ({BraTS-PEDs}) Challenge: Focus on Pediatrics},
-  author        = {Kazerooni and others},
+  title         = {The Brain Tumor Segmentation in Pediatrics ({BraTS-PEDs}) Challenge: Focus on Pediatrics ({CBTN-CONNECT-DIPGR-ASNR-MICCAI} {BraTS-PEDs})},
+  author        = {Fathi Kazerooni, Anahita and Khalili, Nastaran and Liu, Xinyang and Gandhi, Deep and Jiang, Zhifan and Anwar, Syed Muhammed and Albrecht, Jake and others},
+  howpublished  = {arXiv:2404.15009},
   year          = {2024},
   eprint        = {2404.15009},
   archiveprefix = {arXiv}
@@ -124,6 +131,7 @@
 @misc{shirokikh2019,
   title         = {Deep Learning for Brain Tumor Segmentation in Radiosurgery: Prospective Clinical Evaluation},
   author        = {Shirokikh, Boris and Dalechina, Alexandra and Shevtsov, Alexey and Krivov, Egor and Kostjuchenko, Valery and Durgaryan, Amayak and Galkin, Mikhail and Osinov, Ivan and Golanov, Andrey and Belyaev, Mikhail},
+  howpublished  = {arXiv:1909.02799},
   year          = {2019},
   eprint        = {1909.02799},
   archiveprefix = {arXiv}
@@ -156,6 +164,7 @@
 @misc{baid2021brats,
   title         = {The {RSNA-ASNR-MICCAI} {BraTS} 2021 Benchmark on Brain Tumor Segmentation and Radiogenomic Classification},
   author        = {Baid, Ujjwal and Ghodasara, Satyam and Mohan, Suyash and Bilello, Michel and Calabrese, Evan and Colak, Errol and Farahani, Keyvan and Kalpathy-Cramer, Jayashree and Kitamura, Felipe C. and Pati, Sarthak and Prevedello, Luciano M. and Rudie, Jeffrey D. and Sako, Chiharu and Shinohara, Russell T. and Bergquist, Timothy and Chai, Rong and Eddy, James and Elliott, Julia and Reade, Walter and Schaffter, Thomas and Yu, Thomas and Zheng, Jiaxin and Moawad, Ahmed W. and Coelho, Luiz Otavio and McDonnell, Olivia and Miller, Elka and Moron, Fanny E. and Oswood, Mark C. and Shih, Robert Y. and Siakallis, Loizos and Bronstein, Yulia and Mason, James R. and Miller, Anthony F. and Choudhary, Gagandeep and Agarwal, Aanchal and Besada, Cristina H. and Derakhshan, Jamal J. and Diogo, Mariana C. and Do-Dai, Daniel D. and Farage, Luciano and Go, John L. and Hadi, Mohiuddin and Hill, Virginia B. and Iv, Michael and Joyner, David and Lincoln, Christie and Lotan, Eyal and Miyakoshi, Asako and Sanchez-Montano, Mariana and Nath, Jaya and Nguyen, Xuan V. and Nicolas-Jilwan, Manal and Jimenez, Johanna Ortiz and Ozturk, Kerem and Petrovic, Bojan D. and Shah, Chintan and Shah, Lubdha M. and Sharma, Manas and Simsek, Onur and Singh, Achint K. and Soman, Salil and Statsevych, Volodymyr and Weinberg, Brent D. and Young, Robert J. and Ikuta, Ichiro and Agarwal, Amit K. and Cambron, Sword C. and Silbergleit, Richard and Dusoi, Alexandru and Postma, Alida A. and Letourneau-Guillon, Laurent and Perez-Carrillo, Gloria J. Guzman and Saha, Atin and Soni, Neetu and Zaharchuk, Greg and Zohrabian, Vahe M. and Chen, Yingming and Cekic, Milos M. and Rahman, Akm and Small, Juan E. and Sethi, Varun and Davatzikos, Christos and Mongan, John and Hess, Christopher and Cha, Soonmee and Villanueva-Meyer, Javier and Freymann, John B. and Kirby, Justin S. and Wiestler, Benedikt and Crivellaro, Priscila and Colen, Rivka R. and Kotrotsou, Aikaterini and Marcus, Daniel and Milchenko, Mikhail and Nazeri, Arash and Fathallah-Shaykh, Hassan and Wiest, Roland and Jakab, Andras and Weber, Marc-Andre and Mahajan, Abhishek and Menze, Bjoern and Flanders, Adam E. and Bakas, Spyridon},
+  howpublished  = {arXiv:2107.02314},
   year          = {2021},
   eprint        = {2107.02314},
   archiveprefix = {arXiv}
@@ -206,7 +215,7 @@
   pages   = {494--591},
   year    = {2023},
   doi     = {10.1561/2200000101},
-  note    = {arXiv:2107.07511}
+  arxiv    = {arXiv:2107.07511}
 }
 
 @inproceedings{tibshirani2019covariate,
@@ -215,7 +224,7 @@
   booktitle = {Advances in Neural Information Processing Systems},
   volume    = {32},
   year      = {2019},
-  note      = {arXiv:1904.06019}
+  arxiv      = {arXiv:1904.06019}
 }
 
 @article{barber2023beyond,
@@ -227,12 +236,13 @@
   pages   = {816--845},
   year    = {2023},
   doi     = {10.1214/23-AOS2276},
-  note    = {arXiv:2202.13415}
+  arxiv    = {arXiv:2202.13415}
 }
 
 @misc{shahid2026fedcrc,
   title         = {When Average Calibration Fails: Site-Conditional Federated Conformal Risk Control},
   author        = {Shahid, Nafis Fuad},
+  howpublished  = {arXiv:2606.20115},
   year          = {2026},
   eprint        = {2606.20115},
   archiveprefix = {arXiv}
@@ -241,6 +251,7 @@
 @misc{adhikary2026recall,
   title         = {Bound-Aware Per-Organ Recall Risk Control for Multi-Organ {CT} Segmentation under Clinical Domain Shift},
   author        = {Adhikary, Souraj and Chabi, Negar and Mastmeyer, Andre},
+  howpublished  = {arXiv:2608.18193},
   year          = {2026},
   eprint        = {2608.18193},
   archiveprefix = {arXiv}
@@ -249,6 +260,7 @@
 @misc{liu2026certify,
   title         = {Certify or Refuse: A Cross-Model Map for Selective Risk Control with Coverage Floors under Covariate Shift},
   author        = {Liu, Jiamiao and Qiao, Dewen and Zhang, Yu and Chen, Xuetao},
+  howpublished  = {arXiv:2608.10893},
   year          = {2026},
   eprint        = {2608.10893},
   archiveprefix = {arXiv}
@@ -274,7 +286,7 @@
   pages     = {578--585},
   year      = {2018},
   doi       = {10.1007/978-3-030-00937-3_66},
-  note      = {arXiv:1806.06244}
+  arxiv      = {arXiv:1806.06244}
 }
 
 @article{robinson2019rca,
@@ -286,7 +298,7 @@
   pages   = {18},
   year    = {2019},
   doi     = {10.1186/s12968-019-0523-x},
-  note    = {arXiv:1901.09351}
+  arxiv    = {arXiv:1901.09351}
 }
 
 @inproceedings{geifman2017selective,
@@ -295,7 +307,7 @@
   booktitle = {Advances in Neural Information Processing Systems},
   volume    = {30},
   year      = {2017},
-  note      = {arXiv:1705.08500}
+  arxiv      = {arXiv:1705.08500}
 }
 
 @inproceedings{lee2018mahalanobis,
@@ -304,7 +316,7 @@
   booktitle = {Advances in Neural Information Processing Systems},
   volume    = {31},
   year      = {2018},
-  note      = {arXiv:1807.03888}
+  arxiv      = {arXiv:1807.03888}
 }
 
 @inproceedings{ronneberger2015unet,
@@ -316,7 +328,7 @@
   pages     = {234--241},
   year      = {2015},
   doi       = {10.1007/978-3-319-24574-4_28},
-  note      = {arXiv:1505.04597}
+  arxiv      = {arXiv:1505.04597}
 }
 
 @article{isensee2021nnunet,
@@ -337,7 +349,7 @@
   pages     = {1748--1758},
   year      = {2022},
   doi       = {10.1109/WACV51458.2022.00181},
-  note      = {arXiv:2103.10504}
+  arxiv      = {arXiv:2103.10504}
 }
 
 @inproceedings{hatamizadeh2022swinunetr,
@@ -349,7 +361,7 @@
   pages     = {272--284},
   year      = {2022},
   doi       = {10.1007/978-3-031-08999-2_22},
-  note      = {arXiv:2201.01266}
+  arxiv      = {arXiv:2201.01266}
 }
 
 @article{menze2015brats,
@@ -376,6 +388,7 @@
 @misc{cardoso2022monai,
   title         = {{MONAI}: An open-source framework for deep learning in healthcare},
   author        = {Cardoso, M. Jorge and Li, Wenqi and Brown, Richard and Ma, Nic and Kerfoot, Eric and Wang, Yiheng and Murrey, Benjamin and Myronenko, Andriy and Zhao, Can and Yang, Dong and Nath, Vishwesh and He, Yufan and Xu, Ziyue and Hatamizadeh, Ali and Zhu, Wentao and Liu, Yun and Zheng, Mingxin and Tang, Yucheng and Yang, Isaac and Zephyr, Michael and Hashemian, Behrooz and Alle, Sachidanand and Darestani, Mohammad Zalbagi and Budd, Charlie and Modat, Marc and Vercauteren, Tom and Wang, Guotai and Li, Yiwen and Hu, Yipeng and Fu, Yunguan and Gorman, Benjamin and Johnson, Hans and Genereaux, Brad and Erdal, Barbaros S. and Gupta, Vikash and Diaz-Pinto, Andres and Dourson, Andre and Maier-Hein, Lena and Jaeger, Paul F. and Baumgartner, Michael and Kalpathy-Cramer, Jayashree and Flores, Mona and Kirby, Justin and Cooper, Lee A. D. and Roth, Holger R. and Xu, Daguang and Bericat, David and Floca, Ralf and Zhou, S. Kevin and Shuaib, Haris and Farahani, Keyvan and Maier-Hein, Klaus H. and Aylward, Stephen and Dogra, Prerna and Ourselin, Sebastien and Feng, Andrew},
+  howpublished  = {arXiv:2211.02701},
   year          = {2022},
   eprint        = {2211.02701},
   archiveprefix = {arXiv}
@@ -388,7 +401,7 @@
   pages     = {9992--10002},
   year      = {2021},
   doi       = {10.1109/ICCV48922.2021.00986},
-  note      = {arXiv:2103.14030}
+  arxiv      = {arXiv:2103.14030}
 }
 
 @article{calabrese2022ucsfpdgm,
@@ -411,4 +424,35 @@
   pages   = {5187--5199},
   year    = {2023},
   doi     = {10.1200/JCO.23.01059}
+}
+@article{rohlfing2010sri24,
+  title   = {The {SRI24} multichannel atlas of normal adult human brain structure},
+  author  = {Rohlfing, Torsten and Zahr, Natalie M. and Sullivan, Edith V. and Pfefferbaum, Adolf},
+  journal = {Human Brain Mapping},
+  volume  = {31},
+  number  = {5},
+  pages   = {798--819},
+  year    = {2010},
+  doi     = {10.1002/hbm.20906}
+}
+@article{kazerooni2025melba,
+  title   = {{BraTS-PEDs}: Results of the Multi-Consortium International Pediatric Brain Tumor Segmentation Challenge 2023},
+  author  = {Fathi Kazerooni, Anahita and Khalili, Nastaran and Liu, Xinyang and Haldar, Debanjan and Jiang, Zhifan and Zapaishchykova, Anna and others},
+  journal = {Machine Learning for Biomedical Imaging},
+  volume  = {3},
+  pages   = {72--87},
+  year    = {2025},
+  doi     = {10.59275/j.melba.2025-f6fg}
+}
+@misc{tcia_ucsfpdgm,
+  title        = {The {University of California San Francisco} Preoperative Diffuse Glioma {MRI} ({UCSF-PDGM}), version 5},
+  author       = {Calabrese, Evan and Villanueva-Meyer, Javier and Rudie, Jeffrey and Rauschecker, Andreas and Baid, Ujjwal and Bakas, Spyridon and others},
+  howpublished = {The Cancer Imaging Archive, doi:10.7937/tcia.bdgf-8v37},
+  year         = {2022}
+}
+@misc{tcia_bratsafrica,
+  title        = {Expanding the Brain Tumor Segmentation ({BraTS}) data to include {African} Populations ({BraTS-Africa}), version 1},
+  author       = {Adewole, Maruf and Rudie, Jeffrey and Gbadamosi, Anu and Zhang, Dong and Raymond, Confidence and Ajigbotoshso, James and others},
+  howpublished = {The Cancer Imaging Archive, doi:10.7937/v8h6-8x67},
+  year         = {2024}
 }

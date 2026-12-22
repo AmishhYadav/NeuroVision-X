@@ -1,0 +1,36 @@
+% Supplementary material submitted with main.tex (IEEE JBHI). JBHI counts supplementary material inside its
+% 14-page limit for regular papers (paper/submission/availability.md, "Journal rules checked"), so this file
+% must stay at 6 pages while main.tex is 8. The full-length text is extended.tex, archived with the code.
+% Numbers are audited by paper/number_registry/supplement.yaml.
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\renewcommand{\thesection}{S-\Roman{section}}
+\renewcommand{\thetable}{S-\Roman{table}}
+\renewcommand{\thefigure}{S-\arabic{figure}}
+
+\raggedbottom % many floats: do not stretch the text around headings
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+
+\title{Supplementary material for: Where a conformal guarantee breaks: acquisition, population and label-definition change around a brain-tumour segmentation model}
+
+\author{Amish Yadav}
+
+\markboth{IEEE Journal of Biomedical and Health Informatics (submitted): supplementary material}%
+{Yadav: Where a conformal guarantee breaks (supplement)}
+
+\maketitle
+
+\input{supp_text/body}
+
+\bibliographystyle{IEEEtran}
+\bibliography{IEEEcontrol,refs}
+
+\end{document}

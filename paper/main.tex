@@ -1,8 +1,8 @@
 % IEEE journal format (IEEEtran), chosen by the author 2026-12-03; replaces the MELBA class.
 % The MELBA version of this file is in git history (paper/main.tex and paper/melba.cls before 2026-12-03).
-% Target journal: IEEE JBHI (MasterPlan W5.9, 2026-12-03): main text <= 10 pages incl. references.
-% This file is the condensed main text (paper/main_text/). The full-length sections in paper/sections/
-% and Appendices A-D are the supplementary material, built from supplement.tex. Fallback venue IEEE
+% Target journal: IEEE JBHI. Its limit is 14 pages INCLUDING supplementary material, with page charges above 8
+% (checked 2026-12-22): main.tex 8 pages + supplement.tex 6. The full-length sections in paper/sections/ and
+% Appendices A-D are the extended report, built from extended.tex and archived with the code. Fallback venue IEEE
 % Access has no page limit: there, main.tex would input paper/sections/ instead (git history shows how).
 \documentclass[journal]{IEEEtran}
 
@@ -15,13 +15,15 @@
 \usepackage{array}
 \usepackage[hidelinks,hypertexnames=false]{hyperref}
 
+\newcommand{\authortodo}[1]{\textbf{[Author to complete: #1.]}}
+
 \begin{document}
 \bstctlcite{IEEEexample:BSTcontrol}
 
 \title{Where a conformal guarantee breaks: acquisition, population and label-definition change around a brain-tumour segmentation model}
 
 \author{Amish Yadav%
-\thanks{TODO(author): affiliation, address and e-mail.}}
+\thanks{\authortodo{affiliation, address, institutional e-mail, ORCID}}}
 
 \markboth{IEEE Journal of Biomedical and Health Informatics (submitted)}%
 {Yadav: Where a conformal guarantee breaks}
@@ -29,11 +31,10 @@
 \maketitle
 
 \begin{abstract}
-	% Drafted by Claude 2026-12-03 at the author's request (disclose in ai_assistance.md). nnU-Net co-primary
-	% (outline.md); stronger-model wording per review M4; "both examined during development" per review M5.
-	% Lockbox sentence added 2026-12-12 from the W3.1 Result (C42). Numbers from audited Results sentences.
-	% UCSF clause added 2026-12-15 from the W3.1b Result (C43); three trims keep the abstract at 250 words.
-	Conformal risk control gives a distribution-free bound on the fraction of tumour a segmentation model misses, provided calibration and test data are exchangeable. We measure where it fails for three brain-tumour models trained on BraTS 2021: a baseline 3D U-Net, a dual-encoder network and nnU-Net. In distribution the expectation (CRC) and high-probability (RCPS) bounds held in 50 of 54 re-split cells. Under five controlled acquisition corruptions the frozen whole-tumour miss rate rose with severity for bias field, gamma, Rician noise and motion, but fell for thick slices, where over-segmentation escapes the bound. On two external cohorts, both examined during development (sub-Saharan African adults, $n=60$; paediatric, $n=99$), CRC was violated in 7 of 12 whole-tumour and tumour-core cells for every model; the stronger nnU-Net changed the size of the violation cell by cell, not the count. Evaluated once as registered, tumour core failed for every model on 34 held-out sub-Saharan cases and for the dual encoder on 235 new training-site patients. Paediatric tumour core, whose reference labels non-enhancing tissue as core, failed at every risk level for every model, with a miss-rate floor (0.356 to 0.486) that no threshold removes. Elsewhere, a site's own labelled cases restored the whole-tumour bound: about 5, 15 to 20 and 25 to 40 at $\alpha=0.20$, 0.10 and 0.05. No label-free failure signal was best in every cohort, and a refusal gate certified on BraTS failed every paediatric cell. The bound holds where the data are exchangeable; a site has to check that they are.
+	% Rewritten 2026-12-22 to the JBHI rule (at most 250 words; no abbreviations, references or mathematics; objective,
+	% methods, results, conclusion and one sentence of significance). Machine-drafted: disclose in ai_assistance.md.
+	% Numbers: audited sentences of main_text/ (C34, C36, C42, C43 with C45, C39, C46, C35). "Stronger model" per review M4.
+	Conformal risk control promises a limit on the fraction of a tumour that a segmentation model misses, provided new patients are exchangeable with the calibration patients. We measured where that promise breaks and what restores it. Three brain tumour models trained on the same public scans (a standard U-Net, a dual-encoder network and nnU-Net) were calibrated once and applied unchanged to graded image corruptions, to adults from sub-Saharan Africa, and to children, whose reference labels define tumour core differently. Decision rules for the main analyses were fixed in advance, and two further cohorts were each evaluated once. On data like the calibration set the limit held in 50 of 54 cells. The miss rate rose with severity for four of five corruptions; for thick slices it fell while the models drew too much, which the limit cannot see. Across the African and paediatric cohorts the limit was violated in 7 of 12 cells for every model: the strongest model changed their size, not their number. Tumour core failed again in 34 held-out African patients; in 235 new patients from a training hospital one of six primary cells failed, narrowly. In children no threshold could repair tumour core. For whole tumour, 5 to 40 locally labelled cases restored the limit. An exploratory limit on both errors failed for tumour core in every shifted cohort. A hospital adopting such a safeguard should confirm its label definitions, recalibrate locally and check for overdrawn masks; a stronger model replaces none of this.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -48,19 +49,17 @@ Conformal risk control, brain tumour segmentation, distribution shift, failure d
 \input{main_text/06_discussion}
 \input{main_text/07_limitations}
 
-% IEEE journals have no separate ethics or conflict-of-interest fields in the template; most ask for
-% them in the submission system. Kept here as unnumbered sections until the journal is chosen.
-\section*{Data use and ethics}
-All data are public challenge releases. No new patient data were collected, and the work is not for clinical use.
-% TODO(author): add each dataset's data-use terms (paper/submission/availability.md lists what is missing).
-
-\section*{Conflict of interest}
-% TODO(author): declare conflicts of interest.
+% Statements. Dataset terms and journal rules were looked up on 2026-12-22 (paper/submission/availability.md).
+\section*{Data, code and ethics}
+This is a secondary analysis of public, de-identified images; no patient data were collected, and no institutional review was sought. BraTS 2021 \cite{baid2021brats,menze2015brats,bakas2017tcga} is free for research use with citation. BraTS-Africa \cite{adewole2025ryai,tcia_bratsafrica} and UCSF-PDGM \cite{calabrese2022ucsfpdgm,tcia_ucsfpdgm} are released by The Cancer Imaging Archive under CC BY 4.0; the latter was collected under institutional approval with a waiver of consent. BraTS-PEDs is described in \cite{kazerooni2023bratspeds,kazerooni2025melba}. The DICOM studies come from the RSNA-MICCAI Kaggle competition. We redistribute no images. Code, protocols, result files and an extended report are at \url{https://github.com/AmishhYadav/NeuroVision-X}, with a snapshot of 2026-11-24 at doi:10.5281/zenodo.24491280. Trained weights are not released.
+% TODO(author): confirm "no institutional review was sought" with the college; final release DOI (W7.4).
 
 \section*{Acknowledgment}
-% TODO(author): funding, compute access.
+An AI assistant (Claude, Anthropic, used through Claude Code) drafted the text of every section of this article and wrote most of the source code, tests, analysis scripts and figure code, working from specifications that were also drafted with it. Reported numbers are checked by script against the archived result files. The author takes responsibility for the content.
+% Facts only the author can supply; the placeholder prints on purpose, so that it cannot be submitted by accident.
+\authortodo{your own role in the questions, decisions and checks; funding and computing access; conflicts of interest}
 
-% Appendices A-D are in the supplementary material (supplement.tex). The main text cites only the
+% supplement.tex is the submitted supplement; extended.tex the archived full-length report. The main text cites only the
 % references it uses; the supplement has its own reference list.
 \bibliographystyle{IEEEtran}
 \bibliography{IEEEcontrol,refs}

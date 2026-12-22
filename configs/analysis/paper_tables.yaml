@@ -52,7 +52,7 @@ indist:
   # The verdict is RECOMPUTED here under the registered rule (holds iff ci_hi <= alpha,
   # VIOLATED iff ci_lo > alpha, else inconclusive), never read from the CSV's `verdict`
   # column: for the test cohort the script applied a different rule (claims C34).
-  caption: 'Frozen application to BraTS test at $\alpha=0.10$, $n=189$. Realised miss rate with 95\% bootstrap interval, verdict, and median Dice of the conformal mask, for CRC and RCPS. Rows taken from \texttt{results/conformal\_v2/realised.csv} (dual encoder, baseline U-Net) and \texttt{results/conformal\_v2\_nnunet/realised.csv} (nnU-Net), with cohort \texttt{test}, $\alpha=0.1$, grid \texttt{extended}, empty convention \texttt{exclude} for WT and TC and \texttt{zero} for ET. Values rounded to three decimals. Verdict is CRC / RCPS.'
+  caption: 'Frozen application to BraTS test at $\alpha=0.10$, $n=189$: realised miss rate with 95\% bootstrap interval, verdict (CRC / RCPS) and median Dice of the conformal mask.'
 
 # n is counted from each frozen split file; {seed} is that file's meta.seed. Role and notes are prose.
 cohorts:

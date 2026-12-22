@@ -25,7 +25,7 @@ numbers:
   column: improvement
   sign: true
 - id: 06_discussion__d_ratio_ft
-  text: ratio to 0.95
+  text: to 0.95 (cross
   claim: C27
   file: results/label_composition/summary.csv
   decimals: 2
@@ -45,27 +45,36 @@ numbers:
     alpha: 0.05
     method: crc
   column: k_needed
-- id: main_06_discussion__fc_n
-  text: 71 UCSF-PDGM patients
-  claim: C44
-  file: results/model_choice/false_core_summary.csv
-  decimals: 0
+- id: 06_discussion__d_ratio_frozen
+  text: whole tumour from 0.27
+  claim: C14
+  file: results/label_composition/summary.csv
+  decimals: 2
+  where:
+    kind: prediction
+    name: ped_frozen
+  column: median_tc_wt
+- id: main_06__floor_nn
+  text: higher (0.486
+  claim: C30
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
   where:
     model: nnunet_gatea
-  column: n_no_core
-- id: main_06_discussion__fc_nn
-  text: 53 and the dual encoder
-  claim: C44
-  file: results/model_choice/false_core_summary.csv
-  decimals: 0
-  where:
-    model: nnunet_gatea
-  column: n_false_core
-- id: main_06_discussion__fc_nv
-  text: 24, although nnU-Net
-  claim: C44
-  file: results/model_choice/false_core_summary.csv
-  decimals: 0
+    cohort: ped
+    region: TC
+    variant: all
+    tau: 0.0001
+  column: miss_at_tau
+- id: main_06__floor_nv
+  text: against 0.356)
+  claim: C14
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
   where:
     model: neurovision
-  column: n_false_core
+    cohort: ped
+    region: TC
+    variant: all
+    tau: 0.0001
+  column: miss_at_tau

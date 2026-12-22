@@ -185,7 +185,7 @@ numbers:
     empty: exclude
   column: ci_lo
 - id: 05_results__ssa_wt_nv_hi
-  text: 0.146] for the dual
+  text: 0.146] on SSA
   claim: C34
   file: results/conformal_v2/realised.csv
   decimals: 3
@@ -227,7 +227,7 @@ numbers:
     empty: exclude
   column: ci_lo
 - id: 05_results__ped_wt_nv_hi
-  text: 0.176], \textsc
+  text: 0.176] on PED
   claim: C34
   file: results/conformal_v2/realised.csv
   decimals: 3
@@ -420,7 +420,7 @@ numbers:
   claim: C27
   file: results/local_recalibration_ft_ped/floors.csv
   decimals: 0
-  where: &id001
+  where:
     model: neurovision_ft_ped
     cohort: ped
     region: TC
@@ -431,14 +431,18 @@ numbers:
   claim: C27
   file: results/local_recalibration_ft_ped/floors.csv
   decimals: 0
-  where: *id001
+  where:
+    model: neurovision_ft_ped
+    cohort: ped
+    region: TC
+    alpha: 0.1
   column: structural_floor
 - id: 05_results__ft_mink_0.2
   text: 6, floor 4
   claim: C27
   file: results/local_recalibration_ft_ped/floors.csv
   decimals: 0
-  where: &id002
+  where:
     model: neurovision_ft_ped
     cohort: ped
     region: TC
@@ -449,7 +453,11 @@ numbers:
   claim: C27
   file: results/local_recalibration_ft_ped/floors.csv
   decimals: 0
-  where: *id002
+  where:
+    model: neurovision_ft_ped
+    cohort: ped
+    region: TC
+    alpha: 0.2
   column: structural_floor
 - id: 05_results__fd_test
   text: (0.957)
@@ -668,7 +676,7 @@ numbers:
     guarantee: crc
   column: ci_hi
 - id: main_05_results__lb_n
-  text: 34 untouched
+  text: lockbox of 34
   claim: C42
   file: results/lockbox_apply/lockbox_ssa35/detection.csv
   decimals: 0
@@ -713,3 +721,128 @@ numbers:
     alpha: 0.1
     guarantee: crc
   column: ci_hi
+- id: 05_results__d3_ssa_hi
+  text: 0.0785]. We read
+  claim: C27
+  file: results/compare_family/d3_finetune_crossfit/family.csv
+  decimals: 4
+  where:
+    cohort: ssa
+    metric: dice_TC
+  column: ci_hi
+- id: 05_results__e1_wt
+  text: $-0.034$ [
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.2.median_diff
+- id: 05_results__e1_wt_lo
+  text: $-0.056$
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.2.median_diff_lo
+- id: 05_results__e1_wt_hi
+  text: $-0.025$]; the interval
+  claim: C25
+  file: results/real_dicom_v2/e1.json
+  decimals: 3
+  key: per_region.2.median_diff_hi
+- id: 05_results__cd_ucsf_lo
+  text: 0.0996
+  claim: C45
+  file: results/conformal_calibration_draw/cells.csv
+  decimals: 4
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.1
+  column: joint_lo
+- id: main_05__floor_nn
+  text: nnU-Net (0.486)
+  claim: C30
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: ped
+    region: TC
+    variant: all
+    tau: 0.0001
+  column: miss_at_tau
+- id: main_05__floor_nv
+  text: dual encoder (0.356)
+  claim: C14
+  file: results/conformal_two_sided/floor.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    variant: all
+    tau: 0.0001
+  column: miss_at_tau
+- id: main_05__ts_nv
+  text: 0.173, 0.304
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: main_05__ts_nn
+  text: 0.304 and 0.346
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: main_05__ts_bl
+  text: 0.346 (dual
+  claim: C46
+  file: results/conformal_two_sided/frozen.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.1
+    guarantee: crc
+    variant: all
+  column: over_point
+- id: main_05__fc_n
+  text: 71 UCSF-PDGM patients
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: n_no_core
+- id: main_05__fc_nn
+  text: one in 53
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+  column: n_false_core
+- id: main_05__fc_nv
+  text: dual encoder in 24
+  claim: C44
+  file: results/model_choice/false_core_summary.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: n_false_core
