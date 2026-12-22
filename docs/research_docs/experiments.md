@@ -4181,3 +4181,60 @@ evidence about the setup, and forgetting it means repeating it.
     **Both go to the capstone list, not fixed here:** never say "install" when
     median Dice falls well below its value at 0.5, and print medians. Dice and
     ratios above were recomputed by hand from the saved curves and match.
+
+83. **A BOUND ON BOTH ERRORS (EXPLORATORY) -- ONE THRESHOLD CAN PROMISE 0.10 ON MISSED
+    AND ON WRONGLY DRAWN TUMOUR IN DISTRIBUTION, ONLY ON AVERAGE, AND TUMOUR CORE
+    BREAKS IT ON ALL FOUR SHIFTED COHORTS (2026-12-22).** Protocol
+    `protocols/two_sided_bound_protocol.md` (`fd81d5b`, before the script), script
+    `scripts/conformal_two_sided.py` (`fa4a267`), results `results/conformal_two_sided/`.
+    Saved curves only, no inference. Over-draw rate = share of the drawn mask that lies
+    outside the reference (1 minus precision; 0 for an empty mask; no case excluded).
+    Raised by the mock referee's m3.
+
+    **In distribution.** At level 0.10 CRC finds a window of thresholds that keeps both
+    errors for WT and TC in all three models (6 of 6); RCPS, the main guarantee, in 2 of
+    6 (WT for `neurovision` and nnU-Net). At 0.05 no cell has one. ET has none below
+    0.20. Every readable re-split cell holds (24 of 24). So 187 calibration cases are
+    enough for the average promise and not for the high-probability one.
+
+    **Under shift, CRC at 0.10, WT and TC, 24 cells.** VIOLATED 14, inconclusive 6, holds
+    4. All 12 tumour-core cells are VIOLATED, and the failing side differs by cohort:
+
+    | tumour core | miss side | over-draw side |
+    |---|---|---|
+    | SSA | VIOLATED, all 3 models | VIOLATED for `neurovision` and baseline |
+    | PED | VIOLATED, all 3 (0.607 to 0.646) | not violated |
+    | BraTS-Africa lockbox | VIOLATED, all 3 | inconclusive |
+    | UCSF-PDGM lockbox | inconclusive, all 3 | VIOLATED, all 3 |
+
+    UCSF over-draw: baseline 0.346 [0.292, 0.402], nnU-Net 0.304 [0.251, 0.359],
+    `neurovision` 0.173 [0.131, 0.217]. The one-sided bound counted 12 of the same 24
+    cells VIOLATED; the two sets are not nested, because the thresholds differ.
+
+    **What the published threshold hides.** At the one-sided CRC threshold for alpha 0.10,
+    mean TC over-draw goes from 0.046-0.072 on BraTS test to 0.166 (`neurovision`), 0.286
+    (nnU-Net) and 0.341 (baseline) on UCSF, where two of the three miss-rate cells do not
+    read VIOLATED. A core is drawn in 23, 52 and 59 of the 71 patients without one.
+
+    **Could any threshold repair it?** On its own cohort, chosen with the answers known,
+    the best threshold still leaves the larger error above 0.10 (lower limit) in 9 of 12
+    TC cells (SSA, PED, UCSF for every model) and in 2 of 12 WT cells (PED, `neurovision`
+    and baseline). At 0.20: PED TC for every model, and baseline UCSF TC (0.267 [0.221,
+    0.301]). The BraTS-Africa lockbox is undecided at n 34.
+
+    **Ladder.** Thick slices: WT over-draw climbs 0.051 to 0.162 (`neurovision`), 0.060 to
+    0.192 (baseline), 0.038 to 0.117 (nnU-Net) at level 4 while the WT miss rate falls
+    below clean. Bias raises both (WT over-draw 0.339 and miss 0.231 at level 4,
+    `neurovision`). Rician noise lowers over-draw while it raises the miss rate.
+
+    **Sensitivity** (false masks under 100 voxels on an empty reference score 0): 7 cells of the
+    270 change, all UCSF. The one that matters: `neurovision` UCSF TC at 0.10 goes from
+    VIOLATED to inconclusive (`frozen.csv`). nnU-Net and baseline stay VIOLATED.
+
+    **Registered expectations.** 4 of 6 met, 1 failed for the main guarantee (RCPS window
+    at 0.10), 1 partly (thick slices, TC). Table in the protocol's Result section.
+
+    **Limits.** Not a new method: two published bounds and a union bound. Validation has
+    no patient without a tumour core, so the over-draw side never saw one; the UCSF
+    result may partly be a label-convention difference (note 80). Rates average over
+    cases, not volumes. Read after the lockbox pass. Claim C46.

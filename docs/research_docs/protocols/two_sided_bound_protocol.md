@@ -74,3 +74,23 @@ It turns "a second bound is needed" into a measured statement on the same cohort
 method: it applies two published bounds and a union bound. Validation has no case without a tumour core, so
 the over-draw side cannot have learnt about them; that is part of what is being shown. Averages over cases: one
 patient with a wholly false core and one with a slightly loose outline count by their rates, not their volumes.
+
+---
+
+## Result (added 2026-12-22, after the single run)
+
+Run once at `fa4a267`, 16 s, `results/conformal_two_sided/`. Every published one-sided CRC threshold and
+mean miss rate was reproduced before anything was written. A second implementation in plain numpy (own
+loader, no project code) matched all CRC windows, operating points, frozen means, one-sided over-draw means
+and floors: 429 checks, no mismatch.
+
+| Expected | Outcome |
+|---|---|
+| Window at 0.10 for WT and TC, all three models | **Met for CRC (6 of 6), NOT met for RCPS, the main guarantee (2 of 6: WT for `neurovision` and nnU-Net)** |
+| Window at 0.05 for few or none; ET none | Met: none in any region, model or guarantee. ET has none at 0.10 either |
+| In-distribution check holds wherever readable | Met: 24 of 24 readable cells hold; the other 30 are not readable |
+| UCSF tumour core over-draw VIOLATED for nnU-Net and the baseline | Met wherever a threshold is issued (CRC 0.10 and 0.20, RCPS 0.20). RCPS at 0.10 issues none |
+| PED tumour core: miss side VIOLATED, floor above 0.20, every model | Met (floors 0.356, 0.268, 0.486; lower limits 0.305, 0.239, 0.421) |
+| Thick slices: over-draw rises while the miss rate falls | Met for WT. For TC over-draw rises, but the miss rate falls only at level 2 and then climbs back; nnU-Net ends above its clean value (0.097 against 0.094) |
+
+Reading and numbers: `experiments.md` note 83, claim C46.
