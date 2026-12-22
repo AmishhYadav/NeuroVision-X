@@ -405,3 +405,57 @@ validation:
   # DICOM is deleted once it has been scored (its SHA-256 manifest stays).
   keep_dicom_after_run: false
   out_dir: outputs/real_dicom_validation
+
+test_uploads:
+  # A folder of DICOM study zips the author can upload by hand at /clinical to check
+  # the tool end to end. Built by scripts/make_test_uploads.py from RSNA-MICCAI studies
+  # of OUR TEST SPLIT (never trained on). out_dir is under data/, which is gitignored:
+  # the RSNA terms do not allow redistribution, so these files must never be committed.
+  source_dir: data/rsna/studies # <5-digit id>.zip, folders FLAIR / T1w / T1wCE / T2w
+  prep_dir: data/preprocessed/brats # BraTS2021_<id>/label.npy, for the answer key
+  splits_path: configs/data/splits.yaml
+  out_dir: data/test_uploads
+  seed: 42
+  # RSNA folder -> a series description a hospital scanner would write.
+  series_descriptions:
+    FLAIR: AX FLAIR
+    T1w: AX T1
+    T1wCE: AX T1 POST GAD
+    T2w: AX T2
+  # One entry per zip. mirror: left-right mirrored patient (geometry only, exact).
+  # noise_frac: Gaussian noise, sd as a fraction of each series' 99th percentile.
+  # bias_strength: smooth intensity shading, e.g. 0.15 = up to about +-15%.
+  # keep_descriptions: leave RSNA's own names (T1wCE, ...) in place.
+  # drop: folders left out. expect: the outcome the README tells the author to look for.
+  studies:
+    - name: 1_clear_case
+      source_id: "00263"
+      age_years: 57
+      expect: Green PROCEED after 6-10 minutes, then a report you can open.
+    - name: 2_new_patient_augmented
+      source_id: "00359"
+      age_years: 61
+      mirror: true
+      noise_frac: 0.02
+      bias_strength: 0.15
+      expect: >-
+        A synthetic patient that exists nowhere else: a real study mirrored left to right, with
+        added noise and shading. Should still be read, with the tumour on the side given below.
+    - name: 3_thick_slices_no_age
+      source_id: "00020"
+      age_years: null
+      keep_descriptions: true
+      expect: Amber CAUTION. T1 slices are thick and the age is missing.
+    - name: 4_poor_mask_refused
+      source_id: "00321"
+      age_years: 55
+      expect: REFUSE at the very end. The gate does not trust this mask.
+    - name: 5_child_refused
+      source_id: "00263"
+      age_years: 9
+      expect: REFUSE within a minute, because the tool is for adults only.
+    - name: 6_missing_flair
+      source_id: "00263"
+      age_years: 57
+      drop: [FLAIR]
+      expect: REFUSE within a minute, naming the missing FLAIR.
