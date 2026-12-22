@@ -1,7 +1,8 @@
 # Pre-registration — PED tumour-core miss decomposed by 2024 sub-region (MasterPlan W3.3)
 
-**Status: DRAFT, 2026-12-07, source corrected 2026-12-22. Not registered.** Written before any 2024 BraTS-PEDs file has been
-downloaded or opened. Registration (GitHub release `w3.3-prereg` → Zenodo) happens after the
+**Status: DRAFT, 2026-12-07; source, matching rule and data facts updated 2026-12-22. Not registered.** §3 and §4 are
+unchanged since 2026-12-07, before any new mask was downloaded. The §2 data check has been run (results in §2a). No
+model output has been compared with the new masks. Registration (GitHub release `w3.3-prereg` → Zenodo) happens after the
 download facts in §1 are filled in and before any analysis in §4 runs. The registration DOI must
 predate every output file of §4 (MasterPlan §B10).
 
@@ -24,8 +25,8 @@ tissue the missed TC voxels are.
 - Labels: 1 ET, 2 non-enhancing tumour (NET), 3 cystic component (CC), 4 oedema (ED). Integers read on the
   BraTS-PEDs 2025 and 2026 challenge pages; TCIA gives the names only. Check on the first file.
 - The TCIA masks are a later version of the annotations (2024 release had 261 training patients). Wherever this
-  protocol says "2024", read "TCIA version 1". By ID, 97 of our 99 patients
-  are among the 257 (from a file listing on 2026-12-22, no mask opened); BraTS-PED-00023-000 and -00111-000 are not.
+  protocol says "2024", read "TCIA version 1". **The patient numbers were
+  reassigned**: the same ID is usually a different child in the two releases (§2a).
 - Files used: the `seg` file per case only. Images are not downloaded. TCIA offers one 32.7 GB package, so the
   masks are picked out by path (`docs/research/ped_labels_download_guide.md`).
 - Terms: CC BY 4.0, cite the TCIA DOI and Fathi Kazerooni et al., MELBA 2025.
@@ -33,7 +34,11 @@ tissue the missed TC voxels are.
   `docs/data_manifests/brats_ped_2024_seg_sha256.txt` before any file is read by analysis code.
 - Our side of the grid is already on disk: `meta.json` of each case holds the original shape (240×240×155),
   affine and crop box of the 2023 release.
-- To fill: download date, file count, how many of our 99 IDs are present.
+- Downloaded 2026-12-22: 257 masks, 14.7 MB, each file's SHA-256 equal to the one listed. TCIA's transfer server was
+  not working, so the files come from a public copy, `Astride1/brats-peds-v1` on Hugging Face, revision
+  `803bb170b678e4bb0cb2e4b2ffc74b01735b6edc`. It is one user's upload. §2a shows that the merged labels are the
+  real ones; it cannot show that the split between NET and CC is unaltered. **Before the result enters the paper, the
+  files are compared with TCIA's own, or the text states that this was not possible.**
 
 ## 2. Matching and alignment (a data check, run before §4)
 
@@ -44,13 +49,27 @@ and cropped on the SRI24 grid.
    grid (240×240×155, SRI24). If they differ, stop: the protocol is amended (resampling rule) before
    any further case is touched.
 2. **Merge rule:** 2024 → 2023 scheme as ET → ET, NET ∪ CC → NCR/NETC, ED → ED. Apply our 2023 crop.
-3. **Patient match:** by ID where the 2023 ID maps to a 2024 ID; otherwise, one-to-one by the highest
-   merged whole-tumour Dice on the shared grid.
+3. **Patient match (changed 2026-12-22, before registration):** never by ID. Each 2023 case is paired with the new
+   mask of highest whole-tumour Dice on the shared 240×240×155 grid, among all 257. Each new mask is used once: if two
+   2023 cases claim it, the lower 2023 ID keeps it. The first version matched by ID where possible.
 4. **Accept a pair** only if merged-2024 vs 2023 Dice ≥ 0.95 for WT **and** TC. Every case below is
    excluded and listed with its Dice. The 2023 duplicate pair and the second same-patient pair
    (notes 58, 66) follow the same handling as in the published PED analyses.
 5. **Stop rule:** if fewer than 50% of the 99 cases pass, the merge rule or the grid assumption is
    wrong. Stop and amend. Do not tune the rule on outcomes.
+
+### 2a. Result of the data check (2026-12-22, labels only)
+
+- Grid: shape and affine equal on the first case, then on all.
+- By ID, 3 of 97 pairs pass the 0.95 rule (median whole-tumour Dice 0.02). By shape, 91 of 99 pass (median 0.9998; 23
+  are identical voxel for voxel after the merge). For the 91, the best match is at least 0.969 and the runner-up at
+  most 0.931. Apart from the duplicate below, the matched cases keep the same order in both numberings.
+- BraTS-PED-00121-000 and -00137-000 are the known exact duplicate (note 58) and claim the same new mask. 00121 stays.
+- **Accepted: 90 patients.** Excluded for Dice below 0.95 in WT or TC: 00008, 00019, 00057, 00062, 00110, 00112, 00131,
+  00132. The rule was not adjusted; 00062 misses it at TC 0.9455. The stop rule (50%) is not triggered.
+- ET differs in ten accepted pairs: in nine, 1 to 57 stray ET voxels were removed; in one, 2,950 became 2,904.
+- Seen before registration: the voxel count of each new label per case. 50 of the 91 passing cases contain CC.
+- Full table: `docs/data_manifests/brats_ped_2023_to_tcia_v1_crosswalk.csv`. The driver must rebuild it exactly.
 
 ## 3. Models and thresholds (frozen; nothing is refitted)
 
@@ -75,7 +94,7 @@ For each model, at τ_min and at τ for α = 0.20:
 non-overlapping 95% CIs.** Anything else is reported as the result, and the paper's attribution is
 softened to match it.
 
-Not claimed: anything about images, about the 162 2024 patients outside our 99, or about a retrained
+Not claimed: anything about images, about the new release's patients outside our 99, or about a retrained
 model.
 
 ## 5. Outputs

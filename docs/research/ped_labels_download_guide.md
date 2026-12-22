@@ -1,5 +1,9 @@
 # Getting the four-label paediatric masks (MasterPlan W3.3)
 
+**Done on 2026-12-22 by route C.** 257 masks are in `data/raw/brats_ped_2024/`. **Patient numbers differ between the
+2023 and the TCIA release: never match by ID**, use `docs/data_manifests/brats_ped_2023_to_tcia_v1_crosswalk.csv`.
+Route A is still wanted once, to check the copy against TCIA's own files.
+
 Checked on the live pages on 2026-12-22. This replaces the Synapse route in the older notes.
 
 ## What changed
@@ -23,14 +27,14 @@ file with `--sdk-url`, because the tool's own download timed out). Then:
 
 Routes A and B both depend on that server. Help desk: help@cancerimagingarchive.net.
 
-## Route C: public copy on Hugging Face (waiting for the author's yes)
+## Route C: public copy on Hugging Face (used)
 
 `Astride1/brats-peds-v1`, revision `803bb170b678e4bb0cb2e4b2ffc74b01735b6edc`, labelled CC BY 4.0, no login. It is
 one user's upload, not TCIA's. What supports it: the same number of image files as TCIA lists (1,649), the same
 total size (32.75 GiB against 32.7), and 257 training masks. Every mask can be fetched alone: 257 files, 14.7 MB.
-By file name, 97 of our 99 patients are there; 00023 and 00111 are not.
-What would prove it for our purpose is the protocol's own alignment check, which compares each mask with the 2023
-label we already hold.
+By file name 97 of our 99 IDs are there, but the numbers were reassigned; by shape, 91 of 99 match.
+The alignment check against our 2023 labels confirms the merged labels (median Dice 0.9998). It cannot confirm the
+split between non-enhancing tumour and cyst.
 
 ## Route A: command line, once TCIA's server works
 
