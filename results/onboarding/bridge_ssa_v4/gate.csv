@@ -1,0 +1,3 @@
+beta,k,k_unusable_all,site_feasible,site_lam,site_coverage,site_n_accepted,site_k_unusable,site_calib_risk,cv_frac_feasible,cv_coverage,cv_risk,cv_frac_risk_ok,shipped_lam,shipped_coverage,shipped_risk,shipped_cp_lo,shipped_cp_hi,shipped_verdict,recommendation,k_needed
+0.05,60,12,False,,,0,0,,0.0,,,,0.1000703026851018,0.1,0.0,0.0,0.45925812643990044,inconclusive,keep the shipped gate,90
+0.1,60,12,True,0.14709617694218954,0.5,30,0,0.0,0.0,,,,0.2476740628480911,0.8833333333333333,0.11320754716981132,0.042696394936273696,0.23028991637086313,inconclusive,keep the shipped gate,44

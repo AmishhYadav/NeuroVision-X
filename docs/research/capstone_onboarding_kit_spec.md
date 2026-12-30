@@ -162,6 +162,22 @@ preceding step (the runbook pattern of `docs/research_docs/lockbox_runbook.md`),
   only); frozen-bound tables unchanged.
   - **Site gate never certifiable at k ≤ 40:** always "keep the shipped gate". Expected: zero-failure
     Learn-then-Test needs about 45 accepted cases at β 0.05.
+- **Kit v4: no threshold that ruins the mask, and the volume range is checked (2026-12-31, EXPLORATORY; runs
+  `results/onboarding/{bridge_ped,bridge_ssa,lockbox_ssa35,lockbox_ucsf}_v4/` at `7d56868` or later).** Why: a bound on
+  MISSED tumour can be met by drawing nearly everything. v3 recommended whole tumour at α 0.05 on PED with a mask 4.3
+  times too large (Dice 0.37). Now a FEASIBLE RCPS row is installed only if the mask's median Dice is at least 0.70 and
+  its median volume 0.75 to 1.25 times the reference; the report names what it held back and why, and shows the over-draw rate.
+  - **Effect:** held back 2 of 3 rows on PED, 2 of 6 on SSA, 3 of 5 on the BraTS-Africa lockbox, 1 of 7 on UCSF-PDGM. What is
+    left has a median Dice of 0.85 to 0.95 and a volume of 0.84 to 1.17 times the reference.
+  - **Volume range (new section 5):** the shipped 90% range covered 80, 41 and 77 of 99 children (WT, TC, ET): VIOLATED, and
+    the kit says "use the local range" for WT and "print no range" for the other two. On the three adult cohorts it is kept,
+    but **they are part of its fit**, so that is no evidence for it. PED is the only cohort here outside the fit; its counts
+    equal those of the separate analysis (note 85).
+  - **Unchanged:** every threshold, verdict, gate and shift number of v3 on PED (CSV files byte-identical, or equal but for
+    the new column).
+  - **Limits:** the mask condition is read on the same k cases as the threshold, and the RCPS promise was not derived with
+    that filter. The local range is a refitted "band"; the volume study measured the simpler symmetric form for local cases.
+    The small-site simulation still counts every FEASIBLE row as installed.
 - **Lockbox as a simulated site:** only after the W3.1 one pass is committed, with the kit's code
   frozen at a tag before the run. Labelled exploratory; it adds nothing to the W3.1 confirmatory result.
   **Done 2026-12-22 (note 82).** Runs end to end in 35 s and finds the tumour-core violation. To fix in the
