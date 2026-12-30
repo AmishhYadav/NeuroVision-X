@@ -101,7 +101,7 @@ def backend(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def client(backend: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """A `TestClient` with `clinical_jobs.start_clinical_job` monkeypatched to a no-op."""
     monkeypatch.setattr(api.clinical_jobs, "start_clinical_job", lambda settings, job_id: None)
-    return TestClient(api.create_app())
+    return TestClient(api.create_app(), base_url="http://localhost")
 
 
 def _upload(client: TestClient, payload: bytes):
@@ -1150,7 +1150,7 @@ def test_clinical_jobs_survive_app_recreation(client: TestClient, backend: Path)
     # call) survives on disk.
     clinical_jobs._CLINICAL_JOBS.clear()
 
-    client2 = TestClient(api.create_app())
+    client2 = TestClient(api.create_app(), base_url="http://localhost")
     response = client2.get(f"/api/clinical/jobs/{job.job_id}")
 
     assert response.status_code == 200

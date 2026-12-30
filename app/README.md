@@ -69,6 +69,7 @@ hardcoded to one machine.
 | `NVX_CLINICAL_OVERLAP` | `0.5` | Sliding-window overlap for clinical jobs, at least 0 and below 1. The cohort evaluations, the gate's thresholds and the conformal fit were computed at 0.5, so change it only to experiment. `NVX_DEMO_OVERLAP` affects the demo viewer only |
 | `NVX_JOB_DIR` | `outputs/clinical_jobs` | Where an uploaded study is unpacked, preprocessed, and cached |
 | `NVX_CORS_ORIGINS` | — | Extra allowed origins, comma-separated |
+| `NVX_ALLOWED_HOSTS` | — | Extra host names the server answers to, comma-separated. By default only `localhost` and `127.0.0.1`. **There are no user accounts: do not put this tool on a network without a login in front of it.** |
 
 ```bash
 NVX_EVAL_DIR=outputs/eval_val_baseline_unet3d uvicorn app.backend.main:app

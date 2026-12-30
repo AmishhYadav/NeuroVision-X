@@ -95,7 +95,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     (tmp_path / "eval").mkdir()
     clinical_jobs._CLINICAL_JOBS.clear()
     config.get_settings.cache_clear()
-    yield TestClient(api.create_app())
+    yield TestClient(api.create_app(), base_url="http://localhost")
     clinical_jobs._CLINICAL_JOBS.clear()
     config.get_settings.cache_clear()
 

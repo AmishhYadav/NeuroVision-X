@@ -50,6 +50,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -1659,10 +1660,11 @@ def _register_spa_routes(app: FastAPI, index_html: Path) -> None:
 def create_app() -> FastAPI:
     """Builds the demo's FastAPI app.
 
-    Reads no configuration itself beyond `NVX_CORS_ORIGINS`; every data path
-    is resolved lazily inside route handlers via `get_settings()`, so this
-    function does no filesystem I/O of its own except the one existence
-    check that decides whether to mount the built frontend.
+    Reads no configuration itself beyond `NVX_CORS_ORIGINS` and
+    `NVX_ALLOWED_HOSTS`; every data path is resolved lazily inside route
+    handlers via `get_settings()`, so this function does no filesystem I/O of
+    its own except the one existence check that decides whether to mount the
+    built frontend.
     """
     app = FastAPI(title="NeuroVision-X Demo API")
 
@@ -1670,6 +1672,14 @@ def create_app() -> FastAPI:
     origins = list(_DEFAULT_ORIGINS)
     extra = os.environ.get("NVX_CORS_ORIGINS", "")
     origins.extend(origin.strip() for origin in extra.split(",") if origin.strip())
+    # There are no user accounts, so only this computer may ask. The server binds to localhost, and
+    # this check closes the remaining door: a web page on another site can point its own host name
+    # at 127.0.0.1 (DNS rebinding) and would then read patient data as if it were ours.
+    extra_hosts = os.environ.get("NVX_ALLOWED_HOSTS", "").split(",")
+    app.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=["localhost", "127.0.0.1", *(h.strip() for h in extra_hosts if h.strip())],
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,

@@ -186,7 +186,7 @@ def backend(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path
 
 @pytest.fixture
 def client(backend: tuple[Path, Path]) -> TestClient:
-    return TestClient(api.create_app())
+    return TestClient(api.create_app(), base_url="http://localhost")
 
 
 @pytest.fixture
@@ -281,7 +281,7 @@ def test_health_degrades_when_eval_dir_missing(
 ) -> None:
     monkeypatch.setenv("NVX_EVAL_DIR", str(tmp_path / "does-not-exist"))
     _clear_caches()
-    client = TestClient(api.create_app())
+    client = TestClient(api.create_app(), base_url="http://localhost")
     response = client.get("/api/health")
     assert response.status_code == 200
     body = response.json()
@@ -767,7 +767,7 @@ def _fake_dist_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, with_dist
     else:
         root.mkdir()
     monkeypatch.setattr(api, "REPO_ROOT", root)
-    return TestClient(api.create_app())
+    return TestClient(api.create_app(), base_url="http://localhost")
 
 
 @pytest.mark.parametrize(
@@ -802,3 +802,24 @@ def test_no_dist_api_still_works_and_pages_404(
     client = _fake_dist_client(tmp_path, monkeypatch, with_dist=False)
     assert client.get("/api/health").status_code == 200
     assert client.get("/clinical").status_code == 404
+
+
+# --- only this computer may ask ----------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("host", "status"),
+    [("localhost:8000", 200), ("127.0.0.1:8000", 200), ("evil.example", 400), ("10.0.0.5", 400)],
+)
+def test_requests_for_another_host_name_are_refused(
+    client: TestClient, host: str, status: int
+) -> None:
+    # A page on another site can point its own name at 127.0.0.1 (DNS rebinding).
+    assert client.get("/api/health", headers={"host": host}).status_code == status
+
+
+def test_more_host_names_can_be_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NVX_ALLOWED_HOSTS", "scan-pc.hospital.local, ")
+    with TestClient(api.create_app(), base_url="http://scan-pc.hospital.local") as named:
+        assert named.get("/api/health").status_code == 200
+        assert named.get("/api/health", headers={"host": "other"}).status_code == 400
