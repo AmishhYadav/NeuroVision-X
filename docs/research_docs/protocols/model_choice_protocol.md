@@ -79,3 +79,10 @@ difference is 0.0009 (fp16 rounding of the logits).
 
 Files: `results/model_choice/` (`rule.csv`, `summary.csv`, `per_case.csv`, `empty_reference_ucsf.csv`,
 `false_core_summary.csv`; the scripts are stored beside them as `.txt`). Reading: note 80, claim C44.
+
+**Added 2026-12-31: step 4, measured.** nnU-Net (Gate A, mirroring on) needs 201 s for one study on the author's Mac
+(CPU, 6 threads, 3.7 GiB), and 24 s without mirroring, once its 3D convolutions are computed in slabs
+(`src/neurovision/inference/slab_conv.py`); without them the 16 GB Mac only swaps. Run inside one Python process with
+nnU-Net's own predictor it gives the Kaggle GPU result: largest probability difference 0.002, at most 3 voxels different
+per region (BraTS2021_00060). `neurovision` needs 82 s, so VETO would take about five minutes and passes step 4 as well.
+This changes nothing in the result above; it means the time limit will not decide the next comparison.
