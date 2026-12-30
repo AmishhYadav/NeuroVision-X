@@ -690,3 +690,12 @@ def test_pretrained_weights_argument_defaults_to_none() -> None:
     assert nnunet_session.parse_args(required).pretrained_weights is None
     args = nnunet_session.parse_args([*required, "--pretrained-weights", "w.pth"])
     assert args.pretrained_weights == "w.pth"
+
+
+def test_pretrained_weights_are_copied_for_a_machine_without_a_gpu(tmp_path: Path) -> None:
+    weights = tmp_path / "w.pth"
+    torch.save({"network_weights": {"a": torch.ones(2)}, "optimizer_state": {"big": 1}}, weights)
+    assert nnunet_session.weights_readable_on("cuda", weights, tmp_path / "s") == weights
+    copy = nnunet_session.weights_readable_on("cpu", weights, tmp_path / "s")
+    saved = torch.load(copy, weights_only=False)
+    assert list(saved) == ["network_weights"] and saved["network_weights"]["a"].tolist() == [1, 1]

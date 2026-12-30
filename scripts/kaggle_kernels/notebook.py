@@ -76,6 +76,7 @@ def write_kernel(
     gpu: bool,
     kernel_sources: Sequence[str] = (),
     dataset_sources: Sequence[str] = (),
+    competition_sources: Sequence[str] = (),
 ) -> Path:
     """Writes `<KERNEL_ROOT>/<slug without prefix>/` with the notebook and its metadata.
 
@@ -120,7 +121,7 @@ def write_kernel(
         "enable_tpu": "false",
         "enable_internet": "true",
         "dataset_sources": list(dataset_sources),
-        "competition_sources": [],
+        "competition_sources": list(competition_sources),
         "kernel_sources": list(kernel_sources),
         "model_sources": [],
     }
@@ -128,6 +129,31 @@ def write_kernel(
         meta["machine_shape"] = "NvidiaTeslaT4"  # never the P100: this torch build cannot use it
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return out
+
+
+# Finds inputs without walking the whole mount (a competition can hold 400,000 files), and checks
+# files that come from the internet against the committed hashes.
+HELPERS_CELL = """
+I = Path("/kaggle/input")
+def near(pattern, depth=6):
+    for d in range(depth):
+        hits = sorted(I.glob("*/" * d + pattern))
+        if hits: return hits
+    raise FileNotFoundError(pattern)
+def only(paths, what):
+    paths = sorted(set(paths)); assert len(paths) == 1, (what, paths); return paths[0]
+def sha(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 24), b""): h.update(chunk)
+    return h.hexdigest()
+PUBLIC = {}
+for ln in (REPO / "docs/data_manifests/public_tool_files.sha256").read_text().splitlines():
+    if ln.strip() and not ln.startswith("#"): PUBLIC[ln.split()[1]] = ln.split()[0]
+def check_public(path):
+    assert sha(path) == PUBLIC[Path(path).name], (str(path), "SHA MISMATCH")
+    print("public file ok", Path(path).name)
+"""
 
 
 def checkpoints_cell(names: Sequence[str]) -> str:

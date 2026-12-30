@@ -1,0 +1,9 @@
+# Public files the clinical front end downloads by itself, as they are on the machine where every
+# front-end result was measured. A notebook that downloads them again must get the same bytes.
+# <sha256>  <file name>  <source>
+6f75233753c4750672815e2b7a86db754995ae44b8f1cd77bccfc37becd2d83c  0.model  HD-BET network 0, https://zenodo.org/records/2540695
+5fcd430c271bb5e13ea8d44f3d303b2dfafa4d0845c1aec6c5a7375f6d727189  1.model  HD-BET network 1, https://zenodo.org/records/2540695
+558ede4acb35537585219ece9c6b4b627dd3c019c6865daed0dfc80781dd94e9  2.model  HD-BET network 2, https://zenodo.org/records/2540695
+57bf67a58c9e925b13d5b9ae6d6bb648deaf759f6d0af2ccad67651d7a2a93db  3.model  HD-BET network 3, https://zenodo.org/records/2540695
+567689e4dff87debe357b30e4414c412485207657d1e99c33bf0bf587d28bf32  4.model  HD-BET network 4, https://zenodo.org/records/2540695
+50ceb5c1f1b727bf578110bea92d80ed801cf6d3207e08b619db548a27023b1b  brats_sri24.nii  SRI24 atlas of BrainLesion preprocessing, https://zenodo.org/records/15236131 version 2.0.0

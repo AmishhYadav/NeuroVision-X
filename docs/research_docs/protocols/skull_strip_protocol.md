@@ -25,6 +25,8 @@ seed 42 into half A (45, choice) and half B (45, confirmation).
 ANTs runs on one thread and needs about 5 minutes a study on this Mac (measured) against about half a minute unseeded.
 All candidates share the same registered volumes, so the comparison between them is not affected; a second run would
 give slightly different volumes.
+Registration runs on Kaggle CPU machines from the competition's own copy of the same studies, with the package versions
+of `requirements-clinical.txt`, because full-resolution registration would keep this Mac busy for hours.
 
 ## Candidates
 

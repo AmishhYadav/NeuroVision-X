@@ -177,8 +177,27 @@ def carry_reference(gt_dir: Path, tool_t1ce: np.ndarray, seed: int) -> dict[str,
     }
 
 
+def _dicom_folder(rsna_id: str, zips_dir: Path | None, dicom_root: Path | None, tmp: Path) -> Path:
+    """The study's DICOM folder: given as a folder, or unpacked from `<zips_dir>/<id>.zip`."""
+    if dicom_root is not None:
+        return dicom_root / rsna_id
+    root = (tmp / "dicom").resolve()
+    with zipfile.ZipFile(zips_dir / f"{rsna_id}.zip") as archive:
+        for member in archive.namelist():  # our own files, but never write outside
+            if root not in (root / member).resolve().parents:
+                raise ValueError(f"{rsna_id}.zip: unsafe member {member!r}")
+        archive.extractall(root)
+    return root
+
+
 def register_study(
-    case_id: str, rsna_id: str, zips_dir: Path, gt_root: Path, out_dir: Path, seed: int
+    case_id: str,
+    rsna_id: str,
+    zips_dir: Path | None,
+    gt_root: Path,
+    out_dir: Path,
+    seed: int,
+    dicom_root: Path | None = None,
 ) -> dict[str, Any]:
     """Runs one study through ingest and registration and saves what the candidates need.
 
@@ -194,12 +213,7 @@ def register_study(
     ensure_dir(case_dir)
     with tempfile.TemporaryDirectory(prefix="skull_strip_") as tmp_text:
         tmp = Path(tmp_text)
-        with zipfile.ZipFile(zips_dir / f"{rsna_id}.zip") as archive:
-            root = (tmp / "dicom").resolve()
-            for member in archive.namelist():  # our own files, but never write outside
-                if root not in (root / member).resolve().parents:
-                    raise ValueError(f"{rsna_id}.zip: unsafe member {member!r}")
-            archive.extractall(root)
+        root = _dicom_folder(rsna_id, zips_dir, dicom_root, tmp)
         # The folder name says which sequence it is, as in the earlier validation runs.
         role_of: dict[str, str] = {}
         for folder in sorted(p for p in root.rglob("*") if p.is_dir()):
@@ -253,7 +267,9 @@ def stage_register(args: argparse.Namespace) -> int:
         if (args.out / case_id / _DONE).is_file():
             continue
         try:
-            info = register_study(case_id, rsna_id, args.zips, args.gt_root, args.out, args.seed)
+            info = register_study(
+                case_id, rsna_id, args.zips, args.gt_root, args.out, args.seed, args.dicom_root
+            )
             logger.info(
                 "%d/%d %s: %.0f s, correlation %.3f", n, len(studies), case_id,
                 info["seconds"], info["correlation"],
@@ -473,6 +489,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--studies", type=Path, default=REPO_ROOT / "results/real_dicom_v2/per_case.csv"
     )
     reg.add_argument("--zips", type=Path, default=REPO_ROOT / "data/rsna/studies")
+    reg.add_argument(
+        "--dicom-root", type=Path, default=None, help="folder of study folders, instead of --zips"
+    )
     reg.add_argument("--gt-root", type=Path, default=REPO_ROOT / "data/preprocessed/brats")
     reg.add_argument("--out", type=Path, default=default_out)
     reg.add_argument("--shard", default="0/1", help="index/total, to run several in parallel")

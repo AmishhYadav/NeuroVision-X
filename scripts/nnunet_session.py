@@ -803,6 +803,29 @@ def check_pretrained_request(pretrained: str | None, expect_start_epoch: int) ->
     return path
 
 
+def weights_readable_on(device: str, weights: Path, scratch_dir: Path) -> Path:
+    """Returns a checkpoint nnU-Net's own loader can open on this device.
+
+    nnU-Net reads pretrained weights with a plain `torch.load`, which fails for weights saved on a
+    GPU when no GPU is present. For a CPU run the network weights are copied to a CPU file first.
+
+    Args:
+        device: "cuda" or "cpu".
+        weights: The checkpoint to start from.
+        scratch_dir: Writable folder for the copy.
+
+    Returns:
+        `weights` itself on a GPU, otherwise the path of the copy.
+    """
+    if device != "cpu":
+        return weights
+    network = torch.load(weights, map_location="cpu", weights_only=False)["network_weights"]
+    scratch_dir.mkdir(parents=True, exist_ok=True)
+    copy = scratch_dir / "pretrained_weights_cpu.pth"
+    torch.save({"network_weights": network}, copy)
+    return copy
+
+
 def _set_nnunet_env(raw_root: str, preprocessed_root: str, results_root: str) -> None:
     """Sets nnU-Net v2's own path env vars, before its first import in this process.
 
@@ -980,7 +1003,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif pretrained_path is not None:
             # nnU-Net's own rule for pretrained weights: every layer is copied except the output
             # layers, which start fresh (the new run may predict a different set of regions).
-            maybe_load_checkpoint(trainer, False, False, str(pretrained_path))
+            readable = weights_readable_on(args.device, pretrained_path, output_folder)
+            maybe_load_checkpoint(trainer, False, False, str(readable))
             logger.info("started from pretrained weights: %s", pretrained_path)
 
         if checkpoint_path is not None and checkpoint_path.name == "checkpoint_final.pth":
