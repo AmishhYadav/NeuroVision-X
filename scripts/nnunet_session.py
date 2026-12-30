@@ -764,7 +764,43 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Search under this root for a previous session's fold output dir to restore.",
     )
+    parser.add_argument(
+        "--pretrained-weights",
+        default=None,
+        help="Start a FRESH run (--expect-start-epoch 0) from this nnU-Net checkpoint's weights. "
+        "Ignored, with a log line, when a session resumes.",
+    )
     return parser.parse_args(argv)
+
+
+def check_pretrained_request(pretrained: str | None, expect_start_epoch: int) -> Path | None:
+    """Decides whether this session starts from another run's weights.
+
+    A resumed session already holds its own weights, so loading the starting weights again would
+    throw away everything it has learned. The option may therefore stay on the command line of
+    every session of a chain, and only the first one uses it.
+
+    Args:
+        pretrained: Value of `--pretrained-weights`, or None.
+        expect_start_epoch: Value of `--expect-start-epoch`.
+
+    Returns:
+        The checkpoint to start from, or None (no such option, or a resumed session).
+
+    Raises:
+        FileNotFoundError: If a fresh run names a file that does not exist.
+    """
+    if pretrained is None:
+        return None
+    if expect_start_epoch != 0:
+        logger.info(
+            "--pretrained-weights is ignored: this session resumes at epoch %d.", expect_start_epoch
+        )
+        return None
+    path = Path(pretrained)
+    if not path.is_file():
+        raise FileNotFoundError(f"--pretrained-weights {path} does not exist.")
+    return path
 
 
 def _set_nnunet_env(raw_root: str, preprocessed_root: str, results_root: str) -> None:
@@ -936,10 +972,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             fold=args.fold,
         )
 
+        pretrained_path = check_pretrained_request(args.pretrained_weights, args.expect_start_epoch)
         if checkpoint_path is not None:
             # nnU-Net's own resume path: restores weights, optimizer, AMP
             # scaler, logger and epoch counter (see nnUNetTrainer.load_checkpoint).
             maybe_load_checkpoint(trainer, True, False, None)
+        elif pretrained_path is not None:
+            # nnU-Net's own rule for pretrained weights: every layer is copied except the output
+            # layers, which start fresh (the new run may predict a different set of regions).
+            maybe_load_checkpoint(trainer, False, False, str(pretrained_path))
+            logger.info("started from pretrained weights: %s", pretrained_path)
 
         if checkpoint_path is not None and checkpoint_path.name == "checkpoint_final.pth":
             logger.info(
@@ -978,6 +1020,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "epoch_durations_s": result["epoch_durations_s"],
             "elapsed_s": elapsed_s,
             "budget_hours": args.budget_hours,
+            "pretrained_weights": str(pretrained_path) if pretrained_path is not None else None,
             "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
             "torch_version": torch.__version__,
             "nnunetv2_version": _nnunetv2_version(),

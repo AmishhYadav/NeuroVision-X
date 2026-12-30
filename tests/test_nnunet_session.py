@@ -666,3 +666,27 @@ def test_run_budgeted_training_elapsed_before_s_can_exhaust_budget_immediately()
     assert result["end_epoch"] == 0
     assert trainer.on_train_end_calls == 0
     assert trainer.calls == ["on_train_start"]  # the loop body never ran
+
+
+# ---------------------------------------------------------------------------
+# check_pretrained_request
+# ---------------------------------------------------------------------------
+
+
+def test_pretrained_weights_are_used_by_a_fresh_run_only(tmp_path: Path) -> None:
+    weights = tmp_path / "checkpoint_final.pth"
+    weights.write_bytes(b"x")
+    assert nnunet_session.check_pretrained_request(None, 0) is None
+    assert nnunet_session.check_pretrained_request(str(weights), 0) == weights
+    # A resumed session keeps what it has learned, even with the option still on the command line.
+    assert nnunet_session.check_pretrained_request(str(weights), 120) is None
+    with pytest.raises(FileNotFoundError, match="does not exist"):
+        nnunet_session.check_pretrained_request(str(tmp_path / "missing.pth"), 0)
+
+
+def test_pretrained_weights_argument_defaults_to_none() -> None:
+    required = ["--raw-root", "r", "--preprocessed-root", "p", "--results-root", "o"]
+    required += ["--budget-hours", "1", "--expect-start-epoch", "0", "--summary-json", "s.json"]
+    assert nnunet_session.parse_args(required).pretrained_weights is None
+    args = nnunet_session.parse_args([*required, "--pretrained-weights", "w.pth"])
+    assert args.pretrained_weights == "w.pth"

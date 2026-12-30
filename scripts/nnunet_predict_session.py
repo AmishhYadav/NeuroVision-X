@@ -152,7 +152,11 @@ _nnunetv2_version = _nnunet_session._nnunetv2_version
 # ---------------------------------------------------------------------------
 
 
-def find_model_folder(search_root: Path, max_depth: int = _MAX_SEARCH_DEPTH) -> Path:
+def find_model_folder(
+    search_root: Path,
+    max_depth: int = _MAX_SEARCH_DEPTH,
+    trainer_dir_name: str = _TRAINER_DIR_NAME,
+) -> Path:
     """Finds the one trained model folder holding `fold_all/checkpoint_final.pth`.
 
     Reuses `nnunet_session.find_prev_fold_dir`'s bounded, dedup-by-realpath
@@ -167,6 +171,7 @@ def find_model_folder(search_root: Path, max_depth: int = _MAX_SEARCH_DEPTH) -> 
     Args:
         search_root: Root to search under (e.g. `/kaggle/input`).
         max_depth: Deepest nesting level to try.
+        trainer_dir_name: `<trainer>__<plans>__<configuration>`; the default is Gate A's.
 
     Returns:
         The model folder (the trainer dir, i.e. `fold_dir.parent`) -- the
@@ -179,10 +184,10 @@ def find_model_folder(search_root: Path, max_depth: int = _MAX_SEARCH_DEPTH) -> 
             (names the checkpoint file(s) that DO exist there instead, e.g.
             `checkpoint_best.pth` only).
     """
-    fold_dir = find_prev_fold_dir(search_root, _TRAINER_DIR_NAME, _FOLD_NAME, max_depth=max_depth)
+    fold_dir = find_prev_fold_dir(search_root, trainer_dir_name, _FOLD_NAME, max_depth=max_depth)
     if fold_dir is None:
         raise FileNotFoundError(
-            f"No directory named '{_TRAINER_DIR_NAME}/{_FOLD_NAME}' found under {search_root} "
+            f"No directory named '{trainer_dir_name}/{_FOLD_NAME}' found under {search_root} "
             f"(within depth {max_depth}). Point --model-search-root at the mount holding the "
             "trained nnU-Net model folder."
         )
@@ -197,17 +202,20 @@ def find_model_folder(search_root: Path, max_depth: int = _MAX_SEARCH_DEPTH) -> 
     return fold_dir.parent
 
 
-def check_checkpoint_identity(meta: dict[str, Any], expect_epoch: int) -> None:
+def check_checkpoint_identity(
+    meta: dict[str, Any], expect_epoch: int, expect_trainer: str = "nnUNetTrainer"
+) -> None:
     """Raises if `checkpoint_final.pth`'s identity does not match what predict expects.
 
     Args:
         meta: `read_checkpoint_meta`'s output for `checkpoint_final.pth`.
         expect_epoch: The epoch training was expected to finish at
             (`--expect-epoch`).
+        expect_trainer: Trainer class name the checkpoint must carry.
 
     Raises:
         RuntimeError: If `current_epoch != expect_epoch`, `trainer_name` is
-            not `"nnUNetTrainer"`, or the checkpoint's logged training losses
+            not `expect_trainer`, or the checkpoint's logged training losses
             carry a non-finite value (CLAUDE.md trap #2: an fp32-sized `eps`
             clamp is a no-op in fp16 and trains on a NaN loss for hours,
             undetected).
@@ -218,10 +226,10 @@ def check_checkpoint_identity(meta: dict[str, Any], expect_epoch: int) -> None:
             f"{expect_epoch} (--expect-epoch). Training may not be complete, or the wrong "
             "checkpoint was attached."
         )
-    if meta.get("trainer_name") != "nnUNetTrainer":
+    if meta.get("trainer_name") != expect_trainer:
         raise RuntimeError(
             f"checkpoint_final.pth trainer_name={meta.get('trainer_name')!r}, expected "
-            "'nnUNetTrainer'."
+            f"{expect_trainer!r}."
         )
     if not meta.get("train_loss_finite", False):
         raise RuntimeError(

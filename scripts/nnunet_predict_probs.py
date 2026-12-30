@@ -193,6 +193,10 @@ _ALLOWED_READERS = ("SimpleITKIO", "NibabelIO")
 # against LabelManager._get_regions (channel order = labels order, background dropped).
 _EXPECTED_REGIONS = ([1, 2, 3], [2, 3], [3])  # whole tumour, tumour core, enhancing tumour
 _EXPECTED_CLASS_ORDER = [1, 2, 3]
+# A model for scans after surgery has one more region, the resection cavity: label 4, painted
+# last, so it overrides tumour in nnU-Net's own label map. It is not part of any tumour region.
+_CAVITY_REGION = [4]
+_CAVITY_LABEL = 4
 
 # nnU-Net's channel index for each of OUR regions (ET, TC, WT).
 _NNUNET_CHANNEL = {"ET": 2, "TC": 1, "WT": 0}
@@ -213,33 +217,43 @@ _RAW_SUBDIR = "raw_out"
 # ---------------------------------------------------------------------------
 
 
-def check_region_mode(dataset_json: dict[str, Any]) -> None:
+def check_region_mode(dataset_json: dict[str, Any], *, allow_cavity: bool = False) -> int:
     """Requires the model to be the BraTS region-mode one (WT, TC, ET sigmoids).
 
     Args:
         dataset_json: The model folder's parsed `dataset.json`.
+        allow_cavity: Also accept a fourth region, the resection cavity [4], painted last.
+
+    Returns:
+        The number of output channels: 3, or 4 with the cavity.
 
     Raises:
         ValueError: If `labels` is not exactly background 0 plus whole tumour
             [1,2,3], tumour core [2,3], enhancing tumour [3] (in that order, which is
-            nnU-Net's channel order), or `regions_class_order` is not [1,2,3].
+            nnU-Net's channel order), or `regions_class_order` is not [1,2,3]; with
+            `allow_cavity`, the same plus cavity [4] and order [1,2,3,4] is accepted too.
     """
     labels = dataset_json.get("labels")
     if not isinstance(labels, dict) or labels.get("background") != 0:
         raise ValueError(f"dataset.json 'labels' must be a dict with background == 0: {labels!r}.")
     foreground = [v for k, v in labels.items() if k != "background"]
     got = tuple(list(v) if isinstance(v, (list, tuple)) else v for v in foreground)
+    order = list(dataset_json.get("regions_class_order") or [])
+    if allow_cavity and len(got) == 4 and got[3] in (_CAVITY_REGION, _CAVITY_LABEL):
+        if got[:3] == _EXPECTED_REGIONS and order == [*_EXPECTED_CLASS_ORDER, _CAVITY_LABEL]:
+            return 4
     if got != _EXPECTED_REGIONS:
         raise ValueError(
             "This script only supports the region-mode BraTS model: dataset.json labels must "
             f"be background 0 then {list(_EXPECTED_REGIONS)} (whole tumour, tumour core, "
             f"enhancing tumour, in that order); got {got}."
         )
-    if list(dataset_json.get("regions_class_order") or []) != _EXPECTED_CLASS_ORDER:
+    if order != _EXPECTED_CLASS_ORDER:
         raise ValueError(
             f"dataset.json regions_class_order must be {_EXPECTED_CLASS_ORDER}; got "
             f"{dataset_json.get('regions_class_order')!r}."
         )
+    return 3
 
 
 def check_reader_writer(model_folder: Path) -> None:
@@ -452,17 +466,18 @@ def probabilities_to_logits(probs: np.ndarray) -> np.ndarray:
 def regions_from_nnunet_labels(labels: np.ndarray) -> np.ndarray:
     """Derives the (ET, TC, WT) boolean regions from an nnU-Net label map.
 
-    nnU-Net's labels here: 1 = ED, 2 = NCR, 3 = ET.
+    nnU-Net's labels here: 1 = ED, 2 = NCR, 3 = ET, and 4 = resection cavity in a model that has
+    it. The cavity is no tumour, so it belongs to none of the three regions.
 
     Args:
-        labels: `(D, H, W)` integer label map, values in {0, 1, 2, 3}.
+        labels: `(D, H, W)` integer label map, values in {0, 1, 2, 3} or up to 4.
 
     Returns:
         `(3, D, H, W)` bool array, channel order `REGION_NAMES` (ET, TC, WT).
     """
     et = labels == 3
     tc = (labels == 2) | (labels == 3)
-    wt = labels > 0
+    wt = (labels > 0) & (labels != _CAVITY_LABEL)
     return np.stack([et, tc, wt], axis=0)
 
 
@@ -470,11 +485,13 @@ def label_check(logits: np.ndarray, label_map: np.ndarray) -> dict[str, float]:
     """Compares regions from our logits with regions from nnU-Net's own label map.
 
     Args:
-        logits: `(3, D, H, W)` fp16 logits, channels (ET, TC, WT).
+        logits: `(3, D, H, W)` fp16 logits, channels (ET, TC, WT), or 4 channels with the cavity
+            last.
         label_map: `(D, H, W)` nnU-Net label map on the same grid.
 
     Returns:
-        Per region name, the fraction of the volume's voxels on which the two disagree.
+        Per region name, the fraction of the volume's voxels on which the two disagree; plus
+        "cavity" when there is a fourth channel.
     """
     probs = torch.sigmoid(torch.from_numpy(logits.astype(np.float32)))
     ours = (probs >= 0.5).numpy()  # (3, D, H, W) bool, ET/TC/WT
@@ -483,13 +500,24 @@ def label_check(logits: np.ndarray, label_map: np.ndarray) -> dict[str, float]:
     rebuilt[ours[REGION_NAMES.index("WT")]] = 1
     rebuilt[ours[REGION_NAMES.index("TC")]] = 2
     rebuilt[ours[REGION_NAMES.index("ET")]] = 3
+    if ours.shape[0] == 4:
+        rebuilt[ours[3]] = _CAVITY_LABEL  # painted last, as nnU-Net does
     got = regions_from_nnunet_labels(rebuilt)
     want = regions_from_nnunet_labels(label_map)
-    return {name: float((got[i] != want[i]).mean()) for i, name in enumerate(REGION_NAMES)}
+    out = {name: float((got[i] != want[i]).mean()) for i, name in enumerate(REGION_NAMES)}
+    if ours.shape[0] == 4:
+        both = (rebuilt == _CAVITY_LABEL) != (label_map == _CAVITY_LABEL)
+        out["cavity"] = float(both.mean())
+    return out
 
 
 def convert_case(
-    case_id: str, raw_dir: Path, label_shape: tuple[int, ...], file_ending: str, tol: float
+    case_id: str,
+    raw_dir: Path,
+    label_shape: tuple[int, ...],
+    file_ending: str,
+    tol: float,
+    n_channels: int = 3,
 ) -> tuple[np.ndarray, dict[str, float]]:
     """Converts one case's nnU-Net outputs into fp16 (ET, TC, WT) logits on our grid.
 
@@ -499,9 +527,11 @@ def convert_case(
         label_shape: `(D, H, W)` of this case's label.npy.
         file_ending: nnU-Net's label-map file ending.
         tol: Largest allowed per-region mismatch fraction.
+        n_channels: 3, or 4 for a model with a cavity region (`check_region_mode`).
 
     Returns:
-        `(logits, mismatch)`: `(3, D, H, W)` float16, and the per-region mismatch fractions.
+        `(logits, mismatch)`: `(n_channels, D, H, W)` float16, channels (ET, TC, WT) and then the
+        cavity if there is one, and the per-region mismatch fractions.
 
     Raises:
         KeyError: If the .npz has no `probabilities` key.
@@ -513,20 +543,21 @@ def convert_case(
             raise KeyError(f"{case_id}.npz has keys {archive.files}, expected {_NPZ_KEY!r}.")
         probs = archive[_NPZ_KEY]
     # nnU-Net's array axes are SimpleITK's (W, H, D); ours are (D, H, W).
-    expected = (len(_NNUNET_CHANNEL), *label_shape[::-1])
+    expected = (n_channels, *label_shape[::-1])
     if probs.shape != expected:
         raise ValueError(f"{case_id}: probabilities shape {probs.shape}, expected {expected}.")
     probs = probs.transpose(0, 3, 2, 1)  # (3, D, H, W), channels still (WT, TC, ET)
-    ordered = np.stack([probs[_NNUNET_CHANNEL[name]] for name in REGION_NAMES], axis=0)
-    logits = probabilities_to_logits(ordered)
-    if logits.shape != (3, *label_shape):
+    channels = [probs[_NNUNET_CHANNEL[name]] for name in REGION_NAMES]
+    channels += [probs[3]] if n_channels == 4 else []
+    logits = probabilities_to_logits(np.stack(channels, axis=0))
+    if logits.shape != (n_channels, *label_shape):
         raise ValueError(f"{case_id}: logits shape {logits.shape}, label shape {label_shape}.")
 
     label_map = np.asarray(nib.load(str(raw_dir / f"{case_id}{file_ending}")).dataobj)
     if label_map.shape != tuple(label_shape):
         raise ValueError(f"{case_id}: nnU-Net label map {label_map.shape} vs {label_shape}.")
-    if not np.isin(label_map, (0, 1, 2, 3)).all():
-        raise ValueError(f"{case_id}: nnU-Net label map has values outside 0..3.")
+    if not np.isin(label_map, range(n_channels + 1)).all():
+        raise ValueError(f"{case_id}: nnU-Net label map has values outside 0..{n_channels}.")
     mismatch = label_check(logits, label_map)
     bad = {name: frac for name, frac in mismatch.items() if frac > tol}
     if bad:
