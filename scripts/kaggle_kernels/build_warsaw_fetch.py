@@ -95,8 +95,9 @@ print("NVX_WARSAW_FETCH done", f"{(time.time()-T0)/60:.1f} min")
 out = write_kernel(
     slug="neurovision-warsaw-fetch",
     owner=owner,
-    title_md="# The sealed Warsaw cohort: download and file checks only (CPU)\\n\\nNo image intensity "
-    "is read and no model runs. Rules: `docs/research/phase2_measurement_plan.md`.",
+    title_md="# The sealed Warsaw cohort: download and file checks only (CPU)\n\n"
+    "No image intensity is read and no model runs. Rules: "
+    "`docs/research/phase2_measurement_plan.md`.",
     cells=[FETCH, LOOK],
     gpu=False,
 )
