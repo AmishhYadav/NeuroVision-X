@@ -1,0 +1,5 @@
+model,n_without_core,n_drawn,median_drawn_cm3
+neurovision,0,0,
+baseline_unet3d,0,0,
+nnunet_gatea,0,0,
+VETO,0,0,

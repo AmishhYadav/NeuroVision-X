@@ -1,0 +1,80 @@
+# @package _global_
+# scripts/warsaw_apply.py -- the one-pass analysis of the sealed Warsaw cohort.
+# Protocol: docs/research_docs/preregistrations/preregistration_warsaw.md (binding). Once step 3 of
+# its "order of work" has begun, no cut, level, region, exclusion or question in here may change.
+# Input: folders written by the one scoring pass (per_case.csv and curves.npz per part and model).
+# No inference here.
+
+out_dir: outputs/warsaw_apply
+rehearsal: false
+overwrite: false          # only the rehearsal may replace a run
+
+registration_id: null     # DOI of the deposited protocol; the sealed run stops without it
+prep_summary: results/warsaw/prep_summary.json   # report of scripts/prepare_warsaw.py
+excluded: {}              # examination id -> reason (duplicates found after preparation)
+
+# Has nnunet_prepost passed model_choice_protocol.md on the four earlier cohorts? true or false;
+# null means "not known", and the sealed run stops.
+prepost_passed_earlier_rule: null
+
+seed: 42
+n_boot: 10000
+regions: [WT, TC, ET]
+usable_dice: 0.7          # a mask is usable at this Dice in WT and in TC
+
+# A1 (and the described bound tables): frozen conformal thresholds.
+alphas: [0.05, 0.10, 0.20]
+deciding_alpha: 0.10      # with guarantee crc, regions WT and TC: the six deciding cells
+empty: {WT: exclude, TC: exclude, ET: zero}      # how an empty reference counts in a miss rate
+conformal_fits:
+  neurovision: results/conformal_v2/fits.csv
+  baseline_unet3d: results/conformal_v2/fits.csv
+  nnunet_gatea: results/conformal_v2_nnunet/fits.csv
+
+# A2 and B2/B3: the volume ranges.
+level: 0.9                # promised coverage; A2 allows 1 - level = 0.10 misses
+described_levels: [0.8, 0.95]   # A2 also at these, without deciding anything
+volume_fits: results/volume_interval/fits.json
+volume_fit_name: F3
+tool_fits: results/after_treatment/tool_fits.json
+
+# The frozen weights: a sealed run stops if the scores were made with others (hashes in the manifest).
+checkpoint_manifest: docs/data_manifests/checkpoints.sha256
+checkpoints:
+  neurovision: outputs/neurovision/checkpoints/best.pt
+  baseline_unet3d: outputs/checkpoints/baseline_unet3d/best.pt
+  nnunet_gatea: outputs/nnunet_model_gatea/nnUNet_results/Dataset901_NeuroVisionXBraTS21/nnUNetTrainer__nnUNetPlans__3d_fullres/fold_all/checkpoint_final.pth
+  nnunet_prepost: outputs/nnunet_prepost/fold_all/checkpoint_final.pth
+
+# A3: the two gates.
+gate_thresholds: results/gatekeeper/thresholds.json   # gate D: refuse below predicted_dice[R][0]
+entropy_cut: 0.16890640656153352                      # gate E: refuse above (mean fg entropy)
+usable_refused_max: 0.10                              # clause (i)
+
+# A4: which model before surgery.
+no_harm_margin: 0.01
+tie_margin: 0.002
+
+# Share of a reference region that may lie outside the skull-stripped image (cropped before scoring).
+reference_slack: 0.001
+
+# Folder of one part and model: <scored_root>/<parts.*.folder>/<model>/none/level0, unless
+# parts.*.folders names one for that model.
+scored_root: outputs/warsaw/scored
+parts:
+  before:                 # one examination per patient
+    folder: warsaw_before
+    split_file: configs/data/splits_warsaw.yaml
+    split_key: val
+    table: results/warsaw/exams.csv
+    columns: {visit: exam, grade: who_grade, days: days_since_surgery}
+    folders: {}
+  after:                  # several examinations per patient
+    folder: warsaw_after
+    split_file: configs/data/splits_warsaw.yaml
+    split_key: test
+    table: results/warsaw/exams.csv
+    columns: {visit: exam, grade: who_grade, days: days_since_surgery}
+    folders: {}
+
+rehearsal_check: null     # only the rehearsal compares itself with published numbers

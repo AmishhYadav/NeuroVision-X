@@ -1,0 +1,45 @@
+# @package _global_
+# The rehearsal of scripts/warsaw_apply.py on cohorts already read (step 1 of the protocol's order
+# of work): BraTS test as "before", the MU-Glioma-Post test patients as "after". Everything not
+# named here (cuts, levels, rules) is inherited from warsaw_apply.yaml, so both runs use the same.
+#
+#   python scripts/warsaw_apply.py --config-name analysis/warsaw_rehearsal
+defaults:
+  - warsaw_apply
+  - _self_
+
+out_dir: outputs/warsaw_rehearsal
+rehearsal: true
+registration_id: null
+prep_summary: null
+
+scored_root: outputs/after_treatment/scored
+parts:
+  before:
+    folder: brats_test
+    split_file: configs/data/splits.yaml
+    split_key: test
+    table: null           # no exam table: every scan is its own patient, no count check
+    columns: {visit: visit, grade: grade, days: days}
+    folders:              # nnunet_prepost stays on the default path (not scored yet)
+      neurovision: results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/none/level0
+      baseline_unet3d: results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/none/level0
+      nnunet_gatea: results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/none/level0
+  after:
+    folder: mu_test
+    split_file: configs/data/splits_mu_post.yaml
+    split_key: test
+    table: results/after_treatment/visits.csv
+    # MU-Glioma-Post has days from DIAGNOSIS, not since surgery: its day groups only exercise the
+    # code and mean nothing.
+    columns: {visit: visit, grade: grade, days: days_from_diagnosis}
+
+# Published numbers the rehearsal must reproduce on BraTS test.
+rehearsal_check:
+  cohort: test
+  realised: [results/conformal_v2/realised.csv, results/conformal_v2_nnunet/realised.csv]
+  gate_table: results/band_width_gate/gate.csv
+  model_summary: results/model_choice/summary.csv
+  miss_tolerance: 0.002
+  gate_count_tolerance: 1
+  dice_tolerance: 0.002

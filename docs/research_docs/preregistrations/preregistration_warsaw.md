@@ -53,6 +53,7 @@ label counts of the masks. **No image intensity was read.**
 | Candidate gate E | refuse if the mean foreground entropy is above 0.1689064, or if no tumour is predicted |
 | VETO | nnU-Net's mask, with TC and ET cleared when `neurovision`'s own mask has no TC |
 | Masks | probability 0.5, components under 50 voxels removed, regions nested |
+| Analysis | `scripts/warsaw_apply.py` with `configs/analysis/warsaw_apply.yaml`. It stops without the deposit's DOI, if the scores were not made with the frozen weights (hash written by the scoring pass), if an examination is missing or extra, and if a result already exists |
 
 The cut of gate E is the 95th percentile of entropy among the 169 usable BraTS validation masks. It was chosen on 2026-12-31
 from five candidate cuts after looking at cohorts already read. On the 329 adults from outside BraTS it catches 52 of 69 unusable
@@ -73,11 +74,12 @@ Dice is 1 when reference and mask are both empty and 0 when one is. An unusable 
   cells, Clopper-Pearson 95% on the share of misses, against 0.10.
 - **A3. Which gate should the tool have?** On `neurovision`'s masks, exact two-sided McNemar tests. **E replaces D if** either
   (i) E catches more unusable masks with p < 0.05 and refuses at most 10% of the usable ones, or (ii) E catches at least as many
-  unusable masks and refuses fewer usable ones with p < 0.05. Otherwise D stays.
+  unusable masks and refuses fewer usable ones with p < 0.05. Otherwise D stays, also if one of the two kinds of mask does
+  not occur.
 - **A4. Which model should the tool run before surgery?** Candidates VETO and `nnunet_prepost`. **A candidate replaces
   `neurovision` if** no region's mean Dice is more than 0.01 below `neurovision`'s and the mean over WT, TC and ET is higher with
   a 95% paired interval above 0. `nnunet_prepost` must also have passed the rule of `model_choice_protocol.md` on the four earlier
-  cohorts. If both qualify, the higher mean wins; within 0.002, the one that runs fewer networks. After a change, every threshold,
+  cohorts (the answer is written into the configuration before the deposit). If both qualify, the higher mean wins; within 0.002, the one that runs fewer networks. After a change, every threshold,
   cut and range is refitted on BraTS validation before the tool shows it.
 
 ### After surgery (160 examinations, 92 patients; a patient's examinations are averaged first)
@@ -88,9 +90,14 @@ Dice is 1 when reference and mask are both empty and 0 when one is. An unusable 
   lies at or above, else INCONCLUSIVE.
 - **B3. Does its range on the change between two examinations?** The 68 consecutive pairs of 36 patients, same rule.
 
-Described, without a verdict: every other level, region and model; the examinations within 3 days of surgery and those later
-than 30 days apart (the new model learned from follow-up scans, not from the first days after an operation); the resection bed;
-grade; false cores in the 26 patients without one.
+Described, without a verdict:
+
+- the miss-rate bound at every other level, region and model, before and after surgery;
+- the printed range before surgery at the levels 0.80 and 0.95;
+- mean Dice of every model by grade (before surgery) and by days since surgery (up to 3, 4 to 30, more than 30), with the share of
+  volumes inside the printed range; the new model learned from follow-up scans, not from the first days after an operation;
+- after surgery, how much of the resection bed each model calls tumour, and what gate D does;
+- false cores in the 26 patients without a tumour core.
 
 Each question has its own rule and no correction runs across questions. All answers are published, whichever way they fall.
 
@@ -116,12 +123,14 @@ Each question has its own rule and no correction runs across questions. All answ
 ## Order of work
 
 1. Fill the two OPEN entries. Rehearse the whole route on cohorts already read (BraTS test as "before", the MU-Glioma-Post test
-   patients as "after"): the driver must reproduce their published numbers.
+   patients as "after"): the driver must reproduce their published numbers. First rehearsal on 2026-12-31 with the three published
+   models: 63 of 63 numbers reproduced. It is repeated with the new model.
 2. **The author deposits** a release that holds this file, the driver and its configuration, and writes the DOI above.
 3. Preparation with `scripts/prepare_warsaw.py`, which stops without the DOI. An examination that fails its technical checks
    (same grid, finite and not constant images, skull removed, label counts as committed) is left out and reported. Then a duplicate
    check of every image against BraTS 2021 (1,251 cases) and the calibration and test visits of MU-Glioma-Post (hash and coarse
-   correlation, no model); a duplicate is left out and reported too.
+   correlation, no model); a duplicate is left out and reported too. After the deposit only two entries of the configuration may
+   still be filled: the DOI, and `excluded` with the duplicates found here.
 4. One scoring pass on Kaggle T4, then `scripts/warsaw_apply.py` once. A crash is recorded here before a rerun.
 5. Results backed up the same day; note, claims and paper before anything else is started.
 

@@ -16,7 +16,7 @@ writes, under `<out_dir>/<model>/<kind>/level<k>/`:
     curves.npz           per-case |G \\ M(tau)|, |G|, |M(tau)| on the conformal v2 grid, in
     curves_manifest.json exactly the format `conformal.load_curves_npz` reads
     ood_features.csv     the 46 input-statistics features of the (corrupted) image
-    shard_meta.json      what was run (case ids, seed, severity)
+    shard_meta.json      what was run (case ids, seed, severity, hash of the weights)
     DONE                 written last
 
 A shard is built in `<shard>.partial/` and renamed into place only when complete, so a session
@@ -88,6 +88,7 @@ from neurovision.uncertainty.conformal import EXTENDED_THRESHOLDS, case_loss_cur
 from neurovision.utils.device import get_device
 from neurovision.utils.io import ensure_dir, read_json, write_json
 from neurovision.utils.logging import setup_logging
+from neurovision.utils.provenance import file_sha256
 from neurovision.utils.seed import set_seed
 
 logger = logging.getLogger(__name__)
@@ -338,6 +339,7 @@ class InhouseBackend:
         if not checkpoint.is_file():
             raise FileNotFoundError(f"severity_ladder: no checkpoint at {checkpoint}.")
         self.model, _ = _EVAL.load_eval_model(self.cfg, checkpoint, device)
+        self.checkpoint = checkpoint  # its hash is written beside the results
 
     def predict(self, images: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
         """Sliding-window logits for each `(4, D, H, W)` image.
@@ -404,6 +406,7 @@ class NnunetBackend:
         *,
         disable_tta: bool,
         n_channels: int = 3,
+        checkpoint: Path | None = None,
     ) -> None:
         """Stores what one batched prediction needs.
 
@@ -418,7 +421,9 @@ class NnunetBackend:
             disable_tta: True passes `--disable_tta` (faster, but differs from the TTA-on
                 reference the bridge and frozen conformal fit were made with).
             n_channels: Outputs of the model: 3 regions, or 4 with the resection cavity.
+            checkpoint: The weights file, so that its hash can be written beside the results.
         """
+        self.checkpoint = checkpoint
         self.model_folder = model_folder
         self.file_ending = file_ending
         self.prep_dir = prep_dir
@@ -953,6 +958,9 @@ def run_shard(
     }
     if isinstance(backend, NnunetBackend):
         shard_meta["nnunet_disable_tta"] = backend.disable_tta  # key absent for in-house shards
+    checkpoint = getattr(backend, "checkpoint", None)
+    if checkpoint is not None:  # the proof of which weights made these numbers
+        shard_meta["checkpoint_sha256"] = file_sha256(checkpoint)
     write_json(shard_meta, partial_dir / "shard_meta.json")
     (partial_dir / DONE_MARKER).write_text("done\n", encoding="utf-8")
     partial_dir.rename(final_dir)  # the atomic step: DONE only ever appears with a full shard
@@ -1057,6 +1065,7 @@ def build_backend(
             float(nn_cfg["label_check_tol"]),
             disable_tta=bool(nn_cfg.get("disable_tta", False)),
             n_channels=n_channels,
+            checkpoint=model_folder / "fold_all" / str(nn_cfg["checkpoint_name"]),
         )
     raise ValueError(f"model {name!r}: backend must be 'inhouse' or 'nnunet', got {backend!r}.")
 

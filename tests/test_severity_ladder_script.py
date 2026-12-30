@@ -585,9 +585,12 @@ def test_run_shard_with_nnunet_backend_chunks(
     state: dict[str, Any] = {}
     monkeypatch.setattr(ladder._NNUNET, "run_prediction", _fake_nnunet(state))
     cfg = _make_cfg(world)
+    weights = tmp_path / "weights.pth"
+    weights.write_bytes(b"abc")
     backend = ladder.NnunetBackend(
-        tmp_path / "mf", ".nii", world / "prep", tmp_path / "work", "cpu", 2, 1e-5, disable_tta=True
-    )
+        tmp_path / "mf", ".nii", world / "prep", tmp_path / "work", "cpu", 2, 1e-5,
+        disable_tta=True, checkpoint=weights,
+    )  # fmt: skip
     gate = ladder.build_gate_signals(
         cfg.analysis.severity_ladder, cfg, {"conformal_fit": None}, world, torch.device("cpu")
     )
@@ -609,6 +612,7 @@ def test_run_shard_with_nnunet_backend_chunks(
     assert df["dice_WT"].round(6).eq(1.0).all()
     meta = json.loads((tmp_path / "out" / "nn" / "none" / "level0" / "shard_meta.json").read_text())
     assert meta["nnunet_disable_tta"] is True
+    assert meta["checkpoint_sha256"].startswith("ba7816bf8f01cfea414140de5dae2223")  # of b"abc"
 
 
 def test_resolve_nnunet_model_requires_search_root() -> None:

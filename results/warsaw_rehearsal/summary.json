@@ -1,0 +1,314 @@
+{
+  "protocol": "docs/research_docs/preregistrations/preregistration_warsaw.md",
+  "registration_id": null,
+  "rehearsal": true,
+  "code": "066756411bb82a37d0f3c980513a62c9cc0f517f",
+  "config": {
+    "out_dir": "outputs/warsaw_rehearsal",
+    "rehearsal": true,
+    "overwrite": true,
+    "registration_id": null,
+    "prep_summary": null,
+    "excluded": {},
+    "prepost_passed_earlier_rule": null,
+    "seed": 42,
+    "n_boot": 10000,
+    "regions": [
+      "WT",
+      "TC",
+      "ET"
+    ],
+    "usable_dice": 0.7,
+    "alphas": [
+      0.05,
+      0.1,
+      0.2
+    ],
+    "deciding_alpha": 0.1,
+    "empty": {
+      "WT": "exclude",
+      "TC": "exclude",
+      "ET": "zero"
+    },
+    "conformal_fits": {
+      "neurovision": "results/conformal_v2/fits.csv",
+      "baseline_unet3d": "results/conformal_v2/fits.csv",
+      "nnunet_gatea": "results/conformal_v2_nnunet/fits.csv"
+    },
+    "level": 0.9,
+    "described_levels": [
+      0.8,
+      0.95
+    ],
+    "volume_fits": "results/volume_interval/fits.json",
+    "volume_fit_name": "F3",
+    "tool_fits": "results/after_treatment/tool_fits.json",
+    "checkpoint_manifest": "docs/data_manifests/checkpoints.sha256",
+    "checkpoints": {
+      "neurovision": "outputs/neurovision/checkpoints/best.pt",
+      "baseline_unet3d": "outputs/checkpoints/baseline_unet3d/best.pt",
+      "nnunet_gatea": "outputs/nnunet_model_gatea/nnUNet_results/Dataset901_NeuroVisionXBraTS21/nnUNetTrainer__nnUNetPlans__3d_fullres/fold_all/checkpoint_final.pth",
+      "nnunet_prepost": "outputs/nnunet_prepost/fold_all/checkpoint_final.pth"
+    },
+    "gate_thresholds": "results/gatekeeper/thresholds.json",
+    "entropy_cut": 0.16890640656153352,
+    "usable_refused_max": 0.1,
+    "no_harm_margin": 0.01,
+    "tie_margin": 0.002,
+    "reference_slack": 0.001,
+    "scored_root": "outputs/after_treatment/scored",
+    "parts": {
+      "before": {
+        "folder": "brats_test",
+        "split_file": "configs/data/splits.yaml",
+        "split_key": "test",
+        "table": null,
+        "columns": {
+          "visit": "visit",
+          "grade": "grade",
+          "days": "days"
+        },
+        "folders": {
+          "neurovision": "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/none/level0",
+          "baseline_unet3d": "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/none/level0",
+          "nnunet_gatea": "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/none/level0"
+        }
+      },
+      "after": {
+        "folder": "mu_test",
+        "split_file": "configs/data/splits_mu_post.yaml",
+        "split_key": "test",
+        "table": "results/after_treatment/visits.csv",
+        "columns": {
+          "visit": "visit",
+          "grade": "grade",
+          "days": "days_from_diagnosis"
+        },
+        "folders": {}
+      }
+    },
+    "rehearsal_check": {
+      "cohort": "test",
+      "realised": [
+        "results/conformal_v2/realised.csv",
+        "results/conformal_v2_nnunet/realised.csv"
+      ],
+      "gate_table": "results/band_width_gate/gate.csv",
+      "model_summary": "results/model_choice/summary.csv",
+      "miss_tolerance": 0.002,
+      "gate_count_tolerance": 1,
+      "dice_tolerance": 0.002
+    }
+  },
+  "counts": {
+    "before": {
+      "n_split": 189,
+      "n_left_out": 0,
+      "n_excluded": 0,
+      "n_examinations": 189,
+      "n_patients": 189
+    },
+    "after": {
+      "n_split": 120,
+      "n_left_out": 0,
+      "n_excluded": 0,
+      "n_examinations": 120,
+      "n_patients": 40
+    }
+  },
+  "left_out": [],
+  "excluded": {},
+  "answers": {
+    "A1": [
+      {
+        "model": "neurovision",
+        "region": "WT",
+        "miss_mean": 0.08288649094341928,
+        "miss_ci_lo": 0.0716793059831299,
+        "miss_ci_hi": 0.09457931222476786,
+        "verdict": "HOLDS"
+      },
+      {
+        "model": "neurovision",
+        "region": "TC",
+        "miss_mean": 0.09088651568981797,
+        "miss_ci_lo": 0.07175281348941413,
+        "miss_ci_hi": 0.11229436744090565,
+        "verdict": "INCONCLUSIVE"
+      },
+      {
+        "model": "baseline_unet3d",
+        "region": "WT",
+        "miss_mean": 0.08012868531119141,
+        "miss_ci_lo": 0.06861512318774378,
+        "miss_ci_hi": 0.09234418471565818,
+        "verdict": "HOLDS"
+      },
+      {
+        "model": "baseline_unet3d",
+        "region": "TC",
+        "miss_mean": 0.0956033266114175,
+        "miss_ci_lo": 0.07571700521475433,
+        "miss_ci_hi": 0.11796062461314537,
+        "verdict": "INCONCLUSIVE"
+      },
+      {
+        "model": "nnunet_gatea",
+        "region": "WT",
+        "miss_mean": 0.07486664331872937,
+        "miss_ci_lo": 0.06392555751799806,
+        "miss_ci_hi": 0.08644568416226218,
+        "verdict": "HOLDS"
+      },
+      {
+        "model": "nnunet_gatea",
+        "region": "TC",
+        "miss_mean": 0.0943908424110502,
+        "miss_ci_lo": 0.07571836715069928,
+        "miss_ci_hi": 0.11541877636033772,
+        "verdict": "INCONCLUSIVE"
+      }
+    ],
+    "A2": {
+      "WT": {
+        "level": 0.9,
+        "region": "WT",
+        "n_misses": 8,
+        "n_patients": 189,
+        "miss_share": 0.042328042328042326,
+        "ci_lo": 0.01844870739586198,
+        "ci_hi": 0.0816969443157946,
+        "median_width_factor": 1.6366207682535812,
+        "verdict": "HOLDS",
+        "decides": true
+      },
+      "TC": {
+        "level": 0.9,
+        "region": "TC",
+        "n_misses": 2,
+        "n_patients": 189,
+        "miss_share": 0.010582010582010581,
+        "ci_lo": 0.0012841095697442844,
+        "ci_hi": 0.037701135682956216,
+        "median_width_factor": 5.314437006770234,
+        "verdict": "HOLDS",
+        "decides": true
+      },
+      "ET": {
+        "level": 0.9,
+        "region": "ET",
+        "n_misses": 5,
+        "n_patients": 189,
+        "miss_share": 0.026455026455026454,
+        "ci_lo": 0.008644480617296545,
+        "ci_hi": 0.06065436607129163,
+        "median_width_factor": 3.2616370142143607,
+        "verdict": "HOLDS",
+        "decides": true
+      }
+    },
+    "A3": {
+      "replace": false,
+      "gate": "D",
+      "clauses_fired": [],
+      "p_unusable": 0.453125,
+      "p_usable": 0.266845703125,
+      "gates": [
+        {
+          "gate": "D",
+          "n_refused": 8,
+          "n_unusable": 12,
+          "n_unusable_refused": 4,
+          "unusable_refused_share": 0.3333333333333333,
+          "unusable_refused_ci_lo": 0.09924609114958331,
+          "unusable_refused_ci_hi": 0.6511244935811844,
+          "n_usable": 177,
+          "n_usable_refused": 4,
+          "usable_refused_share": 0.022598870056497175,
+          "usable_refused_ci_lo": 0.006190969084782499,
+          "usable_refused_ci_hi": 0.0568486750635155
+        },
+        {
+          "gate": "E",
+          "n_refused": 16,
+          "n_unusable": 12,
+          "n_unusable_refused": 7,
+          "unusable_refused_share": 0.5833333333333334,
+          "unusable_refused_ci_lo": 0.27666968568210587,
+          "unusable_refused_ci_hi": 0.8483477701915698,
+          "n_usable": 177,
+          "n_usable_refused": 9,
+          "usable_refused_share": 0.05084745762711865,
+          "usable_refused_ci_lo": 0.023511225805673094,
+          "usable_refused_ci_hi": 0.0943274060814645
+        }
+      ]
+    },
+    "A4": {
+      "decision": "VETO",
+      "candidates": {
+        "VETO": {
+          "model": "VETO",
+          "dice_WT": 0.9424326728891443,
+          "dice_TC": 0.9245749356683403,
+          "dice_ET": 0.8880790245605918,
+          "mean_dice": 0.9183622110393589,
+          "diff_WT": 0.010374756401808849,
+          "diff_TC": 0.008510006431529549,
+          "diff_ET": 0.017219612429105746,
+          "diff_mean": 0.012034791754148044,
+          "diff_ci_lo": 0.006919838403244017,
+          "diff_ci_hi": 0.01810261559326897,
+          "n_patients": 189,
+          "no_region_harmed": true,
+          "passed_earlier_rule": null,
+          "qualifies": true
+        }
+      }
+    }
+  },
+  "predictions": [
+    {
+      "n": 1,
+      "text": "A1: tumour core is VIOLATED for at least one of the three models, whole tumour for none.",
+      "held": false
+    },
+    {
+      "n": 2,
+      "text": "A2: whole tumour HOLDS; no cell is VIOLATED.",
+      "held": true
+    },
+    {
+      "n": 3,
+      "text": "A3: E replaces D.",
+      "held": false
+    },
+    {
+      "n": 4,
+      "text": "A4: VETO qualifies.",
+      "held": true
+    },
+    {
+      "n": 5,
+      "text": "B1: the new model is better in ET, by more than 0.05.",
+      "held": null
+    },
+    {
+      "n": 6,
+      "text": "B2: at least one of the three cells is VIOLATED.",
+      "held": null
+    },
+    {
+      "n": 7,
+      "text": "B3: the range on the change is narrower than the two single ranges combined, and is not VIOLATED in WT.",
+      "held": null
+    }
+  ],
+  "not_answered": [
+    "A4:nnunet_prepost",
+    "B1",
+    "B2",
+    "B3"
+  ],
+  "rehearsal_ok": true
+}
