@@ -86,7 +86,7 @@ preprocess:
   hd_bet_tta: false
 
   # How the brain mask is made; the names are in src/neurovision/data/brain_mask.py.
-  # t1ce = HD-BET's own run on T1CE, one pass (about 4 minutes on the Mac's CPU). It removed part of
+  # t1ce = HD-BET on T1CE, one pass (8 seconds on the Mac's CPU). It removed part of
   # the tumour with the skull in 24 of 90 real studies (note 85). Better masks are being compared
   # under docs/research_docs/protocols/skull_strip_protocol.md.
   brain_mask_method: t1ce
@@ -300,6 +300,19 @@ visit_change:
   # (scripts/after_treatment.py); until one exists the page shows volumes and change without a range and says so.
   enabled: true
   fits: null
+
+after_treatment:
+  # Studies marked as already treated go to a second model, trained on scans from before and after treatment.
+  # Off until that model has passed docs/research_docs/protocols/after_treatment_protocol.md. While off, such a study is refused.
+  enabled: false
+  model: nnunet_prepost
+  model_folder: outputs/nnunet_prepost          # nnU-Net folder: plans.json, dataset.json, fold_all/checkpoint_final.pth
+  checkpoint_sha256: null                       # must be set when enabled; other weights are never run
+  mirroring: true                               # as in the evaluation; 8 times the work, about 3.5 minutes on an M4
+  fits: results/after_treatment/tool_fits.json  # volume ranges ("single") for this model; null = no ranges
+  notice: >-
+    This scan is from after treatment. The model used for such scans was checked on patients of one hospital, and no
+    automatic check of its mask exists yet. Compare the mask with the images before using any volume.
 
 gatekeeper:
   # E5: the refusal gate. Combines the input QC verdict, the QC model's

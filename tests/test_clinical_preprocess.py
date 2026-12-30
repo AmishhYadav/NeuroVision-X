@@ -476,7 +476,8 @@ def test_run_plan_raises_when_outputs_are_missing(
         "t1ce": _write_tiny_nifti(tmp_path / "t1ce.nii.gz"),
         "t1": _write_tiny_nifti(tmp_path / "t1.nii.gz"),
     }
-    cfg = _make_cfg(tmp_path, center_modality="t1ce")
+    # "accurate" leaves the brain extraction to brainles itself.
+    cfg = _make_cfg(tmp_path, center_modality="t1ce", hd_bet_mode="accurate")
     out_dir = tmp_path / "out"
     plan = build_plan(cfg, inputs, out_dir=out_dir)
 
@@ -707,9 +708,18 @@ def _four_inputs(tmp_path: Path) -> dict[str, Path]:
     }
 
 
-def test_brain_mask_method_defaults_to_the_library_run(tmp_path: Path) -> None:
-    plan = build_plan(_make_cfg(tmp_path), _four_inputs(tmp_path), out_dir=tmp_path / "out")
-    assert plan.brain_mask_method == "t1ce"
+def test_which_settings_leave_the_brain_mask_to_brainles(tmp_path: Path) -> None:
+    def own(**overrides: Any) -> bool:
+        cfg = _make_cfg(tmp_path, **overrides)
+        plan = build_plan(cfg, _four_inputs(tmp_path), out_dir=tmp_path / "out")
+        return clinical_preprocess._uses_own_mask(plan)
+
+    assert own() and own(brain_mask_method="t1ce+t1")  # the default is t1ce: ours, same result
+    assert not own(brain_extraction=False)
+    assert not own(hd_bet_mode="accurate")
+    assert not own(hd_bet_tta=True)
+    assert not own(n4_bias_correction=True)
+    assert not own(center_modality="t1")
 
 
 @pytest.mark.parametrize(

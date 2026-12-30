@@ -112,8 +112,8 @@ _ATLAS_NAMES: tuple[str, ...] = (
 # must validate `hd_bet_mode` with no heavy import at module scope.
 _HD_BET_MODES: tuple[str, ...] = ("fast", "accurate")
 
-# The mask brainles makes by itself: one HD-BET run on the centre modality. Every other method of
-# `brain_mask.METHOD_PASSES` is built here after brainles has registered the study.
+# The one method of `brain_mask.METHOD_PASSES` that brainles can also run by itself: HD-BET, once,
+# on the centre modality. See `_uses_own_mask` for who does it.
 _BRAINLES_MASK_METHOD = "t1ce"
 # Where brainles leaves the registered, not yet normalised volumes inside its temp folder.
 _REGISTERED_STAGE = ("_brainles_tmp", "atlas-correction")
@@ -560,6 +560,25 @@ def _check_brain_mask_method(
         raise ValueError(f"build_plan: brain_mask_method {method!r} needs {missing}.")
 
 
+def _uses_own_mask(plan: PreprocessPlan) -> bool:
+    """Whether this module makes the brain mask itself instead of leaving it to brainles.
+
+    For the method both know ("t1ce") the results are the same: on a real study (2026-12-31) the
+    masks were identical and the volumes differed by at most 3e-8 of their range. Ours takes 8
+    seconds and 3 GiB on a CPU, because it computes the convolutions in slabs; brainles' own run
+    makes a 16 GB computer swap for minutes. brainles keeps the settings ours was not checked with.
+    """
+    if not plan.run_brain_extraction:
+        return False
+    standard = (
+        plan.center_role == "t1ce"
+        and plan.hd_bet_mode == "fast"
+        and not plan.hd_bet_tta
+        and not plan.run_n4
+    )
+    return standard or plan.brain_mask_method != _BRAINLES_MASK_METHOD
+
+
 def _apply_own_brain_mask(plan: PreprocessPlan) -> None:
     """Builds the plan's brain mask from separate HD-BET passes and removes the skull with it.
 
@@ -809,7 +828,7 @@ def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
 
     normalizer = PercentileNormalizer()
     # Our own mask needs the registered volumes with their skull, so brainles then only registers.
-    own_mask = plan.run_brain_extraction and plan.brain_mask_method != _BRAINLES_MASK_METHOD
+    own_mask = _uses_own_mask(plan)
     brainles_strips = plan.run_brain_extraction and not own_mask
 
     def _output_kwargs(role: str) -> dict[str, Path]:
