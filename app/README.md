@@ -81,10 +81,17 @@ a misconfigured setup explains itself rather than showing an empty list.
 ## The clinical upload
 
 `POST /api/clinical/upload` takes a raw hospital DICOM study as a `.zip` (any
-folder layout, form field `dicom_zip`) and an optional `patient_age_years`.
-The typed age is used only when the DICOM files carry none, which is usual for
-anonymised studies; with no age at all the gate cannot do better than CAUTION.
-A known age under 18 is refused straight after the files are read.
+folder layout, form field `dicom_zip`) and two optional answers:
+
+- `patient_age_years`: used only when the DICOM files carry no age, which is
+  usual for anonymised studies. With no age at all the gate cannot do better
+  than CAUTION. A known age under 18 is refused straight after the files are read.
+- `prior_treatment`: `none`, `yes` or `unknown` (the default). The model has only
+  seen scans from before surgery, so `yes` is refused and `unknown` cannot do
+  better than CAUTION. The page asks and has no preselected answer.
+
+A zip that holds two patients or two examinations is refused: four sequences from
+different people would still give a mask that looks normal.
 
 Steps: DICOM ingest → input QC → co-registration, atlas registration and
 skull-stripping → input QC again → segmentation → two safety signals (the QC
@@ -100,7 +107,8 @@ pinned local copy.
 |---|---|
 | `POST /api/clinical/upload` | 202, queues the job |
 | `GET /api/clinical/jobs` / `GET /api/clinical/jobs/{id}` | List / poll one job. `state` is one of `queued`/`running`/`done`/`refused`/`failed` — **`refused` is a normal, successful outcome** (the input QC gate or the refusal gate correctly said no, with a reason in `error` and full detail in `ingest_result`/`input_qc_pre`/`input_qc_post`/`gatekeeper_decision`), never conflated with `failed` (something actually broke) |
-| `DELETE /api/clinical/jobs/{id}` | Removes the job and everything it wrote to disk |
+| `DELETE /api/clinical/jobs/{id}` | Removes the job and everything it wrote to disk; 409 while it is running |
+| `POST /api/clinical/jobs/{id}/export` | One zip with the report (JSON and Markdown), the DICOM segmentation and a manifest. The verdict, its reasons and the software version are inside both, so they do not get lost when the files leave the tool |
 | `GET /api/clinical/jobs/{id}/volume/{modality}` / `.../mask/prediction` | Only once `state=="done"` (409 otherwise, including a refused job) |
 
 ## What the display means
