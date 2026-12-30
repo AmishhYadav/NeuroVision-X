@@ -199,6 +199,24 @@ def cached_logits_path(settings: Settings, case_id: str) -> Path:
     return settings.cache_dir / settings.experiment / "logits" / f"{case_id}.npy"
 
 
+def cached_cavity_path(settings: Settings, case_id: str) -> Path:
+    """Where `segment_case_nnunet` caches the resection-cavity mask of `case_id`.
+
+    Args:
+        settings: Resolved backend settings.
+        case_id: Case identifier.
+
+    Returns:
+        `<cache_dir>/<experiment>/cavity/<case_id>.npy`.
+    """
+    return settings.cache_dir / settings.experiment / "cavity" / f"{case_id}.npy"
+
+
+def nnunet_checkpoint_path(model_folder: Path) -> Path:
+    """The weights file of an nnU-Net folder that `segment_case_nnunet` loads."""
+    return model_folder / "fold_all" / "checkpoint_final.pth"
+
+
 def cached_gradcam_path(settings: Settings, case_id: str, region: str) -> Path:
     """Where a Seg-Grad-CAM heatmap for one region of a live-inference run of `case_id` is cached.
 
@@ -515,6 +533,106 @@ def segment_case(
             logits_np = logits.squeeze(0).cpu().numpy().astype(np.float16)  # (3, D, H, W)
             _atomic_np_save(logits_np, logits_path)
             logger.info("Wrote live-inference logits for %s to %s", case_id, logits_path)
+
+        _report(progress, "done", 1.0)
+        return out_path
+
+
+# log(1e-6 / (1 - 1e-6)): "certainly not tumour", as scripts/severity_ladder.py writes it.
+_NO_TUMOUR_LOGIT = -13.8155
+
+
+def segment_case_nnunet(
+    settings: Settings,
+    case_id: str,
+    cfg: Any,
+    *,
+    checkpoint_sha256: str,
+    mirroring: bool = True,
+    force: bool = False,
+    progress: Callable[[str, float], None] | None = None,
+) -> Path:
+    """Like `segment_case`, with a trained nnU-Net that may also outline the resection cavity.
+
+    Writes, in the cropped geometry of `image.npy`: the class map at
+    `cached_prediction_path`, the ET/TC/WT logits at `cached_logits_path` and, for a
+    model with a fourth output, a 0/1 cavity mask at `cached_cavity_path`.
+
+    Where the model says cavity, no tumour is drawn. That is how nnU-Net paints its
+    own label map and how this model was scored (`scripts/severity_ladder.py`), so the
+    tool's volumes are the ones its error ranges were set on.
+
+    Args:
+        settings: `checkpoint` is the nnU-Net's `fold_all/checkpoint_final.pth` and
+            `experiment` the model's name.
+        case_id: Case identifier; must have a `<prep_dir>/<case_id>/image.npy`.
+        cfg: A composed config, read for `cfg.inference.postprocess`.
+        checkpoint_sha256: The only weights that may be run.
+        mirroring: Average over mirrored copies.
+        force: Recompute even if cached.
+        progress: As in `segment_case`.
+
+    Returns:
+        Path to the cached class map.
+
+    Raises:
+        FileNotFoundError: If the image or the checkpoint does not exist.
+        RuntimeError: If the checkpoint is not the one named by `checkpoint_sha256`.
+    """
+    out_path = cached_prediction_path(settings, case_id)
+    logits_path = cached_logits_path(settings, case_id)
+
+    def _cached() -> bool:
+        return out_path.is_file() and logits_path.is_file() and not force
+
+    if _cached():
+        return out_path
+
+    image_path = settings.prep_dir / case_id / "image.npy"
+    if not image_path.is_file():
+        raise FileNotFoundError(f"no preprocessed case {case_id!r} at {image_path}")
+
+    with _lock_for(settings.experiment, case_id):
+        if _cached():
+            return out_path
+
+        import numpy as np
+        import torch
+
+        from neurovision.inference.nnunet_model import load_nnunet, predict_logits
+        from neurovision.utils.provenance import file_sha256
+
+        _report(progress, "loading model", 0.1)
+        # Checked here, right before loading: preprocessing takes minutes, and the
+        # file may have been replaced since the job first looked at it.
+        if file_sha256(settings.checkpoint) != checkpoint_sha256.strip().lower():
+            raise RuntimeError(
+                "The weights of the model for scans after treatment are not the ones named in "
+                "the configuration, so they were not run."
+            )
+        model = load_nnunet(
+            settings.checkpoint.parents[1], torch.device("cpu"), mirroring=mirroring
+        )
+
+        _report(progress, "running inference", 0.3)
+        image = np.asarray(np.load(image_path), dtype=np.float32)  # (C, D, H, W)
+        logits = predict_logits(model, image)  # fp16, (3 or 4, D, H, W)
+
+        _report(progress, "post-processing", 0.85)
+        tumour = logits[:3].astype(np.float32)
+        cavity = None
+        if logits.shape[0] == 4:
+            cavity = logits[3] > 0  # probability above 0.5
+            tumour = np.where(cavity, np.float32(_NO_TUMOUR_LOGIT), tumour)
+        classes = _postprocess_to_classes(torch.from_numpy(tumour).unsqueeze(0), cfg)
+
+        # The class map goes last: once it exists, so do the other two files.
+        if cavity is not None:
+            mask = (cavity & (classes == 0)).astype(np.uint8)
+            _atomic_np_save(mask, cached_cavity_path(settings, case_id))
+        _atomic_np_save(logits[:3], logits_path)
+        _atomic_np_save(classes, out_path)
+        logger.info("Wrote %s prediction for %s to %s", settings.experiment, case_id, out_path)
 
         _report(progress, "done", 1.0)
         return out_path

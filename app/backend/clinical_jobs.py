@@ -82,8 +82,11 @@ non-`None` `error` naming which check refused and why, exactly like a
 `error`.
 
 **Which model runs a clinical job is fixed, independent of the generic
-backend `Settings`.** `app.backend.config.Settings` (used by the demo's
-`/cases` routes) can be pointed at any experiment with `NVX_EXPERIMENT` --
+backend `Settings`.** (One exception, switched off by default: a study marked as
+already treated goes to a second model when `clinical.after_treatment.enabled`;
+see `after_treatment.py`. The job records it in `segmentation_model`.)
+`app.backend.config.Settings` (used by the demo's `/cases` routes) can be
+pointed at any experiment with `NVX_EXPERIMENT` --
 correct for browsing precomputed comparison cases, but the QC checkpoint
 (`outputs/neurovision/qc/best.pt`) and this project's calibrated
 `gatekeeper.enabled_signals` were measured ONLY against the `neurovision`
@@ -144,6 +147,7 @@ time -- neither may ever crash a running job or a server startup.
 
 from __future__ import annotations
 
+import copy
 import functools
 import io
 import json
@@ -208,7 +212,7 @@ from neurovision.training.checkpoint import load_checkpoint
 from neurovision.utils.device import get_device
 from neurovision.utils.provenance import file_sha256, git_revision, library_versions
 
-from . import inference, jobs, volumes
+from . import after_treatment, inference, jobs, volumes
 from .config import REPO_ROOT, Settings, _path_env
 
 logger = logging.getLogger(__name__)
@@ -341,6 +345,8 @@ class ClinicalJob:
         study_uid: StudyInstanceUID, or `None`.
         prior_treatment: The uploader's answer about earlier surgery or
             radiotherapy: `"none"`, `"yes"` or `"unknown"`.
+        segmentation_model: The model this job uses, chosen when it starts to
+            run. Its cached files are stored under this name.
     """
 
     job_id: str
@@ -361,6 +367,7 @@ class ClinicalJob:
     study_date: str | None = None
     study_uid: str | None = None
     prior_treatment: str = "unknown"
+    segmentation_model: str = _CLINICAL_EXPERIMENT
 
 
 # In-process job store -- see the module docstring for why this is a
@@ -1015,8 +1022,27 @@ def _clinical_overlap() -> float:
     return overlap
 
 
-def clinical_segmentation_settings(job_prep_dir: Path, job_cache_dir: Path) -> Settings:
+def after_treatment_available() -> bool:
+    """Whether a study marked as already treated would be processed. Never raises."""
+    try:
+        at_cfg = _compose_clinical_cfg().clinical.after_treatment
+        return (
+            bool(at_cfg.enabled)
+            and after_treatment.unusable_reason(at_cfg, _CLINICAL_EXPERIMENT) is None
+        )
+    except Exception:  # noqa: BLE001 - the health route must never fail
+        logger.warning("The after-treatment settings could not be checked.", exc_info=True)
+        return False
+
+
+def clinical_segmentation_settings(
+    job_prep_dir: Path, job_cache_dir: Path, model: str = _CLINICAL_EXPERIMENT
+) -> Settings:
     """Builds a dedicated `Settings` for the segmentation step of a clinical job.
+
+    For a `model` other than `neurovision` (the after-treatment nnU-Net) the
+    checkpoint comes from `clinical.after_treatment.model_folder` and the
+    overlap is nnU-Net's own. What follows is about `neurovision`.
 
     A clinical job ALWAYS segments with the `neurovision` checkpoint,
     independent of whatever experiment the generic `app.backend.config
@@ -1044,17 +1070,25 @@ def clinical_segmentation_settings(job_prep_dir: Path, job_cache_dir: Path) -> S
             (`jobs.job_root(settings)/job_id/prep`).
         job_cache_dir: This job's own live-inference cache directory
             (`jobs.job_root(settings)/job_id/cache`).
+        model: The job's `segmentation_model`.
 
     Returns:
-        A `Settings` ready to pass to `inference.segment_case`.
+        A `Settings` ready to pass to `inference.segment_case` (or, for the
+        second model, `inference.segment_case_nnunet`).
     """
-    checkpoint = _path_env("NVX_CLINICAL_CHECKPOINT", "outputs/neurovision/checkpoints/best.pt")
-    overlap = _clinical_overlap()
+    if model == _CLINICAL_EXPERIMENT:
+        checkpoint = _path_env("NVX_CLINICAL_CHECKPOINT", "outputs/neurovision/checkpoints/best.pt")
+        overlap = _clinical_overlap()
+    else:
+        at_cfg = _compose_clinical_cfg().clinical.after_treatment
+        folder = after_treatment.resolve_path(at_cfg.model_folder)
+        checkpoint = inference.nnunet_checkpoint_path(folder)
+        overlap = after_treatment.NNUNET_OVERLAP
     return Settings(
         prep_dir=job_prep_dir,
         eval_dir=job_cache_dir,  # unused by segment_case; harmless placeholder
         checkpoint=checkpoint,
-        experiment=_CLINICAL_EXPERIMENT,
+        experiment=model,
         cache_dir=job_cache_dir,
         max_cases=1,  # unused by segment_case
         demo_overlap=overlap,
@@ -1801,6 +1835,13 @@ def _export_dicom_seg(
 
     # --- 6. Write, passing the SAME sorted dataset list step 4 used, and this
     # series' own spacing -- or accept write_dicom_seg's own named refusal. --
+    # The object names the model that drew the mask; the configured names are `neurovision`'s.
+    naming: dict[str, str] = {}
+    if job.segmentation_model != _CLINICAL_EXPERIMENT:
+        cfg = copy.deepcopy(cfg)
+        cfg.clinical.dicom_seg.manufacturer_model_name = "NeuroVision-X nnU-Net segmentation"
+        naming["algorithm_family"] = "nnU-Net segmentation model"
+
     out_path = job_dir / "dicom_seg" / f"{job.case_id}.dcm"
     mask_spacing_mm = read_source_geometry(sorted_datasets)[1]
     try:
@@ -1812,6 +1853,7 @@ def _export_dicom_seg(
             mask_spacing_mm=mask_spacing_mm,
             verdict=(job.gatekeeper_decision or {}).get("decision"),
             software_version=_software_version_text(),
+            **naming,
         )
     except ValueError as exc:
         # write_dicom_seg's own refusal (a residual geometry mismatch, an
@@ -1953,7 +1995,11 @@ def _software_block(clinical_settings: Settings, cfg: Any) -> dict[str, object]:
         window_overlap=float(clinical_settings.demo_overlap),
         registration_seed=None if seed is None else int(seed),
         brain_extraction=brain_extraction,
-        libraries=library_versions(_REPORTED_LIBRARIES),
+        libraries=library_versions(
+            _REPORTED_LIBRARIES
+            if clinical_settings.experiment == _CLINICAL_EXPERIMENT
+            else (*_REPORTED_LIBRARIES, "nnunetv2")
+        ),
     )
 
 
@@ -1998,20 +2044,31 @@ def _clinical_block(
     # The same numbers as the burden table, so the two can never disagree.
     reported = {region: float(burden[f"vol_{region}_mm3"]) for region in REPORT_REGIONS}
     intervals: VolumeIntervals | None = None
+    cavity_mm3: float | None = None
+    second_model = job.segmentation_model != _CLINICAL_EXPERIMENT
+    if second_model:
+        cavity_mm3 = after_treatment.cavity_volume_mm3(clinical_settings, job.case_id, voxel_mm3)
     try:
-        vi_cfg = cfg.clinical.volume_interval
-        reason = no_range_reason(
-            bool(vi_cfg.enabled),
-            job.prior_treatment,
-            study["age_years"],
-            float(cfg.clinical.gatekeeper.intended_use.min_age_years),
-        )
-        if reason is None and not _fits_match_this_setup(clinical_settings, vi_cfg):
-            reason = _RANGE_OTHER_SETUP_REASON
-        if reason is None:
-            intervals = _compute_volume_intervals(
-                job, clinical_settings, vi_cfg, reported, voxel_mm3
+        adult_age = float(cfg.clinical.gatekeeper.intended_use.min_age_years)
+        if second_model:
+            intervals, reason = after_treatment.volume_ranges(
+                cfg.clinical.after_treatment,
+                clinical_settings,
+                reported,
+                study["age_years"],
+                adult_age,
             )
+        else:
+            vi_cfg = cfg.clinical.volume_interval
+            reason = no_range_reason(
+                bool(vi_cfg.enabled), job.prior_treatment, study["age_years"], adult_age
+            )
+            if reason is None and not _fits_match_this_setup(clinical_settings, vi_cfg):
+                reason = _RANGE_OTHER_SETUP_REASON
+            if reason is None:
+                intervals = _compute_volume_intervals(
+                    job, clinical_settings, vi_cfg, reported, voxel_mm3
+                )
     except Exception:  # noqa: BLE001 - a report without a range is better than no report
         logger.error("Job %s: the volume range failed.", job.job_id, exc_info=True)
         intervals, reason = None, _RANGE_FAILED_REASON
@@ -2021,7 +2078,7 @@ def _clinical_block(
     return build_clinical_block(
         study=study,
         gate=gate,
-        volumes=volumes_part(reported, intervals, reason),
+        volumes=volumes_part(reported, intervals, reason, cavity_mm3),
         segmentation_object=segmentation_object_part(
             "not_written" if seg_export.path is None else "written",
             seg_export.reason,
@@ -2454,7 +2511,12 @@ def _resolve_gate_age(dicom_age: float | None, entered_age: float | None) -> flo
 
 
 def _refuse_early_if_out_of_scope(
-    settings: Settings, job: ClinicalJob, cfg: Any, gate_age: float | None
+    settings: Settings,
+    job: ClinicalJob,
+    cfg: Any,
+    gate_age: float | None,
+    *,
+    takes_treated: bool = False,
 ) -> bool:
     """Refuses the job now if it is already known to be out of scope.
 
@@ -2473,6 +2535,8 @@ def _refuse_early_if_out_of_scope(
         job: The running job; mutated to `state="refused"` on a refusal.
         cfg: The composed clinical config.
         gate_age: Output of `_resolve_gate_age`.
+        takes_treated: The second model takes this study, so earlier treatment
+            is no reason to refuse it.
 
     Returns:
         `True` if the job was refused (the caller must return it), else `False`.
@@ -2490,7 +2554,7 @@ def _refuse_early_if_out_of_scope(
             )
         )
     prior_cfg = getattr(gk_cfg, "prior_treatment", None)
-    if prior_cfg is not None and "prior_treatment" in gk_cfg.enabled_signals:
+    if not takes_treated and prior_cfg is not None and "prior_treatment" in gk_cfg.enabled_signals:
         verdicts.append(
             judge_prior_treatment(
                 job.prior_treatment,
@@ -2553,6 +2617,10 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
     try:
         _update_clinical_job(settings, job, state="running", stage="ingest", progress=0.05)
         cfg = _compose_clinical_cfg()
+        at_cfg = cfg.clinical.after_treatment
+        second_model = job.prior_treatment == "yes" and bool(at_cfg.enabled)
+        if second_model:
+            _update_clinical_job(settings, job, segmentation_model=str(at_cfg.model))
 
         # --- E1: DICOM ingest --------------------------------------------
         ingest_out_dir = job_dir / "ingest"
@@ -2622,8 +2690,26 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
             job,
             cfg,
             _resolve_gate_age(ingest_result.patient_age_years, job.entered_age_years),
+            takes_treated=second_model,
         ):
             return job
+
+        # Before the minutes of preprocessing: a study for the second model is
+        # never handed to `neurovision` when that model cannot be run.
+        if second_model:
+            problem = after_treatment.unusable_reason(at_cfg, _CLINICAL_EXPERIMENT)
+            if problem is not None:
+                logger.error("Job %s: the after-treatment model is unusable: %s", job_id, problem)
+                _update_clinical_job(
+                    settings,
+                    job,
+                    state="failed",
+                    error=(
+                        "Scans after treatment are switched on, but the model for them cannot be "
+                        f"used: {problem}. Nothing was segmented."
+                    ),
+                )
+                return job
 
         # --- E2: clinical preprocessing --------------------------------------
         _update_clinical_job(settings, job, stage="clinical_preprocessing")
@@ -2690,12 +2776,15 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
         )
         _update_clinical_job(settings, job, progress=0.6)
 
-        # --- Segmentation (existing, unmodified path; ALWAYS neurovision) ----
+        # --- Segmentation (neurovision, or the after-treatment nnU-Net) -------
         _update_clinical_job(settings, job, stage="segmenting")
         job_cache_dir = job_dir / "cache"
-        clinical_settings = clinical_segmentation_settings(job_prep_dir, job_cache_dir)
+        clinical_settings = clinical_segmentation_settings(
+            job_prep_dir, job_cache_dir, job.segmentation_model
+        )
 
-        if not inference.checkpoint_available(clinical_settings):
+        # The second model's weights are checked above and again right before loading.
+        if not second_model and not inference.checkpoint_available(clinical_settings):
             # A missing DEPLOYED checkpoint is a server-configuration
             # problem, not a per-case refusal -- it must surface as "failed",
             # since it says nothing about whether THIS study is safe to
@@ -2705,9 +2794,6 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
                 "to the deployed neurovision checkpoint's .pt file."
             )
 
-        # Lazy: see the module docstring's "lazy imports" note.
-        from .inference import segment_case
-
         def _forward_progress(stage: str, fraction: float) -> None:
             _update_clinical_job(
                 settings,
@@ -2716,52 +2802,70 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
                 progress=min(0.6 + fraction * 0.25, 0.85),
             )
 
-        segment_case(clinical_settings, job.case_id, save_logits=True, progress=_forward_progress)
+        if second_model:
+            inference.segment_case_nnunet(
+                clinical_settings,
+                job.case_id,
+                cfg,
+                checkpoint_sha256=str(at_cfg.checkpoint_sha256),
+                mirroring=bool(at_cfg.mirroring),
+                progress=_forward_progress,
+            )
+        else:
+            # Lazy: see the module docstring's "lazy imports" note.
+            from .inference import segment_case
+
+            segment_case(
+                clinical_settings, job.case_id, save_logits=True, progress=_forward_progress
+            )
 
         # --- Signals + gatekeeper --------------------------------------------
         _update_clinical_job(settings, job, stage="gatekeeper", progress=0.85)
 
-        qc_checkpoint = Path(str(cfg.analysis.qc_validate.checkpoint))
-        if not qc_checkpoint.is_absolute():
-            qc_checkpoint = REPO_ROOT / qc_checkpoint
-        qc_model, qc_cfg = _load_qc_model_and_cfg(qc_checkpoint)
-
-        logits_path = inference.cached_logits_path(clinical_settings, job.case_id)
-        logits = np.load(logits_path).astype(np.float32)  # (3, D, H, W)
-
-        image = np.load(job_prep_dir / job.case_id / "image.npy").astype(np.float32)
-        image_modality = image[int(cfg.analysis.qc.modality_index)]  # (D, H, W)
-
-        regions = [str(r) for r in cfg.clinical.gatekeeper.regions]
-
+        # The QC model and the conformal fit belong to `neurovision`: neither is
+        # computed, or shown, for the second model.
         predicted_dice_map: dict[str, float] | None = None
-        if qc_model is not None:
-            predicted_dice_map = _live_predicted_dice(
-                qc_cfg, qc_model, logits, image_modality, regions
-            )
-
-        alpha = float(cfg.clinical.gatekeeper.conformal_alpha)
-        # Strict (raise on a bad fit) only when conformal_band can actually refuse a
-        # study -- as a display-only signal it must never crash an otherwise-good job.
-        strict_conformal = "conformal_band" in cfg.clinical.gatekeeper.enabled_signals
-        fitted = _load_conformal_fitted_thresholds(regions, alpha, strict=strict_conformal)
         conformal_band_map: dict[str, float] | None = None
-        if fitted:
-            missing_fitted = [r for r in regions if r not in fitted]
-            if missing_fitted:
-                logger.warning(
-                    "run_clinical_job: no fitted conformal threshold for region(s) %s; "
-                    "conformal_band will only be reported for %s.",
-                    missing_fitted,
-                    sorted(fitted),
+        if not second_model:
+            qc_checkpoint = Path(str(cfg.analysis.qc_validate.checkpoint))
+            if not qc_checkpoint.is_absolute():
+                qc_checkpoint = REPO_ROOT / qc_checkpoint
+            qc_model, qc_cfg = _load_qc_model_and_cfg(qc_checkpoint)
+
+            logits_path = inference.cached_logits_path(clinical_settings, job.case_id)
+            logits = np.load(logits_path).astype(np.float32)  # (3, D, H, W)
+
+            image = np.load(job_prep_dir / job.case_id / "image.npy").astype(np.float32)
+            image_modality = image[int(cfg.analysis.qc.modality_index)]  # (D, H, W)
+
+            regions = [str(r) for r in cfg.clinical.gatekeeper.regions]
+
+            if qc_model is not None:
+                predicted_dice_map = _live_predicted_dice(
+                    qc_cfg, qc_model, logits, image_modality, regions
                 )
-            conformal_band_map = {
-                region: _live_conformal_band_width(
-                    logits, REGION_NAMES.index(region), fitted[region]
-                )
-                for region in regions
-                if region in fitted
-            }
+
+            alpha = float(cfg.clinical.gatekeeper.conformal_alpha)
+            # Strict (raise on a bad fit) only when conformal_band can actually refuse a
+            # study -- as a display-only signal it must never crash an otherwise-good job.
+            strict_conformal = "conformal_band" in cfg.clinical.gatekeeper.enabled_signals
+            fitted = _load_conformal_fitted_thresholds(regions, alpha, strict=strict_conformal)
+            if fitted:
+                missing_fitted = [r for r in regions if r not in fitted]
+                if missing_fitted:
+                    logger.warning(
+                        "run_clinical_job: no fitted conformal threshold for region(s) %s; "
+                        "conformal_band will only be reported for %s.",
+                        missing_fitted,
+                        sorted(fitted),
+                    )
+                conformal_band_map = {
+                    region: _live_conformal_band_width(
+                        logits, REGION_NAMES.index(region), fitted[region]
+                    )
+                    for region in regions
+                    if region in fitted
+                }
 
         gate_age = _resolve_gate_age(ingest_result.patient_age_years, job.entered_age_years)
         if (
@@ -2792,7 +2896,12 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
             # saved research cases.
             prior_treatment=job.prior_treatment or "unknown",
         )
-        decision = run_gatekeeper(cfg, signals)
+        if second_model:
+            decision = after_treatment.with_notice(
+                run_gatekeeper(after_treatment.gate_config(cfg), signals), at_cfg.notice
+            )
+        else:
+            decision = run_gatekeeper(cfg, signals)
         _update_clinical_job(settings, job, gatekeeper_decision=decision.to_dict())
 
         if decision.decision is Decision.REFUSE:
@@ -2818,7 +2927,8 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
         # raise here means something more unusual happened -- worth logging loudly,
         # not worth losing the whole job over.
         _update_clinical_job(settings, job, stage="explaining", progress=0.9)
-        for region in ("WT", "TC"):
+        # Grad-CAM explains `neurovision`; it would say nothing about the second model.
+        for region in () if second_model else ("WT", "TC"):
             try:
                 inference.explain_case(clinical_settings, job.case_id, region)
             except Exception:  # noqa: BLE001 - explainability must never fail the job

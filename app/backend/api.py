@@ -56,7 +56,7 @@ from fastapi.staticfiles import StaticFiles
 
 from neurovision.inference.gatekeeper import PRIOR_TREATMENT_ANSWERS
 
-from . import clinical_jobs, inference, jobs, training_overlap
+from . import after_treatment, clinical_jobs, inference, jobs, training_overlap
 from .config import REPO_ROOT, Settings, get_settings
 from .volumes import (
     MODALITIES,
@@ -348,6 +348,7 @@ def get_health() -> dict[str, Any]:
         "has_metrics": settings.metrics_csv.exists(),
         "report_dir": str(settings.report_dir),
         "has_reports": _has_any_reports(settings),
+        "after_treatment_available": clinical_jobs.after_treatment_available(),
     }
 
 
@@ -793,19 +794,27 @@ def _require_done_clinical_job(job_id: str) -> clinical_jobs.ClinicalJob:
     return job
 
 
-def _clinical_job_settings(settings: Settings, job_id: str) -> Settings:
-    """`Settings` pointing at a clinical job's own prep/cache directories AND its pinned model.
+def _clinical_job_settings(settings: Settings, job: clinical_jobs.ClinicalJob) -> Settings:
+    """`Settings` pointing at a clinical job's own prep/cache directories AND its model.
 
-    A clinical job's segmentation always ran against the pinned
-    `neurovision` experiment/checkpoint, never whatever the generic backend
+    A clinical job's segmentation ran against the model the job records
+    (`segmentation_model`), never whatever the generic backend
     `Settings` happens to name -- see `clinical_jobs.py`'s module docstring,
     "Which model runs a clinical job is fixed" section. So this goes through
     `clinical_jobs.clinical_segmentation_settings`, the same function
     `run_clinical_job` itself uses to build the `Settings` it segments with.
     """
-    job_prep_dir = jobs.job_root(settings) / job_id / "prep"
-    job_cache_dir = jobs.job_root(settings) / job_id / "cache"
-    return clinical_jobs.clinical_segmentation_settings(job_prep_dir, job_cache_dir)
+    job_prep_dir = jobs.job_root(settings) / job.job_id / "prep"
+    job_cache_dir = jobs.job_root(settings) / job.job_id / "cache"
+    return clinical_jobs.clinical_segmentation_settings(
+        job_prep_dir, job_cache_dir, job.segmentation_model
+    )
+
+
+def _require_neurovision_job(job: clinical_jobs.ClinicalJob) -> None:
+    """404 for a file that only a `neurovision` job has."""
+    if job.segmentation_model != "neurovision":
+        raise HTTPException(status_code=404, detail=after_treatment.NOT_AVAILABLE_MESSAGE)
 
 
 @router.get("/clinical/jobs/{job_id}/volume/{modality}")
@@ -817,7 +826,7 @@ def get_clinical_job_volume(job_id: str, modality: str) -> Response:
             detail=f"unknown modality {modality!r}; expected one of {list(MODALITIES)}",
         )
     job = _require_done_clinical_job(job_id)
-    job_settings = _clinical_job_settings(get_settings(), job_id)
+    job_settings = _clinical_job_settings(get_settings(), job)
     meta = read_meta(job.case_id, job_settings)
     data = load_modality(job.case_id, modality, job_settings)
     return _binary_response(data, meta.shape)
@@ -834,7 +843,7 @@ def get_clinical_job_mask(job_id: str) -> Response:
     re-encoded directly here instead.
     """
     job = _require_done_clinical_job(job_id)
-    job_settings = _clinical_job_settings(get_settings(), job_id)
+    job_settings = _clinical_job_settings(get_settings(), job)
     meta = read_meta(job.case_id, job_settings)
     pred_path = inference.cached_prediction_path(job_settings, job.case_id)
     if not pred_path.is_file():
@@ -845,6 +854,23 @@ def get_clinical_job_mask(job_id: str) -> Response:
         )
     arr = np.load(pred_path, mmap_mode="r")
     data = np.ascontiguousarray(arr, dtype=np.uint8).tobytes()
+    return _binary_response(data, meta.shape)
+
+
+@router.get("/clinical/jobs/{job_id}/mask/cavity")
+def get_clinical_job_cavity(job_id: str) -> Response:
+    """Returns the resection cavity as a `{0,1}` mask, in the same form as `/mask/prediction`.
+
+    404 when there is none: the study went to `neurovision`, or the second model
+    has no cavity output. An all-zero mask means the model found no cavity.
+    """
+    job = _require_done_clinical_job(job_id)
+    job_settings = _clinical_job_settings(get_settings(), job)
+    cavity_path = inference.cached_cavity_path(job_settings, job.case_id)
+    if not cavity_path.is_file():
+        raise HTTPException(status_code=404, detail="This study has no resection cavity mask.")
+    meta = read_meta(job.case_id, job_settings)
+    data = np.ascontiguousarray(np.load(cavity_path), dtype=np.uint8).tobytes()
     return _binary_response(data, meta.shape)
 
 
@@ -881,7 +907,7 @@ def get_clinical_job_geometry(job_id: str) -> dict[str, Any]:
     flag) to tell whether this job has a cached prediction or logits.
     """
     job = _require_done_clinical_job(job_id)
-    job_settings = _clinical_job_settings(get_settings(), job_id)
+    job_settings = _clinical_job_settings(get_settings(), job)
     try:
         meta = read_meta(job.case_id, job_settings)
     except FileNotFoundError as exc:
@@ -906,7 +932,7 @@ def get_clinical_job_atlas(job_id: str) -> Response:
     plausible, wrong picture.
     """
     job = _require_done_clinical_job(job_id)
-    job_settings = _clinical_job_settings(get_settings(), job_id)
+    job_settings = _clinical_job_settings(get_settings(), job)
     meta = read_meta(job.case_id, job_settings)
     return _atlas_volume_response(meta)
 
@@ -924,7 +950,7 @@ def get_clinical_job_uncertainty(job_id: str) -> Response:
     "nothing to serve" case in this module.
     """
     job = _require_done_clinical_job(job_id)
-    job_settings = _clinical_job_settings(get_settings(), job_id)
+    job_settings = _clinical_job_settings(get_settings(), job)
     meta = read_meta(job.case_id, job_settings)
     data = load_clinical_uncertainty(job.case_id, job_settings)
     response = _binary_response(data, meta.shape)
@@ -965,6 +991,7 @@ def get_clinical_job_conformal_band(job_id: str, region: str) -> Response:
     alpha the fitted threshold was calibrated at).
     """
     job = _require_done_clinical_job(job_id)
+    _require_neurovision_job(job)
     cfg = clinical_jobs._compose_clinical_cfg()
     valid_regions = [str(r) for r in cfg.clinical.gatekeeper.regions]
     if region not in valid_regions:
@@ -973,7 +1000,7 @@ def get_clinical_job_conformal_band(job_id: str, region: str) -> Response:
             detail=f"unknown region {region!r}; expected one of {valid_regions}",
         )
 
-    job_settings = _clinical_job_settings(get_settings(), job_id)
+    job_settings = _clinical_job_settings(get_settings(), job)
     meta = read_meta(job.case_id, job_settings)
 
     logits_path = inference.cached_logits_path(job_settings, job.case_id)
@@ -1034,8 +1061,9 @@ def get_clinical_job_gradcam(job_id: str, region: str) -> Response:
             status_code=404,
             detail=f"unknown region {region!r}; expected one of {list(_GRADCAM_REGIONS)}",
         )
+    _require_neurovision_job(job)
 
-    job_settings = _clinical_job_settings(get_settings(), job_id)
+    job_settings = _clinical_job_settings(get_settings(), job)
     meta = read_meta(job.case_id, job_settings)
 
     gradcam_path = inference.cached_gradcam_path(job_settings, job.case_id, region)

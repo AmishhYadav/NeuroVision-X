@@ -28,7 +28,10 @@ __all__ = [
     "gate_part",
     "volume_ranges",
     "volume_intervals",
+    "ratio_volume_intervals",
     "no_range_reason",
+    "ADULTS_ONLY_REASON",
+    "ADULTS_AGE_UNKNOWN_REASON",
     "volumes_part",
     "segmentation_object_part",
     "software_part",
@@ -44,6 +47,12 @@ _DECISIONS: tuple[str, ...] = ("proceed", *_REASON_RANK)
 
 _MM3_PER_CM3 = 1000.0
 _NUMBER_WORDS: dict[int, str] = {1: "one", 2: "two", 3: "three"}
+ADULTS_ONLY_REASON = "The volume range was fitted on adults."
+ADULTS_AGE_UNKNOWN_REASON = (
+    "The volume range was fitted on adults, and this patient's age is not known."
+)
+# The patients behind the after-treatment model's ranges.
+_AFTER_TREATMENT_SOURCES = ("MU-Glioma-Post",)
 
 
 @dataclass(frozen=True)
@@ -53,10 +62,12 @@ class VolumeIntervals:
     Attributes:
         ranges: region -> `(lower_mm3, upper_mm3)`.
         level: The share of patients the range was set to cover, e.g. `0.9`.
-        method: How the range was built (`"band"`).
+        method: How the range was built (`"band"` or `"ratio"`).
         fit: Name of the fit in the fits file, e.g. `"F3"`.
         n_patients: Number of patients the fit was set on.
         sources: Names of the patient sources behind the fit.
+        caveat: What the reader must keep in mind, or `None` for the standard
+            text about adult scans before treatment.
     """
 
     ranges: Mapping[str, tuple[float, float]]
@@ -65,6 +76,7 @@ class VolumeIntervals:
     fit: str
     n_patients: int
     sources: tuple[str, ...]
+    caveat: str | None = None
 
 
 def build_clinical_block(
@@ -317,6 +329,62 @@ def volume_intervals(
     )
 
 
+def ratio_volume_intervals(
+    reported_mm3: Mapping[str, float], fits: Mapping[str, Any]
+) -> VolumeIntervals:
+    """The ranges of the after-treatment model: one correction for every patient.
+
+    The range is `ln(v + 0.5) + [q_lo, q_hi]` (`volume_interval.ratio_interval`),
+    widened where needed to contain the reported volume, as `volume_ranges` does.
+
+    Args:
+        reported_mm3: region -> volume printed in the report, in mm3.
+        fits: The parsed `tool_fits.json` of `scripts/after_treatment.py`. The
+            caller checks that it belongs to the model and weights in use.
+
+    Returns:
+        The ranges and their description.
+
+    Raises:
+        ValueError: If the file has another scale or treatment group, has no
+            caveat, or a fit is reversed, at another level or open-ended.
+        KeyError: If it holds no `single` fit for a region.
+    """
+    from neurovision.uncertainty.volume_interval import RatioFit, ratio_interval
+
+    if fits["scale"] != "ln(v + 0.5 cm3)" or fits["prior_treatment"] != "yes":
+        raise ValueError("ratio_volume_intervals: not a fits file for scans after treatment.")
+    level = float(fits["level"])
+    caveat = _text_or_none(fits["caveat"])
+    if caveat is None or not 0.0 < level < 1.0:
+        raise ValueError("ratio_volume_intervals: the fits file has no caveat or a bad level.")
+
+    ranges: dict[str, tuple[float, float]] = {}
+    patients: list[int] = []
+    for region, reported in reported_mm3.items():
+        fit = RatioFit.from_dict(fits["single"][region])
+        # An open end means too few patients to bound that side: no range at all.
+        if not (math.isfinite(fit.q_lo) and math.isfinite(fit.q_hi) and fit.q_lo <= fit.q_hi):
+            raise ValueError(f"ratio_volume_intervals: the {region} range is open or reversed.")
+        if fit.level != level or fit.n < 1:
+            raise ValueError(f"ratio_volume_intervals: the {region} fit has a bad level or size.")
+        lower, upper = ratio_interval(np.float64(reported) / _MM3_PER_CM3, fit)
+        ranges[region] = (
+            min(float(lower) * _MM3_PER_CM3, float(reported)),
+            max(float(upper) * _MM3_PER_CM3, float(reported)),
+        )
+        patients.append(fit.n)
+    return VolumeIntervals(
+        ranges=ranges,
+        level=level,
+        method="ratio",
+        fit="after_treatment",
+        n_patients=min(patients),
+        sources=_AFTER_TREATMENT_SOURCES,
+        caveat=caveat,
+    )
+
+
 def no_range_reason(
     enabled: bool,
     prior_treatment: str,
@@ -342,9 +410,9 @@ def no_range_reason(
     if prior_treatment != "none":
         return "The volume range was fitted on scans taken before treatment only."
     if age_years is None:
-        return "The volume range was fitted on adults, and this patient's age is not known."
+        return ADULTS_AGE_UNKNOWN_REASON
     if age_years < adult_age:
-        return "The volume range was fitted on adults."
+        return ADULTS_ONLY_REASON
     return None
 
 
@@ -360,6 +428,7 @@ def volumes_part(
     volumes_mm3: Mapping[str, float],
     intervals: VolumeIntervals | None,
     reason: str | None,
+    cavity_mm3: float | None = None,
 ) -> dict[str, object]:
     """The volumes, each with its range or with the reason there is none.
 
@@ -367,6 +436,8 @@ def volumes_part(
         volumes_mm3: region -> reported volume, mm3.
         intervals: The ranges, or `None`.
         reason: Why there is no range, or `None`.
+        cavity_mm3: Volume of the resection cavity (not tumour), or `None` when
+            the model that ran does not outline one.
 
     Returns:
         The `volumes` part.
@@ -399,13 +470,19 @@ def volumes_part(
                 f"In {_share_in_words(intervals.level)} patients like those used to set it, the "
                 "volume outlined by experts lies in this range."
             ),
-            "caveat": (
+            "caveat": intervals.caveat
+            or (
                 f"Set on adult scans before treatment from {source_words}"
                 f"{'' if n_sources == 1 else 's'}. It is an average over patients, not a promise "
                 "for this one, and it does not cover a scan the pipeline processed badly."
             ),
         }
-    return {"regions": regions, "range": description, "no_range_reason": reason}
+    return {
+        "regions": regions,
+        "range": description,
+        "no_range_reason": reason,
+        "cavity_mm3": None if cavity_mm3 is None else float(cavity_mm3),
+    }
 
 
 def segmentation_object_part(

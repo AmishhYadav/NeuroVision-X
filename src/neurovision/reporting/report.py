@@ -1002,6 +1002,9 @@ def _study_and_volume_lines(clinical: Mapping) -> list[str]:
             ]
         )
     lines += ["## Volumes", "", _pipe_table(["Region", "Volume (cm³)", "Range (cm³)"], rows), ""]
+    cavity = volumes.get("cavity_mm3")  # absent in reports written before it existed
+    if cavity is not None:
+        lines += [f"Resection cavity (not tumour): {_cm3(cavity)} cm³", ""]
     described = volumes.get("range")
     if described is None:
         lines.append(str(volumes["no_range_reason"]))

@@ -430,6 +430,7 @@ def write_dicom_seg(
     mask_spacing_mm: tuple[float, float, float] | None = None,
     verdict: str | None = None,
     software_version: str | None = None,
+    algorithm_family: str = "Dual-encoder CNN + Swin transformer segmentation model",
 ) -> Path:
     """Writes a mask as a DICOM Segmentation object, or refuses.
 
@@ -490,6 +491,8 @@ def write_dicom_seg(
             writes neither.
         software_version: Replaces the configured `software_versions` in both
             places it is written. `None` keeps the configured value.
+        algorithm_family: What kind of model drew the mask, as written into the
+            object. At most 64 characters.
 
     Returns:
         `out_path`, once the SEG object has been written there.
@@ -582,7 +585,7 @@ def write_dicom_seg(
         # (the "99" prefix is the standard's own convention for one) -- there
         # is no standard code for "this specific research model", so this
         # names it honestly rather than borrowing an unrelated standard code.
-        family=Code("1", "99NVX", "Dual-encoder CNN + Swin transformer segmentation model"),
+        family=Code("1", "99NVX", algorithm_family),
         version=software_versions,
     )
 
