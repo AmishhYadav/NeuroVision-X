@@ -55,3 +55,6 @@ checked), 594 visits prepared, 0 excluded, nnU-Net preprocessing of the 357 trai
 2026-12-30/31 CPU kernels `neurovision-ss-register-{0,1,2}` (brain-mask study, stage `register`, from the competition's own
 copy): v1 stopped at once, because brainles could not download its atlas (Zenodo's reply no longer has an archive
 link); fixed in the tool itself (`c7faafa`); v2 running. `neurovision-zenodo-probe`: one-minute check behind that fix.
+2026-12-31 CPU kernel `neurovision-warsaw-fetch` (`6995bad`, 0.70 h): the sealed Warsaw cohort downloaded from Zenodo, eight files
+of 6.5 GB, every published MD5 equal; tables, headers and label counts read, no image intensity. Hashes:
+`docs/data_manifests/warsaw_sha256.txt`.
