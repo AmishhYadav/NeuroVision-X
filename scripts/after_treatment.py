@@ -623,6 +623,7 @@ def run(cfg: DictConfig) -> dict[str, Any]:
         strict = 1.0 - (1.0 - level) / 2.0
         calibration, test = scored[new]["calibration"].table, scored[new]["test"].table
         tables["single_interval"], tables["change"], tables["pairs"] = [], [], []
+        fits_out: dict[str, dict[str, Any]] = {"single": {}, "change": {}}
         for region in regions:
             row, single = single_row(calibration, test, region, level, n_boot, seed)
             row_strict, single_strict = single_row(calibration, test, region, strict, n_boot, seed)
@@ -633,7 +634,24 @@ def run(cfg: DictConfig) -> dict[str, Any]:
                 level, float(cfg.rise), float(cfg.fall), n_boot, seed,
             )  # fmt: skip
             tables["change"].append({"region": region, "level": level, **result})
+            fits_out["single"][region] = single.to_dict()
+            fits_out["change"][region] = RatioFit(
+                result["q_lo"], result["q_hi"], level, result["n_patients_fit"]
+            ).to_dict()
             tables["pairs"] += pairs.assign(region=region).to_dict("records")
+        # What the clinical tool needs to print these ranges (src/.../reporting/visit_change.py).
+        ensure_dir(out)
+        write_json(
+            {
+                "scale": "ln(v + 0.5 cm3)",
+                "level": level,
+                "prior_treatment": "yes",
+                "model": new,
+                **OmegaConf.to_container(cfg.tool_fits, resolve=True),
+                **fits_out,
+            },
+            out / "tool_fits.json",
+        )
 
     ensure_dir(out)
     for name, rows in tables.items():

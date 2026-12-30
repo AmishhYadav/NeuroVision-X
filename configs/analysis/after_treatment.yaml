@@ -48,3 +48,12 @@ before:
   cohorts: {brats_test: test, ssa: ssa, lockbox_ssa35: lock_ssa, ucsf: ucsf}
   no_harm_cohort: brats_test
   false_core_cohort: ucsf
+
+# Written into tool_fits.json with the interval on a volume and on a change. The tool prints these
+# ranges only for the same weights and the same window overlap; null means "for no model yet".
+tool_fits:
+  checkpoint_sha256: null
+  window_overlap: 0.5
+  caveat: >-
+    Set on scans after surgery and radiotherapy from one hospital. It is an average over patients,
+    not a promise about this one, and it does not cover a scan the pipeline processed badly.

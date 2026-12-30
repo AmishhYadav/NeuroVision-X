@@ -166,6 +166,13 @@ def test_whole_run_on_a_tiny_cohort(tmp_path: Path) -> None:
     change = pd.read_csv(out / "change.csv")
     assert set(change["n_pairs"]) == {2} and set(change["n_ref_rise"]) == {0, 2}
 
+    fits = json.loads((out / "tool_fits.json").read_text())
+    assert (fits["prior_treatment"], fits["checkpoint_sha256"]) == ("yes", None)
+    assert set(fits["change"]) == set(fits["single"]) == {"WT", "TC", "ET"}
+    for region in ("WT", "TC", "ET"):  # two calibration patients: open ends, and valid JSON
+        assert RatioFit.from_dict(fits["change"][region]).q_hi == np.inf
+        assert RatioFit.from_dict(fits["single"][region]).n == 2
+
     with pytest.raises(FileExistsError):
         mod.run(cfg)
 
