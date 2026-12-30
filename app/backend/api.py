@@ -30,6 +30,7 @@ import logging
 import math
 import os
 import re
+import tempfile
 import zipfile
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -51,6 +52,8 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+from neurovision.inference.gatekeeper import PRIOR_TREATMENT_ANSWERS
 
 from . import clinical_jobs, inference, jobs, training_overlap
 from .config import REPO_ROOT, Settings, get_settings
@@ -613,12 +616,17 @@ def _clinical_job_to_json(job: clinical_jobs.ClinicalJob) -> dict[str, Any]:
     DICOM series (a dict naming the BraTS training case) or `None`. It is
     computed here, at read time, so a job rehydrated from disk after a
     restart is flagged without being re-run.
+
+    Adds `queue_position`: for a job waiting its turn, the number of jobs
+    ahead of it (the running one included); otherwise `None`. It changes as
+    others finish, so it is never stored.
     """
     payload = dataclasses.asdict(job)
     registry = training_overlap.get_overlap_registry(get_settings().training_overlap_registry)
     payload["training_overlap"] = training_overlap.match_training_overlap(
         job.ingest_result, registry
     )
+    payload["queue_position"] = clinical_jobs.queue_position(job.job_id)
     return payload
 
 
@@ -639,10 +647,49 @@ def _parse_entered_age(raw: str) -> float | None:
     return age
 
 
+_UPLOAD_CHUNK_BYTES = 1024 * 1024
+
+
+async def _save_upload(upload: UploadFile, directory: Path) -> Path:
+    """Copies an uploaded study to a temporary file, one chunk at a time.
+
+    A study can be 2 GiB, too much to hold in memory on a machine that is also
+    running the model.
+
+    Args:
+        upload: The uploaded file.
+        directory: Where to put the temporary file.
+
+    Returns:
+        The temporary file's path. The caller must remove it.
+
+    Raises:
+        HTTPException: 400 as soon as the size limit is passed. No file is
+            left behind then, or on any other error.
+    """
+    descriptor, name = tempfile.mkstemp(dir=directory, prefix="upload-", suffix=".zip.part")
+    path = Path(name)
+    try:
+        written = 0
+        with os.fdopen(descriptor, "wb") as target:
+            while chunk := await upload.read(_UPLOAD_CHUNK_BYTES):
+                written += len(chunk)
+                if written > clinical_jobs.MAX_STUDY_ZIP_BYTES:
+                    raise HTTPException(
+                        status_code=400, detail=clinical_jobs.study_too_large_message()
+                    )
+                target.write(chunk)
+    except BaseException:  # includes a cancelled request when the client disconnects
+        path.unlink(missing_ok=True)
+        raise
+    return path
+
+
 @router.post("/clinical/upload", status_code=202)
 async def post_clinical_upload(
     dicom_zip: UploadFile = File(...),
     patient_age_years: str = Form(""),
+    prior_treatment: str = Form("unknown"),
 ) -> dict[str, Any]:
     """Accepts a raw DICOM study `.zip`, validates it, and queues a clinical job.
 
@@ -657,14 +704,30 @@ async def post_clinical_upload(
     The optional form field `patient_age_years` is the age the uploader knows;
     empty or absent means "not given". Anything that is not a finite number
     between 0 and 120 is a 400 and no job is created.
+
+    The optional form field `prior_treatment` says whether the patient had
+    surgery or radiotherapy before this scan: `"none"`, `"yes"` or
+    `"unknown"` (the default). Anything else is a 400.
     """
     settings = get_settings()
     entered_age = _parse_entered_age(patient_age_years)
-    data = await dicom_zip.read()
+    if prior_treatment not in PRIOR_TREATMENT_ANSWERS:
+        raise HTTPException(
+            status_code=400,
+            detail="Earlier treatment must be answered with none, yes or unknown.",
+        )
+    upload_path = await _save_upload(dicom_zip, jobs.job_root(settings))
     try:
-        job = clinical_jobs.create_clinical_job(settings, data, entered_age_years=entered_age)
+        job = clinical_jobs.create_clinical_job(
+            settings,
+            upload_path,
+            entered_age_years=entered_age,
+            prior_treatment=prior_treatment,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        upload_path.unlink(missing_ok=True)
     clinical_jobs.start_clinical_job(settings, job.job_id)
     return _clinical_job_to_json(job)
 
@@ -1175,6 +1238,25 @@ def _manifest_line(name: str, content: bytes) -> str:
     return f"{name}  {len(content)} bytes  sha256={hashlib.sha256(content).hexdigest()}"
 
 
+def _without_local_paths(job_json: bytes) -> bytes:
+    """`job.json` with each converted file's full path cut down to its file name.
+
+    The full paths hold the operating-system user name and the folder layout of
+    this machine, which have no business in a file that gets passed on.
+
+    Args:
+        job_json: The bytes of a job's `job.json`.
+
+    Returns:
+        The same record, re-encoded, with `ingest_result.paths` shortened.
+    """
+    record = json.loads(job_json)
+    paths = (record.get("ingest_result") or {}).get("paths")
+    if paths:
+        record["ingest_result"]["paths"] = {role: Path(path).name for role, path in paths.items()}
+    return json.dumps(record, indent=2).encode("utf-8")
+
+
 @router.post("/clinical/jobs/{job_id}/export")
 async def export_clinical_job(
     job_id: str, snapshots: list[UploadFile] = File(default=[])
@@ -1206,14 +1288,18 @@ async def export_clinical_job(
           file survived on disk, else a fresh `json.dumps` of the exact dict
           `GET /clinical/jobs/{job_id}` returns -- so the bundle always
           carries some record of the job's state even for an
-          in-memory-only job.
+          in-memory-only job. Either way the paths in `ingest_result.paths`
+          are cut to file names (`_without_local_paths`); the file on disk is
+          not changed.
         - `snapshots/<safe name>.png`: one entry per uploaded file (see
           `_sanitise_snapshot_name`). Each is rejected with 400 if over
           `_MAX_SNAPSHOT_BYTES` or if its first 8 bytes are not the PNG
           signature -- a bad upload must not silently ship a non-image
           inside a clinical bundle.
         - `MANIFEST.txt`: a first line naming the job, case and generation
-          time, then one `_manifest_line` per entry above (or an `ABSENT`
+          time, a second saying whether the bundle contains patient
+          identifiers (yes if the job has a patient ID or the DICOM
+          segmentation is included), then one `_manifest_line` per entry above (or an `ABSENT`
           line for a missing DICOM-SEG) -- so a reader of the zip, offline,
           with no access to the live job, can tell which artifacts were
           present and verify every byte against its recorded sha256.
@@ -1245,6 +1331,7 @@ async def export_clinical_job(
         job_json_bytes = job_json_path.read_bytes()
     else:
         job_json_bytes = json.dumps(_clinical_job_to_json(job), indent=2).encode("utf-8")
+    job_json_bytes = _without_local_paths(job_json_bytes)
 
     snapshot_entries: list[tuple[str, bytes]] = []
     taken_names: set[str] = set()
@@ -1270,6 +1357,12 @@ async def export_clinical_job(
         f"NeuroVision-X export  job={job_id}  case={job.case_id}  "
         f"generated_utc={datetime.now(UTC).isoformat()}"
     ]
+    identified = bool(job.patient_id) or dicom_seg_bytes is not None
+    manifest_lines.append(f"Contains patient identifiers: {'yes' if identified else 'no'}")
+    if dicom_seg_bytes is not None:
+        manifest_lines.append(
+            "The DICOM segmentation (dicom-seg.dcm) carries the patient tags of the source study."
+        )
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as archive:

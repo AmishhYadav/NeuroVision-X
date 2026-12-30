@@ -66,6 +66,7 @@ hardcoded to one machine.
 | `NVX_MAX_CASES` | `200` | Upper bound on the case list |
 | `NVX_CHECKPOINT` | `outputs/neurovision/checkpoints/best.pt` | Reserved for live inference |
 | `NVX_CLINICAL_CHECKPOINT` | `outputs/neurovision/checkpoints/best.pt` | The clinical pipeline's segmentation checkpoint (see below) — always `neurovision`, independent of `NVX_CHECKPOINT`/`NVX_EXPERIMENT` |
+| `NVX_CLINICAL_OVERLAP` | `0.5` | Sliding-window overlap for clinical jobs, at least 0 and below 1. The cohort evaluations, the gate's thresholds and the conformal fit were computed at 0.5, so change it only to experiment. `NVX_DEMO_OVERLAP` affects the demo viewer only |
 | `NVX_JOB_DIR` | `outputs/clinical_jobs` | Where an uploaded study is unpacked, preprocessed, and cached |
 | `NVX_CORS_ORIGINS` | — | Extra allowed origins, comma-separated |
 

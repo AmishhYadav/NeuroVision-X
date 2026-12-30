@@ -16,6 +16,7 @@ import json
 import logging
 import math
 import os
+import threading
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -32,7 +33,13 @@ from neurovision.anatomy.atlas import Atlas, AtlasLabels, AtlasStructure
 from neurovision.anatomy.burden import CaseGeometry
 from neurovision.anatomy.shape_descriptors import shape_profile
 from neurovision.data.clinical_preprocess import PreprocessResult
-from neurovision.data.dicom_ingest import ROLES, IngestResult, RoleAssignment, SeriesOutcome
+from neurovision.data.dicom_ingest import (
+    ROLES,
+    IngestResult,
+    RoleAssignment,
+    SeriesOutcome,
+    StudyIdentity,
+)
 from neurovision.inference.gatekeeper import Decision, GateDecision, run_gatekeeper
 from neurovision.inference.input_qc import (
     Finding,
@@ -750,9 +757,11 @@ def test_run_clinical_job_thick_study_ends_with_caution(
     expected_decision: str,
     expected_check: str | None,
 ) -> None:
-    """Real input QC and real gatekeeper; adult patient, good predicted Dice."""
+    """Real input QC and real gatekeeper; adult, untreated patient, good predicted Dice."""
     settings = _settings(tmp_path)
-    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    # "none": an unanswered earlier-treatment question is a CAUTION of its own,
+    # which would hide whether the thick-slice rule fired.
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip(), prior_treatment="none")
     _wire_full_pipeline_to_gatekeeper(monkeypatch, tmp_path)
     monkeypatch.setattr(clinical_jobs, "run_input_qc", run_input_qc)
     monkeypatch.setattr(clinical_jobs, "run_gatekeeper", run_gatekeeper)
@@ -2690,3 +2699,329 @@ def test_job_json_without_entered_age_rehydrates(tmp_path: Path) -> None:
 
     assert clinical_jobs.rehydrate_clinical_jobs(settings) == 1
     assert clinical_jobs.get_clinical_job(job.job_id).entered_age_years is None
+
+
+# --- one examination per study ------------------------------------------------
+
+
+def _ingest_with_identity(monkeypatch: pytest.MonkeyPatch, identity: StudyIdentity) -> None:
+    def _fake(cfg, study_dir, out_dir):
+        result = _fake_ingest_study_all_roles(cfg, study_dir, out_dir)
+        paths = {} if identity.conflict else result.paths
+        return dataclasses.replace(result, paths=paths, identity=identity)
+
+    monkeypatch.setattr(clinical_jobs, "ingest_study", _fake)
+
+
+def test_identity_conflict_refuses_the_job_with_the_conflict_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    conflict = "The sequences in this .zip come from different days."
+    _ingest_with_identity(monkeypatch, StudyIdentity(None, None, None, conflict, ()))
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+
+    result = clinical_jobs.run_clinical_job(settings, job.job_id)
+
+    assert (result.state, result.stage, result.error) == ("refused", "ingest", conflict)
+    assert result.patient_id is None
+    assert result.ingest_result["identity"]["conflict"] == conflict
+
+
+def test_identity_fields_are_filled_after_ingest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    _wire_full_pipeline_to_gatekeeper(monkeypatch, tmp_path)
+    _ingest_with_identity(monkeypatch, StudyIdentity("A123", "9.1", "2026-01-10", None, ()))
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+
+    result = clinical_jobs.run_clinical_job(settings, job.job_id)
+
+    assert (result.patient_id, result.study_uid, result.study_date) == (
+        "A123",
+        "9.1",
+        "2026-01-10",
+    )
+    json.dumps(result.ingest_result)
+
+
+# --- earlier treatment --------------------------------------------------------
+
+
+def test_create_job_defaults_prior_treatment_to_unknown(tmp_path: Path) -> None:
+    job = clinical_jobs.create_clinical_job(_settings(tmp_path), _valid_study_zip())
+    assert job.prior_treatment == "unknown"
+
+
+def test_create_job_rejects_an_unknown_prior_treatment_answer(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="none, yes or unknown"):
+        clinical_jobs.create_clinical_job(
+            _settings(tmp_path), _valid_study_zip(), prior_treatment="maybe"
+        )
+    assert clinical_jobs.list_clinical_jobs() == []
+
+
+@pytest.mark.parametrize(
+    ("stored", "seen_by_gate"), [("none", "none"), ("unknown", "unknown"), (None, "unknown")]
+)
+def test_gate_is_always_given_the_prior_treatment_answer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stored: str | None, seen_by_gate: str
+) -> None:
+    settings = _settings(tmp_path)
+    _wire_full_pipeline_to_gatekeeper(monkeypatch, tmp_path)
+    seen: list[str | None] = []
+
+    def _gate(cfg, signals):
+        seen.append(signals.prior_treatment)
+        return GateDecision(decision=Decision.PROCEED, verdicts=())
+
+    monkeypatch.setattr(clinical_jobs, "run_gatekeeper", _gate)
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    job.prior_treatment = stored  # None: a hand-edited record must still not pass as "not asked"
+
+    clinical_jobs.run_clinical_job(settings, job.job_id)
+
+    assert seen == [seen_by_gate]
+
+
+def _run_treated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, age: float
+) -> tuple[clinical_jobs.ClinicalJob, list[int]]:
+    settings = _settings(tmp_path)
+    _wire_full_pipeline_to_gatekeeper(monkeypatch, tmp_path)
+    calls: list[int] = []
+
+    def _counting_preprocess(cfg, inputs, out_dir=None):
+        calls.append(1)
+        return _fake_preprocess_clinical_study(cfg, inputs, out_dir)
+
+    monkeypatch.setattr(clinical_jobs, "preprocess_clinical_study", _counting_preprocess)
+    job = clinical_jobs.create_clinical_job(
+        settings, _valid_study_zip(), entered_age_years=age, prior_treatment="yes"
+    )
+    return clinical_jobs.run_clinical_job(settings, job.job_id), calls
+
+
+def test_treated_patient_is_refused_before_preprocessing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, calls = _run_treated(tmp_path, monkeypatch, age=50.0)
+
+    assert (job.state, job.stage) == ("refused", "input_qc (pre-preprocessing)")
+    assert [v["signal"] for v in job.gatekeeper_decision["verdicts"]] == ["prior_treatment"]
+    assert job.error.startswith(
+        "Gatekeeper refused: prior_treatment: This scan was marked as taken after surgery"
+    )
+    assert calls == []
+
+
+def test_treated_child_is_refused_for_both_reasons(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, calls = _run_treated(tmp_path, monkeypatch, age=9.0)
+
+    assert job.error.startswith(
+        "Gatekeeper refused: intended_use: outside intended use: adult glioma only "
+        "(age 9 y < 18 y).; prior_treatment: "
+    )
+    assert calls == []
+
+
+def test_child_refusal_message_is_unchanged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job, _ = _run_counting_preprocess(tmp_path, monkeypatch, dicom_age=9.0, entered_age=None)
+    assert job.error == (
+        "Gatekeeper refused: intended_use: outside intended use: adult glioma only "
+        "(age 9 y < 18 y)."
+    )
+
+
+def test_job_json_from_before_these_fields_still_loads(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    job_json = clinical_jobs.jobs.job_root(settings) / job.job_id / "job.json"
+    data = json.loads(job_json.read_text())
+    for field in ("patient_id", "study_date", "study_uid", "prior_treatment"):
+        del data[field]
+    job_json.write_text(json.dumps(data))
+    clinical_jobs._CLINICAL_JOBS.clear()
+
+    assert clinical_jobs.rehydrate_clinical_jobs(settings) == 1
+    restored = clinical_jobs.get_clinical_job(job.job_id)
+    assert (restored.patient_id, restored.prior_treatment) == (None, "unknown")
+
+
+# --- sliding-window overlap ---------------------------------------------------
+
+
+@pytest.mark.parametrize(("raw", "expected"), [(None, 0.5), ("0", 0.0), ("0.25", 0.25)])
+def test_clinical_overlap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, raw: str | None, expected: float
+) -> None:
+    monkeypatch.setenv("NVX_DEMO_OVERLAP", "0.1")  # the demo's setting must not leak in
+    if raw is None:
+        monkeypatch.delenv("NVX_CLINICAL_OVERLAP", raising=False)
+    else:
+        monkeypatch.setenv("NVX_CLINICAL_OVERLAP", raw)
+    settings = clinical_jobs.clinical_segmentation_settings(tmp_path, tmp_path)
+    assert settings.demo_overlap == expected
+
+
+@pytest.mark.parametrize("raw", ["1", "1.5", "-0.1", "nan", "half", ""])
+def test_clinical_overlap_out_of_range_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, raw: str
+) -> None:
+    monkeypatch.setenv("NVX_CLINICAL_OVERLAP", raw)
+    with pytest.raises(ValueError, match="NVX_CLINICAL_OVERLAP"):
+        clinical_jobs.clinical_segmentation_settings(tmp_path, tmp_path)
+
+
+# --- one study at a time ------------------------------------------------------
+
+
+def _held_worker(
+    monkeypatch: pytest.MonkeyPatch, fail: tuple[str, ...] = ()
+) -> tuple[list[str], threading.Semaphore, threading.Semaphore]:
+    """Fakes the pipeline so each job blocks until the test lets it go."""
+    ran: list[str] = []
+    started = threading.Semaphore(0)
+    release = threading.Semaphore(0)
+
+    def _fake_run(settings, job_id):
+        job = clinical_jobs.get_clinical_job(job_id)
+        clinical_jobs._update_clinical_job(settings, job, state="running")
+        ran.append(job_id)
+        started.release()
+        assert release.acquire(timeout=5)
+        if job_id in fail:
+            raise RuntimeError("boom")
+        clinical_jobs._update_clinical_job(settings, job, state="done")
+
+    monkeypatch.setattr(clinical_jobs, "run_clinical_job", _fake_run)
+    return ran, started, release
+
+
+def _wait_for_queue() -> None:
+    """`Queue.join` with a time limit, so a stuck worker fails the test instead of hanging it."""
+    waiter = threading.Thread(target=clinical_jobs._QUEUE.join, daemon=True)
+    waiter.start()
+    waiter.join(timeout=5)
+    assert not waiter.is_alive()
+
+
+def _queue_jobs(settings: Settings, count: int) -> list[str]:
+    ids = []
+    for _ in range(count):
+        job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+        clinical_jobs.start_clinical_job(settings, job.job_id)
+        ids.append(job.job_id)
+    return ids
+
+
+def test_jobs_run_one_at_a_time_in_order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    ran, started, release = _held_worker(monkeypatch)
+    first, second, third = _queue_jobs(settings, 3)
+    clinical_jobs.start_clinical_job(settings, third)  # asking twice adds nothing
+
+    assert started.acquire(timeout=5)
+    assert ran == [first]
+    assert clinical_jobs.get_clinical_job(second).state == "queued"
+    assert [clinical_jobs.queue_position(i) for i in (first, second, third)] == [None, 1, 2]
+
+    release.release(3)
+    _wait_for_queue()
+    assert ran == [first, second, third]
+    assert clinical_jobs.queue_position(third) is None
+
+
+def test_job_deleted_while_waiting_is_skipped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    ran, started, release = _held_worker(monkeypatch)
+    first, second, third = _queue_jobs(settings, 3)
+    assert started.acquire(timeout=5)
+
+    assert clinical_jobs.delete_clinical_job(settings, second)
+    assert clinical_jobs.queue_position(third) == 1
+
+    release.release(2)
+    _wait_for_queue()
+    assert ran == [first, third]
+
+
+def test_worker_goes_on_after_an_unexpected_exception(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    fail: list[str] = []
+    ran, _started, release = _held_worker(monkeypatch, fail)
+    first = clinical_jobs.create_clinical_job(settings, _valid_study_zip()).job_id
+    fail.append(first)
+    clinical_jobs.start_clinical_job(settings, first)
+    second = _queue_jobs(settings, 1)[0]
+
+    release.release(2)
+    _wait_for_queue()
+
+    assert ran == [first, second]
+    assert clinical_jobs.get_clinical_job(first).state == "failed"
+    assert clinical_jobs.get_clinical_job(second).state == "done"
+
+
+# --- safe uploads -------------------------------------------------------------
+
+
+def test_create_job_from_a_file_leaves_the_file_alone(tmp_path: Path) -> None:
+    path = tmp_path / "study.zip"
+    path.write_bytes(_valid_study_zip())
+
+    job = clinical_jobs.create_clinical_job(_settings(tmp_path), path)
+
+    raw = clinical_jobs.jobs.job_root(_settings(tmp_path)) / job.job_id / "raw_dicom"
+    assert (raw / "STUDY/SERIES2/IM001.dcm").read_bytes() == b"placeholder dicom bytes 3"
+    assert path.is_file()
+
+
+def _assert_refused_leaving_nothing(tmp_path: Path, payload: bytes, match: str) -> None:
+    settings = _settings(tmp_path)
+    with pytest.raises(ValueError, match=match):
+        clinical_jobs.create_clinical_job(settings, payload)
+    assert list(clinical_jobs.jobs.job_root(settings).iterdir()) == []
+    assert clinical_jobs.list_clinical_jobs() == []
+
+
+def test_zip_with_too_many_files_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(clinical_jobs, "MAX_STUDY_ZIP_FILES", 2)
+    _assert_refused_leaving_nothing(tmp_path, _valid_study_zip(), "holds 3 files")
+
+
+def test_zip_that_unpacks_too_large_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(clinical_jobs, "MAX_STUDY_UNCOMPRESSED_BYTES", 10)
+    _assert_refused_leaving_nothing(tmp_path, _valid_study_zip(), "unpacks to")
+
+
+def test_zip_that_understates_a_file_size_is_refused(tmp_path: Path) -> None:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("a.dcm", b"0" * 5000)
+    payload = bytearray(buf.getvalue())
+    # Offset 24 of a central-directory entry is the declared uncompressed size.
+    offset = payload.index(b"PK\x01\x02") + 24
+    payload[offset : offset + 4] = (10).to_bytes(4, "little")
+
+    _assert_refused_leaving_nothing(tmp_path, bytes(payload), "could not be unpacked")
+
+
+def test_copy_never_writes_past_the_declared_size() -> None:
+    target = io.BytesIO()
+    with pytest.raises(ValueError, match="could not be unpacked"):
+        clinical_jobs._copy_at_most(io.BytesIO(b"12345"), target, 4)
+    assert target.getvalue() == b""

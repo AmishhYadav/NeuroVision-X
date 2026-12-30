@@ -7,11 +7,13 @@ arbitrarily-nested folder of `.dcm` files) in, through every Milestone 4
 Phase E gate that has to run before a model is allowed to see it, out to a
 PROCEED / PROCEED_WITH_CAUTION / REFUSE decision. The pipeline, in order:
 
-    E1 ingest (`neurovision.data.dicom_ingest.ingest_study`)
+    E1 ingest (`neurovision.data.dicom_ingest.ingest_study`; a .zip that mixes
+      two patients or two examination days is refused here, unconverted)
       -> E3 input QC on the raw ingested volumes
-      -> an early intended-use check (a KNOWN age under the adult minimum is
-         refused here, before the minutes of E2 and segmentation; the full
-         gatekeeper below still judges everything, including a missing age)
+      -> an early scope check (a KNOWN age under the adult minimum, or an
+         upload marked as already treated, is refused here, before the minutes
+         of E2 and segmentation; the full gatekeeper below still judges
+         everything, including a missing age or answer)
       -> E2 clinical preprocessing (co-registration, atlas registration,
          skull-stripping; `neurovision.data.clinical_preprocess`)
       -> E3 input QC again, now with a brain mask available
@@ -107,6 +109,12 @@ the SAME `app.backend.inference._HYDRA_LOCK` every other Hydra composition in
 this backend uses -- `hydra.compose` mutates a process-global singleton, so
 two threads composing at once can corrupt each other's state.
 
+**One study at a time.** One study needs about 12 GB of memory on a 16 GB
+machine, so uploads are not each given a thread: `start_clinical_job` puts the
+job on a first-in, first-out queue served by a single worker thread, and a job
+that is waiting stays in state `"queued"`. `queue_position` says how many are
+ahead of it.
+
 **In-process job store.** Same shape as `jobs.py`: a module-level dict behind
 one lock, not shared across processes, does not survive a restart. See
 `jobs.py`'s own module docstring for the reasoning; it applies unchanged
@@ -128,7 +136,7 @@ is called once, from `app.backend.api.create_app`, to repopulate
 `jobs.job_root(settings)` before the first request is served -- a job whose
 persisted state was still `"queued"` or `"running"` was interrupted mid-run
 by the restart, so it is rehydrated as `"failed"` rather than replayed
-(nothing here re-launches a job's background thread). Persistence is a
+(nothing here puts it back on the queue). Persistence is a
 best-effort convenience, never a correctness requirement: a write failure is
 logged and swallowed, and a corrupt `job.json` is skipped at rehydration
 time -- neither may ever crash a running job or a server startup.
@@ -139,17 +147,20 @@ from __future__ import annotations
 import io
 import json
 import logging
+import math
 import os
+import queue
 import shutil
 import threading
 import time
 import uuid
 import zipfile
+import zlib
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal, get_args
+from typing import IO, Any, Literal, get_args
 
 import nibabel as nib
 import numpy as np
@@ -163,10 +174,12 @@ from neurovision.data.dicom_ingest import ROLES, IngestResult, ingest_study
 from neurovision.data.preprocessing import preprocess_case
 from neurovision.data.transforms import REGION_NAMES
 from neurovision.inference.gatekeeper import (
+    PRIOR_TREATMENT_ANSWERS,
     Decision,
     GateDecision,
     GateSignals,
     judge_intended_use,
+    judge_prior_treatment,
     run_gatekeeper,
 )
 from neurovision.inference.input_qc import InputQCReport, Severity, load_volume_infos, run_input_qc
@@ -210,6 +223,35 @@ _UNLABELLED_STRUCTURE_NAME = "unlabelled"
 # for a whole DICOM study instead of one NIfTI volume.
 MAX_STUDY_ZIP_BYTES = 2 * 1024**3
 
+# Limits on what a .zip may unpack to. A few megabytes of zip can expand to
+# fill the disk, so both are checked before anything is written. Both sit far
+# above a real brain MRI study.
+MAX_STUDY_UNCOMPRESSED_BYTES = 8 * 1024**3
+MAX_STUDY_ZIP_FILES = 50_000
+
+_COPY_CHUNK_BYTES = 1024 * 1024
+
+# What `zipfile` raises for an archive that is damaged, lies about its sizes,
+# is encrypted, uses an unsupported compression, or names a file and a folder
+# the same thing. All are the upload's fault, not the server's.
+_UNREADABLE_ZIP_ERRORS = (
+    zipfile.BadZipFile,
+    zlib.error,
+    EOFError,
+    RuntimeError,
+    FileExistsError,
+    IsADirectoryError,
+    NotADirectoryError,
+)
+_UNREADABLE_ZIP_MESSAGE = (
+    "This .zip could not be unpacked: it is damaged, password protected or in an "
+    "unusual format. Make a new, plain .zip and upload that."
+)
+
+# The sliding-window overlap the cohort evaluations, the gate's thresholds and
+# the conformal fit were computed with.
+_DEFAULT_CLINICAL_OVERLAP = 0.5
+
 JobState = Literal["queued", "running", "done", "refused", "failed"]
 
 
@@ -249,8 +291,14 @@ class ClinicalJob:
         updated_at: `time.time()` of the most recent state change.
         entered_age_years: Patient age the uploader typed in, or `None`.
             Used for the gatekeeper's age check only when the DICOM files
-            carry no age; the DICOM value always wins. Last field, with a
-            default, so `job.json` files written before it existed still load.
+            carry no age; the DICOM value always wins. Has a default, like
+            every field below it, so `job.json` files written before these
+            fields existed still load.
+        patient_id: Patient ID read from the chosen series, or `None`.
+        study_date: Examination date (`YYYY-MM-DD`), or `None`.
+        study_uid: StudyInstanceUID, or `None`.
+        prior_treatment: The uploader's answer about earlier surgery or
+            radiotherapy: `"none"`, `"yes"` or `"unknown"`.
     """
 
     job_id: str
@@ -267,6 +315,10 @@ class ClinicalJob:
     created_at: float
     updated_at: float
     entered_age_years: float | None = None
+    patient_id: str | None = None
+    study_date: str | None = None
+    study_uid: str | None = None
+    prior_treatment: str = "unknown"
 
 
 # In-process job store -- see the module docstring for why this is a
@@ -274,6 +326,14 @@ class ClinicalJob:
 # pattern `jobs.py` uses.
 _LOCK = threading.Lock()
 _CLINICAL_JOBS: dict[str, ClinicalJob] = {}
+
+# The single worker's queue. `_WAITING` mirrors the queue's order so a position
+# can be read and a deleted job dropped, which `queue.Queue` itself cannot do.
+# `_WAITING`, `_ACTIVE_JOB_ID` and `_WORKER` are guarded by `_LOCK`.
+_QUEUE: queue.Queue[tuple[Settings, str]] = queue.Queue()
+_WAITING: list[str] = []
+_ACTIVE_JOB_ID: str | None = None
+_WORKER: threading.Thread | None = None
 
 
 def _conformal_fit_path() -> Path:
@@ -299,8 +359,47 @@ def _conformal_fit_path() -> Path:
 # ---------------------------------------------------------------------------
 
 
+def study_too_large_message(size: int | None = None) -> str:
+    """The sentence shown when an upload is over `MAX_STUDY_ZIP_BYTES`.
+
+    Args:
+        size: The upload's size in bytes, or `None` if reading stopped at the
+            limit, so the full size is not known.
+    """
+    subject = "too large" if size is None else f"{size / 1024**2:.0f} MB"
+    return (
+        f"This file is {subject}; the limit is {MAX_STUDY_ZIP_BYTES / 1024**2:.0f} MB. "
+        "Upload one study at a time."
+    )
+
+
+def _copy_at_most(source: IO[bytes], target: IO[bytes], limit: int) -> None:
+    """Copies `source` to `target`, refusing to write more than `limit` bytes.
+
+    A zip's list of files can understate how big a member really is, so the
+    declared size that passed the total check is also enforced while writing.
+
+    Args:
+        source: An open zip member.
+        target: The file being written.
+        limit: The size the archive declared for this member.
+
+    Raises:
+        ValueError: If `source` holds more than `limit` bytes.
+    """
+    written = 0
+    while chunk := source.read(_COPY_CHUNK_BYTES):
+        written += len(chunk)
+        if written > limit:
+            raise ValueError(_UNREADABLE_ZIP_MESSAGE)
+        target.write(chunk)
+
+
 def create_clinical_job(
-    settings: Settings, dicom_zip: bytes, entered_age_years: float | None = None
+    settings: Settings,
+    dicom_zip: bytes | Path,
+    entered_age_years: float | None = None,
+    prior_treatment: str = "unknown",
 ) -> ClinicalJob:
     """Validates and extracts a raw DICOM study .zip, then queues a job.
 
@@ -315,37 +414,44 @@ def create_clinical_job(
     Args:
         settings: Resolved backend settings, used only to locate
             `jobs.job_root(settings)`.
-        dicom_zip: Raw bytes of a `.zip` archive containing one DICOM
-            study's files, in an arbitrarily nested directory layout.
+        dicom_zip: A `.zip` archive containing one DICOM study's files, in
+            an arbitrarily nested directory layout: its raw bytes, or the
+            path of a file holding it. The file is only read, never removed.
         entered_age_years: Optional patient age typed in by the uploader
             (already range-checked by the caller). Stored on the job.
+        prior_treatment: The uploader's answer about earlier surgery or
+            radiotherapy: `"none"`, `"yes"` or `"unknown"`.
 
     Returns:
         A new `ClinicalJob` in state `"queued"`.
 
     Raises:
-        ValueError: If `dicom_zip` is empty; is larger than
-            `MAX_STUDY_ZIP_BYTES`; is not a valid zip archive; or contains a
-            member whose path would extract outside this job's raw DICOM
-            directory (naming the offending member).
+        ValueError: If `prior_treatment` is not a known answer; if
+            `dicom_zip` is empty, is larger than `MAX_STUDY_ZIP_BYTES` or is
+            not a valid zip archive; if it declares more than
+            `MAX_STUDY_ZIP_FILES` files or `MAX_STUDY_UNCOMPRESSED_BYTES`
+            unpacked; if a member cannot be unpacked; or if a member's path
+            would extract outside this job's raw DICOM directory (naming the
+            offending member). Nothing is left on disk in any of these cases.
     """
     # The ValueError texts below are shown verbatim on the upload page, so
     # they are written for the person uploading; technical detail goes to the log.
-    if not dicom_zip:
+    if prior_treatment not in PRIOR_TREATMENT_ANSWERS:
+        raise ValueError("Earlier treatment must be answered with none, yes or unknown.")
+    from_file = isinstance(dicom_zip, Path)
+    size = dicom_zip.stat().st_size if from_file else len(dicom_zip)
+    if not size:
         raise ValueError("The file is empty. Choose the .zip that holds the DICOM study.")
-    if len(dicom_zip) > MAX_STUDY_ZIP_BYTES:
+    if size > MAX_STUDY_ZIP_BYTES:
         logger.warning(
             "create_clinical_job: dicom_zip is %d bytes, over the %d-byte limit",
-            len(dicom_zip),
+            size,
             MAX_STUDY_ZIP_BYTES,
         )
-        raise ValueError(
-            f"This file is {len(dicom_zip) / 1024**2:.0f} MB; the limit is "
-            f"{MAX_STUDY_ZIP_BYTES / 1024**2:.0f} MB. Upload one study at a time."
-        )
+        raise ValueError(study_too_large_message(size))
 
     try:
-        archive = zipfile.ZipFile(io.BytesIO(dicom_zip))
+        archive = zipfile.ZipFile(dicom_zip if from_file else io.BytesIO(dicom_zip))
     except zipfile.BadZipFile as exc:
         logger.warning("create_clinical_job: dicom_zip is not a valid zip archive: %s", exc)
         raise ValueError(
@@ -353,16 +459,29 @@ def create_clinical_job(
         ) from exc
 
     job_id = uuid.uuid4().hex
-    raw_dicom_dir = jobs.job_root(settings) / job_id / "raw_dicom"
+    job_dir = jobs.job_root(settings) / job_id
+    raw_dicom_dir = job_dir / "raw_dicom"
     root_resolved = raw_dicom_dir.resolve()
 
     with archive:
         members = [m for m in archive.infolist() if not m.is_dir()]
+        if len(members) > MAX_STUDY_ZIP_FILES:
+            raise ValueError(
+                f"This .zip holds {len(members):,} files; the limit is "
+                f"{MAX_STUDY_ZIP_FILES:,}. Upload one study at a time."
+            )
+        declared = sum(member.file_size for member in members)
+        if declared > MAX_STUDY_UNCOMPRESSED_BYTES:
+            raise ValueError(
+                f"This .zip unpacks to {declared / 1024**2:,.0f} MB; the limit is "
+                f"{MAX_STUDY_UNCOMPRESSED_BYTES / 1024**2:,.0f} MB. Upload one study at a time."
+            )
 
         # Validate EVERY member before extracting ANY of them: a zip-slip
         # guard that rejects the archive after having already extracted a
         # few "safe" members first would still have written attacker-chosen
         # content to disk.
+        targets: list[tuple[zipfile.ZipInfo, Path]] = []
         for member in members:
             destination = (raw_dicom_dir / member.filename).resolve()
             escapes = destination != root_resolved and root_resolved not in destination.parents
@@ -376,10 +495,26 @@ def create_clinical_job(
                     "This .zip has a file path that points outside the archive "
                     f"({member.filename}), so it was not opened."
                 )
+            targets.append((member, destination))
 
-        raw_dicom_dir.mkdir(parents=True, exist_ok=True)
-        for member in members:
-            archive.extract(member, path=raw_dicom_dir)
+        try:
+            raw_dicom_dir.mkdir(parents=True, exist_ok=True)
+            for member, destination in targets:
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(member) as source, destination.open("wb") as target:
+                    _copy_at_most(source, target, member.file_size)
+        except _UNREADABLE_ZIP_ERRORS as exc:
+            shutil.rmtree(job_dir, ignore_errors=True)
+            # The exception text can hold file names from the study, which may name
+            # the patient, so only its type is logged.
+            logger.warning(
+                "create_clinical_job: the archive could not be unpacked (%s)", type(exc).__name__
+            )
+            raise ValueError(_UNREADABLE_ZIP_MESSAGE) from exc
+        except Exception:
+            # A half-unpacked study must not stay behind, whatever went wrong.
+            shutil.rmtree(job_dir, ignore_errors=True)
+            raise
 
     now = time.time()
     job = ClinicalJob(
@@ -397,6 +532,7 @@ def create_clinical_job(
         created_at=now,
         updated_at=now,
         entered_age_years=entered_age_years,
+        prior_treatment=prior_treatment,
     )
     with _LOCK:
         _CLINICAL_JOBS[job_id] = job
@@ -520,11 +656,10 @@ def rehydrate_clinical_jobs(settings: Settings) -> int:
     the in-memory copy wins and the file is left untouched.
 
     A job whose persisted `state` was still `"queued"` or `"running"` was
-    interrupted mid-pipeline by the restart -- nothing here re-launches its
-    background thread, so it is rehydrated as `state="failed"` with a
-    named `error`, and that corrected state is written back to `job.json`
-    so a second rehydration (or a human reading the file) sees the same
-    answer.
+    interrupted by the restart -- nothing here puts it back on the queue, so it
+    is rehydrated as `state="failed"` with a named `error`, and that corrected
+    state is written back to `job.json` so a second rehydration (or a human
+    reading the file) sees the same answer.
 
     A `job.json` that fails to parse, or whose `state` is not one of
     `JobState`'s literal values, is logged at WARNING and skipped -- a
@@ -563,7 +698,7 @@ def rehydrate_clinical_jobs(settings: Settings) -> int:
         interrupted = job.state in ("queued", "running")
         if interrupted:
             job.state = "failed"
-            job.error = "Backend restarted while this job was running; upload the study again."
+            job.error = "Backend restarted before this job finished; upload the study again."
             job.updated_at = time.time()
 
         with _LOCK:
@@ -606,6 +741,8 @@ def delete_clinical_job(settings: Settings, job_id: str) -> bool:
 
     with _LOCK:
         existed_in_store = _CLINICAL_JOBS.pop(job_id, None) is not None
+        if job_id in _WAITING:
+            _WAITING.remove(job_id)  # the worker skips what is no longer listed
 
     existed_on_disk = job_dir.is_dir()
     if existed_on_disk:
@@ -615,23 +752,84 @@ def delete_clinical_job(settings: Settings, job_id: str) -> bool:
 
 
 def start_clinical_job(settings: Settings, job_id: str) -> None:
-    """Runs a queued clinical job on a background daemon thread.
+    """Puts a queued clinical job in line for the single worker thread.
 
-    Fire-and-forget, same pattern as `jobs.start_job`: progress and the
-    terminal result are read back through `get_clinical_job`, never through
-    this function's return value (it has none).
+    Returns at once: progress and the terminal result are read back through
+    `get_clinical_job`. The worker is started on first use. Asking again for a
+    job that is already waiting or running does nothing.
 
     Args:
         settings: Resolved backend settings, forwarded to `run_clinical_job`.
         job_id: A job created by `create_clinical_job`.
     """
-    thread = threading.Thread(
-        target=run_clinical_job,
-        args=(settings, job_id),
-        daemon=True,
-        name=f"nvx-clinical-job-{job_id[:8]}",
-    )
-    thread.start()
+    global _WORKER
+    with _LOCK:
+        if job_id in _WAITING or job_id == _ACTIVE_JOB_ID:
+            return
+        _WAITING.append(job_id)
+        _QUEUE.put((settings, job_id))
+        if _WORKER is None or not _WORKER.is_alive():
+            _WORKER = threading.Thread(
+                target=_work_through_queue, daemon=True, name="nvx-clinical-worker"
+            )
+            _WORKER.start()
+
+
+def queue_position(job_id: str) -> int | None:
+    """How many jobs are ahead of a waiting job, the running one included.
+
+    Args:
+        job_id: A job id.
+
+    Returns:
+        The number ahead (`0` means it is next to run), or `None` if the job is
+        unknown, is not in state `"queued"`, or was never put in line.
+    """
+    with _LOCK:
+        job = _CLINICAL_JOBS.get(job_id)
+        if job is None or job.state != "queued":
+            return None
+        if job_id in _WAITING:
+            return _WAITING.index(job_id) + (_ACTIVE_JOB_ID is not None)
+        return 0 if job_id == _ACTIVE_JOB_ID else None
+
+
+def _work_through_queue() -> None:
+    """The worker thread: runs waiting jobs one at a time, in order, for ever."""
+    global _ACTIVE_JOB_ID
+    while True:
+        settings, job_id = _QUEUE.get()
+        try:
+            with _LOCK:
+                if job_id not in _WAITING:  # deleted while it waited
+                    continue
+                _WAITING.remove(job_id)
+                _ACTIVE_JOB_ID = job_id
+            run_clinical_job(settings, job_id)
+        except Exception:  # noqa: BLE001 - one bad job must not stop the ones behind it
+            logger.error("Clinical worker: job %s raised unexpectedly", job_id, exc_info=True)
+            _fail_unfinished_job(settings, job_id)
+        finally:
+            with _LOCK:
+                if _ACTIVE_JOB_ID == job_id:
+                    _ACTIVE_JOB_ID = None
+            _QUEUE.task_done()
+
+
+def _fail_unfinished_job(settings: Settings, job_id: str) -> None:
+    """Marks a job `"failed"` if it was left waiting or running, so it is not polled for ever."""
+    job = get_clinical_job(job_id)
+    if job is None or job.state not in ("queued", "running"):
+        return
+    try:
+        _update_clinical_job(
+            settings,
+            job,
+            state="failed",
+            error="Something went wrong while this study was being processed. Upload it again.",
+        )
+    except Exception:  # noqa: BLE001 - already handling a failure; the worker must go on
+        logger.error("Clinical worker: could not record the failure of %s", job_id, exc_info=True)
 
 
 # ---------------------------------------------------------------------------
@@ -710,6 +908,25 @@ def _load_qc_model_and_cfg(qc_checkpoint: Path) -> tuple[Any, Any]:
     return model, cfg
 
 
+def _clinical_overlap() -> float:
+    """The sliding-window overlap for clinical jobs, from `NVX_CLINICAL_OVERLAP`.
+
+    Returns:
+        The overlap, `0.5` when the variable is not set.
+
+    Raises:
+        ValueError: If the variable is not a number in `[0, 1)`.
+    """
+    raw = os.environ.get("NVX_CLINICAL_OVERLAP", str(_DEFAULT_CLINICAL_OVERLAP))
+    try:
+        overlap = float(raw)
+    except ValueError:
+        overlap = math.nan
+    if not 0.0 <= overlap < 1.0:  # also False for NaN
+        raise ValueError(f"NVX_CLINICAL_OVERLAP must be at least 0 and below 1, got {raw!r}.")
+    return overlap
+
+
 def clinical_segmentation_settings(job_prep_dir: Path, job_cache_dir: Path) -> Settings:
     """Builds a dedicated `Settings` for the segmentation step of a clinical job.
 
@@ -727,10 +944,12 @@ def clinical_segmentation_settings(job_prep_dir: Path, job_cache_dir: Path) -> S
     `app.backend.inference.segment_case`, so they are set to harmless,
     unused placeholders here rather than left as a required-positional
     crash. `demo_overlap` DOES affect `segment_case` (it drives the
-    sliding-window overlap `inference._compose_cfg` composes with), so it is
-    resolved from the same `NVX_DEMO_OVERLAP` environment variable
-    `app.backend.config.get_settings()` itself reads, rather than a bare
-    hardcoded number.
+    sliding-window overlap `inference._compose_cfg` composes with). It comes
+    from `NVX_CLINICAL_OVERLAP`, default 0.5: the cohort evaluations, the
+    gate's thresholds and the conformal fit were computed at 0.5, so a live
+    study read at any other overlap is judged by limits that were not measured
+    for it. `NVX_DEMO_OVERLAP` belongs to the demo viewer only, where a lower,
+    faster value is harmless.
 
     Args:
         job_prep_dir: This job's own preprocessed-case directory
@@ -742,7 +961,7 @@ def clinical_segmentation_settings(job_prep_dir: Path, job_cache_dir: Path) -> S
         A `Settings` ready to pass to `inference.segment_case`.
     """
     checkpoint = _path_env("NVX_CLINICAL_CHECKPOINT", "outputs/neurovision/checkpoints/best.pt")
-    demo_overlap = float(os.environ.get("NVX_DEMO_OVERLAP", "0.25"))
+    overlap = _clinical_overlap()
     return Settings(
         prep_dir=job_prep_dir,
         eval_dir=job_cache_dir,  # unused by segment_case; harmless placeholder
@@ -750,7 +969,7 @@ def clinical_segmentation_settings(job_prep_dir: Path, job_cache_dir: Path) -> S
         experiment=_CLINICAL_EXPERIMENT,
         cache_dir=job_cache_dir,
         max_cases=1,  # unused by segment_case
-        demo_overlap=demo_overlap,
+        demo_overlap=overlap,
         report_dir=job_cache_dir,  # unused by segment_case; harmless placeholder
     )
 
@@ -1076,7 +1295,8 @@ def _ingest_result_to_dict(result: IngestResult) -> dict[str, Any]:
         (series_uid -> `{role, score, reasons, outcome}`), `missing_roles`,
         `rejected` (`[{series_uid, reason}, ...]`), `warnings`,
         `patient_age_years` (P1.3a: read for a later gatekeeper signal,
-        `None` when absent or when the assigned series disagreed).
+        `None` when absent or when the assigned series disagreed) and
+        `identity` (`StudyIdentity.to_dict()`, or `None`).
     """
     return {
         "paths": {role: str(path) for role, path in result.paths.items()},
@@ -1093,6 +1313,7 @@ def _ingest_result_to_dict(result: IngestResult) -> dict[str, Any]:
         "rejected": [{"series_uid": uid, "reason": reason} for uid, reason in result.rejected],
         "warnings": list(result.warnings),
         "patient_age_years": result.patient_age_years,
+        "identity": None if result.identity is None else result.identity.to_dict(),
     }
 
 
@@ -1846,19 +2067,20 @@ def _resolve_gate_age(dicom_age: float | None, entered_age: float | None) -> flo
     return dicom_age if dicom_age is not None else entered_age
 
 
-def _refuse_early_if_under_age(
+def _refuse_early_if_out_of_scope(
     settings: Settings, job: ClinicalJob, cfg: Any, gate_age: float | None
 ) -> bool:
-    """Refuses the job now if a KNOWN age is under the adult minimum; else does nothing.
+    """Refuses the job now if it is already known to be out of scope.
 
-    Why this exists: the age is known right after ingest, but the full
-    gatekeeper only runs at the very end, after minutes of registration,
-    skull-stripping and segmentation whose result would be thrown away for a
-    child. This is the SAME `intended_use` rule with the SAME config threshold
-    (never a second threshold), just applied earlier. A missing age never stops
-    the job here: it stays with the full gate at the end, which applies the
-    configured `missing_age` policy. Skipped silently if the signal is disabled
-    or its config block is absent (the full gate raises where it should).
+    Why this exists: age and earlier treatment are known right after ingest, but
+    the full gatekeeper only runs at the very end, after minutes of
+    registration, skull-stripping and segmentation whose result would be thrown
+    away. These are the SAME `intended_use` and `prior_treatment` rules with the
+    SAME config thresholds (never a second set), just applied earlier. Only a
+    definite fact stops a job here: a missing age or an unanswered question
+    stays with the full gate at the end, which applies the configured policy.
+    A signal that is disabled or has no config block is skipped silently (the
+    full gate raises where it should).
 
     Args:
         settings: Backend settings (for persisting the job).
@@ -1870,27 +2092,41 @@ def _refuse_early_if_under_age(
         `True` if the job was refused (the caller must return it), else `False`.
     """
     gk_cfg = cfg.clinical.gatekeeper
+    verdicts = []
     intended_use_cfg = getattr(gk_cfg, "intended_use", None)
-    enabled = "intended_use" in gk_cfg.enabled_signals
-    if intended_use_cfg is None or not enabled:
+    if intended_use_cfg is not None and "intended_use" in gk_cfg.enabled_signals:
+        verdicts.append(
+            judge_intended_use(
+                gate_age,
+                min_age_years=float(intended_use_cfg.min_age_years),
+                missing_age=str(intended_use_cfg.missing_age),
+                enabled=True,
+            )
+        )
+    prior_cfg = getattr(gk_cfg, "prior_treatment", None)
+    if prior_cfg is not None and "prior_treatment" in gk_cfg.enabled_signals:
+        verdicts.append(
+            judge_prior_treatment(
+                job.prior_treatment,
+                if_yes=str(prior_cfg.if_yes),
+                if_unknown=str(prior_cfg.if_unknown),
+                enabled=True,
+            )
+        )
+
+    refusals = tuple(v for v in verdicts if v.decision is Decision.REFUSE and v.available)
+    if not refusals:
         return False
-    verdict = judge_intended_use(
-        gate_age,
-        min_age_years=float(intended_use_cfg.min_age_years),
-        missing_age=str(intended_use_cfg.missing_age),
-        enabled=True,
-    )
-    if verdict.decision is not Decision.REFUSE or not verdict.available:
-        return False
-    logger.info("Refusing job %s before preprocessing: %s", job.job_id, verdict.message)
+    reasons = "; ".join(f"{v.signal}: {v.message}" for v in refusals)
+    logger.info("Refusing job %s before preprocessing: %s", job.job_id, reasons)
     _update_clinical_job(
         settings,
         job,
-        gatekeeper_decision=GateDecision(decision=Decision.REFUSE, verdicts=(verdict,)).to_dict(),
+        gatekeeper_decision=GateDecision(decision=Decision.REFUSE, verdicts=refusals).to_dict(),
         state="refused",
         # The job really stopped at input QC; the gatekeeper stage never ran.
         stage="input_qc (pre-preprocessing)",
-        error=f"Gatekeeper refused: {verdict.signal}: {verdict.message}",
+        error=f"Gatekeeper refused: {reasons}",
     )
     return True
 
@@ -1935,9 +2171,26 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
         # --- E1: DICOM ingest --------------------------------------------
         ingest_out_dir = job_dir / "ingest"
         ingest_result = ingest_study(cfg, raw_dicom_dir, ingest_out_dir)
+        identity = ingest_result.identity
         _update_clinical_job(
-            settings, job, ingest_result=_ingest_result_to_dict(ingest_result), progress=0.15
+            settings,
+            job,
+            ingest_result=_ingest_result_to_dict(ingest_result),
+            patient_id=None if identity is None else identity.patient_id,
+            study_date=None if identity is None else identity.study_date,
+            study_uid=None if identity is None else identity.study_uid,
+            progress=0.15,
         )
+
+        # Checked first: a mixed study converts nothing, so the no-paths
+        # message below would give the wrong reason. The conflict text is not
+        # logged because it can name patient IDs.
+        if identity is not None and identity.conflict is not None:
+            logger.info("Refusing job %s: the series are not one examination.", job_id)
+            _update_clinical_job(
+                settings, job, state="refused", stage="ingest", error=identity.conflict
+            )
+            return job
 
         if not ingest_result.paths:
             if not ingest_result.assignments and not ingest_result.rejected:
@@ -1977,8 +2230,8 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
             )
             return job
 
-        # --- Early intended-use check (known age under the adult minimum) -------
-        if _refuse_early_if_under_age(
+        # --- Early scope check (known child, or marked as already treated) -----
+        if _refuse_early_if_out_of_scope(
             settings,
             job,
             cfg,
@@ -2149,6 +2402,9 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
             conformal_band=conformal_band_map,
             ood_score=None,
             patient_age_years=gate_age,
+            # Never None: None means "never asked" and is only for replaying
+            # saved research cases.
+            prior_treatment=job.prior_treatment or "unknown",
         )
         decision = run_gatekeeper(cfg, signals)
         _update_clinical_job(settings, job, gatekeeper_decision=decision.to_dict())

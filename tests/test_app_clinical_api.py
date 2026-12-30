@@ -20,6 +20,7 @@ instance).
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import io
 import json
@@ -33,6 +34,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from app.backend import api, clinical_jobs, config, inference, jobs, volumes
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from neurovision.reporting.molecular import empty_molecular_block, load_molecular_knowledge
@@ -1411,3 +1413,128 @@ def test_export_bundle_writes_nothing_under_job_dir(client: TestClient, backend:
     assert response.status_code == 200
     after = sorted(p.relative_to(job_dir) for p in job_dir.rglob("*") if p.is_file())
     assert before == after
+
+
+# --- earlier treatment, queue position, streamed uploads ------------------------
+
+
+def _upload_with_treatment(client: TestClient, answer: str | None):
+    return client.post(
+        "/api/clinical/upload",
+        files={"dicom_zip": ("study.zip", _valid_study_zip(), "application/zip")},
+        data={} if answer is None else {"prior_treatment": answer},
+    )
+
+
+@pytest.mark.parametrize(
+    ("raw", "stored"),
+    [(None, "unknown"), ("", "unknown"), ("none", "none"), ("yes", "yes")],
+)
+def test_upload_stores_the_prior_treatment_answer(
+    client: TestClient, raw: str | None, stored: str
+) -> None:
+    body = _upload_with_treatment(client, raw).json()
+    assert body["prior_treatment"] == stored
+    assert (body["patient_id"], body["study_date"], body["study_uid"]) == (None, None, None)
+    assert body["queue_position"] is None  # never put in line here
+
+
+@pytest.mark.parametrize("raw", ["no", "Yes", "maybe"])
+def test_upload_bad_prior_treatment_is_400_and_creates_no_job(client: TestClient, raw: str) -> None:
+    response = _upload_with_treatment(client, raw)
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "Earlier treatment must be answered with none, yes or unknown."
+    )
+    assert clinical_jobs.list_clinical_jobs() == []
+
+
+def test_job_json_reports_queue_position(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = _upload(client, _valid_study_zip()).json()["job_id"]
+    second = _upload(client, _valid_study_zip()).json()["job_id"]
+    monkeypatch.setattr(clinical_jobs, "_WAITING", [first, second])
+    monkeypatch.setattr(clinical_jobs, "_ACTIVE_JOB_ID", "someone-else")
+
+    assert client.get(f"/api/clinical/jobs/{second}").json()["queue_position"] == 2
+
+
+def _leftover_uploads() -> list[Path]:
+    return list(jobs.job_root(config.get_settings()).glob("upload-*"))
+
+
+@pytest.mark.parametrize(("payload", "status"), [(None, 202), (b"not a zip", 400)])
+def test_upload_temporary_file_is_removed(
+    client: TestClient, payload: bytes | None, status: int
+) -> None:
+    assert _upload(client, payload or _valid_study_zip()).status_code == status
+    assert _leftover_uploads() == []
+
+
+def test_upload_over_the_limit_stops_reading_and_leaves_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(api, "_UPLOAD_CHUNK_BYTES", 4)
+    monkeypatch.setattr(clinical_jobs, "MAX_STUDY_ZIP_BYTES", 10)
+    source = io.BytesIO(b"x" * 100)
+
+    async def _read(size: int) -> bytes:
+        return source.read(size)
+
+    with pytest.raises(HTTPException) as caught:
+        asyncio.run(api._save_upload(SimpleNamespace(read=_read), tmp_path))
+
+    assert caught.value.status_code == 400
+    assert "too large" in caught.value.detail
+    assert source.tell() == 12  # stopped at the first chunk past the limit
+    assert list(tmp_path.iterdir()) == []
+
+
+# --- export without local paths -------------------------------------------------
+
+
+def _exported(client: TestClient, patient_id: str | None, seg: bytes | None):
+    settings = config.get_settings()
+    job = _fabricate_done_clinical_job(settings)
+    _write_clinical_report(settings, job, _full_clinical_report(job.case_id))
+    if seg is not None:
+        _write_clinical_dicom_seg(settings, job, seg)
+    job_dir = jobs.job_root(settings) / job.job_id
+    full_path = str(job_dir / "ingest" / "t1.nii.gz")
+    clinical_jobs._update_clinical_job(
+        settings, job, patient_id=patient_id, ingest_result={"paths": {"t1": full_path}}
+    )
+    response = _export(client, job.job_id)
+    assert response.status_code == 200
+    return zipfile.ZipFile(io.BytesIO(response.content)), job_dir, full_path
+
+
+def test_export_shortens_paths_in_job_json_but_not_on_disk(
+    client: TestClient, backend: Path
+) -> None:
+    archive, job_dir, full_path = _exported(client, None, None)
+
+    text = archive.read("job.json").decode("utf-8")
+    assert json.loads(text)["ingest_result"]["paths"] == {"t1": "t1.nii.gz"}
+    assert str(backend) not in text
+    on_disk = json.loads((job_dir / "job.json").read_text())
+    assert on_disk["ingest_result"]["paths"] == {"t1": full_path}
+    manifest = archive.read("MANIFEST.txt").decode("utf-8")
+    digest = hashlib.sha256(archive.read("job.json")).hexdigest()
+    assert digest in manifest
+
+
+@pytest.mark.parametrize(
+    ("patient_id", "seg", "answer"),
+    [(None, None, "no"), ("A123", None, "yes"), (None, b"seg", "yes")],
+)
+def test_export_manifest_says_whether_it_identifies_the_patient(
+    client: TestClient, patient_id: str | None, seg: bytes | None, answer: str
+) -> None:
+    archive, _, _ = _exported(client, patient_id, seg)
+
+    lines = archive.read("MANIFEST.txt").decode("utf-8").splitlines()
+    assert lines[1] == f"Contains patient identifiers: {answer}"
+    note = "carries the patient tags of the source study"
+    assert any(note in line for line in lines) == (seg is not None)

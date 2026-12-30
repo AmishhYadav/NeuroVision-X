@@ -302,7 +302,7 @@ gatekeeper:
   # refuse a study.
   # intended_use added 2026-09-27 after the P1.2 real-DICOM run (note 55), which was
   # frozen against the gate without it. Scoping, never detection (note 53).
-  enabled_signals: [input_qc, predicted_dice, intended_use]
+  enabled_signals: [input_qc, predicted_dice, intended_use, prior_treatment]
 
   # Root of the deployed model's Phase B conformal run -- holds fit.json and
   # eval_val/curves.npz. Fixed to the neurovision run specifically, same
@@ -339,6 +339,17 @@ gatekeeper:
   intended_use:
     min_age_years: 18
     missing_age: caution # caution | refuse
+
+  # Earlier treatment: the model was trained only on scans from before surgery,
+  # so the uploader is asked. After surgery or radiotherapy there are cavities
+  # and treatment changes it has never seen, and it can outline them
+  # confidently and wrongly, so "yes" refuses. "unknown" only cautions: most
+  # scans sent for a first read are untreated, and refusing every unanswered
+  # upload would make the tool unusable. Like intended use, this is SCOPING,
+  # never detection.
+  prior_treatment:
+    if_yes: refuse # refuse | caution
+    if_unknown: caution # caution | refuse
 
   # Regions the mask-quality signals are read on. WT and TC are the
   # conformal pre-registration's primary endpoints; ET is secondary there

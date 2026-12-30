@@ -12,12 +12,15 @@ Everything here is synthetic: no real patient data, no real BraTS data.
 
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from neurovision.data import dicom_ingest
 from neurovision.data.dicom_ingest import (
     AMBIGUITY_MARGIN,
     ROLES,
@@ -30,7 +33,9 @@ from neurovision.data.dicom_ingest import (
     ingest_study,
     normalise_tokens,
     parse_patient_age,
+    parse_study_date,
     resolve_dcm2niix,
+    resolve_study_identity,
 )
 
 
@@ -50,6 +55,9 @@ def _header(
     contrast_agent: str = "",
     n_instances: int = 20,
     patient_age: str | None = None,
+    patient_id: str | None = None,
+    study_uid: str | None = None,
+    study_date: str | None = None,
 ) -> SeriesHeader:
     """Build a `SeriesHeader` with sensible defaults, overriding what a test cares about."""
     return SeriesHeader(
@@ -68,6 +76,9 @@ def _header(
         contrast_agent=contrast_agent,
         n_instances=n_instances,
         patient_age=patient_age,
+        patient_id=patient_id,
+        study_uid=study_uid,
+        study_date=study_date,
     )
 
 
@@ -587,6 +598,8 @@ def _write_synthetic_dicom(
     repetition_time: float | None = None,
     patient_age: str | None = None,
     instance_number: int = 1,
+    patient_id: str | None = None,
+    study_date: str | None = None,
 ) -> None:
     """Write a minimal DICOM file that `pydicom` AND `dcm2niix` both accept.
 
@@ -620,6 +633,10 @@ def _write_synthetic_dicom(
         ds.RepetitionTime = repetition_time
     if patient_age is not None:
         ds.PatientAge = patient_age
+    if patient_id is not None:
+        ds.PatientID = patient_id
+    if study_date is not None:
+        ds.StudyDate = study_date
 
     # Minimal image geometry: a 4x4 single-slice image, one per instance,
     # stacked along Z by InstanceNumber.
@@ -908,3 +925,172 @@ def test_t1wce_study_assigns_all_four_roles() -> None:
         "flair": "u-flair",
     }
     assert rejected == ()
+
+
+# ---------------------------------------------------------------------------
+# One patient, one examination
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("20260110", "2026-01-10"),
+        (" 20240229 ", "2024-02-29"),
+        ("20260229", None),  # not a leap year
+        ("2026011", None),
+        ("2026.01.10", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_parse_study_date(value: str | None, expected: str | None) -> None:
+    assert parse_study_date(value) == expected
+
+
+def _four_roles(**per_role: dict) -> dict[str, SeriesHeader]:
+    """One header per role, each with the same identity unless a role overrides it."""
+    base = {"patient_id": "A123", "study_uid": "9.1", "study_date": "2026-01-10"}
+    return {
+        role: _header(series_uid=f"1.{role}", **(base | per_role.get(role, {}))) for role in ROLES
+    }
+
+
+def test_identity_of_one_examination() -> None:
+    identity = resolve_study_identity(_four_roles())
+    assert (identity.patient_id, identity.study_uid, identity.study_date) == (
+        "A123",
+        "9.1",
+        "2026-01-10",
+    )
+    assert identity.conflict is None
+    assert identity.warnings == ()
+
+
+def test_identity_two_days_is_a_conflict() -> None:
+    later = {"study_date": "2026-03-02", "study_uid": "9.2"}
+    identity = resolve_study_identity(_four_roles(flair=later, t1ce=later))
+    assert identity.conflict == (
+        "The sequences in this .zip come from different days (2026-01-10: T1, T2; "
+        "2026-03-02: FLAIR, T1CE). Upload one examination at a time."
+    )
+    assert (identity.patient_id, identity.study_uid, identity.study_date) == (None, None, None)
+
+
+def test_identity_two_patients_is_a_conflict_naming_the_ids() -> None:
+    identity = resolve_study_identity(_four_roles(flair={"patient_id": "B456"}))
+    assert identity.conflict is not None
+    assert "different patients (ID A123: T1, T1CE, T2; ID B456: FLAIR)" in identity.conflict
+    assert identity.patient_id is None
+
+
+def test_identity_patient_ids_are_case_sensitive_but_ignore_blanks_around() -> None:
+    assert resolve_study_identity(_four_roles(t1={"patient_id": " A123 "})).conflict is None
+    assert resolve_study_identity(_four_roles(t1={"patient_id": "a123"})).conflict is not None
+
+
+def test_identity_two_study_numbers_on_one_day_only_warns() -> None:
+    identity = resolve_study_identity(_four_roles(t2={"study_uid": "9.2"}))
+    assert identity.conflict is None
+    assert identity.study_uid is None
+    assert identity.study_date == "2026-01-10"
+    assert len(identity.warnings) == 1
+    assert "more than one study number" in identity.warnings[0]
+
+
+def test_identity_missing_values_warn_and_name_the_roles() -> None:
+    blank = {"patient_id": None, "study_date": None}
+    identity = resolve_study_identity(_four_roles(t2=blank, flair=blank))
+    assert identity.conflict is None
+    assert identity.patient_id == "A123"
+    assert any("patient ID was found for FLAIR, T2" in w for w in identity.warnings)
+    assert any("scan date was found for FLAIR, T2" in w for w in identity.warnings)
+
+
+def test_identity_with_nothing_recorded_is_silent() -> None:
+    nothing = {"patient_id": None, "study_uid": None, "study_date": None}
+    identity = resolve_study_identity(_four_roles(**{role: nothing for role in ROLES}))
+    assert identity.conflict is None
+    assert identity.warnings == ()
+
+
+def test_identity_ignores_series_that_won_no_role() -> None:
+    headers = [
+        _header(series_uid="1", series_description="AX T1", patient_id="A123"),
+        _header(series_uid="2", series_description="LOCALIZER", patient_id="B456"),
+    ]
+    role_headers, *_ = assign_roles(headers, min_instances=1)
+    assert resolve_study_identity(role_headers).conflict is None
+
+
+def _ingest_with_headers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, headers: list[SeriesHeader]
+) -> tuple[IngestResult, list[str]]:
+    """Runs `ingest_study` with the DICOM reading and conversion faked."""
+    converted: list[str] = []
+
+    def _convert(study_dir, header, out_path, dcm2niix):
+        converted.append(header.series_uid)
+        return out_path
+
+    monkeypatch.setattr(dicom_ingest, "resolve_dcm2niix", lambda path: Path("dcm2niix"))
+    monkeypatch.setattr(dicom_ingest, "read_series_headers", lambda study_dir: headers)
+    monkeypatch.setattr(dicom_ingest, "convert_series", _convert)
+    ingest_cfg = SimpleNamespace(dcm2niix_path=None, min_instances=1, role_overrides={})
+    cfg = SimpleNamespace(clinical=SimpleNamespace(ingest=ingest_cfg))
+    return ingest_study(cfg, tmp_path, tmp_path / "out"), converted
+
+
+@pytest.mark.parametrize(("second_id", "n_converted"), [("B456", 0), ("A123", 2)])
+def test_ingest_study_converts_nothing_on_a_conflict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, second_id: str, n_converted: int
+) -> None:
+    headers = [
+        _header(series_uid="1", series_description="AX T1", patient_id="A123"),
+        _header(series_uid="2", series_description="AX FLAIR", patient_id=second_id),
+    ]
+    result, converted = _ingest_with_headers(tmp_path, monkeypatch, headers)
+
+    assert len(converted) == n_converted
+    assert len(result.paths) == n_converted
+    manifest = json.loads((tmp_path / "out" / "ingest_manifest.json").read_text())
+    assert manifest["identity"] == result.identity.to_dict()
+    assert (manifest["identity"]["conflict"] is None) == bool(n_converted)
+
+
+def test_ingest_study_adds_identity_warnings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    headers = [
+        _header(series_uid="1", series_description="AX T1", patient_id="A123"),
+        _header(series_uid="2", series_description="AX FLAIR"),
+    ]
+    result, _ = _ingest_with_headers(tmp_path, monkeypatch, headers)
+    assert result.identity.warnings[0] in result.warnings
+
+
+def test_read_series_headers_reads_identity_tags(tmp_path: Path) -> None:
+    pytest.importorskip("pydicom")
+    from neurovision.data.dicom_ingest import read_series_headers
+
+    _write_synthetic_dicom(
+        tmp_path / "a.dcm",
+        series_uid="1.2.3.1",
+        series_number=1,
+        series_description="AX T1",
+        patient_id=" A123 ",
+        study_date="20260110",
+    )
+    _write_synthetic_dicom(
+        tmp_path / "b.dcm",
+        series_uid="1.2.3.2",
+        series_number=2,
+        series_description="AX T2",
+        patient_id="  ",
+        study_date="20260230",  # no such day
+    )
+    first, second = read_series_headers(tmp_path)
+
+    assert (first.patient_id, first.study_date) == ("A123", "2026-01-10")
+    assert first.study_uid == _SYNTHETIC_STUDY_UID
+    assert (second.patient_id, second.study_date) == (None, None)

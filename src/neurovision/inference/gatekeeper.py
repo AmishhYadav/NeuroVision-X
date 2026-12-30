@@ -22,7 +22,10 @@ question, not an engineering one**, and it is answered in
 config, from the *measured* result of Gate C, never from the hope that they will work.
 This module enforces the mechanics of that decision -- an enabled signal that could not
 be measured is a REFUSE, never a silent pass -- but does not itself decide which
-signals are enabled.
+signals are enabled. There are two documented exceptions, both about facts a study
+may simply not come with: a missing patient age follows the configured
+`missing_age` policy (see `judge_intended_use`), and an earlier-treatment question
+that was never asked passes as "not asked" (see `judge_prior_treatment`).
 
 **Label-free by construction.** `calibrate_thresholds` fits absolute cut points from
 QUANTILES of the calibration split's own signal distribution -- never from a
@@ -61,26 +64,29 @@ from neurovision.inference.input_qc import InputQCReport, Severity
 
 logger = logging.getLogger(__name__)
 
-# The five signals this gate knows how to judge, in the order `run_gatekeeper`
+# The six signals this gate knows how to judge, in the order `run_gatekeeper`
 # judges and reports them (the frontend lists signals in this order, so it is
 # significant and never re-sorted). An unrecognised name in
 # `cfg.clinical.gatekeeper.enabled_signals` is simply never looked at, rather
 # than raising, since a typo in a config that has not been re-run through
 # calibration yet should not crash a demo session.
 #
-# `intended_use` is appended LAST, deliberately: it is a SCOPING rule ("is
-# this study within what the tool was validated for"), not a quality
-# measurement like the other four -- see `judge_intended_use`'s docstring for
-# why that distinction matters. It is not yet in
-# `configs/clinical/default.yaml`'s `enabled_signals`; wiring it in is a
-# separate, later step (P1.3, Milestone 5).
+# `intended_use` and `prior_treatment` come last, deliberately: they are
+# SCOPING rules ("is this study within what the tool was validated for"), not
+# quality measurements like the other four -- see `judge_intended_use`'s
+# docstring for why that distinction matters.
 SIGNAL_NAMES: tuple[str, ...] = (
     "input_qc",
     "predicted_dice",
     "conformal_band",
     "ood_score",
     "intended_use",
+    "prior_treatment",
 )
+
+# What the uploader can answer to "has this patient already had surgery or
+# radiotherapy?".
+PRIOR_TREATMENT_ANSWERS: tuple[str, ...] = ("none", "yes", "unknown")
 
 # `calibrate_thresholds` warns (does not raise) when the surviving calibration
 # count is at or below this -- "a handful of cases" per the spec this module was
@@ -196,6 +202,9 @@ class GateSignals:
             tag (`neurovision.data.dicom_ingest.IngestResult.patient_age_years`), or
             `None` if the study has no recorded age (e.g. stripped by
             de-identification). Not a quality measurement -- see `judge_intended_use`.
+        prior_treatment: The uploader's answer about earlier surgery or
+            radiotherapy, one of `PRIOR_TREATMENT_ANSWERS`, or `None` if the
+            question was never asked -- see `judge_prior_treatment`.
     """
 
     input_qc: InputQCReport | None = None
@@ -203,6 +212,7 @@ class GateSignals:
     conformal_band: Mapping[str, float] | None = None
     ood_score: float | None = None
     patient_age_years: float | None = None
+    prior_treatment: str | None = None
 
 
 @dataclass(frozen=True)
@@ -881,6 +891,91 @@ def judge_intended_use(
     )
 
 
+def judge_prior_treatment(
+    answer: str | None,
+    *,
+    if_yes: str,
+    if_unknown: str,
+    enabled: bool,
+) -> SignalVerdict:
+    """Judge whether the scan was taken before any surgery or radiotherapy.
+
+    A SCOPING rule like `judge_intended_use`: the model was trained only on
+    scans from before surgery, and nothing in the images is checked for this,
+    so the tool relies on what the uploader says.
+
+    `None` is the DOCUMENTED EXCEPTION to this module's "an enabled signal that
+    arrives as `None` is a REFUSE" rule. It means the question was never asked,
+    which only happens when research scripts replay cases saved earlier
+    (`neurovision.analysis.error_budget`). It passes with `available=False`, so
+    that every published number can still be reproduced. A live upload always
+    supplies an answer, `"unknown"` if the uploader gave none.
+
+    Args:
+        answer: One of `PRIOR_TREATMENT_ANSWERS`, or `None`.
+        if_yes: Policy for `"yes"`: `"refuse"` or `"caution"`, from
+            `cfg.clinical.gatekeeper.prior_treatment.if_yes`.
+        if_unknown: Policy for `"unknown"`, same two values.
+        enabled: Whether this signal is consulted.
+
+    Returns:
+        A `"prior_treatment"` `SignalVerdict`. `available` is `True` only for a
+        definite answer (`"none"` or `"yes"`).
+
+    Raises:
+        ValueError: If `answer` is not a known answer, or `enabled` and either
+            policy is not `"refuse"` or `"caution"`.
+    """
+    signal = "prior_treatment"
+    if answer is not None and answer not in PRIOR_TREATMENT_ANSWERS:
+        raise ValueError(
+            f"{signal}: answer must be one of {PRIOR_TREATMENT_ANSWERS} or None, got {answer!r}."
+        )
+    available = answer in ("none", "yes")
+    if not enabled:
+        return SignalVerdict(
+            signal=signal,
+            decision=Decision.PROCEED,
+            available=available,
+            enabled=False,
+            message=f"{signal} was not enabled; not consulted.",
+            detail={},
+        )
+
+    policies = {"caution": Decision.PROCEED_WITH_CAUTION, "refuse": Decision.REFUSE}
+    for name, policy in (("if_yes", if_yes), ("if_unknown", if_unknown)):
+        if policy not in policies:
+            raise ValueError(f"{signal}: {name} must be 'refuse' or 'caution', got {policy!r}.")
+
+    if answer is None:
+        decision = Decision.PROCEED
+        message = "Earlier treatment was not asked about for this case."
+    elif answer == "none":
+        decision = Decision.PROCEED
+        message = "This patient was marked as not having had surgery or radiotherapy."
+    elif answer == "yes":
+        decision = policies[if_yes]
+        message = (
+            "This scan was marked as taken after surgery or radiotherapy. The model has only "
+            "learned scans from before treatment, so its outline cannot be trusted here."
+        )
+    else:
+        decision = policies[if_unknown]
+        message = (
+            "Nobody said whether this patient has already had surgery or radiotherapy. The "
+            "model has only learned scans from before treatment."
+        )
+
+    return SignalVerdict(
+        signal=signal,
+        decision=decision,
+        available=available,
+        enabled=True,
+        message=message,
+        detail={"answer": answer, "if_yes_policy": if_yes, "if_unknown_policy": if_unknown},
+    )
+
+
 def load_thresholds(cfg: Any) -> Thresholds | None:
     """Load calibrated `Thresholds` from `cfg.clinical.gatekeeper.thresholds`.
 
@@ -988,6 +1083,21 @@ def run_gatekeeper(
         min_age_years = float(intended_use_cfg.min_age_years)
         missing_age_policy = str(intended_use_cfg.missing_age)
 
+    prior_treatment_enabled = "prior_treatment" in configured
+    prior_treatment_cfg = getattr(gk_cfg, "prior_treatment", None)
+    if prior_treatment_cfg is None:
+        if prior_treatment_enabled:
+            raise ValueError(
+                "run_gatekeeper: 'prior_treatment' is in enabled_signals but "
+                "cfg.clinical.gatekeeper.prior_treatment is missing; add the "
+                "if_yes/if_unknown block to config."
+            )
+        # Never used to judge anything, since the signal is disabled.
+        if_yes, if_unknown = "refuse", "caution"
+    else:
+        if_yes = str(prior_treatment_cfg.if_yes)
+        if_unknown = str(prior_treatment_cfg.if_unknown)
+
     verdicts = (
         judge_input_qc(signals.input_qc, enabled=True),
         judge_predicted_dice(
@@ -1012,6 +1122,12 @@ def run_gatekeeper(
             min_age_years=min_age_years,
             missing_age=missing_age_policy,
             enabled=intended_use_enabled,
+        ),
+        judge_prior_treatment(
+            signals.prior_treatment,
+            if_yes=if_yes,
+            if_unknown=if_unknown,
+            enabled=prior_treatment_enabled,
         ),
     )
 

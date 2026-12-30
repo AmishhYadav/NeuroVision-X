@@ -30,6 +30,11 @@ set membership -- never `in` on a raw string. FLAIR is decided before T2
 ("T2 FLAIR" is FLAIR, not T2) and T1CE is decided before T1 ("T1 POST GD" is
 T1CE, not T1), both by construction of the scoring rules below rather than
 by rule ordering, which is what makes them robust to any evaluation order.
+
+**One patient, one examination.** Each role picks its series on its own, so a
+.zip holding two patients, or two visits of one patient, could be stitched into
+one study nobody ever had. `resolve_study_identity` checks the series that won
+a role, and `ingest_study` converts nothing when they disagree.
 """
 
 from __future__ import annotations
@@ -42,7 +47,8 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import date
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -86,6 +92,11 @@ class SeriesHeader:
             string (e.g. `"061Y"`), or `None` if absent. Kept raw here --
             `parse_patient_age` does the unit conversion -- so this plain,
             pydicom-free dataclass never needs to know the AS format.
+        patient_id: PatientID (0010,0020) without surrounding blanks, or
+            `None` if absent or blank.
+        study_uid: StudyInstanceUID (0020,000D), or `None`.
+        study_date: StudyDate (0008,0020) as `YYYY-MM-DD`, or `None` if
+            absent or not a valid date.
     """
 
     series_uid: str
@@ -103,6 +114,9 @@ class SeriesHeader:
     contrast_agent: str
     n_instances: int
     patient_age: str | None = None
+    patient_id: str | None = None
+    study_uid: str | None = None
+    study_date: str | None = None
 
 
 class SeriesOutcome(StrEnum):
@@ -160,6 +174,33 @@ class RoleAssignment:
 
 
 @dataclass(frozen=True)
+class StudyIdentity:
+    """Who and which examination the series chosen for segmentation belong to.
+
+    Attributes:
+        patient_id: The one patient ID on the chosen series, or `None` if
+            none carries one, or if there is a conflict.
+        study_uid: The one StudyInstanceUID, or `None` if there is none,
+            more than one, or a conflict.
+        study_date: The one study date (`YYYY-MM-DD`), or `None` if there is
+            none, or a conflict.
+        conflict: Why these series must not be read together, in words shown
+            to a clinician as they are, or `None`.
+        warnings: Things that could not be confirmed but do not stop the study.
+    """
+
+    patient_id: str | None
+    study_uid: str | None
+    study_date: str | None
+    conflict: str | None
+    warnings: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        """This identity as a plain, JSON-serialisable dict."""
+        return {**asdict(self), "warnings": list(self.warnings)}
+
+
+@dataclass(frozen=True)
 class IngestResult:
     """The outcome of ingesting one DICOM study.
 
@@ -178,9 +219,12 @@ class IngestResult:
             reported as SCOPING, never detection). `None` when every
             assigned series lacks a readable age, or when the assigned
             series disagree with each other (see `assign_roles`'
-            `warnings` for the conflicting values in that case). Last
-            field, with a default, so every existing call that builds an
-            `IngestResult` without it keeps working unchanged.
+            `warnings` for the conflicting values in that case). Has a
+            default, so every existing call that builds an `IngestResult`
+            without it keeps working unchanged.
+        identity: Patient and examination of the chosen series, or `None`
+            if it was never worked out. When `identity.conflict` is set,
+            nothing was converted and `paths` is empty.
     """
 
     paths: dict[str, Path]
@@ -189,6 +233,7 @@ class IngestResult:
     rejected: tuple[tuple[str, str], ...]
     warnings: tuple[str, ...]
     patient_age_years: float | None = None
+    identity: StudyIdentity | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -358,6 +403,104 @@ def _resolve_patient_age(
         return None, warning
 
     return next(iter(ages_by_role.values())), None
+
+
+def parse_study_date(value: str | None) -> str | None:
+    """Turns a DICOM date (VR "DA", `YYYYMMDD`) into `YYYY-MM-DD`.
+
+    Args:
+        value: The raw `StudyDate` element, or `None` if the tag is absent.
+
+    Returns:
+        The ISO date, or `None` if `value` is missing, blank or not a real
+        calendar date. Never raises.
+    """
+    text = str(value or "").strip()
+    if not re.fullmatch(r"[0-9]{8}", text):
+        return None
+    try:
+        return date(int(text[:4]), int(text[4:6]), int(text[6:])).isoformat()
+    except ValueError:
+        return None
+
+
+def _roles_by_value(values: Mapping[str, str | None]) -> dict[str, list[str]]:
+    """Groups roles by the value they carry, leaving out roles that carry none."""
+    groups: dict[str, list[str]] = {}
+    for role, value in values.items():
+        if value is not None:
+            groups.setdefault(value, []).append(role)
+    return dict(sorted(groups.items()))
+
+
+def _role_names(roles: Sequence[str]) -> str:
+    """Roles as a reader writes them, e.g. `"FLAIR, T1CE"`."""
+    return ", ".join(role.upper() for role in roles)
+
+
+def resolve_study_identity(role_headers: Mapping[str, SeriesHeader]) -> StudyIdentity:
+    """Checks that the series chosen for the four roles belong together.
+
+    Only the chosen series are looked at: a second patient's localiser that
+    will never reach the model cannot spoil the study.
+
+    Two patient IDs, or two study dates, are a conflict. Two study UIDs on the
+    same date are only a warning, because some scanners split one examination
+    that way. A patient ID or date that some series carry and others lack is a
+    warning too, since a missing value cannot be checked.
+
+    Args:
+        role_headers: role -> the winning `SeriesHeader`, as returned by
+            `assign_roles`. May be empty.
+
+    Returns:
+        The `StudyIdentity`. On a conflict its ID, date and UID are `None`, so
+        nothing downstream can label the study with one of the two.
+    """
+    roles = sorted(role_headers)  # alphabetical, so a message always reads the same
+    ids = {role: (role_headers[role].patient_id or "").strip() or None for role in roles}
+    dates = {role: role_headers[role].study_date for role in roles}
+    id_groups = _roles_by_value(ids)
+    date_groups = _roles_by_value(dates)
+    uids = sorted({uid for header in role_headers.values() if (uid := header.study_uid)})
+
+    conflict = None
+    if len(id_groups) > 1:
+        detail = "; ".join(f"ID {key}: {_role_names(value)}" for key, value in id_groups.items())
+        conflict = (
+            f"The sequences in this .zip belong to different patients ({detail}). "
+            "Upload one examination of one patient at a time."
+        )
+    elif len(date_groups) > 1:
+        detail = "; ".join(f"{key}: {_role_names(value)}" for key, value in date_groups.items())
+        conflict = (
+            f"The sequences in this .zip come from different days ({detail}). "
+            "Upload one examination at a time."
+        )
+
+    warnings: list[str] = []
+    for label, values in (("patient ID", ids), ("scan date", dates)):
+        missing = [role for role, value in values.items() if value is None]
+        if missing and len(missing) < len(values):
+            warnings.append(
+                f"No {label} was found for {_role_names(missing)}, so it could not be checked "
+                "against the other sequences."
+            )
+    if len(uids) > 1 and len(date_groups) <= 1:
+        warnings.append(
+            "The sequences carry more than one study number. Some scanners split one "
+            "examination this way; check that they belong together."
+        )
+
+    if conflict is not None:
+        return StudyIdentity(None, None, None, conflict, tuple(warnings))
+    return StudyIdentity(
+        patient_id=next(iter(id_groups), None),
+        study_uid=uids[0] if len(uids) == 1 else None,
+        study_date=next(iter(date_groups), None),
+        conflict=None,
+        warnings=tuple(warnings),
+    )
 
 
 def _rejection_reason(header: SeriesHeader, tokens: frozenset[str]) -> str | None:
@@ -770,6 +913,11 @@ def _safe_int(value: Any) -> int | None:
         return None
 
 
+def _clean_text(value: Any) -> str | None:
+    """A DICOM text element without surrounding blanks, or `None` if empty."""
+    return str(value or "").strip() or None
+
+
 def read_series_headers(study_dir: Path) -> list[SeriesHeader]:
     """Read one `SeriesHeader` per DICOM series found under a study folder.
 
@@ -829,6 +977,9 @@ def read_series_headers(study_dir: Path) -> list[SeriesHeader]:
                 contrast_agent=str(getattr(first, "ContrastBolusAgent", "") or ""),
                 n_instances=len(datasets),
                 patient_age=str(getattr(first, "PatientAge", "") or "") or None,
+                patient_id=_clean_text(getattr(first, "PatientID", None)),
+                study_uid=_clean_text(getattr(first, "StudyInstanceUID", None)),
+                study_date=parse_study_date(getattr(first, "StudyDate", None)),
             )
         )
     return headers
@@ -990,6 +1141,7 @@ def _build_manifest(
     rejected: Sequence[tuple[str, str]],
     warnings: Sequence[str],
     patient_age_years: float | None = None,
+    identity: StudyIdentity | None = None,
 ) -> dict[str, Any]:
     """Build the plain-dict audit trail `ingest_study` writes as JSON.
 
@@ -1012,6 +1164,7 @@ def _build_manifest(
             assigned series (see `_resolve_patient_age`), or `None`. A
             default so every existing caller of this internal helper still
             works unchanged.
+        identity: Result of `resolve_study_identity`, or `None`.
 
     Returns:
         A JSON-serialisable dict: the manifest.
@@ -1022,6 +1175,7 @@ def _build_manifest(
         "roles_written": {role: str(path) for role, path in paths.items()},
         "missing_roles": list(missing_roles),
         "patient_age_years": patient_age_years,
+        "identity": None if identity is None else identity.to_dict(),
         "series": {
             uid: {
                 "role": a.role,
@@ -1063,7 +1217,9 @@ def ingest_study(cfg: Any, study_dir: Path, out_dir: Path) -> IngestResult:
     Returns:
         An `IngestResult` describing what was written and decided. Missing
         roles are reported in it, never raised (refusing a study for a
-        missing sequence is E4's job).
+        missing sequence is E4's job). If the chosen series belong to two
+        patients or two days, `identity.conflict` says so, `paths` is empty
+        and nothing was converted.
 
     Raises:
         FileNotFoundError: If `dcm2niix` cannot be resolved (see
@@ -1089,9 +1245,15 @@ def ingest_study(cfg: Any, study_dir: Path, out_dir: Path) -> IngestResult:
     if age_warning is not None:
         warnings = (*warnings, age_warning)
 
+    # Before converting: a mixed study must not leave volumes on disk that a
+    # later step could read.
+    identity = resolve_study_identity(role_headers)
+    warnings = (*warnings, *identity.warnings)
+
     out_dir = ensure_dir(out_dir)
     paths: dict[str, Path] = {}
-    for role, header in role_headers.items():
+    to_convert = {} if identity.conflict is not None else role_headers
+    for role, header in to_convert.items():
         out_path = out_dir / f"{role}.nii.gz"
         paths[role] = convert_series(study_dir, header, out_path, dcm2niix)
 
@@ -1104,6 +1266,7 @@ def ingest_study(cfg: Any, study_dir: Path, out_dir: Path) -> IngestResult:
         rejected,
         warnings,
         patient_age_years,
+        identity,
     )
     write_json(manifest, out_dir / "ingest_manifest.json")
 
@@ -1114,4 +1277,5 @@ def ingest_study(cfg: Any, study_dir: Path, out_dir: Path) -> IngestResult:
         rejected=rejected,
         warnings=warnings,
         patient_age_years=patient_age_years,
+        identity=identity,
     )

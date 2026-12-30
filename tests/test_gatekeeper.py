@@ -32,6 +32,7 @@ from neurovision.inference.gatekeeper import (
     judge_intended_use,
     judge_ood_score,
     judge_predicted_dice,
+    judge_prior_treatment,
     load_thresholds,
     run_gatekeeper,
 )
@@ -306,6 +307,7 @@ def test_disabled_signal_is_reported_not_omitted() -> None:
         "conformal_band",
         "ood_score",
         "intended_use",
+        "prior_treatment",
     }
     cb = by_signal["conformal_band"]
     assert cb.enabled is False
@@ -651,7 +653,7 @@ def test_verdict_count_and_order_matches_signal_names() -> None:
     cfg = _make_cfg(enabled_signals=["input_qc"], regions=["WT"])
     decision = run_gatekeeper(cfg, GateSignals(input_qc=_report(Severity.OK)))
     assert tuple(v.signal for v in decision.verdicts) == gatekeeper.SIGNAL_NAMES
-    assert len(decision.verdicts) == len(gatekeeper.SIGNAL_NAMES) == 5
+    assert len(decision.verdicts) == len(gatekeeper.SIGNAL_NAMES) == 6
 
 
 # ---------------------------------------------------------------------------
@@ -772,3 +774,99 @@ def test_thick_study_input_qc_judgement_follows_the_policy(policy: str, expected
     assert judged.decision is expected
     reasons = judged.detail["warning_reasons"] + judged.detail["refusal_reasons"]
     assert any(reason.startswith("spacing_range:") for reason in reasons)
+
+
+# ---------------------------------------------------------------------------
+# Earlier surgery or radiotherapy
+# ---------------------------------------------------------------------------
+
+
+def _prior(answer: str | None, **overrides: object) -> SignalVerdict:
+    kwargs = {"if_yes": "refuse", "if_unknown": "caution", "enabled": True} | overrides
+    return judge_prior_treatment(answer, **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("answer", "decision", "available"),
+    [
+        ("none", Decision.PROCEED, True),
+        ("yes", Decision.REFUSE, True),
+        ("unknown", Decision.PROCEED_WITH_CAUTION, False),
+        (None, Decision.PROCEED, False),  # never asked: saved research cases
+    ],
+)
+def test_prior_treatment_judgement(answer: str | None, decision: Decision, available: bool) -> None:
+    verdict = _prior(answer)
+    assert (verdict.signal, verdict.decision, verdict.available) == (
+        "prior_treatment",
+        decision,
+        available,
+    )
+
+
+def test_prior_treatment_messages() -> None:
+    assert _prior("yes").message == (
+        "This scan was marked as taken after surgery or radiotherapy. The model has only "
+        "learned scans from before treatment, so its outline cannot be trusted here."
+    )
+    assert _prior("unknown").message == (
+        "Nobody said whether this patient has already had surgery or radiotherapy. The "
+        "model has only learned scans from before treatment."
+    )
+    assert "not asked" in _prior(None).message
+
+
+def test_prior_treatment_policies_are_honoured_both_ways() -> None:
+    assert _prior("yes", if_yes="caution").decision is Decision.PROCEED_WITH_CAUTION
+    assert _prior("unknown", if_unknown="refuse").decision is Decision.REFUSE
+
+
+@pytest.mark.parametrize("field", ["if_yes", "if_unknown"])
+def test_prior_treatment_bad_policy_raises(field: str) -> None:
+    with pytest.raises(ValueError, match=field):
+        _prior("none", **{field: "proceed"})
+
+
+@pytest.mark.parametrize("answer", ["", "Yes", "no"])
+def test_prior_treatment_unknown_answer_raises_even_when_disabled(answer: str) -> None:
+    with pytest.raises(ValueError, match="answer"):
+        _prior(answer)
+    with pytest.raises(ValueError, match="answer"):
+        _prior(answer, enabled=False)
+
+
+def _prior_cfg(block: SimpleNamespace | None) -> SimpleNamespace:
+    cfg = _make_cfg(enabled_signals=["input_qc", "prior_treatment"], regions=["WT"])
+    cfg.clinical.gatekeeper.prior_treatment = block
+    return cfg
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("yes", Decision.REFUSE),
+        ("unknown", Decision.PROCEED_WITH_CAUTION),
+        ("none", Decision.PROCEED),
+        (None, Decision.PROCEED),
+    ],
+)
+def test_run_gatekeeper_prior_treatment(answer: str | None, expected: Decision) -> None:
+    cfg = _prior_cfg(SimpleNamespace(if_yes="refuse", if_unknown="caution"))
+    signals = GateSignals(input_qc=_report(Severity.OK), prior_treatment=answer)
+    assert run_gatekeeper(cfg, signals).decision is expected
+
+
+def test_run_gatekeeper_prior_treatment_enabled_without_config_block_raises() -> None:
+    signals = GateSignals(input_qc=_report(Severity.OK), prior_treatment="none")
+    with pytest.raises(ValueError, match="prior_treatment"):
+        run_gatekeeper(_prior_cfg(None), signals)
+
+
+def test_real_config_asks_about_earlier_treatment() -> None:
+    hydra = pytest.importorskip("hydra")
+    with hydra.initialize_config_dir(version_base="1.3", config_dir=_CONFIG_DIR):
+        gk_cfg = hydra.compose(config_name="config").clinical.gatekeeper
+
+    assert "prior_treatment" in gk_cfg.enabled_signals
+    assert gk_cfg.prior_treatment.if_yes == "refuse"
+    assert gk_cfg.prior_treatment.if_unknown == "caution"
