@@ -186,6 +186,15 @@ def test_segment_case_produces_a_cropped_shape_uint8_class_map(ready_settings: S
     assert set(np.unique(result).tolist()) <= {0, 1, 2, 3}
 
 
+def test_live_model_runs_one_window_at_a_time_and_in_slabs(ready_settings: Settings) -> None:
+    """Both keep a study within a small computer's memory (docs/research_docs/lessons.md)."""
+    from neurovision.inference.slab_conv import _SlabForward
+
+    model, cfg, _ = inf._load_model(ready_settings)
+    assert cfg.inference.sliding_window.sw_batch_size == 1
+    assert any(isinstance(m.forward, _SlabForward) for m in model.modules())
+
+
 def test_segment_case_second_call_is_cached_not_recomputed(ready_settings: Settings) -> None:
     out_path = inf.segment_case(ready_settings, CASE_ID)
     mtime_1 = out_path.stat().st_mtime_ns

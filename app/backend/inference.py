@@ -265,6 +265,8 @@ def _compose_cfg(settings: Settings) -> Any:
         f"data.preprocessing.out_dir={settings.prep_dir}",
         "device=cpu",
         f"inference.sliding_window.overlap={settings.demo_overlap}",
+        # One window at a time: on a CPU a batch of four is slower and needs four times the memory.
+        "inference.sliding_window.sw_batch_size=1",
     ]
     with _HYDRA_LOCK:
         with hydra.initialize_config_dir(version_base="1.3", config_dir=config_dir):
@@ -288,6 +290,7 @@ def _load_model(settings: Settings) -> tuple[Any, Any, Any]:
     # and "neurovision" (neurovision.py) -- see
     # src/neurovision/models/__init__.py, which imports both submodules for
     # exactly this side effect. No separate import is needed here.
+    from neurovision.inference.slab_conv import use_slab_convolutions
     from neurovision.models.registry import build_model
     from neurovision.training.checkpoint import load_checkpoint
     from neurovision.utils.device import get_device
@@ -301,6 +304,7 @@ def _load_model(settings: Settings) -> tuple[Any, Any, Any]:
         settings.checkpoint, model, map_location=str(device), restore_rng=False
     )
     model.eval()
+    use_slab_convolutions(model)  # same numbers, less than half the memory on a CPU
     logger.info(
         "Loaded checkpoint %s for live inference: epoch=%d",
         settings.checkpoint,
