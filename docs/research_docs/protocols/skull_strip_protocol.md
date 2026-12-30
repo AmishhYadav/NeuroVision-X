@@ -17,9 +17,14 @@ contrast-enhanced T1 only. A ring-enhancing or necrotic tumour at the brain's ed
 
 ## Studies
 
-The 90 studies of note 75, original DICOM, through the tool's own ingest and registration as deployed today (seeded).
+The 90 studies of note 75, original DICOM, through the tool's own ingest and registration (see the change below).
 Skull-stripping is left out of that run, so every candidate gets exactly the same four registered volumes. Split at random by
 seed 42 into half A (45, choice) and half B (45, confirmation).
+
+**Changed before the run (2026-12-30, 23:40 IST, no candidate had been run):** registration is NOT seeded here. Seeded
+ANTs runs on one thread and needs about 5 minutes a study on this Mac (measured) against about half a minute unseeded.
+All candidates share the same registered volumes, so the comparison between them is not affected; a second run would
+give slightly different volumes.
 
 ## Candidates
 
