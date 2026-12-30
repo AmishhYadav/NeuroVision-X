@@ -68,30 +68,32 @@ the author can take) is in `path_to_practice.md`, written 2026-12-31 from the re
 - The interval is too wide to use. Then the tool prints it anyway: a wide honest range is the finding.
 - Warsaw contradicts the earlier cohorts. It is reported as it falls; nothing is retuned.
 
-## Where this stands, and how to continue (2026-12-31, 01:45 IST)
+## Where this stands, and how to continue (2026-12-31, 05:30 IST)
 
-Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 86 and claims C47 to C50 are in
-the ledger and in the paper. Last full test run 01:14 IST: 3,820 passed, 0 failed; later changes were tested in their own files.
+Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 87 and claims C47 to C51 are in
+the ledger and in the paper.
 
-**Running on Kaggle, each stops by itself:** `neurovision-mu-today`, `neurovision-prepost-s1` (GPU),
-`neurovision-ss-register-0/1/2` (CPU). Quota at 01:20: 2.1 of 30 GPU-hours used, new week 2027-01-02, 05:30 IST.
+**Running on Kaggle, each stops by itself:** `neurovision-skull-strip` (GPU, seven brain masks on 90 real studies) and
+`neurovision-prepost-s1` (GPU, training). Quota at 05:09: 6.9 of 30 GPU-hours used, new week 2027-01-02, 05:30 IST.
 
-Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is a pushed full commit:
+Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is a pushed full commit (`a7d7b69` or later):
 
-1. **Brain mask.** When the three `ss-register` jobs are complete (90 `DONE`, 0 failed):
-   `../../.venv/bin/python build_skull_strip.py SHA amishyadav123`, push, pull `masks`, `scored` and the small registered files into
-   `outputs/skull_strip/`, run `scripts/skull_strip_score.py`. Note 88, claim C52. Then set `brain_mask_method` and
-   `inner_brain_missing_max` in `configs/clinical/default.yaml`; switch `volume_interval` on only if the ranges hold on real DICOM.
-2. **Today's models after treatment.** When `mu-today` is complete: pull `scored/{mu_val,mu_test}` into
-   `outputs/after_treatment/scored/`, run `scripts/after_treatment.py` (Part 1).
-3. **The new model.** When `prepost-s1` ends (about 11:20 IST): read `prepost_session1_summary.json`, then
+1. **Brain mask.** The registrations are done (90 studies, files in `outputs/skull_strip/registered/`). When `skull-strip` is
+   complete: pull `masks/*.npz` into `outputs/skull_strip/masks/` and `scored/` into `outputs/skull_strip/scored/`, run
+   `scripts/skull_strip_score.py`. Note 88, claim C52. Then set `brain_mask_method` and `inner_brain_missing_max` in
+   `configs/clinical/default.yaml`; switch `volume_interval` on only if the ranges hold on real DICOM. In the paper: "Real DICOM" in
+   both texts, and the open sentence `SKULLSTRIP-OUTCOME` in `paper/sections/appendix_a.tex`.
+2. **The new model.** When `prepost-s1` ends (about 11:20 IST): read `prepost_session1_summary.json`, then
    `build_prepost_session.py 2 SHA amishyadav123 <end epoch> <hours>`, then `build_prepost_eval.py SHA amishyadav123 2`. Back the
-   checkpoint up with its hash, put the hash in `tool_fits.checkpoint_sha256` (`configs/analysis/after_treatment.yaml`), run Parts 2
-   and 3. Only if it passes its rule: `clinical.after_treatment.enabled: true`.
-4. **Pages for scans after treatment** (cavity layer, notice, hidden signals): the server part is done and off
-   (`app/backend/after_treatment.py`, contract in `tests/test_app_after_treatment.py`); the pages are not started.
-5. **Warsaw.** `scripts/warsaw_apply.py`, the one-pass analysis, is not written; its rules are in
-   `preregistrations/preregistration_warsaw.md`. Then fill the two OPEN entries, rehearse, **the author deposits**, and only then
-   `build_warsaw_prep.py` and `build_warsaw_score.py` with the DOI.
-6. Model card, CLAUDE.md status, GPU ledger outcomes of the running sessions, paper text for steps 1 to 3, pull request to `main`.
+   checkpoint up to `outputs/nnunet_prepost/fold_all/checkpoint_final.pth`, add its line to `docs/data_manifests/checkpoints.sha256`,
+   put the hash in `tool_fits.checkpoint_sha256` (`configs/analysis/after_treatment.yaml`), run Parts 2 and 3. Only if it passes its
+   rule: `clinical.after_treatment.enabled: true`.
+3. **Tool work in review:** pages for scans after treatment (cavity layer, notices, hidden signals), the volumes as a DICOM measurement
+   report (structured report beside the segmentation, so a hospital archive can store the numbers), and registrations run side by
+   side (same result, less waiting).
+4. **Warsaw.** The one-pass analysis is written and rehearsed (`scripts/warsaw_apply.py`; 63 of 63 published numbers reproduced). Fill
+   the two OPEN entries of `preregistrations/preregistration_warsaw.md`, set `prepost_passed_earlier_rule`, repeat the rehearsal with
+   the new model, **the author deposits**, and only then `build_warsaw_prep.py` and `build_warsaw_score.py` with the DOI.
+5. Status page, GPU ledger outcomes, full test run, pull request to `main` (the merge is the author's).
 
+For a hospital, later: `hospital_audit_protocol_draft.md` is a first draft for the author, a neuroradiologist and an ethics committee.
