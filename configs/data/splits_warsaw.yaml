@@ -1,6 +1,9 @@
 # Warsaw cohort (Zenodo 10.5281/zenodo.22205631), sealed: docs/research_docs/preregistrations/preregistration_warsaw.md.
 # WAW-<patient, 4 digits>-<examination>, from the archive file names (results/warsaw/exams.csv).
-before:
+# The loaders know only train, val and test. Nothing here is trained or tuned on:
+#   val  = the 152 examinations BEFORE surgery, test = the 160 examinations AFTER surgery.
+train: []
+val:
 - WAW-0004-0
 - WAW-0013-0
 - WAW-0016-0
@@ -153,7 +156,7 @@ before:
 - WAW-0962-0
 - WAW-0974-0
 - WAW-0994-0
-after:
+test:
 - WAW-0012-1
 - WAW-0013-1
 - WAW-0025-1

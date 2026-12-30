@@ -120,8 +120,8 @@ Each question has its own rule and no correction runs across questions. All answ
 2. **The author deposits** a release that holds this file, the driver and its configuration, and writes the DOI above.
 3. Preparation with `scripts/prepare_warsaw.py`, which stops without the DOI. An examination that fails its technical checks
    (same grid, finite and not constant images, skull removed, label counts as committed) is left out and reported. Then a duplicate
-   check of every image against BraTS 2021 and MU-Glioma-Post (hash and coarse correlation, no model); a duplicate is left out and
-   reported too.
+   check of every image against BraTS 2021 (1,251 cases) and the calibration and test visits of MU-Glioma-Post (hash and coarse
+   correlation, no model); a duplicate is left out and reported too.
 4. One scoring pass on Kaggle T4, then `scripts/warsaw_apply.py` once. A crash is recorded here before a rerun.
 5. Results backed up the same day; note, claims and paper before anything else is started.
 
