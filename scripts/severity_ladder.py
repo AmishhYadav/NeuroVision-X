@@ -34,8 +34,14 @@ Gate signals saved per case (the gate's DECISION is applied offline, never here)
 foreground entropy. Not computed here: `input_qc` (needs DICOM-stage volume info), `intended_use`
 (needs patient age), and the OOD score (needs the frozen OOD model; features are saved instead).
 
+Another cohort, uncorrupted: with `clean_only=true` only the level-0 shards run, on whatever
+`prep_dir` and `splits_path` name, and a model may have `reference_metrics: null` (nothing exists
+yet to compare a new cohort with; the log then says `NVX_BRIDGE: NONE`). If a case folder holds
+`cavity.npy` (resection cavity, 0/1, scans after surgery), the row also says how many of its
+voxels the model calls tumour. A model with a fourth output predicts the cavity itself.
+
 Machine-greppable log lines: `NVX_SHARD_DONE model kind level n s_per_case`,
-`NVX_BRIDGE: PASS|FAIL`, `NVX_BUDGET_EXHAUSTED`, `NVX_RUN_COMPLETE`.
+`NVX_BRIDGE: PASS|FAIL|NONE`, `NVX_BUDGET_EXHAUSTED`, `NVX_RUN_COMPLETE`.
 
 Example:
 
@@ -91,6 +97,8 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent
 _CONFIG_DIR = str(_SCRIPTS_DIR.parent / "configs")
 
 _N_CHANNELS = 4  # image.npy channels: t1, t1ce, t2, flair
+# log(1e-6 / (1 - 1e-6)): the lowest logit the nnU-Net export writes, "certainly not tumour".
+_NO_TUMOUR_LOGIT = -13.8155
 DONE_MARKER = "DONE"
 _PARTIAL_SUFFIX = ".partial"
 
@@ -160,7 +168,7 @@ def plan_shards(sl_cfg: Mapping[str, Any], models: Sequence[str]) -> list[Shard]
 
     Args:
         sl_cfg: The `severity_ladder` config block (reads `kinds`, `skip_levels`,
-            `skip_model_kinds`).
+            `skip_model_kinds`, `clean_only`).
         models: Model names to plan for, in order.
 
     Returns:
@@ -170,6 +178,8 @@ def plan_shards(sl_cfg: Mapping[str, Any], models: Sequence[str]) -> list[Shard]
         ValueError: A configured kind is not a known corruption.
     """
     shards = [Shard(m, "none", 0, 0.0) for m in models]
+    if sl_cfg.get("clean_only", False):
+        return shards
     skip_levels = {int(k) for k in sl_cfg.get("skip_levels") or []}
     skip_model_kinds = {m: set(v) for m, v in (sl_cfg.get("skip_model_kinds") or {}).items()}
     for kind, severities in sl_cfg["kinds"].items():
@@ -336,11 +346,11 @@ class InhouseBackend:
         return out
 
 
-def resolve_nnunet_model(nn_cfg: Mapping[str, Any], device: str) -> tuple[Path, str]:
+def resolve_nnunet_model(nn_cfg: Mapping[str, Any], device: str) -> tuple[Path, str, int]:
     """Runs the same preflight checks as `scripts/nnunet_predict_probs.py` on the model folder.
 
     Returns:
-        `(model_folder, file_ending)`.
+        `(model_folder, file_ending, n_channels)`; 4 channels means a cavity output.
     """
     root = nn_cfg.get("model_search_root")
     if root is None:
@@ -350,15 +360,24 @@ def resolve_nnunet_model(nn_cfg: Mapping[str, Any], device: str) -> tuple[Path, 
     checkpoint_name = str(nn_cfg["checkpoint_name"])
     if checkpoint_name != _NNUNET._ALLOWED_CHECKPOINT:
         raise ValueError(f"nnunet.checkpoint_name must be {_NNUNET._ALLOWED_CHECKPOINT!r}.")
-    model_folder = _NNUNET.find_model_folder(Path(str(root)))
+    # Absent keys mean Gate A's trainer, so older configs keep their meaning.
+    search = {
+        k: str(nn_cfg[k]) for k in ("trainer_dir_name",) if nn_cfg.get("trainer_dir_name")
+    }  # fmt: skip
+    model_folder = _NNUNET.find_model_folder(Path(str(root)), **search)
     meta = _NNUNET.read_checkpoint_meta(model_folder / "fold_all" / checkpoint_name)
-    _NNUNET.check_checkpoint_identity(meta, int(nn_cfg["expect_epoch"]))
+    identity = (
+        {"expect_trainer": str(nn_cfg["expect_trainer"])} if nn_cfg.get("expect_trainer") else {}
+    )
+    _NNUNET.check_checkpoint_identity(meta, int(nn_cfg["expect_epoch"]), **identity)
     file_ending = _NNUNET.read_file_ending(model_folder)
-    _NNUNET.check_region_mode(read_json(model_folder / "dataset.json"))
+    n_channels = _NNUNET.check_region_mode(
+        read_json(model_folder / "dataset.json"), allow_cavity=bool(nn_cfg.get("allow_cavity"))
+    )
     _NNUNET.check_reader_writer(model_folder)
     if device == "cuda":
         _NNUNET._require_cuda_or_raise()
-    return model_folder, file_ending
+    return model_folder, file_ending, n_channels
 
 
 class NnunetBackend:
@@ -375,6 +394,7 @@ class NnunetBackend:
         label_check_tol: float,
         *,
         disable_tta: bool,
+        n_channels: int = 3,
     ) -> None:
         """Stores what one batched prediction needs.
 
@@ -388,6 +408,7 @@ class NnunetBackend:
             label_check_tol: Largest allowed per-region mismatch with nnU-Net's own label map.
             disable_tta: True passes `--disable_tta` (faster, but differs from the TTA-on
                 reference the bridge and frozen conformal fit were made with).
+            n_channels: Outputs of the model: 3 regions, or 4 with the resection cavity.
         """
         self.model_folder = model_folder
         self.file_ending = file_ending
@@ -397,6 +418,7 @@ class NnunetBackend:
         self.chunk_size = chunk_size
         self.label_check_tol = label_check_tol
         self.disable_tta = disable_tta
+        self.n_channels = n_channels
 
     def predict(self, images: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
         """One batched nnU-Net call over this chunk's corrupted images.
@@ -406,8 +428,8 @@ class NnunetBackend:
         and nnU-Net's raw outputs are all deleted before returning.
 
         Returns:
-            `{case_id: float32 logits (3, D, H, W)}`; fp16-rounded probabilities converted by
-            `convert_case` (channel order and axis order handled there).
+            `{case_id: float32 logits (n_channels, D, H, W)}`; fp16-rounded probabilities
+            converted by `convert_case` (channel order and axis order handled there).
         """
         case_ids = list(images)
         tmp_prep = self.work_dir / "tmp_prep"
@@ -436,7 +458,7 @@ class NnunetBackend:
             for case_id in case_ids:
                 shape = tuple(images[case_id].shape[1:])
                 logits, _ = _NNUNET.convert_case(
-                    case_id, raw_dir, shape, self.file_ending, self.label_check_tol
+                    case_id, raw_dir, shape, self.file_ending, self.label_check_tol, self.n_channels
                 )
                 out[case_id] = logits.astype(np.float32)
             return out
@@ -574,6 +596,35 @@ def build_gate_signals(
 # ---------------------------------------------------------------------------
 
 
+def cavity_counts(
+    regions: np.ndarray, reference: np.ndarray | None, predicted: np.ndarray | None
+) -> dict[str, float]:
+    """What a model does with the resection cavity; empty when neither mask exists.
+
+    Args:
+        regions: Deployed tumour masks `(3, D, H, W)` bool, order `REGION_NAMES`.
+        reference: Reference cavity `(D, H, W)`, 0/1, or None.
+        predicted: The model's own cavity mask `(D, H, W)` bool, or None (three-output model).
+
+    Returns:
+        `cavity_voxels` and `cavity_called_<R>` (reference cavity voxels drawn as region R) if
+        there is a reference; `pred_voxels_cavity` if there is a prediction; `dice_cavity` if
+        both (1.0 when both are empty, the convention used for the tumour regions).
+    """
+    row: dict[str, float] = {}
+    if reference is not None:
+        ref = reference > 0
+        row["cavity_voxels"] = float(ref.sum())
+        for i, name in enumerate(REGION_NAMES):
+            row[f"cavity_called_{name}"] = float((regions[i] & ref).sum())
+    if predicted is not None:
+        row["pred_voxels_cavity"] = float(predicted.sum())
+        if reference is not None:
+            total = float(ref.sum() + predicted.sum())
+            row["dice_cavity"] = 2.0 * float((ref & predicted).sum()) / total if total else 1.0
+    return row
+
+
 def score_case(
     case_id: str,
     logits: np.ndarray,
@@ -582,6 +633,7 @@ def score_case(
     spacing: Sequence[float],
     cfg: DictConfig,
     gate: GateSignalComputer,
+    cavity: np.ndarray | None = None,
 ) -> tuple[dict[str, float], dict[str, Any]]:
     """Turns one case's logits into a metrics row and per-region conformal loss curves.
 
@@ -591,16 +643,23 @@ def score_case(
 
     Args:
         case_id: Case identifier.
-        logits: Raw logits `(3, D, H, W)` float32, channels (ET, TC, WT).
+        logits: Raw logits `(3, D, H, W)` float32, channels (ET, TC, WT), or `(4, D, H, W)` with
+            the resection cavity last. Where the model says cavity, no tumour region is drawn:
+            that is how nnU-Net paints its own label map, and a cavity is not tumour.
         image: The corrupted `(4, D, H, W)` image the model saw.
         label: Class map `(D, H, W)` with values 0..3.
         spacing: Voxel spacing in mm (for HD95).
         cfg: Full config (`inference.postprocess` is read).
         gate: Gate-signal computer.
+        cavity: Reference resection cavity `(D, H, W)`, 0/1, or None if the cohort has none.
 
     Returns:
         `(row, curves)`: a flat dict of scalars and `{region: CaseLossCurve}`.
     """
+    predicted_cavity: np.ndarray | None = None
+    if logits.shape[0] == 4:
+        predicted_cavity = logits[3] >= 0.0  # probability >= 0.5
+        logits = np.where(predicted_cavity, np.float32(_NO_TUMOUR_LOGIT), logits[:3])
     logits_t = torch.from_numpy(np.ascontiguousarray(logits, dtype=np.float32)).unsqueeze(0)
     regions = postprocess_logits(logits_t, cfg)  # (1, 3, D, H, W), CPU
     target = classes_to_regions(torch.from_numpy(label))  # (1, 3, D, H, W)
@@ -616,6 +675,7 @@ def score_case(
     row["voxel_mm3"] = voxel_mm3
     for i, name in enumerate(REGION_NAMES):
         row[f"pred_voxels_{name}"] = float(regions[0, i].sum().item())
+    row.update(cavity_counts(regions[0].numpy() > 0, cavity, predicted_cavity))
 
     logits_q = logits_t.half().float()  # fp16 round trip (saved-logit precision), done in fp32
     prob = torch.sigmoid(logits_q)[0].numpy()
@@ -701,8 +761,10 @@ def _score_chunk(
     for case_id in chunk:
         label = np.load(prep_dir / case_id / "label.npy")
         spacing = read_json(prep_dir / case_id / "meta.json")["spacing"]
+        cavity_path = prep_dir / case_id / "cavity.npy"
+        cavity = np.load(cavity_path) if cavity_path.is_file() else None
         row, curves = score_case(
-            case_id, logits_by_case[case_id], images[case_id], label, spacing, cfg, gate
+            case_id, logits_by_case[case_id], images[case_id], label, spacing, cfg, gate, cavity
         )
         row = {
             "case_id": case_id,
@@ -970,11 +1032,12 @@ def build_backend(
             device,
         )
     if backend == "nnunet":
-        nn_cfg = sl_cfg["nnunet"]
+        # A model entry may override single settings (another trainer, another epoch count).
+        nn_cfg = {**sl_cfg["nnunet"], **(entry.get("nnunet") or {})}
         if nn_cfg.get("work_dir") is None:
             raise ValueError("severity_ladder.nnunet.work_dir is not set.")
         device_str = device.type if device.type in ("cuda", "cpu") else "cpu"
-        model_folder, file_ending = resolve_nnunet_model(nn_cfg, device_str)
+        model_folder, file_ending, n_channels = resolve_nnunet_model(nn_cfg, device_str)
         return NnunetBackend(
             model_folder,
             file_ending,
@@ -984,6 +1047,7 @@ def build_backend(
             int(nn_cfg["chunk_size"]),
             float(nn_cfg["label_check_tol"]),
             disable_tta=bool(nn_cfg.get("disable_tta", False)),
+            n_channels=n_channels,
         )
     raise ValueError(f"model {name!r}: backend must be 'inhouse' or 'nnunet', got {backend!r}.")
 
@@ -1012,8 +1076,11 @@ def run_severity_ladder(cfg: DictConfig, repo_root: Path) -> dict[str, Any]:
     unknown = [m for m in models if m not in sl_cfg["models"]]
     if unknown:
         raise ValueError(f"models_to_run names unconfigured model(s) {unknown}.")
+    clean_only = bool(sl_cfg.get("clean_only", False))
     for m in models:  # fail early, before any shard: a bridge needs its reference
         ref = sl_cfg["models"][m].get("reference_metrics")
+        if ref is None and clean_only:
+            continue  # a new cohort: there is no earlier run to compare with
         if ref is None or not _resolve(repo_root, ref).is_file():
             raise FileNotFoundError(f"model {m!r}: reference_metrics {ref!r} not found.")
 
@@ -1077,7 +1144,9 @@ def run_severity_ladder(cfg: DictConfig, repo_root: Path) -> dict[str, Any]:
         if s_per_case is not None:
             timings[str(shard.rel_dir)] = s_per_case
 
-        if shard.kind == "none":
+        if shard.kind == "none" and entry.get("reference_metrics") is None:
+            logger.info("NVX_BRIDGE: NONE model=%s (no reference for this cohort)", shard.model)
+        elif shard.kind == "none":
             passed, diffs = bridge_check(
                 out_root / shard.rel_dir / "per_case.csv",
                 _resolve(repo_root, entry["reference_metrics"]),

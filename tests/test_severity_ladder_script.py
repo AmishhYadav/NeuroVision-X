@@ -778,3 +778,65 @@ def test_deadline_mid_shard_pipelined(
         _shard_run(world, tmp_path / "out", True, _FakeBackend(world / "prep", chunk_size=2))
     assert not list((tmp_path / "out").rglob("*.partial"))
     assert threading.active_count() == baseline
+
+
+# ---------------------------------------------------------------------------
+# Another cohort, uncorrupted; the resection cavity
+# ---------------------------------------------------------------------------
+
+
+def test_clean_only_plans_one_shard_per_model() -> None:
+    shards = ladder.plan_shards({"clean_only": True, "kinds": {"rician": [0.1]}}, ["a", "b"])
+    assert [(s.model, s.kind, s.level_index) for s in shards] == [
+        ("a", "none", 0),
+        ("b", "none", 0),
+    ]
+
+
+def test_clean_only_runs_a_new_cohort_without_a_reference(
+    world: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    cfg = _make_cfg(world, out_dir=str(tmp_path / "out"), clean_only=True)
+    cfg.analysis.severity_ladder.models.m1.reference_metrics = None
+    # A cavity in one case only: that row gets its counts, the other stays empty.
+    cavity = np.zeros(SHAPE, dtype=np.uint8)
+    cavity[0:2, 0:2, 0:2] = 1
+    path = world / "prep" / CASES[0] / "cavity.npy"
+    np.save(path, cavity)
+    try:
+        with caplog.at_level(logging.INFO):
+            result = ladder.run_severity_ladder(cfg, world)
+    finally:
+        path.unlink()  # the cohort is shared with the other tests
+    assert result["bridge"] == {} and result["stopped_models"] == []
+    assert result["completed"] == ["m1/none/level0"]
+    assert "NVX_BRIDGE: NONE" in caplog.text
+    table = pd.read_csv(tmp_path / "out" / "m1" / "none" / "level0" / "per_case.csv")
+    assert table.set_index("case_id")["cavity_voxels"].isna().tolist() == [False, True]
+    assert table["cavity_voxels"].iloc[0] == 8
+    # Without clean_only a missing reference still stops the run before any inference.
+    cfg.analysis.severity_ladder.clean_only = False
+    with pytest.raises(FileNotFoundError, match="reference_metrics"):
+        ladder.run_severity_ladder(cfg, world)
+
+
+def test_cavity_counts_by_hand() -> None:
+    regions = np.zeros((3, 2, 2, 2), dtype=bool)  # ET, TC, WT
+    regions[2, 0] = True  # WT: four voxels
+    regions[1, 0, 0] = True  # TC: two of them
+    reference = np.zeros((2, 2, 2), dtype=np.uint8)
+    reference[:, 0, 0] = 1  # two voxels, one inside WT and TC
+    assert ladder.cavity_counts(regions, None, None) == {}
+    row = ladder.cavity_counts(regions, reference, None)
+    assert row == {
+        "cavity_voxels": 2.0,
+        "cavity_called_ET": 0.0,
+        "cavity_called_TC": 1.0,
+        "cavity_called_WT": 1.0,
+    }
+    predicted = np.zeros((2, 2, 2), dtype=bool)
+    predicted[0, 0, :] = True  # two voxels, one of them right: Dice 2 * 1 / (2 + 2)
+    row = ladder.cavity_counts(regions, reference, predicted)
+    assert row["pred_voxels_cavity"] == 2.0 and row["dice_cavity"] == 0.5
+    empty = ladder.cavity_counts(regions, np.zeros((2, 2, 2)), np.zeros((2, 2, 2), dtype=bool))
+    assert empty["dice_cavity"] == 1.0

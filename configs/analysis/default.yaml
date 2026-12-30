@@ -1360,6 +1360,7 @@ severity_ladder:
   models_to_run: [neurovision, baseline_unet3d, nnunet_gatea]
   bridge_tol: 0.003                      # mean |Dice - saved clean Dice| per region, level 0
   max_hours: null                        # stop cleanly (nothing partial) before this wall-clock budget
+  clean_only: false                      # true = score a cohort uncorrupted (level 0 only); a model may then have reference_metrics: null
   pipeline_cpu: true                     # hide scoring/corruption CPU work behind the GPU forward pass; false = serial. Outputs identical.
   # Severity per level, level_index 1..4 = list position. Severity meaning per kind:
   # thick_slice = slab mm, rician = sigma/SD, bias = Legendre coefficient bound, gamma = |log gamma|,
@@ -1395,6 +1396,10 @@ severity_ladder:
     # false = nnU-Net's default mirroring TTA, which is what the bridge reference and the frozen conformal fit were
     # produced with; true is ~6x faster (1.3 vs ~8 s/case on a T4) but breaks the bridge - only set via a dated protocol amendment.
     disable_tta: false
+    # Which trained nnU-Net folder to look for. These are Gate A's; a model entry may override them.
+    trainer_dir_name: nnUNetTrainer__nnUNetPlans__3d_fullres
+    expect_trainer: nnUNetTrainer
+    allow_cavity: false                  # true = accept a fourth output, the resection cavity
   models:
     # reference_metrics = the saved clean test per-case metrics the bridge compares with.
     # conformal_fit = that model's v1 fit.json (frozen thresholds; nothing is fitted on corrupted data).
@@ -1417,6 +1422,17 @@ severity_ladder:
       backend: nnunet
       reference_metrics: results/conformal/nnunet_gatea/evals/eval_test/per_case_metrics.csv
       conformal_fit: results/conformal/nnunet_gatea/conformal_nnunet/fit.json
+    # The model for scans before AND after treatment (protocols/after_treatment_protocol.md). Not
+    # part of the severity ladder; run with clean_only=true.
+    nnunet_prepost:
+      backend: nnunet
+      reference_metrics: null
+      conformal_fit: null
+      nnunet:
+        trainer_dir_name: nnUNetTrainer_250epochs__nnUNetPlans__3d_fullres
+        expect_trainer: nnUNetTrainer_250epochs
+        expect_epoch: 250
+        allow_cavity: true
 
 severity_ladder_analysis:
   # MasterPlan W3.2 analysis: scripts/severity_ladder_analysis.py over the main-run shard outputs.
