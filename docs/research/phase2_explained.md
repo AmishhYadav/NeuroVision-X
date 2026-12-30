@@ -1,0 +1,110 @@
+# Phase 2, explained
+
+**For the author, to read before the explain-back sessions (W8).** Written 2026-12-31 by Claude. Plain words first, then where
+the code is, how to run its test, and what to check by eye. Results and their limits live in the notes and claims named here;
+this file only explains.
+
+## 1. A volume with a range
+
+**The problem.** The tool said "tumour core 44.2 mL". Nobody could tell whether the truth might be 20 or 100.
+
+**The idea.** The model gives every voxel a probability. Count the voxels above 0.9 and you get a small, careful volume; count
+those above 0.1 and you get a large, generous one. Where the two are far apart, the model does not know the size. Those two
+volumes alone promise nothing, so we measure on patients with a known answer how much further the range must be stretched to
+contain the truth in 9 of 10. That stretching number is the *conformal* part: one number, found by sorting errors.
+
+**Why logarithms and "+ 0.5".** Being wrong by 5 mL matters for a 10 mL tumour and hardly for a 200 mL one, so errors are
+compared as ratios, which logarithms turn into differences. Volumes can be 0, and the logarithm of 0 does not exist, so half a
+millilitre is added first.
+
+**What we found.** It keeps its promise where it was fitted and breaks elsewhere for tumour core and enhancing tumour (note
+85, C48). Whole tumour can carry an honest range at a new hospital; tumour core cannot carry a useful one.
+
+- Code: `src/neurovision/uncertainty/volume_interval.py`, analysis `scripts/volume_interval.py`.
+- Test: `.venv/bin/python -m pytest tests/test_volume_interval.py`
+- Check by eye: `results/volume_interval/coverage.csv`, rows `neurovision, WT, 0.9, band`: is `miscoverage` near 0.10?
+
+## 2. The tool was cutting tumour away with the skull
+
+**How it was found.** The range above should have covered 9 of 10 original hospital studies. It covered 6 of 10, and almost
+always the tool had measured too *little*. In 24 of 90 studies a large part of the tumour lay outside the "brain mask", the
+step that removes the skull before the model looks. A bright ring of tumour at the brain's edge does not look like brain.
+
+**The lesson.** Every test was green and the benchmark numbers were fine, because benchmark images come with the skull already
+removed. Only a check on original DICOM could show it.
+
+**The fix under test.** Seven ways to make the mask (other sequences, unions, more networks), compared on 90 patients: half to
+choose, half to confirm. Plus an alarm: if the mask leaves out inner brain that every head has, stop.
+
+- Code: `src/neurovision/data/brain_mask.py`; study `scripts/skull_strip_study.py`, scoring `scripts/skull_strip_score.py`;
+  rules `docs/research_docs/protocols/skull_strip_protocol.md`.
+- Test: `.venv-clinical/bin/python -m pytest tests/test_brain_mask.py tests/test_skull_strip.py`
+
+## 3. Why the tool became so much lighter
+
+A 3D convolution looks at 27 neighbours of every voxel. On Apple processors PyTorch first writes all 27 neighbours of all
+voxels into memory and then multiplies. For a whole head that is more memory than this Mac has, so it moved data to disk and
+back instead of computing. Cutting the image into slabs, each with one extra row on both sides, does the same sums a piece at a
+time. The results are identical to the last bit.
+
+| Step | Before | Now |
+|---|---|---|
+| One brain-extraction pass | about 4 minutes, swapping | 8 seconds, 3 GiB |
+| Segmentation of one study | about 12 GiB | 82 seconds, 1.9 GiB |
+| nnU-Net on this Mac | did not finish | 24 seconds, or 201 with mirroring |
+
+- Code: `src/neurovision/inference/slab_conv.py` (about 100 lines, worth reading in full).
+- Test: `.venv/bin/python -m pytest tests/test_slab_conv.py`
+
+## 4. Scans after treatment
+
+**The problem.** Every model here learned from scans taken before surgery. After surgery there is a hole (the resection
+cavity), scar tissue that lights up like tumour, and swelling from radiotherapy. Most follow-up happens on such scans.
+
+**What was done.** 594 scans of 203 treated patients (University of Missouri, public) were prepared; patients, not scans, were
+split into training, calibration and test, because two scans of one person look alike. Today's three models are scored on them,
+and one nnU-Net is trained on scans from before *and* after treatment, with a fourth output for the cavity.
+
+**One patient, one vote.** Some patients have six visits, some one. Averaging over visits would let a few people decide the
+result, so each patient's visits are averaged first.
+
+- Code: `scripts/prepare_mu_glioma_post.py`, `scripts/after_treatment.py`; rules
+  `docs/research_docs/protocols/after_treatment_protocol.md`.
+- Test: `.venv/bin/python -m pytest tests/test_after_treatment.py tests/test_prepare_mu_glioma_post.py`
+
+## 5. "Has it changed?"
+
+Two scans, two volumes, and a difference. The difference is partly the tumour and partly the tool being inconsistent. If the
+error on a patient's first scan is similar to the error on the second, the two cancel, and the *change* can be known better
+than either volume. The page shows both scans, the change, and says "larger than the measurement error" only when a measured
+error range allows it. It never says "progression": that word belongs to a doctor.
+
+- Code: `src/neurovision/reporting/visit_change.py`, page `app/frontend/src/pages/clinical/compare/`.
+- Test: `.venv/bin/python -m pytest tests/test_visit_change.py`; `cd app/frontend && npm test`
+
+## 6. A warning that did not work
+
+We hoped that a wide range would warn of a bad mask. It does not, compared with what we have (note 86, C50): 0 of 20
+comparisons better, 3 worse. It is written down because a negative result that is hidden gets tried again.
+
+The same table showed something we were not looking for. On adults from other hospitals, the model's average uncertainty
+(entropy) catches as many bad masks as the tool's present rule and refuses 2 good ones instead of 48. That is tempting, and it
+is also how people fool themselves: we saw it *after* looking. So it goes into the sealed test below as a question asked in
+advance.
+
+## 7. The sealed hospital
+
+One public cohort, from Warsaw, has not been looked at by any model or by us. Rules are written first, deposited publicly with a
+date, and then everything frozen is run on it once. Nothing may be changed afterwards. **The deposit is a step only you can
+take**, because it is your name and your account.
+
+## Words used above
+
+- **Conformal**: a method that turns any model's output into a range or a threshold with a guarantee, using patients with known
+  answers. The guarantee is an average over patients like those, not a promise for one.
+- **Exchangeable**: the new patients could have been drawn from the same pot as the old ones. When a hospital, a scanner or a
+  definition changes, this fails, and the guarantee with it. Showing where is the subject of the paper.
+- **Holm correction**: with 20 comparisons, one looks "significant" by luck. Holm asks for stronger evidence the more
+  comparisons are made.
+- **Exploratory / registered**: registered means the rule was public before the data were seen. Exploratory means we looked
+  first or could have. Both are honest if the label is right.
