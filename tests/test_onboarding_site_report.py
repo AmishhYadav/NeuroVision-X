@@ -198,7 +198,10 @@ def test_report_has_install_columns_sentence_and_limitation(tmp_path):
     text = _write(tmp_path, recal=recal, provenance=prov)["report"].read_text()
     assert "| Install |" in text and "| Floor range |" in text
     assert "0.012–0.046" in text
-    assert "Install the RCPS thresholds marked FEASIBLE: 1 of 1 (TC/0.10)" in text
+    assert (
+        "Install the RCPS thresholds marked yes in section 3: 1 of 1: "
+        "TC/0.10 (Dice 0.80, volume x1.20)."
+    ) in text
     assert "at most a 0.10-chance" in text
     assert "CRC thresholds are shown for reference only" in text
     # RCPS (install-guarantee) row is listed before the CRC row.
@@ -223,3 +226,126 @@ def test_infinite_lambda_is_accept_all(tmp_path):
     assert "∞ (accepts all)" in paths["report"].read_text()
     other = json.loads(_write(tmp_path, overwrite=True)["thresholds"].read_text())["gates"][0]
     assert other["accept_all"] is False and other["lam"] == 0.5
+
+
+def _quality(dice: float, ratio: float, **kw) -> pd.DataFrame:
+    return _recal(**kw).assign(dice_median=dice, volume_ratio_median=ratio)
+
+
+@pytest.mark.parametrize(
+    "dice, ratio, installed",
+    [
+        (0.70, 0.75, True),  # both edges count as usable
+        (0.70, 1.25, True),
+        (0.699, 1.0, False),
+        (0.9, 0.749, False),
+        (0.9, 1.251, False),
+        (NAN, 1.0, False),
+        (0.9, NAN, False),
+        (0.372, 4.279, False),  # the bridge_ped_v3 WT/0.05 row: nearly everything drawn
+    ],
+)
+def test_install_rule_edges(tmp_path, dice, ratio, installed):
+    paths = _write(tmp_path, recal=_quality(dice, ratio))
+    row = json.loads(paths["thresholds"].read_text())["thresholds"][0]
+    assert row["install"] is installed
+    assert row["threshold"] == (0.3 if installed else None)
+    assert row["fitted_threshold_not_for_install"] == 0.3
+    assert row.get("held_back") == (None if installed else "ruins the mask")
+    table = paths["report"].read_text().split("## 3. Recalibration")[1].split("## 4.")[0]
+    assert ("| RCPS | yes |" if installed else "| RCPS | no: ruins the mask |") in table
+
+
+def test_q3_names_installed_and_held_back_rows(tmp_path):
+    recal = pd.concat(
+        [
+            _quality(0.90, 0.99),
+            _quality(0.372, 4.279).assign(alpha=0.05),
+            _quality(0.80, 0.60).assign(alpha=0.20),
+            _quality(0.50, 1.00).assign(region="ET"),
+        ],
+        ignore_index=True,
+    )
+    text = _write(tmp_path, recal=recal)["report"].read_text()
+    q3 = next(line for line in text.splitlines() if line.startswith("- Q3"))
+    assert "1 of 4: TC/0.10 (Dice 0.90, volume x0.99)." in q3
+    assert (
+        "Do not install these, because the bound holds there only while "
+        "the mask draws far too much at TC/0.05 (Dice 0.37, volume x4.28); "
+        "the mask draws far too little at TC/0.20 (Dice 0.80, volume x0.60); "
+        "the mask overlaps the reference too poorly (Dice below 0.70) at "
+        "ET/0.10 (Dice 0.50, volume x1.00)."
+    ) in q3
+    assert "median mask Dice" not in q3
+
+
+def test_all_feasible_rows_held_back(tmp_path):
+    text = _write(tmp_path, recal=_quality(0.372, 4.279))["report"].read_text()
+    assert "No threshold to install: no FEASIBLE RCPS row gives a usable mask." in text
+    assert "See the k needed column" not in text  # more cases would not repair such a mask
+    assert "draws far too much at TC/0.10" in text
+
+
+def test_limits_come_from_the_arguments(tmp_path):
+    paths = _write(tmp_path, recal=_quality(0.5, 2.0), min_mask_dice=0.4,
+                   volume_ratio_range=(0.5, 2.5))  # fmt: skip
+    assert json.loads(paths["thresholds"].read_text())["thresholds"][0]["install"] is True
+
+
+def test_crc_row_with_ruined_mask_is_a_plain_no(tmp_path):
+    text = _write(tmp_path, recal=_quality(0.372, 4.279, guarantee="crc"))["report"].read_text()
+    assert "| CRC | no |" in text and "ruins the mask" not in text
+
+
+def test_overdraw_column(tmp_path):
+    text = _write(tmp_path, recal=_recal().assign(overdraw_mean=0.1234))["report"].read_text()
+    assert "| Over-draw |" in text and "| 0.123 |" in text
+
+
+def _volume() -> pd.DataFrame:
+    base = dict(level=0.9, k=99, shipped_ci_lo=0.7, shipped_ci_hi=0.9, shipped_factor=1.65,
+                local_q=0.31, local_factor=2.1, local_heldout_share=0.893,
+                local_heldout_mcse=0.002, local_feasible=True)  # fmt: skip
+    return pd.DataFrame([
+        {**base, "region": "WT", "shipped_covered": 80, "shipped_share": 80 / 99,
+         "shipped_verdict": "VIOLATED", "n_reference_above": 9, "n_reference_below": 10,
+         "advice": "use the local range"},
+        {**base, "region": "TC", "shipped_covered": 41, "shipped_share": 41 / 99,
+         "shipped_verdict": "VIOLATED", "n_reference_above": 58, "n_reference_below": 0,
+         "local_q": NAN, "local_factor": NAN, "local_heldout_share": NAN,
+         "local_heldout_mcse": NAN, "local_feasible": False, "advice": "print no range"},
+        {**base, "region": "ET", "shipped_covered": 92, "shipped_share": 92 / 99,
+         "shipped_verdict": "INCONCLUSIVE", "n_reference_above": 4, "n_reference_below": 3,
+         "advice": "keep the shipped range"},
+    ])  # fmt: skip
+
+
+def test_volume_section_summary_csv_and_json(tmp_path):
+    paths = _write(tmp_path, volume=_volume())
+    text = paths["report"].read_text()
+    assert text.index("## 4. Refusal gate") < text.index("## 5. Volume range")
+    assert text.index("## 5. Volume range") < text.index("## Limitations")
+    assert (
+        "- Q5 Can a printed volume be trusted here? WT: the shipped 90% range covered 80 of 99 "
+        "cases (VIOLATED), so use the local range. TC:"
+    ) in text
+    section = text.split("## 5. Volume range")[1].split("## Limitations")[0]
+    assert (
+        "| WT | 0.808 (80 of 99) | [0.700, 0.900] | VIOLATED | 9 / 10 | 1.65 | 2.10 | "
+        "0.893 ± 0.002 | use the local range |"
+    ) in section
+    assert "| 58 / 0 | 1.65 | — | — | print no range |" in section
+    assert "does not cover what a DICOM front end loses" in section
+    assert pd.read_csv(paths["volume_check"]).shape[0] == 3
+    bundle = json.loads(paths["thresholds"].read_text())["volume_interval"]
+    assert bundle["WT"] == {"advice": "use the local range", "level": 0.9, "local_q": 0.31, "k": 99}
+    # A q is handed over only when the advice is to use it.
+    assert bundle["TC"]["local_q"] is None and bundle["ET"]["local_q"] is None
+
+
+def test_without_volume_nothing_about_it_is_written(tmp_path):
+    paths = _write(tmp_path)
+    text = paths["report"].read_text()
+    assert "Volume range" not in text and "Q5" not in text
+    assert "volume_check" not in paths and not (tmp_path / "volume_check.csv").exists()
+    assert "volume_interval" not in json.loads(paths["thresholds"].read_text())

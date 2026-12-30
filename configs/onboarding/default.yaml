@@ -43,6 +43,11 @@ delta_floor: 0.1 # one-sided confidence of each bound on the floor R_min (kit v2
 # rate only on average over many recalibrations, and after the floor screen its threshold can be
 # optimistic at small k (simulation 2026-12-03, spec §5), so CRC rows are shown for reference only.
 install_guarantee: rcps
+# A bound on MISSED tumour can be met by drawing nearly everything. A FEASIBLE row is installed only if
+# its mask is still usable: median Dice at least this (the same bar as dice_bar) ...
+min_mask_dice: 0.70
+# ... and median mask volume / reference volume inside this range, both ends included.
+volume_ratio_range: [0.75, 1.25]
 betas: [0.05, 0.10] # refusal-gate unusable-rate levels
 dice_bar: 0.7 # a case is unusable iff dice_WT or dice_TC is below this (T-Dice)
 n_splits: 1000 # random calibrate/evaluate splits for the held-out estimates
@@ -65,6 +70,13 @@ frozen: # tracked / on-disk artifacts the kit READS and never refits
   ood_model: outputs/ood/model.json # frozen OOD model (an untracked cache; rebuild: reproducibility.md)
   ood_thresholds: outputs/ood/thresholds.json
   w35_table: results/recalibration_cost/k_needed.csv # W3.5 reference-cohort guidance, or null
+
+volume_check: # does the range printed around a tumour volume hold on this site's cases?
+  enabled: true
+  fits: results/volume_interval/fits.json # frozen; fitted for model neurovision only, else skipped
+  level: 0.9 # promised coverage; 0.9 is the main level of the volume-interval protocol
+  fit: F3 # widest of the three adult sources, the fit the clinical tool's config names
+  max_factor: 3.0 # a local range whose upper end is over 3x its lower end says too little to print
 
 gate_pipeline: # model -> risk-gate pipeline id in risk_gate_fits
   neurovision: NV-ENT

@@ -254,3 +254,25 @@ def test_bad_arguments():
         recalibrate_site(cohort, guarantees=("x",), empty={"WT": "exclude"})
     with pytest.raises(ValueError, match="empty rule"):
         recalibrate_site(cohort, empty={})
+
+
+def test_overdraw_mean_by_hand_including_an_empty_mask():
+    # At the lowest threshold: case a draws 300 voxels, 100 of them right (over-draw 2/3); case b
+    # draws nothing (over-draw 0); ten more draw exactly the reference (0).
+    exact = [CaseLossCurve(f"x{i}", "WT", 100, GRID, (0,) * 5, (100,) * 5) for i in range(10)]
+    curves = [
+        CaseLossCurve("a", "WT", 100, GRID, (0,) * 5, (300,) * 5),
+        CaseLossCurve("b", "WT", 0, GRID, (0,) * 5, (0,) * 5),
+        *exact,
+    ]
+    df = recalibrate_site(
+        _cohort({"WT": curves}), alphas=(0.20,), guarantees=("crc",), empty={"WT": "exclude"}, **KW
+    )
+    assert df.iloc[0].overdraw_mean == pytest.approx((2 / 3) / 12)
+
+
+def test_overdraw_mean_is_nan_without_a_threshold():
+    df = recalibrate_site(
+        _cohort({"WT": _high_floor(12, 40)}), alphas=(0.05,), empty={"WT": "exclude"}, **KW
+    )
+    assert df.threshold.isna().all() and df.overdraw_mean.isna().all()

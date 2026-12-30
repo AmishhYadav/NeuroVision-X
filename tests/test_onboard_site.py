@@ -45,6 +45,17 @@ def _write_frozen(root: Path) -> dict[str, Path]:
     )
     (root / "ood").mkdir()
     _, _, ood_model, ood_cuts = _ood_files(root / "ood", caution_cut=1.0, refuse_cut=2.0)
+    volume = root / "volume_fits.json"
+    band = {"0.90": {"band": {"F3": {"q": 0.0, "level": 0.9, "n": 100}}}}
+    volume.write_text(
+        json.dumps(
+            {
+                "model": "neurovision",
+                "thresholds": {"small_mask": 0.9, "large_mask": 0.1},
+                "fits": {r: band for r in ("WT", "TC", "ET")},
+            }
+        )
+    )
     return {"conformal": conformal, "gate": gate, "ood_model": ood_model, "ood_cuts": ood_cuts}
 
 
@@ -74,6 +85,7 @@ def _cfg(tmp_path: Path, *extra: str) -> DictConfig:
         f"frozen.ood_model={f['ood_model']}",
         f"frozen.ood_thresholds={f['ood_cuts']}",
         "frozen.w35_table=null",
+        f"volume_check.fits={tmp_path / 'frozen' / 'volume_fits.json'}",
         "alphas=[0.1]",
         "betas=[0.1]",
         "n_splits=5",
@@ -86,7 +98,7 @@ def _cfg(tmp_path: Path, *extra: str) -> DictConfig:
 
 def test_full_run_writes_all_outputs(tmp_path: Path) -> None:
     paths = ob.run(_cfg(tmp_path))
-    assert set(paths) == OUTPUT_FILES
+    assert set(paths) == OUTPUT_FILES | {"volume_check"}
     assert all(p.is_file() for p in paths.values())
     bundle = json.loads(paths["thresholds"].read_text())
     prov = bundle["provenance"]
@@ -99,7 +111,10 @@ def test_full_run_writes_all_outputs(tmp_path: Path) -> None:
         "M2_frozen_bound",
         "M3_recalibrate",
         "M4_site_gate",
+        "volume_check",
     }
+    assert "volume_interval_fits" in prov["frozen_hashes"]
+    assert set(bundle["volume_interval"]) == {"WT", "TC", "ET"}
     assert not (tmp_path / "out" / ".hydra").exists()
 
 
@@ -110,7 +125,7 @@ def test_refuses_nonempty_out_dir_then_overwrite_succeeds(tmp_path: Path) -> Non
         ob.run(_cfg(tmp_path))
     assert not (tmp_path / "cache").exists()  # refused before any computation
     paths = ob.run(_cfg(tmp_path, "overwrite=true"))
-    assert set(paths) == OUTPUT_FILES
+    assert set(paths) == OUTPUT_FILES | {"volume_check"}
 
 
 def test_dry_run_writes_nothing(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
@@ -144,3 +159,30 @@ def test_real_yaml_composes() -> None:
     assert cfg.annotation_minutes_per_case == 60.0
     assert (ob._REPO_ROOT / cfg.frozen.w35_table).is_file()
     assert (ob._REPO_ROOT / cfg.frozen.conformal_fits.neurovision).is_file()
+
+
+def test_voxel_volume_is_the_product_of_the_spacing(tmp_path: Path) -> None:
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "meta.json").write_text(json.dumps({"spacing": [0.5, 2.0, 3.0]}))
+    assert ob._voxel_volumes(tmp_path, ("a",)) == {"a": 3.0}
+    (tmp_path / "a" / "meta.json").write_text(json.dumps({}))
+    with pytest.raises(ValueError, match="spacing"):
+        ob._voxel_volumes(tmp_path, ("a",))
+
+
+@pytest.mark.parametrize("extra", ["volume_check.enabled=false", "other_model"])
+def test_volume_check_is_skipped_with_a_reason(
+    tmp_path: Path, extra: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    cfg = _cfg(tmp_path)
+    if extra == "other_model":
+        fits = tmp_path / "frozen" / "volume_fits.json"
+        data = json.loads(fits.read_text())
+        fits.write_text(json.dumps({**data, "model": "another"}))
+    else:
+        cfg = _cfg(tmp_path, extra)
+    with caplog.at_level("INFO"):
+        paths = ob.run(cfg)
+    assert set(paths) == OUTPUT_FILES
+    assert "volume check skipped" in caplog.text
+    assert "## 5." not in paths["report"].read_text()

@@ -18,7 +18,7 @@ For every region x alpha x guarantee this module returns one row answering five 
 (c) HONEST ESTIMATE: fitting and scoring on the same cases flatters the fit, so `n_splits` random
     splits calibrate on one part of the site's cases and read the risk on the rest. Fit and
     evaluation never share a case.
-(d) MASK COST at the recommended threshold: precision, Dice, mask size.
+(d) MASK COST at the recommended threshold: precision, Dice, mask size, over-draw.
 (e) MORE CASES: the k at which the W3.5 reference cohorts were restored, and annotation hours.
 
 ## UNRESTORABLE vs NEEDS_MORE_CASES (kit v2 verdict rule, "v2-floor-ci")
@@ -214,10 +214,11 @@ def recalibrate_site(
         CRC `(n R + 1)/(n + 1)` or
         RCPS UCB); `heldout_risk, heldout_mcse, restoration_class, feasible_rate, n_feasible,
         n_splits, k_calibration` (honest estimate); `precision_median, dice_median,
-        volume_ratio_median, inflation_vs_0.5_median, dice_median_at_0.5` (mask cost, in-sample on
-        the `k` cases); `reference_k_min, reference_k_max, reference_cohorts, hours_k_needed,
-        reference_hours_min, reference_hours_max` (more cases). `verdict` is one of
-        UNRESTORABLE, NEEDS_MORE_CASES, FEASIBLE (see the module docstring).
+        volume_ratio_median, inflation_vs_0.5_median, dice_median_at_0.5, overdraw_mean` (mask
+        cost, in-sample on the `k` cases; `overdraw_mean` is the mean share of the mask that lies
+        outside the reference, 0 for an empty mask); `reference_k_min, reference_k_max,
+        reference_cohorts, hours_k_needed, reference_hours_min, reference_hours_max` (more cases).
+        `verdict` is one of UNRESTORABLE, NEEDS_MORE_CASES, FEASIBLE (see the module docstring).
 
     Raises:
         ValueError: Unknown guarantee, bad `calib_frac`/`n_splits`, or a region lacking an
@@ -406,7 +407,7 @@ def _honest_estimate(
 
 
 def _mask_cost(curves: Sequence[CaseLossCurve], threshold: float | None) -> dict[str, float]:
-    """Median precision, Dice and size of the mask at the recommended threshold (in-sample)."""
+    """Median precision, Dice and size, and mean over-draw, at the recommended threshold."""
     nan = float("nan")
     keys = (
         "precision_median",
@@ -414,6 +415,7 @@ def _mask_cost(curves: Sequence[CaseLossCurve], threshold: float | None) -> dict
         "volume_ratio_median",
         "inflation_vs_0.5_median",
         "dice_median_at_0.5",
+        "overdraw_mean",
     )
     if threshold is None:
         return {key: nan for key in keys}
@@ -427,7 +429,20 @@ def _mask_cost(curves: Sequence[CaseLossCurve], threshold: float | None) -> dict
         "volume_ratio_median": _median(quality["volume_ratio"]),
         "inflation_vs_0.5_median": _median(inflation),
         "dice_median_at_0.5": _median(mask_quality(curves, _REFERENCE_THRESHOLD)["dice"]),
+        "overdraw_mean": _overdraw_mean(curves, threshold),
     }
+
+
+def _overdraw_mean(curves: Sequence[CaseLossCurve], threshold: float) -> float:
+    """Mean over cases of the share of mask voxels that lie outside the reference."""
+    shares = []
+    for curve in curves:
+        i = _idx(curve, threshold)
+        mask = curve.mask_voxels[i]
+        true_positive = curve.gt_voxels - curve.fn_voxels[i]
+        # An empty mask draws nothing wrong.
+        shares.append((mask - true_positive) / mask if mask > 0 else 0.0)
+    return float(np.mean(shares))
 
 
 def _idx(curve: CaseLossCurve, threshold: float) -> int:

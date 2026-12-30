@@ -1,12 +1,13 @@
 """Hydra entry point: the one-command site onboarding kit (capstone spec M6).
 
-Runs the five onboarding library steps in order on one site's labelled cases and saved logits:
+Runs the onboarding library steps in order on one site's labelled cases and saved logits:
   M1 load_site_cohort     validate the cases and build the per-case loss curves;
   M2 ood_check +          does the site look like BraTS val, and does the frozen conformal bound
      frozen_bound_check   hold on it (nothing is fitted);
   M3 recalibrate_site     what threshold would the site's own cases give, and what would it cost;
   M4 site_gate            a refusal gate fitted on the site, against the shipped gate;
-  M5 write_site_report    the one-page Markdown report, site_thresholds.json and four CSVs.
+     volume_check         does the printed volume's range hold here, or a locally fitted one;
+  M5 write_site_report    the one-page Markdown report, site_thresholds.json and the CSVs.
 
 Inference is a separate earlier step (scripts/evaluate.py save_logits=true); this script only reads
 the logits. It refuses a non-empty `out_dir` unless `overwrite=true`, and `dry_run=true` only logs
@@ -19,7 +20,9 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import json
 import logging
+import math
 import subprocess
 import time
 from pathlib import Path
@@ -33,6 +36,7 @@ from neurovision.onboarding.shift_check import frozen_bound_check, ood_check
 from neurovision.onboarding.site_cohort import load_site_cohort
 from neurovision.onboarding.site_gate import site_gate
 from neurovision.onboarding.site_report import write_site_report
+from neurovision.onboarding.volume_check import volume_check
 from neurovision.utils.logging import setup_logging
 from neurovision.utils.seed import set_seed
 
@@ -73,6 +77,42 @@ def _git_head() -> str | None:
         return None
 
 
+def _volume_fits(cfg: DictConfig) -> Path | None:
+    """The volume-interval fits this run will use, or None (with the reason logged).
+
+    A missing file is returned as is, so it fails the run like any other missing frozen file.
+    """
+    block = cfg.get("volume_check")
+    if block is None or not block.enabled:
+        logger.info("volume check skipped: volume_check is disabled")
+        return None
+    path = _resolve(block.fits)
+    if not path.is_file():
+        return path
+    fitted_on = json.loads(path.read_text(encoding="utf-8")).get("model")
+    if fitted_on != str(cfg.model_name):
+        logger.info(
+            "volume check skipped: the fits in %s are for model %r, not %r",
+            path,
+            fitted_on,
+            str(cfg.model_name),
+        )
+        return None
+    return path
+
+
+def _voxel_volumes(prep: Path, case_ids: tuple[str, ...]) -> dict[str, float]:
+    """case id -> volume of one voxel in mm3, from the `spacing` in its `meta.json`."""
+    volumes = {}
+    for case_id in case_ids:
+        meta = json.loads((prep / case_id / "meta.json").read_text(encoding="utf-8"))
+        spacing = meta.get("spacing")
+        if spacing is None or len(spacing) != 3 or not all(float(s) > 0 for s in spacing):
+            raise ValueError(f"{case_id}: meta.json needs 3 positive 'spacing' values in mm.")
+        volumes[case_id] = math.prod(float(s) for s in spacing)
+    return volumes
+
+
 def _frozen_paths(cfg: DictConfig) -> dict[str, Path]:
     """Name -> path of every frozen file this run reads (after checking the model is known).
 
@@ -95,6 +135,9 @@ def _frozen_paths(cfg: DictConfig) -> dict[str, Path]:
     }
     if cfg.frozen.get("w35_table") is not None:
         paths["w35_table"] = _resolve(cfg.frozen.w35_table)
+    volume_fits = _volume_fits(cfg)
+    if volume_fits is not None:
+        paths["volume_interval_fits"] = volume_fits
     return paths
 
 
@@ -121,7 +164,7 @@ def _refuse_nonempty(out_dir: Path) -> None:
 
 
 def run(cfg: DictConfig) -> dict[str, Path]:
-    """Runs the onboarding kit (M1 to M5) and writes the report files.
+    """Runs the onboarding kit and writes the report files.
 
     Args:
         cfg: Config composed from `configs/onboarding/default.yaml`.
@@ -224,6 +267,23 @@ def run(cfg: DictConfig) -> dict[str, Path]:
         ),
     )
 
+    volume = None
+    if "volume_interval_fits" in frozen:
+        volume = timed(
+            "volume_check",
+            lambda: volume_check(
+                cohort,
+                _voxel_volumes(prep, cohort.case_ids),
+                frozen["volume_interval_fits"],
+                level=float(cfg.volume_check.level),
+                fit_name=str(cfg.volume_check.fit),
+                n_splits=int(cfg.n_splits),
+                calib_frac=float(cfg.calib_frac),
+                seed=int(cfg.seed),
+                max_factor=float(cfg.volume_check.max_factor),
+            ),
+        )
+
     provenance = {
         "git_sha": _git_head(),
         "utc_time": dt.datetime.now(dt.UTC).isoformat(),
@@ -244,6 +304,9 @@ def run(cfg: DictConfig) -> dict[str, Path]:
             provenance=provenance,
             overwrite=bool(cfg.overwrite),
             install_guarantee=str(cfg.install_guarantee),
+            min_mask_dice=float(cfg.min_mask_dice),
+            volume_ratio_range=tuple(float(v) for v in cfg.volume_ratio_range),
+            volume=volume,
         ),
     )
 

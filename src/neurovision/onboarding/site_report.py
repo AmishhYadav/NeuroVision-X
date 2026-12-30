@@ -1,12 +1,14 @@
 """M5 of the site onboarding kit: the one-page report a site reads, plus files a tool can read.
 
-Everything printed here comes from the result tables of M1-M4. Sentences are built by small pure
-functions from those tables, so no number is ever typed by hand. The report is Markdown only.
+Everything printed here comes from the result tables of M1-M4 and the volume-range check. Sentences
+are built by small pure functions from those tables, so no number is ever typed by hand. The report
+is Markdown only.
 
 Outputs (all in `out_dir`):
-    site_report.md        the one page (summary, four numbered sections, limitations, provenance)
-    site_thresholds.json  thresholds and gate lambda to install, plus provenance
+    site_report.md        the one page (summary, numbered sections, limitations, provenance)
+    site_thresholds.json  thresholds and gate lambda to install, the volume-range advice, provenance
     frozen_bound.csv, recalibration.csv, gate.csv, ood_cases.csv   the four input tables
+    volume_check.csv      the fifth table, only when the volume range was checked
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ import pandas as pd
 from neurovision.onboarding.recalibrate import UNRESTORABLE_MESSAGE
 from neurovision.onboarding.shift_check import OODCheck
 from neurovision.onboarding.site_cohort import SiteCohort
+from neurovision.onboarding.volume_check import USE_LOCAL
 
 logger = logging.getLogger(__name__)
 
@@ -31,10 +34,15 @@ __all__ = ["write_site_report"]
 
 _DASH = "—"
 _BORDERLINE_FOOTNOTE = (
-    "† fitted on all k cases it meets α; refitted on half the cases it does not reliably "
-    "— treat as borderline."
+    "† fitted on all k cases it meets α, but refitted on half the cases it does not reliably, "
+    "so treat as borderline."
 )
 _GUARANTEES = ("crc", "rcps")
+_HELD_BACK = "ruins the mask"
+_VOLUME_NOTE = (
+    "The shipped range was fitted on scans before treatment and only on preprocessed images, so "
+    "it does not cover what a DICOM front end loses."
+)
 _LIMITATIONS = (
     "With k cases the intervals are wide; read them, not just the point estimates.",
     "Cross-fit estimates are retrospective, not prospective validation.",
@@ -50,6 +58,7 @@ _FILES = {
     "gate": "gate.csv",
     "ood_cases": "ood_cases.csv",
 }
+_VOLUME_FILE = "volume_check.csv"
 
 
 # ----------------------------------------------------------------------------- formatting
@@ -185,31 +194,93 @@ def _delta_from(provenance: Mapping[str, Any]) -> float | None:
     return None if _is_missing(value) else float(value)
 
 
-def _is_install(recal: pd.DataFrame, install_guarantee: str) -> pd.Series:
-    """Rows a site should install: the chosen guarantee AND a FEASIBLE verdict."""
-    guarantee = recal["guarantee"].astype(str).str.lower()
-    return (guarantee == install_guarantee) & (recal["verdict"] == "FEASIBLE")
+def _install_rows(
+    recal: pd.DataFrame,
+    install_guarantee: str,
+    min_mask_dice: float,
+    volume_ratio_range: tuple[float, float],
+) -> tuple[pd.Series, pd.Series]:
+    """Which rows a site should install, and which it must not although the bound holds.
+
+    A bound on MISSED tumour can be met by drawing nearly everything, so a FEASIBLE row is only
+    installed when its mask is still usable. A missing Dice or volume ratio counts as not usable.
+
+    Returns:
+        `(install, held_back)`, boolean, aligned with `recal`. Both are False for rows that are
+        not of the install guarantee or not FEASIBLE.
+    """
+    candidate = (recal["guarantee"].astype(str).str.lower() == install_guarantee) & (
+        recal["verdict"] == "FEASIBLE"
+    )
+    low, high = volume_ratio_range
+    usable = (recal["dice_median"] >= min_mask_dice) & recal["volume_ratio_median"].between(
+        low, high
+    )  # NaN compares False; `between` includes both ends
+    return candidate & usable, candidate & ~usable
 
 
-def _install_sentence(recal: pd.DataFrame, install_guarantee: str, delta: float | None) -> str:
-    """Says plainly which rows to install (or that there are none yet)."""
+def _row_quality(row: Any) -> str:
+    """`WT/0.20 (Dice 0.90, volume x0.99)` for one recalibration row."""
+    return (
+        f"{row.region}/{_num(row.alpha, 2)} (Dice {_num(row.dice_median, 2)}, "
+        f"volume x{_num(row.volume_ratio_median, 2)})"
+    )
+
+
+def _held_back_sentence(
+    rows: pd.DataFrame, min_mask_dice: float, volume_ratio_range: tuple[float, float]
+) -> str:
+    """One sentence naming the rows whose bound holds only with an unusable mask, and why."""
+    low, high = volume_ratio_range
+    groups: dict[str, list[str]] = {}
+    for r in rows.itertuples(index=False):
+        if _is_missing(r.dice_median) or _is_missing(r.volume_ratio_median):
+            reason = "has no measurable quality"
+        elif r.volume_ratio_median > high:
+            reason = "draws far too much"
+        elif r.volume_ratio_median < low:
+            reason = "draws far too little"
+        else:  # size is fine, so it was the Dice that failed
+            reason = f"overlaps the reference too poorly (Dice below {_num(min_mask_dice, 2)})"
+        groups.setdefault(reason, []).append(_row_quality(r))
+    parts = "; ".join(f"the mask {why} at {', '.join(cells)}" for why, cells in groups.items())
+    return f" Do not install these, because the bound holds there only while {parts}."
+
+
+def _install_sentence(
+    recal: pd.DataFrame,
+    install_guarantee: str,
+    delta: float | None,
+    min_mask_dice: float,
+    volume_ratio_range: tuple[float, float],
+) -> str:
+    """Says plainly which rows to install (or that there are none yet), and which to hold back."""
     name = install_guarantee.upper()
     candidates = recal[recal["guarantee"].astype(str).str.lower() == install_guarantee]
-    chosen = recal[_is_install(recal, install_guarantee)]
-    if chosen.empty:
+    install, held = _install_rows(recal, install_guarantee, min_mask_dice, volume_ratio_range)
+    held_text = (
+        _held_back_sentence(recal[held], min_mask_dice, volume_ratio_range) if held.any() else ""
+    )
+    if not install.any():
+        if held.any():  # more cases would not repair a mask that is too large
+            return f" No threshold to install: no FEASIBLE {name} row gives a usable mask." + (
+                held_text
+            )
         return (
             f" No threshold to install yet: no {name} row is FEASIBLE. "
             "See the k needed column for how many cases each row needs."
         )
-    cells = ", ".join(f"{r.region}/{_num(r.alpha, 2)}" for r in chosen.itertuples(index=False))
+    cells = "; ".join(_row_quality(r) for r in recal[install].itertuples(index=False))
     promise = (
         f"at most a {_num(delta, 2)}-chance"
         if delta is not None
         else "a small, bounded chance"  # delta unknown: do not invent a number
     )
     return (
-        f" Install the {name} thresholds marked FEASIBLE: {len(chosen)} of {len(candidates)} "
-        f"({cells}). They promise, for this site, {promise} that the miss rate exceeds alpha."
+        f" Install the {name} thresholds marked yes in section 3: {int(install.sum())} of "
+        f"{len(candidates)}: {cells}. They promise, for this site, {promise} that the miss rate "
+        "exceeds alpha."
+        + held_text
         + (
             " CRC rows are for reference: CRC promises the miss rate only on average over many "
             "recalibrations, and with few cases its threshold can be optimistic."
@@ -219,22 +290,33 @@ def _install_sentence(recal: pd.DataFrame, install_guarantee: str, delta: float 
     )
 
 
-def _q3_sentence(recal: pd.DataFrame, install_guarantee: str, delta: float | None) -> str:
+def _q3_sentence(
+    recal: pd.DataFrame,
+    install_guarantee: str,
+    delta: float | None,
+    min_mask_dice: float,
+    volume_ratio_range: tuple[float, float],
+) -> str:
     """Q3: can recalibration restore it, and at what cost?"""
     counts = recal["verdict"].value_counts()
     tally = ", ".join(f"{n} {v}" for v, n in counts.items())
     sentence = f"Q3 Can recalibration restore it? Of {len(recal)} cells: {tally}."
-    feasible = recal[recal["verdict"] == "FEASIBLE"]
-    if not feasible.empty:
-        sentence += (
-            f" Where feasible, the median mask Dice at the recommended threshold is "
-            f"{_num(feasible['dice_median'].median(skipna=True), 2)} and the median volume ratio "
-            f"is {_num(feasible['volume_ratio_median'].median(skipna=True), 2)}."
-        )
     needs = recal[recal["verdict"] == "NEEDS_MORE_CASES"]["k_needed"].dropna()
     if not needs.empty:
         sentence += f" Cells needing more cases need up to {_count(needs.max())}."
-    return sentence + _install_sentence(recal, install_guarantee, delta)
+    return sentence + _install_sentence(
+        recal, install_guarantee, delta, min_mask_dice, volume_ratio_range
+    )
+
+
+def _q5_sentence(volume: pd.DataFrame) -> str:
+    """Q5: can a printed volume be trusted here? One clause per region."""
+    parts = [
+        f"{r.region}: the shipped {_num(100 * r.level, 0)}% range covered {r.shipped_covered} of "
+        f"{r.k} cases ({r.shipped_verdict}), so {r.advice}."
+        for r in volume.itertuples(index=False)
+    ]
+    return "Q5 Can a printed volume be trusted here? " + " ".join(parts)
 
 
 def _q4_sentence(gate: pd.DataFrame) -> str:
@@ -250,10 +332,16 @@ def _summary_lines(
     gate: pd.DataFrame,
     install_guarantee: str,
     delta: float | None,
+    min_mask_dice: float,
+    volume_ratio_range: tuple[float, float],
+    volume: pd.DataFrame | None,
 ) -> list[str]:
     """The Summary bullets, plus the verbatim UNRESTORABLE message when any cell needs it."""
     lines = [f"- {f(x)}" for f, x in ((_q1_sentence, ood), (_q2_sentence, frozen))]
-    lines += [f"- {_q3_sentence(recal, install_guarantee, delta)}", f"- {_q4_sentence(gate)}"]
+    q3 = _q3_sentence(recal, install_guarantee, delta, min_mask_dice, volume_ratio_range)
+    lines += [f"- {q3}", f"- {_q4_sentence(gate)}"]
+    if volume is not None:
+        lines.append(f"- {_q5_sentence(volume)}")
     if (recal["verdict"] == "UNRESTORABLE").any():
         regions = sorted(set(recal.loc[recal["verdict"] == "UNRESTORABLE", "region"]))
         lines.append(f"- UNRESTORABLE ({', '.join(regions)}): {UNRESTORABLE_MESSAGE}")
@@ -326,13 +414,18 @@ def _floor_range(row: Mapping[str, Any]) -> str:
     return f"{_num(lo)}–{_num(hi)}"
 
 
-def _recal_section(recal: pd.DataFrame, install_guarantee: str) -> str:
+def _recal_section(
+    recal: pd.DataFrame,
+    install_guarantee: str,
+    min_mask_dice: float,
+    volume_ratio_range: tuple[float, float],
+) -> str:
     show_hours = _has_values(recal, "hours_k_needed")
     show_ref = _has_values(recal, "reference_k_min")
     show_ref_hours = _has_values(recal, "reference_hours_min")
     headers = [
         "Region", "α", "Guarantee", "Install", "Threshold", "Floor range", "Verdict", "k needed",
-        "Held-out risk ± MCSE", "Restoration", "Dice", "Volume ratio",
+        "Held-out risk ± MCSE", "Restoration", "Dice", "Volume ratio", "Over-draw",
     ]  # fmt: skip
     if show_hours:
         headers.append("Hours (k needed)")
@@ -345,15 +438,15 @@ def _recal_section(recal: pd.DataFrame, install_guarantee: str) -> str:
     # Install-guarantee rows first; sort_values(kind="stable") keeps the original order otherwise.
     flags = _is_install_guarantee(recal, install_guarantee)
     ordered = recal.assign(_first=~flags).sort_values("_first", kind="stable")
-    installs = _is_install(ordered, install_guarantee)
-    for r, installable in zip(ordered.to_dict("records"), installs):
+    installs, held = _install_rows(ordered, install_guarantee, min_mask_dice, volume_ratio_range)
+    for r, installable, held_back in zip(ordered.to_dict("records"), installs, held):
         borderline = r["verdict"] == "FEASIBLE" and r["restoration_class"] != "RESTORED"
         footnote = footnote or borderline
         row = [
             _text(r["region"]),
             _num(r["alpha"], 2),
             str(r["guarantee"]).upper(),
-            "yes" if installable else "no",
+            "yes" if installable else f"no: {_HELD_BACK}" if held_back else "no",
             _num(r["threshold"]),
             _floor_range(r),
             _text(r["verdict"]),
@@ -362,6 +455,7 @@ def _recal_section(recal: pd.DataFrame, install_guarantee: str) -> str:
             _text(r["restoration_class"]) + (" †" if borderline else ""),
             _num(r["dice_median"]),
             _num(r["volume_ratio_median"]),
+            _num(r.get("overdraw_mean")),
         ]
         if show_hours:
             row.append(_num(r["hours_k_needed"], 1))
@@ -403,6 +497,29 @@ def _gate_section(gate: pd.DataFrame) -> str:
             ]
         )
     return _md_table(headers, rows)
+
+
+def _volume_section(volume: pd.DataFrame) -> str:
+    headers = [
+        "Region", "Shipped range covers", "95% CI", "Verdict", "Misses: too small / too large",
+        "Upper/lower factor", "Local factor", "Held-out share of the local range", "Advice",
+    ]  # fmt: skip
+    rows = [
+        [
+            _text(r.region),
+            f"{_num(r.shipped_share)} ({r.shipped_covered} of {r.k})",
+            _interval(r.shipped_ci_lo, r.shipped_ci_hi),
+            _text(r.shipped_verdict),
+            # "Too small": the reference lies above the range, the tool measured too little.
+            f"{r.n_reference_above} / {r.n_reference_below}",
+            _num(r.shipped_factor, 2),
+            _num(r.local_factor, 2),
+            _pm(r.local_heldout_share, r.local_heldout_mcse),
+            _text(r.advice),
+        ]
+        for r in volume.itertuples(index=False)
+    ]
+    return _md_table(headers, rows) + f"\n\n{_VOLUME_NOTE}"
 
 
 def _frozen_hashes(
@@ -460,17 +577,32 @@ def _render_report(
     gate: pd.DataFrame,
     provenance: Mapping[str, Any],
     install_guarantee: str,
+    min_mask_dice: float,
+    volume_ratio_range: tuple[float, float],
+    volume: pd.DataFrame | None,
 ) -> str:
     """Assembles the Markdown page in its fixed section order."""
     delta = _delta_from(provenance)
+    summary = _summary_lines(
+        ood,
+        frozen,
+        recal,
+        gate,
+        install_guarantee,
+        delta,
+        min_mask_dice,
+        volume_ratio_range,
+        volume,
+    )
     sections = [
         f"# Site onboarding report: {site_name}",
-        "## Summary\n\n"
-        + "\n".join(_summary_lines(ood, frozen, recal, gate, install_guarantee, delta)),
+        "## Summary\n\n" + "\n".join(summary),
         "## 1. Shift check\n\n" + _ood_section(ood),
         "## 2. Shipped bound\n\n" + _bound_section(frozen),
-        "## 3. Recalibration\n\n" + _recal_section(recal, install_guarantee),
+        "## 3. Recalibration\n\n"
+        + _recal_section(recal, install_guarantee, min_mask_dice, volume_ratio_range),
         "## 4. Refusal gate\n\n" + _gate_section(gate),
+        *([] if volume is None else ["## 5. Volume range\n\n" + _volume_section(volume)]),
         "## Limitations\n\n" + "\n".join(f"- {t}" for t in _limitations(install_guarantee)),
         "## Provenance\n\n" + _provenance_section(site_name, cohort, ood, provenance),
     ]
@@ -493,13 +625,17 @@ def _build_thresholds(
     gate: pd.DataFrame,
     provenance: Mapping[str, Any],
     install_guarantee: str,
+    min_mask_dice: float,
+    volume_ratio_range: tuple[float, float],
+    volume: pd.DataFrame | None,
 ) -> dict[str, Any]:
     """The machine-readable bundle. `threshold` is set only on rows to install (the install
-    guarantee AND FEASIBLE); the fitted value of every row is in `fitted_threshold_not_for_install`.
+    guarantee AND FEASIBLE AND a usable mask); the fitted value of every row is in
+    `fitted_threshold_not_for_install`.
     """
     rules = recal["verdict_rule"].dropna().unique() if "verdict_rule" in recal.columns else []
-    installs = _is_install(recal, install_guarantee).tolist()
-    return {
+    installs, held = _install_rows(recal, install_guarantee, min_mask_dice, volume_ratio_range)
+    bundle = {
         "site": site_name,
         "model": cohort.model,
         "install_guarantee": install_guarantee,
@@ -518,8 +654,9 @@ def _build_thresholds(
                 # Older recal frames have no floor columns; None keeps the schema stable.
                 "floor_lo": r.get("floor_lo"),
                 "floor_hi": r.get("floor_hi"),
+                **({"held_back": _HELD_BACK} if held_back else {}),
             }
-            for r, installable in zip(recal.to_dict("records"), installs)
+            for r, installable, held_back in zip(recal.to_dict("records"), installs, held)
         ],
         "gates": [
             {
@@ -544,6 +681,18 @@ def _build_thresholds(
             },
         },
     }
+    if volume is not None:
+        bundle["volume_interval"] = {
+            r["region"]: {
+                "advice": r["advice"],
+                "level": r["level"],
+                # A number to use only when the advice says so.
+                "local_q": r["local_q"] if r["advice"] == USE_LOCAL else None,
+                "k": r["k"],
+            }
+            for r in volume.to_dict("records")
+        }
+    return bundle
 
 
 # ----------------------------------------------------------------------------- entry point
@@ -561,6 +710,9 @@ def write_site_report(
     provenance: Mapping[str, Any],
     overwrite: bool = False,
     install_guarantee: str = "rcps",
+    min_mask_dice: float = 0.70,
+    volume_ratio_range: tuple[float, float] = (0.75, 1.25),
+    volume: pd.DataFrame | None = None,
 ) -> dict[str, Path]:
     """Writes the Markdown report, the JSON bundle and the four input tables as CSV.
 
@@ -577,10 +729,15 @@ def write_site_report(
         overwrite: Replace existing output files instead of raising.
         install_guarantee: `"rcps"` (default) or `"crc"`: the guarantee whose FEASIBLE rows a
             site should install. Other rows stay in the report for reference.
+        min_mask_dice: A FEASIBLE row is installed only if the median Dice of its mask is at
+            least this.
+        volume_ratio_range: ... and its median mask/reference volume ratio lies in this range
+            (both ends included).
+        volume: `volume_check` table, or None to leave section 5, Q5, the CSV and the JSON key out.
 
     Returns:
-        Keys `report`, `thresholds`, `frozen_bound`, `recalibration`, `gate`, `ood_cases`
-        mapped to the written paths.
+        Keys `report`, `thresholds`, `frozen_bound`, `recalibration`, `gate`, `ood_cases` (and
+        `volume_check` when `volume` is given) mapped to the written paths.
 
     Raises:
         ValueError: `install_guarantee` is not "crc" or "rcps".
@@ -592,6 +749,8 @@ def write_site_report(
         )
     out_dir = Path(out_dir)
     paths = {key: out_dir / name for key, name in _FILES.items()}
+    if volume is not None:
+        paths["volume_check"] = out_dir / _VOLUME_FILE
     existing = [p for p in paths.values() if p.exists()]
     if existing and not overwrite:
         raise FileExistsError(
@@ -599,18 +758,21 @@ def write_site_report(
         )
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    rule = (install_guarantee, min_mask_dice, volume_ratio_range, volume)
     paths["report"].write_text(
-        _render_report(site_name, cohort, ood, frozen, recal, gate, provenance, install_guarantee),
+        _render_report(site_name, cohort, ood, frozen, recal, gate, provenance, *rule),
         encoding="utf-8",
     )
     # allow_nan=False makes any NaN that slipped past `_jsonable` an error instead of invalid JSON.
-    bundle = _jsonable(
-        _build_thresholds(site_name, cohort, ood, recal, gate, provenance, install_guarantee)
-    )
+    bundle = _jsonable(_build_thresholds(site_name, cohort, ood, recal, gate, provenance, *rule))
     paths["thresholds"].write_text(json.dumps(bundle, indent=2, allow_nan=False), encoding="utf-8")
     frozen.to_csv(paths["frozen_bound"], index=False)
     recal.to_csv(paths["recalibration"], index=False)
     gate.to_csv(paths["gate"], index=False)
     ood.table.to_csv(paths["ood_cases"], index=False)
+    if volume is not None:
+        volume.to_csv(paths["volume_check"], index=False)
+    else:  # a table from an earlier run would no longer belong to this report
+        (out_dir / _VOLUME_FILE).unlink(missing_ok=True)
     logger.info("site report written to %s", out_dir)
     return paths
