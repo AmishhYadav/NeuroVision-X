@@ -87,3 +87,7 @@ A prediction that fails is reported as failed.
 
 BraTS patients, so the brains and tumours are like the training data; only the processing is real. The benchmark brain
 mask is itself automatic with manual correction. The studies come from one collection (RSNA-MICCAI 2021).
+
+**Noted on 2026-12-31, 01:12 IST, before any candidate mask had been scored:** one pass no longer costs four minutes on the
+author's Mac but 8 seconds, because the network's 3D convolutions are now computed in slabs (bit-identical output). The
+rule for the choice stays as written above, although its reason, saving passes, has become weak.

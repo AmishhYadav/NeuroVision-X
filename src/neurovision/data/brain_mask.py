@@ -87,12 +87,19 @@ def _load_hd_bet(device: str) -> tuple[Any, Any, Any]:
 
     from brainles_hd_bet import run as hd
 
+    from neurovision.inference.slab_conv import use_slab_convolutions
+
     spec = importlib.util.spec_from_file_location("cf", Path(hd.__file__).parent / "config.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     cf = module.config()
     net, _ = cf.get_network(cf.val_use_train_mode, None)
-    return cf, (net.cpu() if device == "cpu" else net.cuda(0)), ("cpu" if device == "cpu" else 0)
+    if device == "cpu":
+        # The whole head goes through the network at once. In slabs that takes 8 seconds and 3 GiB
+        # on an M4, without them about 4 minutes of swapping; the output is bit-identical.
+        use_slab_convolutions(net)
+        return cf, net.cpu(), "cpu"
+    return cf, net.cuda(0), 0
 
 
 def _mask_on_file_grid(segmentation: np.ndarray, properties: dict[str, Any]) -> np.ndarray:
