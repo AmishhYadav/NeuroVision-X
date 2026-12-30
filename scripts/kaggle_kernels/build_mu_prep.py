@@ -46,7 +46,8 @@ plans = json.loads(hits[0].read_text()); plans["dataset_name"] = D
 shutil.copyfile(Path("/tmp/nnUNet_raw") / D / "dataset.json", dst / "dataset.json")
 t0 = time.time()
 r = subprocess.run(
-    ["nnUNetv2_preprocess", "-d", "902", "-plans_name", "nnUNetPlans", "-c", "3d_fullres", "-np", "4"],
+    ["nnUNetv2_preprocess", "-d", "902", "-plans_name", "nnUNetPlans", "-c", "3d_fullres",
+     "-np", "4"],
     env=dict(os.environ), capture_output=True, text=True)
 print(r.stdout[-2500:]); print(r.stderr[-2500:])
 print("preprocess rc", r.returncode, f"{(time.time()-t0)/60:.1f} min")

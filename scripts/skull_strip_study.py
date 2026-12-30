@@ -7,12 +7,13 @@ the same registered volumes and measures how much of the reference tumour each b
 Protocol: docs/research_docs/protocols/skull_strip_protocol.md (binding; candidates, choice rule
 and measures are fixed there).
 
-Three stages, because they need different machines:
+Four stages, because they need different machines:
 
   register  CPU, .venv-clinical. DICOM -> the tool's own ingest and registration, WITHOUT the skull-
             stripping step -> four registered volumes per study. Also carries the reference
             tumour and the benchmark brain into the tool's frame.
   masks     GPU. Runs the HD-BET networks on those volumes and saves the seven candidate masks.
+  bridge    GPU. Checks on a few studies that the mask called "today" is HD-BET's own output.
   cases     CPU. For every candidate: apply its mask and write the study in the project's array
             format, exactly as the tool does after skull-stripping. scripts/severity_ladder.py with
             clean_only=true then scores each candidate with the deployed segmentation model.
@@ -369,8 +370,33 @@ def stage_masks(args: argparse.Namespace) -> int:
     return 0
 
 
+def stage_bridge(args: argparse.Namespace) -> int:
+    """Checks that today's mask (B1) is what HD-BET's own command writes, voxel for voxel.
+
+    The passes above call HD-BET's parts one by one. If that differed from the command the tool
+    runs, every comparison with "today" would be about something else.
+    """
+    from brainles_hd_bet.run import run_hd_bet
+
+    cases = sorted(p.stem for p in args.masks.glob("*.npz"))[: args.studies]
+    different = 0
+    for name in cases:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "bet.nii.gz"
+            source = args.registered / name / "t1ce.nii.gz"
+            device = "cpu" if args.device == "cpu" else 0
+            run_hd_bet(str(source), str(out), mode="fast", device=device, do_tta=False)
+            theirs = np.asarray(nib.load(str(out.with_name("bet_mask.nii.gz"))).dataobj) > 0
+        ours = load_masks(args.masks / f"{name}.npz")["B1"]
+        voxels = int((theirs != ours).sum())
+        different += voxels > 0
+        logger.info("%s: %d voxels differ", name, voxels)
+    print(f"NVX_BET_BRIDGE {'FAIL' if different or not cases else 'PASS'} studies={len(cases)}")
+    return 1 if different or not cases else 0
+
+
 # ---------------------------------------------------------------------------
-# Stage 3: one preprocessed case per study and candidate
+# Stage 4: one preprocessed case per study and candidate
 # ---------------------------------------------------------------------------
 
 
@@ -420,6 +446,7 @@ def _write_case_job(job: tuple[Path, Path, Path]) -> str:
 
 def stage_cases(args: argparse.Namespace) -> int:
     """Writes the seven preprocessed cohorts and one split file for all of them."""
+    ensure_dir(args.out)
     from concurrent.futures import ProcessPoolExecutor
 
     studies = sorted(p.parent for p in args.registered.glob(f"*/{_DONE}"))
@@ -456,6 +483,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     mask.add_argument("--out", type=Path, default=REPO_ROOT / "outputs/skull_strip/masks")
     mask.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
 
+    check = sub.add_parser("bridge", help="GPU: B1 must equal HD-BET's own output")
+    check.add_argument("--registered", type=Path, default=default_out)
+    check.add_argument("--masks", type=Path, default=REPO_ROOT / "outputs/skull_strip/masks")
+    check.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
+    check.add_argument("--studies", type=int, default=3)
+
     case = sub.add_parser("cases", help="CPU: one preprocessed cohort per candidate")
     case.add_argument("--registered", type=Path, default=default_out)
     case.add_argument("--masks", type=Path, default=REPO_ROOT / "outputs/skull_strip/masks")
@@ -468,10 +501,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Runs one stage."""
     args = parse_args(argv)
     setup_logging(level="INFO")
-    ensure_dir(args.out)
     # The tools installed next to Python (dcm2niix) must be found, as app/start.sh arranges.
     os.environ["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}"
-    stages = {"register": stage_register, "masks": stage_masks, "cases": stage_cases}
+    stages = {
+        "register": stage_register,
+        "masks": stage_masks,
+        "bridge": stage_bridge,
+        "cases": stage_cases,
+    }
     return stages[args.stage](args)
 
 

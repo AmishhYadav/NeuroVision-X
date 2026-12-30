@@ -128,3 +128,70 @@ def write_kernel(
         meta["machine_shape"] = "NvidiaTeslaT4"  # never the P100: this torch build cannot use it
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return out
+
+
+def checkpoints_cell(names: Sequence[str]) -> str:
+    """Cell that links the project's own checkpoints into the clone, each checked by hash.
+
+    Args:
+        names: Repo-relative checkpoint paths, as listed in docs/data_manifests/checkpoints.sha256.
+            The Kaggle dataset stores them flattened: `outputs/a/b.pt` becomes `a__b.pt`.
+    """
+    return f"""
+MAP = {{p.removeprefix("outputs/").replace("/", "__"): p for p in {list(names)!r}}}
+lines = (REPO / "docs/data_manifests/checkpoints.sha256").read_text().splitlines()
+want = {{p.strip(): h for h, p in (ln.split(None, 1) for ln in lines if ln.strip())}}
+found = {{p.name: p for p in Path("/kaggle/input").rglob("*.pt") if p.name in MAP}}
+assert set(found) == set(MAP), (sorted(found), sorted(MAP))
+for flat, rel in MAP.items():
+    h = hashlib.sha256()
+    with open(found[flat], "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 24), b""): h.update(chunk)
+    assert h.hexdigest() == want[rel], (rel, "SHA MISMATCH")
+    dst = REPO / rel; dst.parent.mkdir(parents=True, exist_ok=True); dst.symlink_to(found[flat])
+    print("checkpoint ok", rel)
+"""
+
+
+def cohort_cell(jobs: Sequence[dict], hours: float) -> str:
+    """Cell that scores cohorts with scripts/severity_ladder.py, uncorrupted images only.
+
+    Args:
+        jobs: One dict per run: `name` (output folder), `prep` (a Python expression giving the
+            preprocessed folder), `splits` (expression), `split`, `models`, and optionally
+            `bridge` (True: compare with the saved clean run of these cases) and `extra`
+            (more Hydra overrides).
+        hours: Budget per run; the script stops cleanly between chunks.
+    """
+    return f"""
+JOBS = {list(jobs)!r}
+for job in JOBS:
+    out = Path("/kaggle/working/scored") / job["name"]
+    o = "analysis.severity_ladder."
+    cmd = [sys.executable, str(REPO / "scripts/severity_ladder.py"), o + "clean_only=true",
+           o + "models_to_run=[" + ",".join(job["models"]) + "]", o + "max_hours={hours}",
+           f"{{o}}prep_dir={{eval(job['prep'])}}", f"{{o}}splits_path={{eval(job['splits'])}}",
+           o + "split=" + job["split"], f"{{o}}out_dir={{out}}",
+           o + "nnunet.model_search_root=/kaggle/input", o + "nnunet.work_dir=/tmp/nnunet_work",
+           "device=cuda", *job.get("extra", [])]
+    if not job.get("bridge"):
+        cmd += [f"{{o}}models.{{m}}.reference_metrics=null" for m in job["models"]]
+    print("RUN", job["name"], flush=True); t = time.time()
+    p = subprocess.Popen(cmd, env=ENV, cwd=REPO, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True, bufsize=1)
+    for line in p.stdout:
+        if "it/s]" not in line and "s/it]" not in line: print(line, end="", flush=True)
+    p.wait()
+    minutes = f"{{(time.time()-t)/60:.1f}} min"
+    print("NVX_COHORT", job["name"], "exit", p.returncode, minutes, flush=True)
+"""
+
+
+FINISH_CELL = """
+done = sorted(str(p.parent) for p in Path("/kaggle/working").rglob("DONE"))
+print("NVX_DONE_SHARDS", len(done)); [print("  ", d) for d in done]
+shutil.rmtree(REPO, ignore_errors=True)
+for p in Path("/kaggle/working").rglob("*.partial"): shutil.rmtree(p, ignore_errors=True)
+tot = sum(p.stat().st_size for p in Path("/kaggle/working").rglob("*") if p.is_file())
+print(f"output {tot/2**20:.1f} MB"); print(f"NVX_SESSION_END {(time.time()-T0)/3600:.2f} h")
+"""
