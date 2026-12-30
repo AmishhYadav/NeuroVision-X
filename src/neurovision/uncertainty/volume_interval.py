@@ -352,24 +352,38 @@ def widest_band(fits: Sequence[BandFit]) -> BandFit:
 def weighted_ratio_fit(
     pred: np.ndarray, ref: np.ndarray, groups: np.ndarray, level: float
 ) -> RatioFit:
-    """ "ratio" fit for data with several visits per patient: every patient weighs the same.
-
-    Visits of one patient are not independent, so a patient with ten scans must not count ten
-    times. With `K` patients, each of the `n_k` visits of patient `k` gets weight
-    `1 / ((K + 1) n_k)`. The remaining `1 / (K + 1)` stands for the new patient and is placed at
-    +inf (and at -inf for the lower side). With one visit per patient this equals `fit_ratio`.
+    """ "ratio" fit for data with several visits per patient (see `weighted_error_fit`).
 
     Args:
         pred: Predicted volumes in cm3, shape `(N,)`, one per visit.
         ref: Reference volumes, shape `(N,)`.
         groups: Patient id of each visit, shape `(N,)`.
         level: Promised coverage.
+    """
+    return weighted_error_fit(ratio_errors(pred, ref), groups, level)
+
+
+def weighted_error_fit(errors: np.ndarray, groups: np.ndarray, level: float) -> RatioFit:
+    """Two-sided limits of calibration errors when patients have several visits.
+
+    Every patient weighs the same. Visits of one patient are not independent, so a patient with ten scans must not count ten
+    times. With `K` patients, each of the `n_k` visits of patient `k` gets weight
+    `1 / ((K + 1) n_k)`. The remaining `1 / (K + 1)` stands for the new patient and is placed at
+    +inf (and at -inf for the lower side). With one visit per patient this equals `fit_ratio`.
+
+    The errors may be those of single volumes (`ratio_errors`) or of the change between two
+    visits (reference change minus predicted change, both on the log scale).
+
+    Args:
+        errors: One error per visit (or per pair of visits), shape `(N,)`.
+        groups: Patient id of each entry, shape `(N,)`.
+        level: Promised coverage.
 
     Returns:
         A `RatioFit` whose `n` is the number of PATIENTS.
     """
     a = _check_level(level)
-    errors = ratio_errors(pred, ref)
+    errors = np.asarray(errors, dtype=np.float64)
     ids = np.asarray(groups)
     if ids.shape != errors.shape:
         raise ValueError(f"groups has shape {ids.shape}, volumes have {errors.shape}")

@@ -92,3 +92,26 @@ repeatability.
 
 Protocol, then hashes and split, then preparation and checks, then training, then one scoring run. Kaggle T4, at most 28
 GPU-hours in a week, every session pinned to a commit and logged in `gpu_ledger.md`.
+
+## Details fixed on 2026-12-31, 00:20 IST, before any model output on these scans exists
+
+The data are prepared (594 visits, none excluded: 357 training, 117 calibration, 120 test; every file matches its hash)
+and the two GPU sessions are still waiting in Kaggle's queue. The text above left these points open.
+
+1. **Label check.** 1,963 of 1,972 label volumes equal the authors' own table. The nine others belong to three visits, all in
+   the training part (MU-0004-1, MU-0051-4, and the cavity only in MU-0041-1). They stay in; they cannot touch a score.
+2. **Empty regions**, common after surgery. Dice is 1 when reference and mask are both empty and 0 when only one is (the
+   project's rule). Miss rates use the published convention: an empty ET reference counts as no miss, a visit without WT
+   or TC is left out for that region.
+3. **One patient, one vote** in every average of all three parts, also for pairs of visits and for coverage.
+4. **Tests.** Two-sided p from the patient bootstrap, (1 + draws on the other side of zero) x 2 / 10,001, at most 1; Holm
+   over WT, TC, ET.
+5. **The gate** is read as if nobody had said that the patient was treated: only the predicted-Dice signal acts, at its
+   frozen cut-points. Predicted Dice comes from the quality model trained on `neurovision`; for the other two models it is
+   transferred and labelled so.
+6. **Scale of the call.** Rise and fall are read on the scale of the intervals: (v2 + 0.5)/(v1 + 0.5) at least 1.40, or at
+   most 0.35. So no pair needs to be dropped for an empty first visit, and a speck cannot count as progression.
+7. **Two single intervals combined.** At level 0.90 each, the change lies between lower2 - upper1 and upper2 - lower1. That
+   is the harder comparison for expectation 6, and it is the one that decides it; the promise it makes is only 0.80, so
+   the version with 0.95 each is reported beside it.
+8. **Pairs** are visits next to each other in time that both have complete data.
