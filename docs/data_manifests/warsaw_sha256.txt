@@ -1,0 +1,11 @@
+# Warsaw cohort, Zenodo 10.5281/zenodo.22205631 (CC BY 4.0): SHA-256, bytes, file, the record's own MD5.
+# Downloaded and checked by the Kaggle notebook neurovision-warsaw-fetch (commit 6995bad), 2026-12-31. Sealed: see
+# docs/research_docs/preregistrations/preregistration_warsaw.md.
+e8a845560938058f24046dd2fb0101129a6d31d15044ea97e32ad8100132a7c3  2494  1_1_clinical_molecular_metadata_dictionary.csv  md5:f1908b5913c2e3472ab9e24286a1a38d
+a33af75225099052830e7f5480df07c5027b889f12fdd4123e9a50fdbf2907a2  23110  1_0_clinical_molecular_data.csv  md5:7dd4f66797b768853898e77de76cda44
+d3b9003e1b90eeada7d02e77a27c7dee57c78bf347d22c6014e20cbdc0af6670  200644  2_1_preop_scans_coreg_meta.csv  md5:39b5d0e2ff1a3f522f80ab4842fa511f
+ce84d457743ccbe7f72c4b5341eba31f196ddd0f573dd9403c9ac68e97f88dfd  213788  2_2_postop_scans_coreg_meta.csv  md5:55ed0b77b9dbe9a604843f0924897138
+51daf938a519d7b0d965940dfbe2852a29f0269cb8fd73467d9fe58a31e2056e  1982029  3_1_preop_masks.zip  md5:cca9e9da6d7cc4a06e0c31bebb86b592
+e40644097df0555ae9de757525daee210e8c94ff226a9fc25c9988781385d572  2582024  3_2_postop_masks.zip  md5:e1d3548ee99cdcf11e5f444be20dea73
+680a90c8bad679dad5f2bbf8dfdd7efd992a635de6f9b3f7a91422349f2b5887  3164137716  2_1_preop_scans_coreg.zip  md5:0d24a3a2c76bc6fa9b5b6468679676b1
+6236c97c81a3c1a02543d5bf48425946a481861f9dde96bb19b6482f69508080  3321955416  2_2_postop_scans_coreg.zip  md5:ab9da3eb2a3aff73b8f3b95e01508c1c
