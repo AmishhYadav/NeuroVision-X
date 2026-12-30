@@ -989,6 +989,25 @@ def test_identity_patient_ids_are_case_sensitive_but_ignore_blanks_around() -> N
     assert resolve_study_identity(_four_roles(t1={"patient_id": "a123"})).conflict is not None
 
 
+def test_identity_a_second_examination_that_lost_is_still_a_conflict() -> None:
+    same = _header(series_uid="2.1", patient_id="A123", study_uid="9.1", study_date="2026-01-10")
+    follow_up = _header(
+        series_uid="2.2", patient_id="A123", study_uid="9.2", study_date="2026-03-02"
+    )
+    stranger = _header(series_uid="2.3", patient_id="B456", study_uid="9.3", study_date=None)
+    unnamed = _header(series_uid="2.4", patient_id=" ", study_uid="9.4", study_date=None)
+
+    assert resolve_study_identity(_four_roles(), [same, unnamed]).conflict is None
+    two_days = resolve_study_identity(_four_roles(), [same, follow_up])
+    assert two_days.conflict == (
+        "This .zip holds more than one examination (2026-01-10, 2026-03-02). "
+        "Upload one examination at a time."
+    )
+    assert two_days.study_date is None
+    two_patients = resolve_study_identity(_four_roles(), [follow_up, stranger])
+    assert "more than one patient (ID A123, B456)" in str(two_patients.conflict)
+
+
 def test_identity_two_study_numbers_on_one_day_only_warns() -> None:
     identity = resolve_study_identity(_four_roles(t2={"study_uid": "9.2"}))
     assert identity.conflict is None

@@ -438,11 +438,16 @@ def _role_names(roles: Sequence[str]) -> str:
     return ", ".join(role.upper() for role in roles)
 
 
-def resolve_study_identity(role_headers: Mapping[str, SeriesHeader]) -> StudyIdentity:
-    """Checks that the series chosen for the four roles belong together.
+def resolve_study_identity(
+    role_headers: Mapping[str, SeriesHeader], unused: Sequence[SeriesHeader] = ()
+) -> StudyIdentity:
+    """Checks that the upload is one examination of one patient.
 
-    Only the chosen series are looked at: a second patient's localiser that
-    will never reach the model cannot spoil the study.
+    Looked at are the series chosen for the four roles and the series that
+    would have fitted a role but lost (`unused`). The second group matters
+    when a .zip holds two complete examinations: all four winners can then
+    come from one of them, and the reader would never learn that the other
+    was ignored. A localiser fits no role, so it cannot spoil a study.
 
     Two patient IDs, or two study dates, are a conflict. Two study UIDs on the
     same date are only a warning, because some scanners split one examination
@@ -452,6 +457,7 @@ def resolve_study_identity(role_headers: Mapping[str, SeriesHeader]) -> StudyIde
     Args:
         role_headers: role -> the winning `SeriesHeader`, as returned by
             `assign_roles`. May be empty.
+        unused: Headers of the series that fit a role but were not chosen.
 
     Returns:
         The `StudyIdentity`. On a conflict its ID, date and UID are `None`, so
@@ -477,6 +483,21 @@ def resolve_study_identity(role_headers: Mapping[str, SeriesHeader]) -> StudyIde
             f"The sequences in this .zip come from different days ({detail}). "
             "Upload one examination at a time."
         )
+    else:
+        other_ids = {(h.patient_id or "").strip() for h in unused} - {"", *id_groups}
+        other_dates = {h.study_date for h in unused if h.study_date} - set(date_groups)
+        if id_groups and other_ids:
+            found = ", ".join(sorted({*id_groups, *other_ids}))
+            conflict = (
+                f"This .zip holds scans of more than one patient (ID {found}). "
+                "Upload one examination of one patient at a time."
+            )
+        elif date_groups and other_dates:
+            found = ", ".join(sorted({*date_groups, *other_dates}))
+            conflict = (
+                f"This .zip holds more than one examination ({found}). "
+                "Upload one examination at a time."
+            )
 
     warnings: list[str] = []
     for label, values in (("patient ID", ids), ("scan date", dates)):
@@ -1247,7 +1268,13 @@ def ingest_study(cfg: Any, study_dir: Path, out_dir: Path) -> IngestResult:
 
     # Before converting: a mixed study must not leave volumes on disk that a
     # later step could read.
-    identity = resolve_study_identity(role_headers)
+    chosen = {header.series_uid for header in role_headers.values()}
+    unused = [
+        header
+        for header in headers
+        if header.series_uid not in chosen and assignments[header.series_uid].role is not None
+    ]
+    identity = resolve_study_identity(role_headers, unused)
     warnings = (*warnings, *identity.warnings)
 
     out_dir = ensure_dir(out_dir)
