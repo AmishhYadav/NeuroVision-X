@@ -281,6 +281,27 @@ def test_a_concern_names_the_scan(which: str, job: str) -> None:
     assert f"the {which} scan" in caution
 
 
+def test_the_standing_notice_after_treatment_is_not_called_a_concern() -> None:
+    notice = {"signal": "prior_treatment", "decision": "proceed_with_caution", "message": "Read."}
+    visits = [
+        _visit(job, day, decision="proceed_with_caution")
+        for job, day in (("a", "2026-01-01"), ("b", "2026-02-01"))
+    ]
+    for visit in visits:
+        visit["clinical"]["gate"]["reasons"] = [dict(notice)]
+    cautions = compare_visits(*visits, None, _NO_FITS)["cautions"]
+    assert len(cautions) == 1 and cautions[0].startswith("No automatic check of the mask exists")
+
+    # A second reason, or an answer nobody was sure of, is a concern as before.
+    visits[1]["clinical"]["gate"]["reasons"].append({**notice, "signal": "input_qc"})
+    cautions = compare_visits(*visits, None, _NO_FITS)["cautions"]
+    assert "raised a concern about the later scan" in cautions[0] and len(cautions) == 2
+    unsure = _visit("c", "2026-03-01", decision="proceed_with_caution", treatment="unknown")
+    unsure["clinical"]["gate"]["reasons"] = [dict(notice)]
+    cautions = compare_visits(visits[0], unsure, None, _NO_FITS)["cautions"]
+    assert "raised a concern about the later scan" in cautions[0]
+
+
 def test_unknown_treatment_is_not_called_before_or_after() -> None:
     out = _compare(_visit("a", "2026-01-01", treatment="unknown"), _visit("b", "2026-02-01"))
     assert out["cautions"] == []

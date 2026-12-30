@@ -67,6 +67,8 @@ class _Visit:
     day: date
     decision: str
     prior_treatment: str
+    # The verdict has no other reason than the standing notice for scans after treatment.
+    only_treatment_notice: bool
     volumes_mm3: Mapping[str, float]
     software: Mapping[str, Any]
 
@@ -173,12 +175,16 @@ def _read_visit(visit: Mapping[str, Any]) -> _Visit:
             raise NotComparable("One of the two reports has no volumes to compare.")
         volumes[region] = float(mm3)
 
+    gate = clinical.get("gate") or {}
+    signals = {reason.get("signal") for reason in gate.get("reasons") or []}
+    prior_treatment = str(study.get("prior_treatment") or "unknown")
     return _Visit(
         job_id=str(visit["job_id"]),
         patient_id=patient_id,
         day=day,
-        decision=str((clinical.get("gate") or {}).get("decision") or "unknown"),
-        prior_treatment=str(study.get("prior_treatment") or "unknown"),
+        decision=str(gate.get("decision") or "unknown"),
+        prior_treatment=prior_treatment,
+        only_treatment_notice=prior_treatment == "yes" and signals == {"prior_treatment"},
         volumes_mm3=volumes,
         software=clinical.get("software") or {},
     )
@@ -258,12 +264,17 @@ def _cautions(earlier: _Visit, later: _Visit) -> list[str]:
     flagged = [
         name
         for name, visit in (("earlier", earlier), ("later", later))
-        if visit.decision != "proceed"
+        if visit.decision != "proceed" and not visit.only_treatment_notice
     ]
     if flagged:
         which = "both scans" if len(flagged) == 2 else f"the {flagged[0]} scan"
         cautions.append(
             f"The tool's own checks raised a concern about {which}, so read the change with care."
+        )
+    if earlier.only_treatment_notice or later.only_treatment_notice:
+        cautions.append(
+            "No automatic check of the mask exists for scans after treatment, so compare the masks "
+            "with the images."
         )
     # "unknown" against "yes" also differs, but the sentence would then claim something unknown.
     if {earlier.prior_treatment, later.prior_treatment} == {"none", "yes"}:
