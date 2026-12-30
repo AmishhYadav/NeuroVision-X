@@ -192,6 +192,27 @@ def test_reference_volumes_must_match_the_masks(tmp_path: Path) -> None:
 # --- change ----------------------------------------------------------------------------------
 
 
+def test_reference_may_lose_a_few_voxels_outside_the_image_but_never_gain(tmp_path: Path) -> None:
+    visits = _visits()
+    _write_shard(tmp_path / "s", ["P3-1", "P3-2"], visits, 1.0)
+    table = pd.read_csv(tmp_path / "s" / "per_case.csv")
+    index = visits.set_index("id")
+    for change, slack, fails in (
+        (-8, 0.001, False),
+        (-9, 0.001, True),
+        (-8, 0.0, True),
+        (1, 0.001, True),
+    ):
+        moved = table.copy()
+        moved.loc[0, "gt_voxels_WT"] += change  # 8,000 voxels in the authors' mask
+        moved.to_csv(tmp_path / "s" / "per_case.csv", index=False)
+        if fails:
+            with pytest.raises(ValueError, match="reference WT differs"):
+                mod.load_scored(tmp_path / "s", index, ["WT"], slack)
+        else:
+            mod.load_scored(tmp_path / "s", index, ["WT"], slack)
+
+
 def test_visit_pairs_are_neighbours_in_visit_order() -> None:
     visits = pd.DataFrame(
         {"visit": [10, 2, 1, 1], "patient": ["a", "a", "a", "b"]}, index=["a10", "a2", "a1", "b1"]

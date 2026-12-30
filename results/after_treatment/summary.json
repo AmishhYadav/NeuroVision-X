@@ -1,0 +1,77 @@
+{
+  "protocol": "docs/research_docs/protocols/after_treatment_protocol.md",
+  "label": "exploratory",
+  "models": [
+    "neurovision",
+    "baseline_unet3d",
+    "nnunet_gatea"
+  ],
+  "not_scored_yet": [
+    "nnunet_prepost"
+  ],
+  "config": {
+    "out_dir": "outputs/after_treatment",
+    "overwrite": false,
+    "seed": 42,
+    "n_boot": 10000,
+    "regions": [
+      "WT",
+      "TC",
+      "ET"
+    ],
+    "alphas": [
+      0.05,
+      0.1,
+      0.2
+    ],
+    "level": 0.9,
+    "usable_dice": 0.7,
+    "no_harm_margin": 0.01,
+    "rise": 1.4,
+    "fall": 0.35,
+    "splits": "configs/data/splits_mu_post.yaml",
+    "visits": "results/after_treatment/visits.csv",
+    "reference_slack": 0.001,
+    "empty": {
+      "WT": "exclude",
+      "TC": "exclude",
+      "ET": "zero"
+    },
+    "today": [
+      "neurovision",
+      "baseline_unet3d",
+      "nnunet_gatea"
+    ],
+    "new_model": "nnunet_prepost",
+    "old_model": "nnunet_gatea",
+    "scored_root": "outputs/after_treatment/scored",
+    "cohorts": {
+      "calibration": "mu_val",
+      "test": "mu_test"
+    },
+    "conformal_fits": {
+      "neurovision": "results/conformal_v2/fits.csv",
+      "baseline_unet3d": "results/conformal_v2/fits.csv",
+      "nnunet_gatea": "results/conformal_v2_nnunet/fits.csv"
+    },
+    "gate_thresholds": "results/gatekeeper/thresholds.json",
+    "before": {
+      "old_table": "results/model_choice/per_case.csv",
+      "old_candidate": "NN",
+      "tool_candidate": "NV",
+      "cohorts": {
+        "brats_test": "test",
+        "ssa": "ssa",
+        "lockbox_ssa35": "lock_ssa",
+        "ucsf": "ucsf"
+      },
+      "no_harm_cohort": "brats_test",
+      "false_core_cohort": "ucsf"
+    },
+    "tool_fits": {
+      "checkpoint_sha256": null,
+      "window_overlap": 0.5,
+      "caveat": "Set on scans after surgery and radiotherapy from one hospital. It is an average over patients, not a promise about this one, and it does not cover a scan the pipeline processed badly."
+    }
+  }
+}

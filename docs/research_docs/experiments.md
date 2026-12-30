@@ -4372,3 +4372,41 @@ evidence about the setup, and forgetting it means repeating it.
 
     **Limits.** Every cohort had been read before. PED is the one place where predicted Dice is the
     better signal, and the tool refuses children by age. Claim C50.
+
+87. **AFTER SURGERY THE TOOL DRAWS THE RESECTION CAVITY AS TUMOUR, AND NOTHING IN IT NOTICES (EXPLORATORY)
+    (2026-12-31).** Part 1 of `protocols/after_treatment_protocol.md` (`db51a48`, details `033c0fc`,
+    both before any model saw a scan). MU-Glioma-Post, the 80 calibration and test patients
+    (237 visits after treatment); three frozen models; Kaggle run `mu-today` (1.5 GPU-h, ten BraTS scans
+    reproduced to 0.00003); script `scripts/after_treatment.py`; results `results/after_treatment/`.
+    Every rate counts a patient once. The headline numbers were recounted without project code: equal.
+
+    | | `neurovision` | baseline | nnU-Net |
+    |---|---|---|---|
+    | Dice WT / TC / ET | 0.800 / 0.666 / 0.758 | 0.789 / 0.659 / 0.729 | 0.835 / 0.654 / 0.759 |
+    | Share of the cavity called tumour core | 0.48 [0.40, 0.56] | 0.45 | 0.46 |
+    | Share of the cavity called whole tumour | 0.60 [0.51, 0.68] | 0.63 | 0.60 |
+    | Unusable masks | 0.47 | 0.49 | 0.45 |
+    | Refused by the deployed gate | 0.18 [0.11, 0.25] | 0.23 | 0.18 |
+    | Unusable and let through | **0.33 [0.25, 0.41]** | 0.29 | 0.31 |
+
+    **The published miss-rate bound does not survive treatment.** 54 cells (three models, three
+    regions, three levels, two guarantees): 4 infeasible, 49 VIOLATED, 1 inconclusive (nnU-Net, whole
+    tumour, 0.05, RCPS). At alpha 0.10 (CRC) the miss rate is 0.20 for WT, 0.22 to 0.25 for TC and 0.17 to
+    0.20 for ET. In no earlier adult cohort was whole tumour VIOLATED for all three (nnU-Net alone, on the African
+    ones).
+
+    **What goes wrong.** The cavity is dark on T1 and T1CE and bright on T2, as necrosis is, and no
+    training case had one. Of all voxels wrongly drawn as core, 61% to 70% lie in the cavity (post hoc). A
+    typical patient's core volume is off by 52% to 66%. Enhancing tumour, the tissue that matters most
+    after treatment, holds up better: Dice 0.73 to 0.76, 5% to 6% of the cavity called enhancing.
+
+    **Written expectations.** 1 (TC at 0.10 VIOLATED for all three) met. 2 (gate refuses under 20%, silent
+    failure above 0.30) met for the deployed model.
+
+    **What follows.** Asking at upload whether the patient has been treated, and refusing if so (built
+    2026-12-30), was the right answer for today's model. Whether one model can serve both situations is
+    Part 2.
+
+    **Limits.** One hospital; masks drafted by an nnU-Net and corrected by neuroradiologists, which favours
+    nnU-Net-like models. Predicted Dice comes from a model trained on `neurovision` only. In two visits 1 and
+    5 reference voxels lie outside the image and cannot be scored. Claim C51.

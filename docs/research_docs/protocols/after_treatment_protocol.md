@@ -115,3 +115,7 @@ and the two GPU sessions are still waiting in Kaggle's queue. The text above lef
    is the harder comparison for expectation 6, and it is the one that decides it; the promise it makes is only 0.80, so
    the version with 0.95 each is reported beside it.
 8. **Pairs** are visits next to each other in time that both have complete data.
+9. **Added 2026-12-31, 04:55 IST, before any table of Part 1 was read:** the check of the reference volumes stopped the first
+   run. In two of the 237 visits a few reference voxels lie outside the skull-stripped image (5 of 8,051 in MU-0191-3, 1 of
+   46,177 in MU-0198-3; also 20 of 25,370 cavity voxels in MU-0038-5) and are cropped away before scoring. Counted in the
+   original masks: exactly these voxels. The check now allows 0.1% and names such visits in its log.

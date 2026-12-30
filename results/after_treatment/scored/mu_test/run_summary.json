@@ -1,0 +1,7 @@
+{
+  "s_per_case": {
+    "neurovision/none/level0": 6.565615493483332,
+    "baseline_unet3d/none/level0": 2.5327748792499962,
+    "nnunet_gatea/none/level0": 10.528291791566668
+  }
+}

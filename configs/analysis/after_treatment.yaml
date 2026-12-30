@@ -21,6 +21,10 @@ fall: 0.35
 splits: configs/data/splits_mu_post.yaml
 visits: results/after_treatment/visits.csv      # per visit: patient, days, label voxels
 
+# Share of a reference region that may lie outside the skull-stripped image (cropped away before
+# scoring). Measured on the 237 visits: 5 of 8,051 and 1 of 46,177 voxels, two visits.
+reference_slack: 0.001
+
 # How an empty reference counts in a miss rate (published convention).
 empty: {WT: exclude, TC: exclude, ET: zero}
 

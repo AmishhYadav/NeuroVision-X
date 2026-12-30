@@ -138,16 +138,24 @@ class Scored:
     curves: dict[str, list[CaseLossCurve]]
 
 
-def load_scored(folder: Path, visits: pd.DataFrame, regions: Sequence[str]) -> Scored:
+def load_scored(
+    folder: Path, visits: pd.DataFrame, regions: Sequence[str], slack: float = 0.0
+) -> Scored:
     """Reads one scored cohort and checks it against the visit table.
+
+    Preprocessing crops every scan to the box of its non-zero voxels. A mask that sticks out of
+    the skull-stripped image loses those voxels, so the reference the models were scored on can be
+    a few voxels smaller than the authors' mask. It can never be larger.
 
     Args:
         folder: `<cohort>/<model>/none/level0`.
         visits: Table of all visits, indexed by id, with `patient` and `voxels_label1..3`.
         regions: Regions to load.
+        slack: Largest share of a reference region that may lie outside the image.
 
     Raises:
-        ValueError: A visit is unknown, or a reference volume differs from the authors' masks.
+        ValueError: A visit is unknown, or a reference volume differs from the authors' masks by
+            more than `slack`.
     """
     table = pd.read_csv(folder / "per_case.csv").set_index("case_id").sort_index()
     unknown = sorted(set(table.index) - set(visits.index))
@@ -157,9 +165,13 @@ def load_scored(folder: Path, visits: pd.DataFrame, regions: Sequence[str]) -> S
         columns = [f"voxels_label{v}" for v in _REGION_LABELS[region]]
         expected = visits.loc[table.index, columns].sum(axis=1).to_numpy(dtype=float)
         got = table[f"gt_voxels_{region}"].to_numpy(dtype=float)
-        if not np.array_equal(expected, got):
-            bad = table.index[expected != got].tolist()
+        lost = expected - got
+        bad = table.index[(lost < 0) | (lost > slack * expected)].tolist()
+        if bad:
             raise ValueError(f"{folder}: reference {region} differs from the masks for {bad[:5]}")
+        for visit, n, size in zip(table.index, lost, expected, strict=True):
+            if n:
+                logger.info("%s %s: %d of %d reference voxels outside", visit, region, n, size)
     table["patient"] = visits.loc[table.index, "patient"]
     curves = load_curves_npz(folder / "curves.npz", list(regions))
     for region, items in curves.items():
@@ -577,7 +589,7 @@ def run(cfg: DictConfig) -> dict[str, Any]:
             folder = _resolve(cfg.scored_root) / cohort / model / "none" / "level0"
             if not (folder / "per_case.csv").is_file():
                 break
-            parts[role] = load_scored(folder, visits, regions)
+            parts[role] = load_scored(folder, visits, regions, float(cfg.reference_slack))
             wanted = set(splits["val" if role == "calibration" else "test"])
             if set(parts[role].table.index) != wanted:
                 raise ValueError(f"{model}/{cohort}: the scored visits are not the split's")

@@ -1,0 +1,20 @@
+{
+  "model": "neurovision",
+  "kind": "none",
+  "level_index": 0,
+  "severity": 0.0,
+  "base_seed": 42,
+  "case_ids": [
+    "BraTS2021_01092",
+    "BraTS2021_00098",
+    "BraTS2021_00194",
+    "BraTS2021_00661",
+    "BraTS2021_00165",
+    "BraTS2021_00206",
+    "BraTS2021_00020",
+    "BraTS2021_01643",
+    "BraTS2021_00668",
+    "BraTS2021_00063"
+  ],
+  "s_per_case": 7.744755182300002
+}
