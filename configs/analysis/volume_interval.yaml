@@ -1,0 +1,127 @@
+# @package _global_
+# scripts/volume_interval.py -- a tumour volume with an interval, and how far a volume moves when
+# only the image changes (EXPLORATORY).
+# Protocol: docs/research_docs/protocols/volume_interval_protocol.md (written before the script).
+# Everything except the real-DICOM masks is a tracked file under results/. Output goes to outputs/;
+# `python scripts/sync_results.py` mirrors it into results/volume_interval/.
+
+out_dir: outputs/volume_interval
+overwrite: false          # a non-empty out_dir is refused unless this is true
+
+seed: 42                  # halvings and local draws
+levels: [0.8, 0.9, 0.95]
+main_level: 0.9           # method choice and the verdict counts in summary.json
+regions: [WT, TC, ET]
+tool_model: neurovision   # method choice, real-DICOM arm and fits.json are about this model
+
+n_resplits: 1000          # random halvings (validation + test pooled, and validation alone)
+calibration_cohort: val
+resplit_pool: [val, test]
+
+# "band" interval: volume of the raw mask at these probability thresholds. Fixed, not tuned.
+band_thresholds: {small_mask: 0.9, large_mask: 0.1}
+point_threshold: 0.5      # raw-mask volume used on the severity ladder
+
+# The volume tables must replay each evaluation's per-case Dice within this (the tolerance
+# scripts/volume_endpoint.py uses).
+dice_check_tol: 1.0e-3
+
+# Calibration sources (the cohorts of one source are pooled).
+sources:
+  brats: [val]
+  africa: [ssa, lockbox_ssa35]
+  ucsf: [lockbox_ucsf]
+# F2: the sources fitted for each target. A target's own source is left out; BraTS test also
+# leaves out validation, and paediatric cases (in no adult source) use all three.
+leave_one_out:
+  test: [africa, ucsf]
+  ssa: [brats, ucsf]
+  lockbox_ssa35: [brats, ucsf]
+  lockbox_ucsf: [brats, africa]
+  ped: [brats, africa, ucsf]
+
+# F4: k random patients of the target cohort calibrate, the rest are scored.
+local:
+  cohorts: [ssa, ped, lockbox_ssa35, lockbox_ucsf]
+  k: [10, 20, 30, 40]
+  min_held_out: 10
+  n_draws: 1000
+
+# Per model and cohort: the deployed-mask volume table and the saved per-case curves
+# (the curves paths are those of configs/analysis/conformal_two_sided.yaml).
+models:
+  neurovision:
+    val:
+      volumes: results/volume_endpoint/neurovision_val/per_case_volumes.csv
+      curves: results/conformal_v2/curves/neurovision/eval_val/curves.npz
+    test:
+      volumes: results/volume_endpoint/neurovision_test/per_case_volumes.csv
+      curves: results/conformal_v2/curves/neurovision/eval_test/curves.npz
+    ssa:
+      volumes: results/volume_endpoint/neurovision_ssa/per_case_volumes.csv
+      curves: results/conformal_v2/curves/neurovision/eval_ssa_neurovision/curves.npz
+    ped:
+      volumes: results/volume_endpoint/neurovision_ped/per_case_volumes.csv
+      curves: results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz
+    lockbox_ssa35:
+      volumes: results/volume_endpoint/neurovision_lockbox_ssa35/per_case_volumes.csv
+      curves: results/lockbox_apply/lockbox_ssa35/curves/neurovision/eval_neurovision/curves.npz
+    lockbox_ucsf:
+      volumes: results/volume_endpoint/neurovision_lockbox_ucsf/per_case_volumes.csv
+      curves: results/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz
+  baseline_unet3d:
+    val:
+      volumes: results/volume_endpoint/baseline_unet3d_val/per_case_volumes.csv
+      curves: results/conformal_v2/curves/baseline_unet3d/eval_val_baseline_unet3d/curves.npz
+    test:
+      volumes: results/volume_endpoint/baseline_unet3d_test/per_case_volumes.csv
+      curves: results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz
+    ssa:
+      volumes: results/volume_endpoint/baseline_unet3d_ssa/per_case_volumes.csv
+      curves: results/conformal_v2/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves.npz
+    ped:
+      volumes: results/volume_endpoint/baseline_unet3d_ped/per_case_volumes.csv
+      curves: results/conformal_v2/curves/baseline_unet3d/eval_ped_baseline_unet3d/curves.npz
+    lockbox_ssa35:
+      volumes: results/volume_endpoint/baseline_unet3d_lockbox_ssa35/per_case_volumes.csv
+      curves: results/lockbox_apply/lockbox_ssa35/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz
+    lockbox_ucsf:
+      volumes: results/volume_endpoint/baseline_unet3d_lockbox_ucsf/per_case_volumes.csv
+      curves: results/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz
+  nnunet_gatea:
+    val:
+      volumes: results/volume_endpoint/nnunet_gatea_val/per_case_volumes.csv
+      curves: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_val/curves.npz
+    test:
+      volumes: results/volume_endpoint/nnunet_gatea_test/per_case_volumes.csv
+      curves: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz
+    ssa:
+      volumes: results/volume_endpoint/nnunet_gatea_ssa/per_case_volumes.csv
+      curves: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ssa/curves.npz
+    ped:
+      volumes: results/volume_endpoint/nnunet_gatea_ped/per_case_volumes.csv
+      curves: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ped/curves.npz
+    lockbox_ssa35:
+      volumes: results/volume_endpoint/nnunet_gatea_lockbox_ssa35/per_case_volumes.csv
+      curves: results/lockbox_apply/lockbox_ssa35/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz
+    lockbox_ucsf:
+      volumes: results/volume_endpoint/nnunet_gatea_lockbox_ucsf/per_case_volumes.csv
+      curves: results/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz
+
+# Severity ladder curves: "<root>/<model>/<kind>/level<level>/curves.npz"; clean is level 0.
+ladder:
+  roots:
+    neurovision: results/kaggle_kernels/w32-main/out-inhouse/severity_ladder
+    baseline_unet3d: results/kaggle_kernels/w32-main/out-inhouse/severity_ladder
+    nnunet_gatea: results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder
+  clean_kind: none
+  kinds: [thick_slice, rician, bias, gamma, motion]
+  levels: [2, 3, 4]
+
+# The same BraTS test patients, started from the original DICOM. The masks are NOT tracked, so
+# the step can be switched off; its volumes are written to real_dicom.csv.
+real_dicom:
+  enabled: true
+  per_case: results/real_dicom_v2/per_case.csv
+  cases_dir: outputs/real_dicom_v2/cases
+  reference_cohort: test  # where each study's reference volume comes from
