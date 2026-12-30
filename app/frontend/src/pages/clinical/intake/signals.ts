@@ -42,6 +42,8 @@ function isDecision(v: unknown): v is GateDecisionValue {
   return typeof v === "string" && (DECISIONS as readonly string[]).includes(v);
 }
 
+const SEVERITY: Record<GateDecisionValue, number> = { refuse: 0, proceed_with_caution: 1, proceed: 2 };
+
 /** Dice-like values to 3 decimals, the same precision the gate's own thresholds are reported at. */
 export function fmt3(n: number): string {
   return n.toFixed(3);
@@ -98,6 +100,22 @@ export function thresholdRows(verdict: GatekeeperSignalVerdict): ThresholdRow[] 
   }
 
   return [];
+}
+
+/**
+ * The verdicts in the three groups the refused screen draws. `used` is what
+ * counted, strongest first: it includes a signal with nothing to measure when
+ * it still changed the outcome (no age in the files, or "Not sure" about
+ * earlier treatment), so a caution never hides under "not available".
+ */
+export function groupVerdicts(verdicts: GatekeeperSignalVerdict[]) {
+  const enabled = verdicts.filter((v) => v.enabled);
+  const counted = (v: GatekeeperSignalVerdict) => v.available || v.decision !== "proceed";
+  return {
+    used: enabled.filter(counted).sort((a, b) => SEVERITY[a.decision] - SEVERITY[b.decision]),
+    unavailable: enabled.filter((v) => !counted(v)),
+    informational: verdicts.filter((v) => !v.enabled),
+  };
 }
 
 export interface RefusalReason {

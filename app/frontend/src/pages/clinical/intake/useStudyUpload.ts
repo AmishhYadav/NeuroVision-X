@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ApiError, ApiUnreachableError, createClinicalJob } from "../../../api";
+import type { StudyUpload } from "../../../lib/priorTreatment";
 
 /**
  * Uploading one study `.zip`: the busy flag, the error text, and the call.
@@ -10,17 +11,17 @@ import { ApiError, ApiUnreachableError, createClinicalJob } from "../../../api";
  * message itself, not a job state. Shared by the upload hero and the failed
  * screen's "Try again", so both report errors and block double submits alike.
  */
-export function useStudyUpload(onCreated: (jobId: string, file: File, age: string) => void) {
+export function useStudyUpload(onCreated: (jobId: string, upload: StudyUpload) => void) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(file: File, age: string) {
+  async function submit(upload: StudyUpload) {
     if (submitting) return;
     setSubmitting(true);
     setError(null);
     try {
-      const job = await createClinicalJob(file, age);
-      onCreated(job.job_id, file, age);
+      const job = await createClinicalJob(upload.file, upload.age, upload.priorTreatment);
+      onCreated(job.job_id, upload);
     } catch (err) {
       if (err instanceof ApiUnreachableError) {
         setError("The tool's server isn't running. Start it with `app/start.sh`, then try again.");

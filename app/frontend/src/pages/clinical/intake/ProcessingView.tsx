@@ -1,5 +1,5 @@
 import type { ClinicalJob } from "../../../api";
-import { PIPELINE_STEPS, stepIndexForStage, stepStatuses } from "../../../lib/pipelineSteps";
+import { PIPELINE_STEPS, queueHeadline, stepIndexForStage, stepStatuses } from "../../../lib/pipelineSteps";
 import { InputQCPanel } from "../InputQCPanel";
 import { SeriesMatrix } from "../SeriesMatrix";
 import { TrainingOverlapBanner } from "../TrainingOverlapBanner";
@@ -31,9 +31,9 @@ export function ProcessingView({ job, pollError, onBack }: ProcessingViewProps) 
   const queued = job.state === "queued";
   const index = stepIndexForStage(job.stage);
   const step = index >= 0 ? PIPELINE_STEPS[index] : null;
-  const headline = queued ? "Waiting to start" : (step?.label ?? "Running");
+  const headline = queued ? queueHeadline(job.queue_position) : (step?.label ?? "Running");
   const explainer = queued
-    ? "The study is uploaded. The pipeline starts as soon as it picks it up."
+    ? "The study is uploaded. Studies run one at a time, in the order they arrive."
     : step
       ? STEP_EXPLAINER[step.key]
       : null;
@@ -42,7 +42,7 @@ export function ProcessingView({ job, pollError, onBack }: ProcessingViewProps) 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-6 sm:px-6 sm:py-8">
       <Entrance order={0} className="flex flex-col gap-4">
-        <IntakeNav jobId={job.job_id} onBack={onBack}>
+        <IntakeNav job={job} onBack={onBack}>
           <VerdictTag tone={queued ? "neutral" : "running"} label={queued ? "Queued" : "Running"} />
         </IntakeNav>
         <TrainingOverlapBanner job={job} compact />

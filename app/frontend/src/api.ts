@@ -701,6 +701,20 @@ export interface ClinicalRejectedSeries {
   reason: string;
 }
 
+/** `neurovision.data.dicom_ingest.StudyIdentity.to_dict()`: who and which examination the chosen series are. */
+export interface ClinicalStudyIdentity {
+  patient_id: string | null;
+  study_uid: string | null;
+  /** `YYYY-MM-DD`. */
+  study_date: string | null;
+  /** Why the series are not one examination, in words; the ID and date are null then. */
+  conflict: string | null;
+  warnings: string[];
+}
+
+/** The answer to "has this patient already had brain surgery or radiotherapy?". */
+export type PriorTreatment = "none" | "yes" | "unknown";
+
 /** `app/backend/clinical_jobs.py`'s `_ingest_result_to_dict` of E1's `IngestResult`. */
 export interface ClinicalIngestResult {
   paths: Record<string, string>;
@@ -708,6 +722,8 @@ export interface ClinicalIngestResult {
   missing_roles: string[];
   rejected: ClinicalRejectedSeries[];
   warnings: string[];
+  /** Absent on jobs written by an older backend. */
+  identity?: ClinicalStudyIdentity | null;
 }
 
 /**
@@ -734,6 +750,14 @@ export interface ClinicalJob {
   gatekeeper_decision: GatekeeperDecisionJson | null;
   /** Age typed in at upload. The gate uses it only when the DICOM files carry no age. Optional: older jobs lack it. */
   entered_age_years?: number | null;
+  /* The five fields below are optional: a job written by an older backend lacks them. */
+  patient_id?: string | null;
+  /** `YYYY-MM-DD`. */
+  study_date?: string | null;
+  study_uid?: string | null;
+  prior_treatment?: PriorTreatment;
+  /** Studies ahead of a waiting job (0 = next); null when the job is not waiting. */
+  queue_position?: number | null;
   /**
    * `null` when the study is not a known training patient. Optional so an
    * older backend that does not send the field reads the same as `null`.
@@ -774,16 +798,19 @@ export interface TrainingOverlap {
  *
  * `patientAgeYears` is sent as typed; the server checks the range, so there is
  * one rule and one message. Blank means "not given" and is left out.
+ * `priorTreatment` is always sent; its default is the server's own.
  */
 export async function createClinicalJob(
   dicomZip: Blob,
   patientAgeYears = "",
+  priorTreatment: PriorTreatment = "unknown",
   signal?: AbortSignal,
 ): Promise<ClinicalJob> {
   const path = "/clinical/upload";
   const formData = new FormData();
   formData.append("dicom_zip", dicomZip);
   if (patientAgeYears.trim()) formData.append("patient_age_years", patientAgeYears.trim());
+  formData.append("prior_treatment", priorTreatment);
 
   let res: Response;
   try {

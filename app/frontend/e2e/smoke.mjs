@@ -654,8 +654,19 @@ const fileAttached = await js(`(function(){
 check("file input accepts a picked file", fileAttached === "ok", fileAttached);
 await sleep(300);
 
+// Earlier treatment has no default: Start waits for an answer.
+const unansweredResult = await js(clickText("Start pipeline"));
+check("Start pipeline waits for the earlier-treatment answer", unansweredResult === "DISABLED", unansweredResult);
+const answerResult = await js(clickText("No"));
+check("the earlier-treatment question can be answered", answerResult === "ok", answerResult);
+await sleep(200);
+
 const uploadResult = await js(clickText("Start pipeline"));
-check("Start pipeline button is enabled once a file is picked", uploadResult === "ok", uploadResult);
+check(
+  "Start pipeline button is enabled once a file is picked and the question answered",
+  uploadResult === "ok",
+  uploadResult,
+);
 
 // Poll rather than a fixed sleep: the request itself is fast, but this is
 // still a real network round trip through the dev proxy.

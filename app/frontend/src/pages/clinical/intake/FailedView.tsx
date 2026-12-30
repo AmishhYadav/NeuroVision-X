@@ -31,7 +31,7 @@ export function FailedView({ job, onBack, onOpenDetails, onRetry, retrying, retr
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-8">
       <Entrance order={0} className="flex flex-col gap-4">
-        <IntakeNav jobId={job.job_id} onBack={onBack} />
+        <IntakeNav job={job} onBack={onBack} />
         <TrainingOverlapBanner job={job} compact />
       </Entrance>
 

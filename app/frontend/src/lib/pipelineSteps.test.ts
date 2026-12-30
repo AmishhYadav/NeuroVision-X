@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PIPELINE_STEPS, stepIndexForStage, stepStatuses } from "./pipelineSteps";
+import { PIPELINE_STEPS, queueHeadline, stepIndexForStage, stepStatuses } from "./pipelineSteps";
 
 describe("stepIndexForStage", () => {
   it("maps every backend stage string to its step", () => {
@@ -78,5 +78,21 @@ describe("stepStatuses", () => {
   });
   it("is all pending for a refused job with an unknown stage", () => {
     expect(stepStatuses({ state: "refused", stage: "weird" }).every((s) => s === "pending")).toBe(true);
+  });
+});
+
+describe("queueHeadline", () => {
+  it("counts the studies ahead, with one and many worded differently", () => {
+    expect(queueHeadline(1)).toBe("Waiting for 1 study to finish");
+    expect(queueHeadline(3)).toBe("Waiting for 3 studies to finish");
+  });
+
+  it("says next in line at zero", () => {
+    expect(queueHeadline(0)).toBe("Next in line");
+  });
+
+  it("claims no position when the server sends none", () => {
+    expect(queueHeadline(null)).toBe("Waiting to start");
+    expect(queueHeadline(undefined)).toBe("Waiting to start");
   });
 });

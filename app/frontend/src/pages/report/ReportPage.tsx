@@ -33,7 +33,7 @@ import { structureName } from "../../lib/atlasSelection";
 import { MolecularPanel } from "../clinical/MolecularPanel";
 import { BackLink, backTarget } from "./BackLink";
 import { DirectorContext, type DirectorContextValue } from "./directorContext";
-import { GatePill } from "./GatePill";
+import { JobHeading } from "./JobHeading";
 import { useReduce } from "./motion";
 import { PlainChapter, ReportChapter } from "./ReportChapter";
 import { StatusView, type LoadStatus } from "./ReportStatus";
@@ -127,13 +127,12 @@ function HeroTop({
         </button>
       </div>
       <p className="eyebrow mt-10 lg:mt-14">Structured report</p>
-      <h1 className="mt-1.5 font-mono text-[1.5rem] leading-tight font-semibold break-all text-text-primary sm:text-[1.75rem]">
-        {caseId}
-      </h1>
-      {source.kind === "job" && (
-        <div className="mt-3">
-          <GatePill jobId={source.id} />
-        </div>
+      {source.kind === "job" ? (
+        <JobHeading jobId={source.id} />
+      ) : (
+        <h1 className="mt-1.5 font-mono text-[1.5rem] leading-tight font-semibold break-all text-text-primary sm:text-[1.75rem]">
+          {caseId}
+        </h1>
       )}
       {/* A grid, not a wrapping flex row: every item in a column starts at the same x. Two columns
           on a phone and in the narrow desktop text column, one row of four between. */}

@@ -1,10 +1,8 @@
 // A clinical job's gate verdict as a pill, in the hero. The label is the
 // gate's own word and the colour never carries it alone (text + icon shape).
-// A quiet no-op if the job cannot be read: the report does not depend on it.
 import { Check, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
-import { getClinicalJob, type GateDecisionValue } from "../../api";
+import type { GateDecisionValue } from "../../api";
 import { tween, useReduce } from "./motion";
 
 const LOOK = {
@@ -16,20 +14,8 @@ const LOOK = {
   },
 } as const;
 
-export function GatePill({ jobId }: { jobId: string }) {
-  const [decision, setDecision] = useState<GateDecisionValue | null>(null);
+export function GatePill({ decision }: { decision: GateDecisionValue | null }) {
   const reduce = useReduce();
-  useEffect(() => {
-    const controller = new AbortController();
-    getClinicalJob(jobId, controller.signal)
-      .then((job) => {
-        if (!controller.signal.aborted) setDecision(job.gatekeeper_decision?.decision ?? null);
-      })
-      .catch(() => {
-        /* no pill: the verdict lives on the study page too */
-      });
-    return () => controller.abort();
-  }, [jobId]);
   if (decision !== "proceed" && decision !== "proceed_with_caution") return null;
   const { label, Icon, cls } = LOOK[decision];
   return (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClinicalJob, GatekeeperSignalVerdict } from "../../../api";
 import { PIPELINE_STEPS } from "../../../lib/pipelineSteps";
-import { refusalReasons, thresholdRows } from "./signals";
+import { groupVerdicts, refusalReasons, thresholdRows } from "./signals";
 import { STEP_EXPLAINER } from "./stepCopy";
 
 function verdict(over: Partial<GatekeeperSignalVerdict>): GatekeeperSignalVerdict {
@@ -105,6 +105,36 @@ describe("refusalReasons", () => {
       }),
     );
     expect(reasons.map((r) => r.message)).toEqual(["a failed", "b failed"]);
+  });
+});
+
+describe("earlier treatment", () => {
+  const unanswered = verdict({
+    signal: "prior_treatment",
+    decision: "proceed_with_caution",
+    available: false,
+    message: "Nobody said.",
+  });
+  const treated = verdict({ signal: "prior_treatment", decision: "refuse", message: "Marked as treated." });
+
+  it("gives the backend's own message as the reason for a refusal", () => {
+    const reasons = refusalReasons(job({ gatekeeper_decision: { decision: "refuse", verdicts: [treated] } }));
+    expect(reasons).toEqual([{ key: "prior_treatment", source: "Gatekeeper", message: "Marked as treated." }]);
+  });
+
+  it("counts an unanswered question that cautioned, though there was nothing to measure", () => {
+    const notAsked = verdict({ signal: "prior_treatment", available: false });
+    expect(groupVerdicts([unanswered]).used).toEqual([unanswered]);
+    expect(groupVerdicts([unanswered]).unavailable).toEqual([]);
+    expect(groupVerdicts([notAsked]).unavailable).toEqual([notAsked]);
+  });
+
+  it("puts the strongest outcome first and keeps unconsulted signals apart", () => {
+    const off = verdict({ signal: "ood_score", enabled: false });
+    const fine = verdict({ signal: "input_qc" });
+    const groups = groupVerdicts([fine, off, unanswered, treated]);
+    expect(groups.used).toEqual([treated, unanswered, fine]);
+    expect(groups.informational).toEqual([off]);
   });
 });
 

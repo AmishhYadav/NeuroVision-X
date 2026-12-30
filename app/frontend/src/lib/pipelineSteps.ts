@@ -62,3 +62,14 @@ export function stepStatuses(job: { state: ClinicalJobState; stage: string } | n
   const current: StepStatus = job.state === "running" ? "active" : job.state === "refused" ? "refused" : "failed";
   return PIPELINE_STEPS.map((_, i) => (i < idx ? "done" : i === idx ? current : "pending"));
 }
+
+/**
+ * The headline for a waiting job. `ahead` is the server's `queue_position`:
+ * how many studies run first, 0 for the next one. Null or missing (an older
+ * backend) says only that it is waiting.
+ */
+export function queueHeadline(ahead: number | null | undefined): string {
+  if (ahead === null || ahead === undefined || ahead < 0) return "Waiting to start";
+  if (ahead === 0) return "Next in line";
+  return `Waiting for ${ahead} ${ahead === 1 ? "study" : "studies"} to finish`;
+}

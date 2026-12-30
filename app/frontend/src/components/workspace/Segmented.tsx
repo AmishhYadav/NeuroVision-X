@@ -14,7 +14,8 @@ export interface SegmentedOption<T extends string> {
 
 interface SegmentedProps<T extends string> {
   label: string;
-  value: T;
+  /** Null = nothing chosen yet (a question that must be answered, with no default). */
+  value: T | null;
   onChange: (value: T) => void;
   options: SegmentedOption<T>[];
   /** Unique per control on the page: the selected pill slides between options through this id. */
@@ -23,6 +24,8 @@ interface SegmentedProps<T extends string> {
   size?: "sm" | "md";
   /** Extra classes on the group, for placing it in a parent's layout (order, grow). */
   className?: string;
+  /** Extra classes on every option, for wider targets. */
+  optionClassName?: string;
 }
 
 /**
@@ -40,12 +43,13 @@ export function Segmented<T extends string>({
   layoutId,
   size = "md",
   className = "",
+  optionClassName = "",
 }: SegmentedProps<T>) {
   const reduce = useReduce();
   const refs = useRef<Map<T, HTMLButtonElement>>(new Map());
   const enabled = options.filter((o) => !o.disabled);
   // Roving tabindex: the checked option, or the first usable one if none is.
-  const tabStop = enabled.some((o) => o.value === value) ? value : enabled[0]?.value;
+  const tabStop = enabled.find((o) => o.value === value)?.value ?? enabled[0]?.value;
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const dir =
@@ -54,8 +58,11 @@ export function Segmented<T extends string>({
     e.preventDefault();
     // Arrow keys here must not also step the slice index (that listener is on window).
     e.stopPropagation();
-    const at = enabled.findIndex((o) => o.value === value);
-    const next = enabled[(at + dir + enabled.length) % enabled.length];
+    // Step from the focused option (with nothing chosen there is no other place to start from).
+    const focused = enabled.findIndex((o) => refs.current.get(o.value) === e.target);
+    const at = focused >= 0 ? focused : enabled.findIndex((o) => o.value === value);
+    const from = at >= 0 ? at : dir > 0 ? -1 : 0;
+    const next = enabled[(from + dir + enabled.length) % enabled.length];
     onChange(next.value);
     refs.current.get(next.value)?.focus();
   }
@@ -88,7 +95,7 @@ export function Segmented<T extends string>({
             onClick={() => {
               if (!o.disabled) onChange(o.value);
             }}
-            className={`relative inline-flex touch-manipulation items-center justify-center rounded-md font-medium transition-colors duration-150 pointer-coarse:min-h-touch ${pad} ${
+            className={`relative inline-flex touch-manipulation items-center justify-center rounded-md font-medium transition-colors duration-150 pointer-coarse:min-h-touch ${pad} ${optionClassName} ${
               o.disabled
                 ? "cursor-not-allowed text-text-dim"
                 : checked

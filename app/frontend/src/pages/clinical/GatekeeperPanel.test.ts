@@ -96,3 +96,23 @@ describe("GatekeeperPanel disabled-signal rendering", () => {
     expect(html).toContain("proceed");
   });
 });
+
+describe("GatekeeperPanel earlier-treatment signal", () => {
+  it("labels it in words and shows the caution of an unanswered question, not 'unavailable'", () => {
+    const html = renderPanel({
+      decision: "proceed_with_caution",
+      verdicts: [
+        verdict({
+          signal: "prior_treatment",
+          decision: "proceed_with_caution",
+          available: false,
+          message: "Nobody said.",
+        }),
+      ],
+    });
+
+    expect(html).toContain(">Earlier treatment</span>");
+    expect(html).toContain("proceed with caution");
+    expect(html).not.toContain("unavailable");
+  });
+});

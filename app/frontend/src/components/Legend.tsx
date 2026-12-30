@@ -96,7 +96,7 @@ export function Legend({ overlayMode, showUncertainty, hasLabel, uncertaintyKind
               className="text-center text-xs text-text-dim"
               title="Calibrated so that, averaged over in-distribution studies, mask + band miss at most 10% of tumour voxels (α = 0.10). Not a guarantee for this patient, and it does not hold for scans unlike the training data."
             >
-              Conformal band: average-case bound (in-distribution only, not per patient)
+              Bound on missed tumour: an average over scans like the training data. Not a volume range, not per patient.
             </div>
           </div>
         ) : (

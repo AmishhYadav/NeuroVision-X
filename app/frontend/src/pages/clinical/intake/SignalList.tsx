@@ -1,7 +1,7 @@
 import type { ClinicalJob, GatekeeperSignalVerdict } from "../../../api";
 import { SIGNAL_LABEL } from "../GatekeeperPanel";
 import { Rise } from "../../../components/workspace/motionKit";
-import { thresholdRows } from "./signals";
+import { groupVerdicts, thresholdRows } from "./signals";
 import { ThresholdBar } from "./ThresholdBar";
 import { VerdictTag, type TagTone } from "./VerdictTag";
 
@@ -10,7 +10,6 @@ const TONE = { proceed: "proceed", proceed_with_caution: "caution", refuse: "ref
   TagTone
 >;
 const WORD = { proceed: "PROCEED", proceed_with_caution: "CAUTION", refuse: "REFUSE" } as const;
-const SEVERITY = { refuse: 0, proceed_with_caution: 1, proceed: 2 } as const;
 
 function labelOf(v: GatekeeperSignalVerdict): string {
   return SIGNAL_LABEL[v.signal] ?? v.signal;
@@ -25,11 +24,7 @@ function labelOf(v: GatekeeperSignalVerdict): string {
  */
 export function SignalList({ job }: { job: ClinicalJob }) {
   const verdicts = job.gatekeeper_decision?.verdicts ?? [];
-  const used = verdicts
-    .filter((v) => v.enabled && v.available)
-    .sort((a, b) => SEVERITY[a.decision] - SEVERITY[b.decision]);
-  const unavailable = verdicts.filter((v) => v.enabled && !v.available);
-  const informational = verdicts.filter((v) => !v.enabled);
+  const { used, unavailable, informational } = groupVerdicts(verdicts);
   if (verdicts.length === 0) return null;
 
   return (

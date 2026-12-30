@@ -4,6 +4,7 @@ import { SeriesMatrix } from "../SeriesMatrix";
 import { Entrance } from "../../../components/workspace/motionKit";
 import { GateGuide } from "./GateGuide";
 import { PipelineTrack } from "./PipelineTrack";
+import type { StudyUpload } from "../../../lib/priorTreatment";
 
 /**
  * Screen (a): no job yet. One hero action (the drop target), then the quiet
@@ -16,7 +17,7 @@ export function UploadView({
   onCreated,
   onOpen,
 }: {
-  onCreated: (jobId: string, file: File, age: string) => void;
+  onCreated: (jobId: string, upload: StudyUpload) => void;
   onOpen: (jobId: string) => void;
 }) {
   return (

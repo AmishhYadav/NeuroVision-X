@@ -17,7 +17,8 @@ export type HeatOverlay = "none" | "entropy" | "band_wt" | "band_tc" | "gradcam_
 export const LENSES: { value: Lens; label: string }[] = [
   { value: "anatomy", label: "Anatomy" },
   { value: "uncertainty", label: "Uncertainty" },
-  { value: "bound", label: "Error bound" },
+  // "Miss bound", not "Error bound": it limits missed tumour only (the card says it in full).
+  { value: "bound", label: "Miss bound" },
   { value: "explain", label: "Explanation" },
 ];
 

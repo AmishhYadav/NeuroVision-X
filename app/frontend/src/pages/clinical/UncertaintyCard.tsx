@@ -119,9 +119,14 @@ export function UncertaintyCard({ kind, region, entropy, band, gradcam, voxelMm3
     }
     return (
       <Shell
-        title={`Error bound · ${region === "TC" ? "tumour core" : "whole tumour"}`}
+        title="Bound on missed tumour"
+        subtitle={region === "TC" ? "Tumour core" : "Whole tumour"}
         footer={lensCopy("bound", conformal ?? null).caveat ?? ""}
       >
+        {/* Two volumes side by side read as "between A and B". They are not. */}
+        <p className="mb-1 text-[13px] leading-relaxed text-text-primary">
+          Not a range for the volume: it limits how much tumour is left out, on average.
+        </p>
         {side === null ? (
           <>
             <Row label="In both masks" value={volume(band.bothVoxels, voxelMm3)} />

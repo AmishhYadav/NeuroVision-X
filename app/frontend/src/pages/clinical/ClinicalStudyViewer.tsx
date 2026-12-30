@@ -360,7 +360,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
         />
       ) : (
         <p className="text-[13px] leading-relaxed text-text-secondary">
-          Anatomy shows the model's mask in class colours with nothing on top. Choose Uncertainty, Error bound or
+          Anatomy shows the model's mask in class colours with nothing on top. Choose Uncertainty, Miss bound or
           Explanation above to see how much to trust it.
         </p>
       )}
@@ -387,7 +387,8 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
 
       <Entrance order={0} className="sticky top-0 z-30 mt-3 shrink-0">
         <StudyHeader
-          jobId={jobId}
+          job={job}
+          onDeleted={onBack}
           decision={decision}
           onBack={onBack}
           onOpenDetails={() => setDetailsOpen(true)}

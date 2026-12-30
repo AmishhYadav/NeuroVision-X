@@ -17,6 +17,7 @@ export const SIGNAL_LABEL: Record<string, string> = {
   conformal_band: "Conformal band width",
   ood_score: "Out-of-distribution score",
   intended_use: "Intended use (adults only)",
+  prior_treatment: "Earlier treatment",
 };
 
 function formatDetailValue(value: unknown): string {
@@ -52,7 +53,8 @@ function VerdictRow({ verdict }: { verdict: GatekeeperSignalVerdict }) {
         <span className="eyebrow">
           {!verdict.enabled
             ? "informational"
-            : !verdict.available
+            : // A missing answer (age, earlier treatment) arrives unavailable yet still cautions: say so.
+              !verdict.available && verdict.decision === "proceed"
               ? "unavailable"
               : verdict.decision.replace(/_/g, " ")}
         </span>

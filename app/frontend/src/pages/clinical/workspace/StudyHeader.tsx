@@ -1,10 +1,16 @@
-import { ArrowLeft, Download, FileText, ListChecks } from "lucide-react";
+import { ArrowLeft, Download, FileText, ListChecks, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { verdictCopy } from "./verdict";
 import { VerdictPill } from "./VerdictPill";
-import type { GateDecisionValue } from "../../../api";
+import type { ClinicalJob, GateDecisionValue } from "../../../api";
+import { canDeleteStudy } from "../../../lib/deleteStudy";
+import { DeleteConfirm } from "../DeleteConfirm";
+import { StudyName } from "../StudyName";
 
 interface StudyHeaderProps {
-  jobId: string;
+  job: ClinicalJob;
+  /** The open study was deleted: leave it. */
+  onDeleted: () => void;
   decision: GateDecisionValue | null;
   onBack: () => void;
   onOpenDetails: () => void;
@@ -20,27 +26,36 @@ const GHOST =
   "inline-flex min-h-9 touch-manipulation items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary pointer-coarse:min-h-touch";
 
 /**
- * The study's slim top bar: where am I (back link, short id), what did the
- * gate decide and what does that mean (pill + one sentence), and the three
- * things you can do next - one primary (open the report), Export, and the
- * pipeline detail drawer.
+ * The study's slim top bar: whose scan is this (back link, patient ID, scan
+ * date, short code), what did the gate decide and what does that mean (pill +
+ * one sentence), and what you can do next - one primary (open the report),
+ * Export, the pipeline detail drawer and, quietest, delete.
  */
 export function StudyHeader(props: StudyHeaderProps) {
-  const { jobId, decision, onBack, onOpenDetails, onExport, exporting, exportError, onOpenReport, reportAvailable } =
+  const { job, decision, onBack, onOpenDetails, onExport, exporting, exportError, onOpenReport, reportAvailable } =
     props;
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const verdict = verdictCopy(decision);
 
   return (
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-surface-seam bg-surface-page px-3 py-2.5 sm:px-4">
+    // The header is sticky: with the confirmation open on a short screen it scrolls itself, so no button is stranded.
+    <header
+      className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-surface-seam bg-surface-page px-3 py-2.5 sm:px-4 ${
+        confirmingDelete ? "max-h-[70dvh] overflow-y-auto overscroll-contain" : ""
+      }`}
+    >
       <button type="button" onClick={onBack} className={`${GHOST} -ml-2`}>
         <ArrowLeft size={15} aria-hidden="true" />
         All studies
       </button>
-      <span className="font-mono text-[13px] text-text-dim" title={`Study ${jobId}`}>
-        {jobId.slice(0, 8)}
-      </span>
+      <div className="flex min-w-0 flex-1 basis-52 flex-col xl:max-w-64 xl:flex-none xl:basis-auto">
+        <StudyName job={job} className="text-[13px] leading-snug text-text-primary" />
+        <span className="font-mono text-xs text-text-dim" title={`Study ${job.job_id}`}>
+          {job.job_id.slice(0, 8)}
+        </span>
+      </div>
 
-      <div className="order-last flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-1 xl:order-none xl:basis-auto xl:flex-1">
+      <div className="order-last flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-1 xl:order-none xl:flex-1 xl:basis-0">
         {verdict ? (
           <>
             <VerdictPill verdict={verdict} />
@@ -56,14 +71,14 @@ export function StudyHeader(props: StudyHeaderProps) {
         )}
       </div>
 
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
         {exportError && (
           <span role="alert" className="mr-1 max-w-48 truncate text-xs text-gate-caution" title={exportError}>
             {exportError}
           </span>
         )}
         <button type="button" onClick={onOpenDetails} className={GHOST}>
-          <ListChecks size={15} aria-hidden="true" />
+          <ListChecks size={15} aria-hidden="true" className="max-sm:hidden" />
           Pipeline &amp; QC
         </button>
         <button
@@ -74,7 +89,7 @@ export function StudyHeader(props: StudyHeaderProps) {
           title="Download report.json, report.md, DICOM-SEG and a twin snapshot as one zip"
           className="btn-secondary min-h-9 touch-manipulation !px-3 !py-1.5 text-[13px] pointer-coarse:min-h-touch"
         >
-          <Download size={14} aria-hidden="true" />
+          <Download size={14} aria-hidden="true" className="max-sm:hidden" />
           {exporting ? "Exporting…" : "Export"}
         </button>
         <button
@@ -85,10 +100,29 @@ export function StudyHeader(props: StudyHeaderProps) {
           title={reportAvailable ? undefined : "No report was generated for this job."}
           className="btn-primary min-h-9 touch-manipulation !px-3.5 !py-1.5 text-[13px] pointer-coarse:min-h-touch"
         >
-          <FileText size={14} aria-hidden="true" />
+          <FileText size={14} aria-hidden="true" className="max-sm:hidden" />
           Open report
         </button>
+        {canDeleteStudy(job) && (
+          <button
+            type="button"
+            aria-expanded={confirmingDelete}
+            disabled={exporting}
+            onClick={() => setConfirmingDelete((open) => !open)}
+            title="Delete study"
+            className={`${GHOST} min-w-9 justify-center pointer-coarse:min-w-touch`}
+          >
+            <Trash2 size={15} aria-hidden="true" />
+            <span className="sr-only">Delete study</span>
+          </button>
+        )}
       </div>
+
+      {confirmingDelete && (
+        <div className="order-last basis-full">
+          <DeleteConfirm job={job} onCancel={() => setConfirmingDelete(false)} onDeleted={props.onDeleted} />
+        </div>
+      )}
     </header>
   );
 }
