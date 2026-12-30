@@ -80,7 +80,7 @@ Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is
 
 1. **Brain mask.** When the three `ss-register` jobs are complete (90 `DONE`, 0 failed):
    `../../.venv/bin/python build_skull_strip.py SHA amishyadav123`, push, pull `masks`, `scored` and the small registered files into
-   `outputs/skull_strip/`, run `scripts/skull_strip_score.py`. Note 87, claim C51. Then set `brain_mask_method` and
+   `outputs/skull_strip/`, run `scripts/skull_strip_score.py`. Note 88, claim C52. Then set `brain_mask_method` and
    `inner_brain_missing_max` in `configs/clinical/default.yaml`; switch `volume_interval` on only if the ranges hold on real DICOM.
 2. **Today's models after treatment.** When `mu-today` is complete: pull `scored/{mu_val,mu_test}` into
    `outputs/after_treatment/scored/`, run `scripts/after_treatment.py` (Part 1).
