@@ -107,3 +107,21 @@ numbers:
     verdict: VIOLATED
   column: alpha
   agg: count
+- id: disc_after_cavity_lo
+  text: 'draw 45\% to 48\%'
+  claim: C51
+  file: results/after_treatment/cavity.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: TC_mean
+  scale: 100.0
+- id: disc_after_cavity_hi
+  text: 'to 48\% of the resection cavity'
+  claim: C51
+  file: results/after_treatment/cavity.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: TC_mean
+  scale: 100.0
