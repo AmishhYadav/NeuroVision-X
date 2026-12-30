@@ -441,3 +441,40 @@ def test_run_error_budget_deterministic_and_reads_the_bar(tmp_path):
     assert rb"\caption{bar 0.7}" in first and first.count(b"sha256=") == 4
     with pytest.raises(ValueError, match="different usable bars"):
         mod.run_error_budget(_budget_cfg(tmp_path, [0.7, 0.8]))
+
+
+def _coverage(**changes) -> pd.DataFrame:
+    rows = []
+    for cohort, miss, factor in (("test", 0.10, 1.4), ("far", 0.25, 1.44), ("near", 0.05, 12.6)):
+        for fit in ("F1", "F2"):
+            rows.append(
+                {
+                    "model": "m",
+                    "region": "WT",
+                    "cohort": cohort,
+                    "fit": fit,
+                    "miscoverage": miss,
+                    "verdict": "VIOLATED" if miss > 0.2 else "INCONCLUSIVE",
+                    "median_width_factor": factor,
+                }
+            )
+    return pd.DataFrame(rows).assign(**changes)
+
+
+def test_volume_interval_body_by_hand():
+    args = (["m"], {"m": "Model"}, ["WT"], ["test", "far"], ["F1", "F2"])
+    body = mod.volume_interval_body(_coverage(), *args, ["far"])
+    assert body == [r"Model & WT & 0.90 I / 0.90 I & 0.75 V / 0.75 V & 1.4 / 1.4 \\"]
+    wide = mod.volume_interval_body(
+        _coverage(), ["m"], {"m": "Model"}, ["WT"], ["far", "near"], ["F1"], ["far", "near"]
+    )
+    assert wide[0].endswith(r"& 1--13 \\")
+    with pytest.raises(ValueError, match="missing rows"):
+        mod.volume_interval_body(_coverage(region="TC"), *args, ["far"])
+
+
+def test_volume_interval_table_matches_the_committed_file(tmp_path):
+    cfg = OmegaConf.load(mod._CONFIG_DIR + "/analysis/paper_tables.yaml")
+    cfg.out_dir = str(tmp_path)
+    written = mod.run_volume_interval(cfg)[0]
+    assert written.read_bytes() == (mod._REPO_ROOT / "paper/tables" / written.name).read_bytes()

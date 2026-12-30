@@ -137,3 +137,21 @@ repeatability coefficient of 31 to 46% for enhancing tumour and oedema (Abu Khal
 `local.csv`, `real_dicom.csv`, `two_images.csv`, `fits.json` (the thresholds the tool reads), `summary.json`.
 Before anything is written the script checks that its volumes reproduce the published ones: reference voxels equal to
 the published curves in every cohort, and the replayed Dice equal to each evaluation's per-case table.
+
+## Result (2026-12-30, one run)
+
+Script `scripts/volume_interval.py` at `6a09665`; note 85; claims C48, C49. All input checks passed. The 180 F1 and F2
+cells at 0.90 were recomputed by a second implementation without project code: no difference. Method chosen on
+validation: the per-patient width ("band").
+
+| # | Written expectation | Outcome |
+|---|---|---|
+| 1 | Both methods pass in distribution in all nine cells at 0.90 | **Met** (all 54 cells over the three levels) |
+| 2 | F1 VIOLATED for PED tumour core in all three models and UCSF tumour core in nnU-Net and the baseline | **Met** |
+| 3 | F2 VIOLATED in fewer Africa and UCSF cells than F1, and still for PED tumour core | **Half met**: 3 of 27 against 7. For PED tumour core still VIOLATED with one percentage and for `neurovision`'s band; for the other two models the band became so wide (about 47 and 186 times) that it covers |
+| 4 | The per-patient width is the narrower method on validation | **Met** |
+| 5 | F1 width factor on BraTS test below 1.6 for WT, above 1.4 for ET | **Met** (1.38 and 1.81, `neurovision`) |
+| 6 | At ladder level 4, bias or thick slices push ET past 1.40 in more than 5% of patients for some model | **Met** (up to 24%) |
+
+**Not expected:** the real-DICOM arm covered 0.59 / 0.81 / 0.67 of patients (WT / TC / ET). The reason found afterwards,
+tumour removed with the skull, is followed up under `skull_strip_protocol.md`.

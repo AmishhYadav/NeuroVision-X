@@ -84,6 +84,8 @@ Held-out BraTS-Africa cohort & 12-03, 12-10 & L, before run & C & With every SSA
 Held-out UCSF-PDGM cohort & 12-11, 12-12 & U, before run & C & With the BraTS-Africa held-out result known. The first prediction (no primary violation) failed \\
 Calibration on half of the test split & 12-01 & none & E & Before its script; raised in internal review \\
 False tumour cores on UCSF-PDGM & 12-22 & none & E & Read after the registered pass \\
+Paediatric core by tissue & 12-30 & none & E & Protocol committed before its script. One of three conditions failed \\
+Interval on the volume & 12-30 & none & E & Protocol committed before its script, after both held-out cohorts had been read \\
 Resampling the calibration set & 12-22 & none & E & Protocol committed before its script, with every cell already published \\
 Two-sided bound & 12-22 & none & E & Protocol committed before its script, with every miss-rate cell known \\
 \bottomrule
@@ -129,6 +131,19 @@ nnU-Net & ET & 0.186 [0.133, 0.254] V & 0.116 [0.071, 0.178] I & 0.063 [0.047, 0
 
 \emph{Patients without a tumour core (exploratory).} A miss rate is undefined for the 71 patients without a tumour-core reference. At threshold 0.5 nnU-Net drew a core in 53 of them (75\% [63\%, 84\%]; median 4.7\,cm$^3$), the baseline U-Net in 60 (85\% [74\%, 92\%]; 1.9\,cm$^3$) and the dual encoder in 24 (34\% [23\%, 46\%]; 0.2\,cm$^3$). Counting those patients, mean tumour-core Dice was 0.680 for nnU-Net and 0.791 for the dual encoder. Two causes are possible and were not separated: only 6 of the 875 training cases have no tumour core, and over 98\% of each model's false-core volume lies inside the reference tumour, so part may be a difference in whether solid non-enhancing tissue is called core.
 
+\subsection{Which tissue the bound loses in children (exploratory)}
+Release 1 of BraTS-PEDs on TCIA splits the merged non-enhancing component of our PED labels into solid non-enhancing tumour and cyst. Its masks, read from a public copy, matched 90 of our 99 patients. At the dual encoder's lowest threshold, where the floor is read, the pooled miss rate was 0.366 [0.288, 0.450] for solid non-enhancing tumour, 0.017 [0.008, 0.031] for enhancing tumour and 0.018 [0.008, 0.035] for cyst; the first held 71\% of the core and 98\% of all missed voxels. We had written down three conditions before the run. Non-enhancing tissue was missed more than enhancing tumour, and more than half of the missed core lay inside the model's own whole-tumour mask at 0.5 (76\% [70\%, 81\%]): both held. Cyst was not missed more than enhancing tumour, so the third failed. The baseline U-Net (0.250) and nnU-Net (0.598) lost the same tissue. After cross-fitted fine-tuning the miss rate of solid non-enhancing tumour at threshold 0.5 fell from 0.807 to 0.201. Voxels are pooled, so large tumours weigh more, and the split between the two tissues could not be compared with TCIA's own files.
+
+\subsection{A volume with an interval (exploratory)}
+\label{sec:s-volume}
+\emph{Construction.} On the scale $\ell(v)=\ln(v+0.5\,\mathrm{cm}^3)$ let $L$ and $U$ be the volumes of the raw masks at probabilities 0.9 and 0.1. The interval is $[L-Q,\,U+Q]$, with $Q$ the $\lceil 0.9(n+1)\rceil$-th smallest calibration value of $\max(L-\ell(G),\ \ell(G)-U)$ for reference volume $G$, the conformalised quantile form. A missing region counts as $G=0$, so no patient is excluded. One percentage for every patient was the alternative; validation chose the first, whose upper end was a median 1.38 (WT), 1.59 (TC) and 1.76 (ET) times its lower end against 1.52, 2.05 and 1.87. Over 1{,}000 halvings of validation and test, all 54 cells (three models, three regions, two forms, three levels) reached their level.
+
+\emph{Outside BraTS.} Table~\ref{tab:s-volume} gives every cohort. The side of the misses names the cause. All 76 patients missed by the dual encoder's PED tumour core have the reference above the interval, the tissue of the previous subsection. On UCSF-PDGM 52 of nnU-Net's 61 misses have it below, the false cores described above. With several source hospitals the violations fell from 7 to 3 of 27 adult cells, and TC paid with intervals up to about 200 times wide.
+
+\emph{One patient, two images.} At the strongest ladder level the measured ET volume passed RANO 2.0's 40\% increase in 20\% (thick slices), 9\% (bias field), 11\% (motion), 1\% (gamma) and none (noise) of patients for the dual encoder, and in 13\%, 24\%, 6\%, none and none for nnU-Net. RANO's cut-offs are written for target lesions followed after treatment and serve here only as a yardstick; synthetic corruption is not a repeat scan.
+
+\input{tables/tab_volume_interval}
+
 \subsection{Would another calibration set change the readings? (exploratory)}
 Every frozen cell uses one set of 187 calibration cases. We resampled those cases 2{,}000 times with replacement, refitted CRC on each resample and paired each refit with a resample of the cohort. Of the 33 WT and TC cells read as \textsc{violated} on the four shifted cohorts, 27 stayed \textsc{violated}, among them PED tumour core at every $\alpha$ and tumour core on both BraTS-Africa sets at $\alpha=0.10$ and 0.20, for all three models. Six became \textsc{inconclusive}: the dual encoder's UCSF-PDGM tumour core at $\alpha=0.10$ (lower limit 0.0996), nnU-Net's whole tumour on the 34 BraTS-Africa cases at $\alpha=0.10$, and four cells at $\alpha=0.05$. With the cohort held fixed, at least 97.4\% of the refitted thresholds exceeded $\alpha$ in each of the 33 cells.
 
@@ -171,7 +186,7 @@ nnU-Net & TC & 0.068 [0.055, 0.084] & 0.152 [0.113, 0.205] & 0.486 [0.421, 0.555
 \end{table*}
 
 \subsection{Local cases needed}
-Table~\ref{tab:s-k} gives the counts behind the ranges in the main text, for whole tumour on SSA and PED and tumour core on SSA. PED TC could not be restored at any $k$, $\alpha$, model or guarantee.
+Fig.~\ref{fig:s-recal} shows the curves and Table~\ref{tab:s-k} the counts behind the ranges in the main text, for whole tumour on SSA and PED and tumour core on SSA. PED TC could not be restored at any $k$, $\alpha$, model or guarantee.
 
 \begin{table}[!t]
 \centering\scriptsize
@@ -189,6 +204,14 @@ PED WT & 5/5/5 & 20/15/15 & 15/15/15 & 40/30/40 & 40/25/40 & none \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure*}[!t]
+	\centering
+	\includegraphics[width=0.7\textwidth]{figures/fig_recalibration_cost.pdf}
+	\caption{Counterfactual, not external validation: $k$ of a cohort's own cases refit the threshold (1{,}000 random splits) and the held-out remainder is scored. Top: mean held-out miss rate against $k$ (dashed: $\alpha=0.10$). Bottom: median Dice of the recalibrated mask (thin lines: frozen threshold). Colour: model; solid: CRC; dashed: RCPS. Hollow points: feasible in fewer than 90\% of splits. Vertical ticks: smallest $k$ that restores the bound.}
+	% source: results/recalibration_cost/splits_summary.csv; k_needed.csv
+	\label{fig:s-recal}
+\end{figure*}
 
 \subsection{Failure detection}
 Table~\ref{tab:s-det} gives the AUROC of every signal under both definitions of an unusable mask. Under the volume definition no signal beat entropy in any cohort.

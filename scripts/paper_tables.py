@@ -1215,6 +1215,85 @@ def run_error_budget(cfg: DictConfig) -> list[Path]:
     return [write_table(text, _resolve(cfg.out_dir), str(tc.stem))]
 
 
+def volume_interval_body(
+    df: pd.DataFrame,
+    models: Sequence[str],
+    model_labels: Mapping[str, str],
+    regions: Sequence[str],
+    cohorts: Sequence[str],
+    fits: Sequence[str],
+    width_cohorts: Sequence[str],
+) -> list[str]:
+    """Body rows of the volume-interval table: coverage and verdict per cohort, then the width.
+
+    Args:
+        df: `coverage.csv` rows of one level and one method.
+        models: Model keys, in row order.
+        model_labels: Model key -> printed name.
+        regions: Region names, in row order.
+        cohorts: Cohort keys, in column order.
+        fits: Two or more fit names; every cell lists them in this order, separated by "/".
+        width_cohorts: Cohorts over which the last column gives the range of the median factor
+            between the interval's ends.
+
+    Returns:
+        LaTeX rows, with extra space between models.
+    """
+    keys = ("model", "region", "cohort", "fit")
+    wanted = [(m, g, c, f) for m in models for g in regions for c in cohorts for f in fits]
+    part = df[df["cohort"].isin(cohorts) & df["fit"].isin(fits) & df["model"].isin(models)]
+    rows = exact_rows(part, keys, wanted, "volume interval")
+    body: list[str] = []
+    for i, model in enumerate(models):
+        if i:
+            body.append(r"\addlinespace")
+        for region in regions:
+            cells = [model_labels[model], region]
+            for cohort in cohorts:
+                found = [rows[(model, region, cohort, f)] for f in fits]
+                cells.append(
+                    " / ".join(f"{1 - x['miscoverage']:.2f} {x['verdict'][0]}" for x in found)
+                )
+            spans = []
+            for fit in fits:
+                widths = [
+                    float(rows[(model, region, c, fit)]["median_width_factor"])
+                    for c in width_cohorts
+                ]
+                digits = 1 if max(widths) < 10 else 0
+                low, high = (f"{v:.{digits}f}" for v in (min(widths), max(widths)))
+                spans.append(low if low == high else f"{low}--{high}")
+            body.append(_line([*cells, " / ".join(spans)]))
+    return body
+
+
+def run_volume_interval(cfg: DictConfig) -> list[Path]:
+    """Builds the table of the volume interval's coverage in every cohort."""
+    tc = cfg.volume_interval
+    df = pd.read_csv(_resolve(tc.source))
+    df = df[(df["level"] == float(tc.level)) & (df["method"] == str(tc.method))]
+    labels = OmegaConf.to_container(tc.cohort_labels)
+    body = volume_interval_body(
+        df,
+        list(cfg.indist.models),
+        OmegaConf.to_container(cfg.model_labels, resolve=True),
+        list(cfg.indist.regions),
+        list(labels),
+        list(tc.fits),
+        list(tc.width_cohorts),
+    )
+    header = [_line(["Model", "Region", *labels.values(), "Factor"])]
+    text = build_wide_table(
+        "@{}ll" + "c" * len(labels) + "r@{}",
+        header,
+        body,
+        str(tc.caption),
+        str(tc.label),
+        [_sha_line(str(tc.source))],
+    )
+    return [write_table(text, _resolve(cfg.out_dir), str(tc.stem))]
+
+
 # Later tables plug in here: name -> function(cfg) returning the written paths.
 TABLES: dict[str, Callable[[DictConfig], list[Path]]] = {
     "indist": run_indist,
@@ -1228,6 +1307,7 @@ TABLES: dict[str, Callable[[DictConfig], list[Path]]] = {
     "risk_gate": run_risk_gate,
     "recalibration": run_recalibration,
     "error_budget": run_error_budget,
+    "volume_interval": run_volume_interval,
 }
 
 

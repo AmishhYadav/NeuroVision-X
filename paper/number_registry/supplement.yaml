@@ -4810,3 +4810,366 @@ numbers:
     row: p_accepted_and_usable
     column: overridden
   column: value
+- id: s_ped_net
+  text: 0.366 [
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: NET
+  column: estimate
+- id: s_ped_net_lo
+  text: 0.288, 0.450]
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: NET
+  column: ci_lo
+- id: s_ped_net_hi
+  text: 0.450] for solid
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: NET
+  column: ci_hi
+- id: s_ped_et
+  text: 0.017 [
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: ET
+  column: estimate
+- id: s_ped_et_lo
+  text: 0.008, 0.031]
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: ET
+  column: ci_lo
+- id: s_ped_et_hi
+  text: 0.031] for enhancing
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: ET
+  column: ci_hi
+- id: s_ped_cc
+  text: 0.018 [
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: CC
+  column: estimate
+- id: s_ped_cc_lo
+  text: 0.008, 0.035]
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: CC
+  column: ci_lo
+- id: s_ped_cc_hi
+  text: 0.035] for cyst
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: CC
+  column: ci_hi
+- id: s_ped_share
+  text: 71\% of the core
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 0
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: voxel_share
+    tissue: NET
+  column: estimate
+  scale: 100.0
+- id: s_ped_missed
+  text: 98\% of all missed
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 0
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: missed_share
+    tissue: NET
+  column: estimate
+  scale: 100.0
+- id: s_ped_net_base
+  text: 0.250) and
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: baseline_unet3d
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: NET
+  column: estimate
+- id: s_ped_net_nn
+  text: 0.598) lost
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: nnunet_gatea
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: NET
+  column: estimate
+- id: s_ped_net_half
+  text: 0.807 to 0.201
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: default
+    quantity: miss_rate
+    tissue: NET
+  column: estimate
+- id: s_ped_net_ft
+  text: 0.201. Voxels
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision_ft_ped
+    operating_point: default
+    quantity: miss_rate
+    tissue: NET
+  column: estimate
+- id: s_ped_inside
+  text: 76\% [70
+  claim: C47
+  file: results/ped_decomposition/summary.json
+  decimals: 0
+  scale: 100.0
+  key: prediction.p3.inside_wt_share.estimate
+- id: s_vol_wt
+  text: 1.38 (WT)
+  claim: C48
+  file: results/volume_interval/resplits.csv
+  decimals: 2
+  where:
+    model: neurovision
+    region: WT
+    level: 0.9
+    method: band
+  column: mean_median_width_factor
+- id: s_vol_tc
+  text: 1.59 (TC)
+  claim: C48
+  file: results/volume_interval/resplits.csv
+  decimals: 2
+  where:
+    model: neurovision
+    region: TC
+    level: 0.9
+    method: band
+  column: mean_median_width_factor
+- id: s_vol_et
+  text: 1.76 (ET) times
+  claim: C48
+  file: results/volume_interval/resplits.csv
+  decimals: 2
+  where:
+    model: neurovision
+    region: ET
+    level: 0.9
+    method: band
+  column: mean_median_width_factor
+- id: s_vol_wt_r
+  text: 1.52, 2.05
+  claim: C48
+  file: results/volume_interval/resplits.csv
+  decimals: 2
+  where:
+    model: neurovision
+    region: WT
+    level: 0.9
+    method: ratio
+  column: mean_median_width_factor
+- id: s_vol_tc_r
+  text: 2.05 and 1.87
+  claim: C48
+  file: results/volume_interval/resplits.csv
+  decimals: 2
+  where:
+    model: neurovision
+    region: TC
+    level: 0.9
+    method: ratio
+  column: mean_median_width_factor
+- id: s_vol_et_r
+  text: 1.87. Over
+  claim: C48
+  file: results/volume_interval/resplits.csv
+  decimals: 2
+  where:
+    model: neurovision
+    region: ET
+    level: 0.9
+    method: ratio
+  column: mean_median_width_factor
+- id: s_vol_ped_tc
+  text: 76 patients missed
+  claim: C48
+  file: results/volume_interval/coverage.csv
+  decimals: 0
+  where:
+    model: neurovision
+    cohort: ped
+    region: TC
+    level: 0.9
+    method: band
+    fit: F1
+  column: n_ref_above
+- id: s_vol_ucsf_below
+  text: 52 of nnU-Net's 61
+  claim: C48
+  file: results/volume_interval/coverage.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.9
+    method: band
+    fit: F1
+  column: n_ref_below
+- id: s_vol_ucsf_all
+  text: 61 misses have it below
+  claim: C48
+  file: results/volume_interval/coverage.csv
+  decimals: 0
+  where:
+    model: nnunet_gatea
+    cohort: lockbox_ucsf
+    region: TC
+    level: 0.9
+    method: band
+    fit: F1
+  column: n_missed
+- id: s_two_thick
+  text: 20\% (thick slices)
+  claim: C49
+  file: results/volume_interval/two_images.csv
+  decimals: 0
+  scale: 100.0
+  where:
+    model: neurovision
+    region: ET
+    kind: thick_slice
+    level: 4
+  column: share_ratio_ge_1_40
+- id: s_two_bias
+  text: 9\% (bias field)
+  claim: C49
+  file: results/volume_interval/two_images.csv
+  decimals: 0
+  scale: 100.0
+  where:
+    model: neurovision
+    region: ET
+    kind: bias
+    level: 4
+  column: share_ratio_ge_1_40
+- id: s_two_motion
+  text: 11\% (motion)
+  claim: C49
+  file: results/volume_interval/two_images.csv
+  decimals: 0
+  scale: 100.0
+  where:
+    model: neurovision
+    region: ET
+    kind: motion
+    level: 4
+  column: share_ratio_ge_1_40
+- id: s_two_gamma
+  text: 1\% (gamma)
+  claim: C49
+  file: results/volume_interval/two_images.csv
+  decimals: 0
+  scale: 100.0
+  where:
+    model: neurovision
+    region: ET
+    kind: gamma
+    level: 4
+  column: share_ratio_ge_1_40
+- id: s_two_thick_nn
+  text: 13\%, 24\%, 6\%
+  claim: C49
+  file: results/volume_interval/two_images.csv
+  decimals: 0
+  scale: 100.0
+  where:
+    model: nnunet_gatea
+    region: ET
+    kind: thick_slice
+    level: 4
+  column: share_ratio_ge_1_40
+- id: s_two_bias_nn
+  text: 24\%, 6\%, none
+  claim: C49
+  file: results/volume_interval/two_images.csv
+  decimals: 0
+  scale: 100.0
+  where:
+    model: nnunet_gatea
+    region: ET
+    kind: bias
+    level: 4
+  column: share_ratio_ge_1_40
+- id: s_two_motion_nn
+  text: 6\%, none and none
+  claim: C49
+  file: results/volume_interval/two_images.csv
+  decimals: 0
+  scale: 100.0
+  where:
+    model: nnunet_gatea
+    region: ET
+    kind: motion
+    level: 4
+  column: share_ratio_ge_1_40

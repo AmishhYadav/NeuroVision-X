@@ -17,6 +17,8 @@ tables:
   - risk_gate
   - recalibration
   - error_budget
+  # Supplement: the interval on the tumour volume (note 85)
+  - volume_interval
 
 # Repo-relative (resolved against the repo root) or absolute.
 out_dir: paper/tables
@@ -219,3 +221,20 @@ error_budget:
       summary: results/error_budget_nnunet/summary.csv
       run_config: results/error_budget_nnunet/error_budget_config.yaml
   caption: 'End-to-end error budget (descriptive for the dual encoder; exploratory for nnU-Net, whose quality-control model was transferred and never saw an nnU-Net mask). Percentages with 95\% case-bootstrap intervals; usable means Dice at least the bar on WT and TC, and the primary bar is {bar} (other bars are a sensitivity sweep). Counts: CA correct accept, SF silent failure (accepted but unusable; also as a percentage of all cases), OR over-refusal, CR correct refusal.'
+
+volume_interval:
+  stem: tab_volume_interval
+  label: tab:s-volume
+  source: results/volume_interval/coverage.csv
+  level: 0.9
+  method: band
+  # F1: fitted on BraTS validation alone. F2: fitted on the other adult sources, the target left out.
+  fits: [F1, F2]
+  cohort_labels:
+    test: BraTS test
+    ssa: SSA
+    lockbox_ssa35: BraTS-Africa, held out
+    lockbox_ucsf: UCSF-PDGM, held out
+    ped: PED
+  width_cohorts: [ssa, lockbox_ssa35, lockbox_ucsf]
+  caption: 'Share of patients whose reference volume lies inside the 90\% interval, with verdict (exploratory). Before the slash: fitted on BraTS validation; after it: fitted on the other adult sources only, with the target''s source left out. Factor: median ratio of the interval''s upper to its lower end, range over the three adult outside cohorts.'
