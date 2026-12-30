@@ -1,0 +1,82 @@
+# The tool cuts tumour away with the skull: finding a better brain mask (EXPLORATORY)
+
+**Written:** 2026-12-30 (IST), before any candidate below was run. **Label:** exploratory, not deposited; the order rests
+on the public repository.
+
+**What was found, and how.** The volume analysis (`volume_interval_protocol.md`, real-DICOM arm) read the tool's own
+volumes on 90 BraTS test patients, started from their original DICOM. For 24 of them the whole tumour came out at least
+30% smaller than the same model measures on the benchmark version of the same scan. In those 24 a median 41% of the
+reference tumour lies outside the tool's brain mask, against 5% in the other 66 (Spearman -0.84 between the two). Pictures of four
+studies show the enhancing core removed with the skull. The gate accepted most of them.
+
+**Cause to test.** To save time on a CPU the tool runs HD-BET with one of its five networks, no mirroring, on the
+contrast-enhanced T1 only. A ring-enhancing or necrotic tumour at the brain's edge does not look like brain there.
+
+**Already seen:** everything about today's mask (B1) on the 90 studies, from an earlier run with unseeded registration.
+**Not seen:** any other candidate, on any study.
+
+## Studies
+
+The 90 studies of note 75, original DICOM, through the tool's own ingest and registration as deployed today (seeded).
+Skull-stripping is left out of that run, so every candidate gets exactly the same four registered volumes. Split at random by
+seed 42 into half A (45, choice) and half B (45, confirmation).
+
+## Candidates
+
+HD-BET's published networks, no mirroring. A union is followed by hole filling and keeping the largest piece.
+
+| Name | Brain mask | Network passes |
+|---|---|---|
+| B1 | T1CE, network 0: the tool today | 1 |
+| B2 | T1, network 0 | 1 |
+| B3 | FLAIR, network 0 | 1 |
+| B4 | B1 or B2 | 2 |
+| B5 | B1 or B3 | 2 |
+| B6 | any of the four sequences, network 0 | 4 |
+| B7 | T1CE, all five networks averaged (HD-BET "accurate") | 5 |
+
+One pass takes about 4 minutes on the author's Mac.
+
+## Measures
+
+- **Lost share:** share of the reference whole tumour outside the brain mask. The reference is carried into the tool's
+  frame by a rigid registration of the benchmark T1CE to the tool's T1CE, both with their own background, as in note 75
+  but against the image that still has its skull.
+- **Bitten:** a study whose lost share is above 0.10.
+- **Extra:** share of the mask further than 2 mm outside the carried benchmark brain mask.
+
+## Choice, on half A only
+
+Among the candidates whose share of bitten studies is within 2 percentage points of the lowest, take the one with the fewest passes;
+on a tie, the smaller mean extra.
+
+## Confirmation, on half B
+
+1. Share of bitten studies, today against the chosen mask, Clopper-Pearson 95%; exact McNemar test.
+2. Through the deployed segmentation model: volume against the benchmark-route volume of the same patient (share losing
+   more than 30% of the whole tumour, or more than 65% of the enhancing tumour), and coverage of the 90% volume interval
+   (fit F1, method A) against the reference volume.
+
+All 90 are reported beside half B, marked as including the half used for the choice.
+
+## An alarm that needs no reference
+
+Even a better mask can fail, so the tool should notice. Statistic: share of the inner brain of the registration atlas
+(SRI24 brain, 10 mm in from its surface) that the tool's mask leaves out. Threshold: the largest value among the half A
+studies that today's mask does not bite. Reported on half B: how many of today's bitten studies it catches, how many
+others it flags, and how often it fires with the chosen mask.
+
+## Expected
+
+1. Today's mask bites at least 20% of half B.
+2. The union of four sequences bites at most 5%.
+3. A two-pass union is within 2 points of it, so the chosen mask costs two passes.
+4. With the chosen mask fewer than 5% of half B lose more than 30% of the whole tumour.
+5. The alarm catches at least 80% of today's bitten studies.
+
+A prediction that fails is reported as failed.
+
+## Limits
+
+BraTS patients, so the brains and tumours are like the training data; only the processing is real. The benchmark brain
+mask is itself automatic with manual correction. The studies come from one collection (RSNA-MICCAI 2021).
