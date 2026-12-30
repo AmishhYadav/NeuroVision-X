@@ -283,6 +283,63 @@ def bound_rows(
     return rows
 
 
+def size_rows(
+    curves: Mapping[str, Sequence[CaseLossCurve]],
+    patients: Sequence[str],
+    fits: pd.DataFrame,
+    alpha: float,
+    empty: Mapping[str, str],
+    edges: Sequence[float],
+    n_boot: int,
+    seed: int,
+) -> list[dict]:
+    """Miss rate at the frozen CRC threshold by the size of the reference tumour (post hoc).
+
+    An average miss rate rises when a cohort has more small tumours, and it rises when tumours of
+    the same size are missed more. Splitting by size separates the two.
+
+    Args:
+        curves: Region -> one curve per scan.
+        patients: Patient of each scan, in the same order.
+        fits: `fits.csv` rows of this model on the published grid.
+        alpha: Risk level of the threshold.
+        empty: Region -> how an empty reference counts, only to pick the fit.
+        edges: Lower ends of the size groups in cm3; a group includes its lower end.
+        n_boot: Bootstrap draws.
+        seed: Bootstrap seed.
+    """
+    rows = []
+    for region, items in curves.items():
+        fit = fits[
+            (fits["region"] == region)
+            & np.isclose(fits["alpha"], alpha)
+            & (fits["guarantee"] == "crc")
+            & (fits["empty"] == empty[region])
+        ]
+        if len(fit) != 1:
+            raise ValueError(f"{region}/{alpha}/crc: {len(fit)} frozen fits")
+        threshold = float(fit["threshold"].iloc[0])
+        grid = np.asarray(items[0].thresholds)
+        at = int(np.argmin(np.abs(grid - threshold)))
+        if abs(grid[at] - threshold) > 1e-9:
+            raise ValueError(f"threshold {threshold} is not on the curve's grid")
+        size = np.array([c.gt_voxels for c in items], dtype=float) / _VOXELS_PER_CM3
+        # An empty reference has nothing to miss and belongs to no size group.
+        miss = np.stack([c.miss_rate_with("exclude") for c in items])[:, at]
+        for low, high in zip(edges, [*edges[1:], np.inf], strict=True):
+            inside = (size > 0) & (size >= low) & (size < high)
+            base = {"region": region, "from_cm3": low, "to_cm3": high}
+            base |= {"alpha": alpha, "threshold": threshold, "n_scans": int(inside.sum())}
+            if not inside.any():
+                rows.append({**base, "n_patients": 0})
+                continue
+            who = np.asarray(patients)[inside]
+            est = bootstrap(patient_means(miss[inside], who), n_boot, seed)
+            lost = patient_means((miss[inside] >= 1.0).astype(float), who).mean()
+            rows.append({**base, **est.row("miss_"), "nothing_found_share": float(lost)})
+    return rows
+
+
 def gate_row(
     data: Scored, thresholds: Mapping[str, Sequence[float]], usable: float, n_boot: int, seed: int
 ) -> dict[str, Any]:
@@ -603,7 +660,8 @@ def run(cfg: DictConfig) -> dict[str, Any]:
         "not_scored_yet": missing,
         "config": OmegaConf.to_container(cfg, resolve=True),
     }
-    tables: dict[str, list[dict]] = {"accuracy": [], "cavity": [], "bound": [], "gate": []}
+    names = ("accuracy", "cavity", "bound", "gate", "by_size")
+    tables: dict[str, list[dict]] = {name: [] for name in names}
     gate = read_json(_resolve(cfg.gate_thresholds))["predicted_dice"]
     for model, parts in scored.items():
         both = concat(list(parts.values()))
@@ -622,6 +680,19 @@ def run(cfg: DictConfig) -> dict[str, Any]:
             alphas = [float(a) for a in cfg.alphas]
             for row in bound_rows(both, fits, alphas, dict(cfg.empty), n_boot, seed):
                 tables["bound"].append({**base, **row})
+            by_size = cfg.get("by_size")
+            if by_size is not None:
+                brats = load_curves_npz(_resolve(by_size.brats_curves[model]), regions)
+                groups = (
+                    ("after treatment", both.curves, both.table["patient"].tolist()),
+                    ("BraTS test", brats, [c.case_id for c in brats[regions[0]]]),
+                )
+                for cohort, curves, patients in groups:
+                    for row in size_rows(
+                        curves, patients, fits, float(by_size.alpha), dict(cfg.empty),
+                        [float(e) for e in by_size.edges_cm3], n_boot, seed,
+                    ):  # fmt: skip
+                        tables["by_size"].append({"model": model, "cohort": cohort, **row})
 
     new, old = str(cfg.new_model), str(cfg.old_model)
     if new in scored and old in scored:

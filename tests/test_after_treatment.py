@@ -120,6 +120,8 @@ def _config(tmp_path: Path) -> OmegaConf:
     cfg.conformal_fits = {m: str(tmp_path / "fits.csv") for m in cfg.today}
     cfg.gate_thresholds = str(tmp_path / "gate.json")
     cfg.before.old_table = str(tmp_path / "old.csv")
+    _write_shard(tmp_path / "brats", split["test"], visits, 1.0)
+    cfg.by_size.brats_curves = {m: str(tmp_path / "brats" / "curves.npz") for m in cfg.today}
     cfg.n_boot = 200
     for model, scale in ((cfg.today[0], 0.5), (cfg.old_model, 0.5), (cfg.new_model, 1.0)):
         for cohort, s in (("mu_val", "val"), ("mu_test", "test")):
@@ -149,6 +151,14 @@ def test_whole_run_on_a_tiny_cohort(tmp_path: Path) -> None:
     assert set(bound.loc[bound["alpha"] == 0.1, "verdict"]) == {"VIOLATED"}
     assert set(bound.loc[bound["alpha"] == 0.2, "verdict"]) == {"HOLDS"}
 
+    # ET is 2 cm3 in every scan: one size group is filled, 20% missed there, on both cohorts.
+    size = pd.read_csv(out / "by_size.csv")
+    size = size[(size["model"] == "neurovision") & (size["region"] == "ET")]
+    assert size["n_scans"].tolist() == [0, 8, 0, 0, 0, 4, 0, 0]
+    filled = size[size["n_scans"] > 0]
+    assert filled["cohort"].tolist() == ["after treatment", "BraTS test"]
+    assert set(filled["miss_mean"].round(6)) == {0.2}
+
     gate = pd.read_csv(out / "gate.csv").set_index("model").loc["neurovision"]
     # Every second visit is refused (TC below 0.5); all are unusable (Dice 0.6 < 0.7).
     assert (gate["refused_mean"], gate["silent_failure_mean"]) == (0.5, 0.5)
@@ -175,6 +185,32 @@ def test_whole_run_on_a_tiny_cohort(tmp_path: Path) -> None:
 
     with pytest.raises(FileExistsError):
         mod.run(cfg)
+
+
+def test_size_rows_by_hand() -> None:
+    def curve(name: str, voxels: int, missed: int) -> CaseLossCurve:
+        return CaseLossCurve(name, "ET", voxels, GRID, (0, missed, voxels), (voxels,) * 3)
+
+    fits = pd.DataFrame(
+        [{"region": "ET", "alpha": 0.1, "guarantee": "crc", "empty": "zero", "threshold": 0.5}]
+    )
+    curves = [
+        curve("a1", 500, 500),  # patient a, small: all missed, then nothing missed
+        curve("a2", 500, 0),
+        curve("b1", 400, 200),  # patient b, small: half missed
+        curve("c1", 1000, 250),  # exactly 1 cm3 belongs to the second group
+        curve("d1", 0, 0),  # no tumour: in no group
+    ]
+    args = (["a", "a", "b", "c", "d"], fits, 0.1, {"ET": "zero"}, [0.0, 1.0, 5.0], 50, 0)
+    rows = mod.size_rows({"ET": curves}, *args)
+    small, middle, large = rows
+    assert (small["n_scans"], small["n_patients"]) == (3, 2)
+    assert small["miss_mean"] == pytest.approx(0.5)  # patients 0.5 and 0.5, not scans 1, 0, 0.5
+    assert small["nothing_found_share"] == pytest.approx(0.25)  # patient a: one visit of two
+    assert (middle["n_scans"], middle["miss_mean"]) == (1, pytest.approx(0.25))
+    assert (large["n_scans"], large["n_patients"], large["to_cm3"]) == (0, 0, np.inf)
+    with pytest.raises(ValueError, match="0 frozen fits"):
+        mod.size_rows({"ET": curves}, *args[:2], 0.2, *args[3:])
 
 
 def test_reference_volumes_must_match_the_masks(tmp_path: Path) -> None:

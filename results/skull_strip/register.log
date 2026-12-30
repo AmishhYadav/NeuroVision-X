@@ -1,0 +1,90 @@
+23:40:07 | INFO     | neurovision.utils.device | Resolved device: cpu
+23:40:07 | WARNING  | neurovision.data.clinical_preprocess | registration_seed is null: ANTs registration is unseeded, so the same study can register differently on every run.
+23:40:08 | INFO     | numexpr.utils | NumExpr defaulting to 10 threads.
+/Users/amish/NeuroVision-X/.venv-clinical/lib/python3.11/site-packages/brainles_preprocessing/registration/__init__.py:16: UserWarning: itk-elastix package not found. If you want to use it, please install it using 'pip install brainles_preprocessing[itk-elastix]'
+  warnings.warn(
+/Users/amish/NeuroVision-X/.venv-clinical/lib/python3.11/site-packages/brainles_preprocessing/registration/__init__.py:23: UserWarning: picsl_greedy  package not found. If you want to use it, please install it using 'pip install brainles_preprocessing[picsl_greedy]'
+  warnings.warn(
+────────────────── Thank you for using brainles-preprocessing ──────────────────
+                    Please support our development by citing                    
+      https://github.com/BrainLesion/preprocessing#citation -- Thank you!       
+────────────────────────────────────────────────────────────────────────────────
+
+2026-12-30 23:40:08.929 | INFO     | brainles_preprocessing.preprocessor.preprocessor:_add_log_file_handler:61 - Logging console logs and further debug information to: /var/folders/h_/5z6sh0b944982b1k3jrbxtlh0000gn/T/skull_strip_lb6eq_w7/prep/preprocess.log
+2026-12-30 23:40:08.930 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:104 - ============================ Starting preprocessing ============================
+2026-12-30 23:40:08.930 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:108 - Received center modality: t1ce and moving modalities: t1, t2, flair
+2026-12-30 23:40:08.930 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:114 - --------------------------- Starting Coregistration ----------------------------
+2026-12-30 23:40:08.930 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_coregistration:202 - Coregistering 3 moving modalities to center modality...
+2026-12-30 23:40:08.930 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_coregistration:207 - Registering modality t1 (file=co__t1ce__t1) to center modality...
+2026-12-30 23:40:24.019 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_coregistration:207 - Registering modality t2 (file=co__t1ce__t2) to center modality...
+2026-12-30 23:40:50.323 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_coregistration:207 - Registering modality flair (file=co__t1ce__flair) to center modality...
+2026-12-30 23:41:12.847 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:118 - Coregistration complete. Output saved to /var/folders/h_/5z6sh0b944982b1k3jrbxtlh0000gn/T/skull_strip_lb6eq_w7/prep/intermediate/coregistration
+2026-12-30 23:41:12.847 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:123 - ------------------------- Starting atlas registration --------------------------
+2026-12-30 23:41:12.847 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:210 - Registering center modality to atlas...
+2026-12-30 23:41:20.326 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:219 - Atlas registration complete. Output saved to /var/folders/h_/5z6sh0b944982b1k3jrbxtlh0000gn/T/skull_strip_lb6eq_w7/prep/_brainles_tmp/atlas-space
+2026-12-30 23:41:20.327 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:222 - Transforming 3 moving modalities to atlas space...
+2026-12-30 23:41:20.327 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:227 - Transforming modality t1 (file=atlas__t1) to atlas space...
+2026-12-30 23:41:20.460 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:227 - Transforming modality t2 (file=atlas__t2) to atlas space...
+2026-12-30 23:41:20.945 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:227 - Transforming modality flair (file=atlas__flair) to atlas space...
+2026-12-30 23:41:21.153 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:127 - Transformations complete. Output saved to /var/folders/h_/5z6sh0b944982b1k3jrbxtlh0000gn/T/skull_strip_lb6eq_w7/prep/intermediate/atlas_registration
+2026-12-30 23:41:21.153 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:132 - ---------------------- Checking optional atlas correction ----------------------
+2026-12-30 23:41:21.153 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_correction:257 - Applying optional atlas correction for modality t1
+2026-12-30 23:41:25.097 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_correction:257 - Applying optional atlas correction for modality t2
+2026-12-30 23:41:28.946 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_correction:257 - Applying optional atlas correction for modality flair
+2026-12-30 23:41:32.694 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:138 - --------------------- Checking optional N4 bias correction ---------------------
+2026-12-30 23:41:32.694 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_n4_bias_correction:268 - Skipping optional N4 bias correction for Modality t1ce.
+2026-12-30 23:41:32.694 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_n4_bias_correction:268 - Skipping optional N4 bias correction for Modality t1.
+2026-12-30 23:41:32.694 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_n4_bias_correction:268 - Skipping optional N4 bias correction for Modality t2.
+2026-12-30 23:41:32.694 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_n4_bias_correction:268 - Skipping optional N4 bias correction for Modality flair.
+2026-12-30 23:41:32.694 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:144 - Saving non skull-stripped images...
+2026-12-30 23:41:33.169 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:158 - ---------------------- Checking optional brain extraction ----------------------
+2026-12-30 23:41:33.169 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_brain_extraction:297 - Skipping brain extraction.
+2026-12-30 23:41:33.169 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:164 - -------------------------- Checking optional defacing --------------------------
+2026-12-30 23:41:33.169 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_defacing:304 - Skipping optional defacing.
+2026-12-30 23:41:33.169 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:174 - Saving transformation matrices to /var/folders/h_/5z6sh0b944982b1k3jrbxtlh0000gn/T/skull_strip_lb6eq_w7/prep/intermediate/transformations
+2026-12-30 23:41:33.170 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:194 - ============================ Preprocessing complete ============================
+23:41:34 | WARNING  | neurovision.analysis.carried_reference | ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS is not '1': carry registration is multithreaded and may not be bit-reproducible. Export it before starting Python.
+23:41:39 | INFO     | neurovision.analysis.carried_reference | carry_label: translation_mm=(2.6507568359375, -5.659477233886719, 2.6003875732421875) rotation_deg=3.921
+23:41:44 | INFO     | neurovision.analysis.carried_reference | carry_label: translation_mm=(2.645477294921875, -5.6644439697265625, 2.5994491577148438) rotation_deg=3.910
+23:41:44 | INFO     | __main__ | 1/90 BraTS2021_00002: 99 s, correlation 0.879
+23:41:47 | INFO     | neurovision.utils.device | Resolved device: cpu
+23:41:47 | WARNING  | neurovision.data.clinical_preprocess | registration_seed is null: ANTs registration is unseeded, so the same study can register differently on every run.
+────────────────── Thank you for using brainles-preprocessing ──────────────────
+                    Please support our development by citing                    
+      https://github.com/BrainLesion/preprocessing#citation -- Thank you!       
+────────────────────────────────────────────────────────────────────────────────
+
+2026-12-30 23:41:47.653 | INFO     | brainles_preprocessing.preprocessor.preprocessor:_add_log_file_handler:61 - Logging console logs and further debug information to: /var/folders/h_/5z6sh0b944982b1k3jrbxtlh0000gn/T/skull_strip_s8ouem0g/prep/preprocess.log
+2026-12-30 23:41:47.653 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:104 - ============================ Starting preprocessing ============================
+2026-12-30 23:41:47.653 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:108 - Received center modality: t1ce and moving modalities: t1, t2, flair
+2026-12-30 23:41:47.653 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:114 - --------------------------- Starting Coregistration ----------------------------
+2026-12-30 23:41:47.653 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_coregistration:202 - Coregistering 3 moving modalities to center modality...
+2026-12-30 23:41:47.653 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_coregistration:207 - Registering modality t1 (file=co__t1ce__t1) to center modality...
+2026-12-30 23:42:41.100 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_coregistration:207 - Registering modality t2 (file=co__t1ce__t2) to center modality...
+2026-12-30 23:44:36.797 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_coregistration:207 - Registering modality flair (file=co__t1ce__flair) to center modality...
+2026-12-30 23:45:47.111 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:118 - Coregistration complete. Output saved to /var/folders/h_/5z6sh0b944982b1k3jrbxtlh0000gn/T/skull_strip_s8ouem0g/prep/intermediate/coregistration
+2026-12-30 23:45:47.112 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:123 - ------------------------- Starting atlas registration --------------------------
+2026-12-30 23:45:47.112 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:210 - Registering center modality to atlas...
+2026-12-30 23:46:03.501 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:219 - Atlas registration complete. Output saved to /var/folders/h_/5z6sh0b944982b1k3jrbxtlh0000gn/T/skull_strip_s8ouem0g/prep/_brainles_tmp/atlas-space
+2026-12-30 23:46:03.501 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:222 - Transforming 3 moving modalities to atlas space...
+2026-12-30 23:46:03.501 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:227 - Transforming modality t1 (file=atlas__t1) to atlas space...
+2026-12-30 23:46:03.691 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:227 - Transforming modality t2 (file=atlas__t2) to atlas space...
+2026-12-30 23:46:04.160 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_registration:227 - Transforming modality flair (file=atlas__flair) to atlas space...
+2026-12-30 23:46:04.516 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:127 - Transformations complete. Output saved to /var/folders/h_/5z6sh0b944982b1k3jrbxtlh0000gn/T/skull_strip_s8ouem0g/prep/intermediate/atlas_registration
+2026-12-30 23:46:04.516 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:132 - ---------------------- Checking optional atlas correction ----------------------
+2026-12-30 23:46:04.516 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_correction:257 - Applying optional atlas correction for modality t1
+2026-12-30 23:46:11.083 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_correction:257 - Applying optional atlas correction for modality t2
+2026-12-30 23:46:18.316 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_atlas_correction:257 - Applying optional atlas correction for modality flair
+2026-12-30 23:46:24.323 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:138 - --------------------- Checking optional N4 bias correction ---------------------
+2026-12-30 23:46:24.323 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_n4_bias_correction:268 - Skipping optional N4 bias correction for Modality t1ce.
+2026-12-30 23:46:24.323 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_n4_bias_correction:268 - Skipping optional N4 bias correction for Modality t1.
+2026-12-30 23:46:24.323 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_n4_bias_correction:268 - Skipping optional N4 bias correction for Modality t2.
+2026-12-30 23:46:24.323 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_n4_bias_correction:268 - Skipping optional N4 bias correction for Modality flair.
+2026-12-30 23:46:24.323 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:144 - Saving non skull-stripped images...
+2026-12-30 23:46:25.296 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:158 - ---------------------- Checking optional brain extraction ----------------------
+2026-12-30 23:46:25.297 | INFO     | brainles_preprocessing.preprocessor.preprocessor:run_brain_extraction:297 - Skipping brain extraction.
+2026-12-30 23:46:25.297 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:164 - -------------------------- Checking optional defacing --------------------------
+2026-12-30 23:46:25.297 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run_defacing:304 - Skipping optional defacing.
+2026-12-30 23:46:25.297 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:174 - Saving transformation matrices to /var/folders/h_/5z6sh0b944982b1k3jrbxtlh0000gn/T/skull_strip_s8ouem0g/prep/intermediate/transformations
+2026-12-30 23:46:25.299 | INFO     | brainles_preprocessing.preprocessor.atlas_centric_preprocessor:run:194 - ============================ Preprocessing complete ============================
+23:46:32 | INFO     | neurovision.analysis.carried_reference | carry_label: translation_mm=(-0.263275146484375, -19.333282470703125, -15.359542846679688) rotation_deg=15.949

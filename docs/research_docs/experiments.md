@@ -4400,6 +4400,23 @@ evidence about the setup, and forgetting it means repeating it.
     typical patient's core volume is off by 52% to 66%. Enhancing tumour, the tissue that matters most
     after treatment, holds up better: Dice 0.73 to 0.76, 5% to 6% of the cavity called enhancing.
 
+    **Which tumour is missed (post hoc, added the same day; `by_size.csv`).** Drawing the cavity cannot
+    raise a miss rate, so something else breaks the bound: small remnants. Deployed model, threshold for
+    0.10, share missed after treatment against BraTS test in the same size group:
+
+    | Size of the reference | Core | Enhancing |
+    |---|---|---|
+    | under 1 cm3 | 0.60 vs 0.50 (5 BraTS cases) | **0.63 [0.45, 0.80]** vs 0.45 (7 cases) |
+    | 1 to 5 cm3 | **0.34 [0.26, 0.44]** vs 0.16 | 0.38 vs 0.13 |
+    | 5 to 20 cm3 | 0.14 vs 0.07 | 0.14 vs 0.06 |
+    | 20 cm3 and more | 0.073 vs 0.076 | 0.064 vs 0.048 |
+
+    So both things happen: there are more small tumours, and a tumour of the same size is missed two to
+    three times as often, except the large ones. The other two models show the same order. In 49% of the
+    enhancing remnants under 1 cm3 nothing is found at all. That is the size up to which surgeons
+    call a resection maximal (RANO resect group, doi:10.1093/neuonc/noac193): the tool cannot be used
+    to judge a resection.
+
     **Written expectations.** 1 (TC at 0.10 VIOLATED for all three) met. 2 (gate refuses under 20%, silent
     failure above 0.30) met for the deployed model.
 
