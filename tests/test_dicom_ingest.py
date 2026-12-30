@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import nibabel as nib
+import numpy as np
 import pytest
 
 from neurovision.data import dicom_ingest
@@ -30,10 +32,12 @@ from neurovision.data.dicom_ingest import (
     SeriesOutcome,
     assign_roles,
     classify_series,
+    convert_series,
     ingest_study,
     normalise_tokens,
     parse_patient_age,
     parse_study_date,
+    read_series_headers,
     resolve_dcm2niix,
     resolve_study_identity,
 )
@@ -1113,3 +1117,126 @@ def test_read_series_headers_reads_identity_tags(tmp_path: Path) -> None:
     assert (first.patient_id, first.study_date) == ("A123", "2026-01-10")
     assert first.study_uid == _SYNTHETIC_STUDY_UID
     assert (second.patient_id, second.study_date) == (None, None)
+
+
+# ---------------------------------------------------------------------------
+# Real pydicom values: multi-valued fields, enhanced files, name collisions
+# ---------------------------------------------------------------------------
+
+
+def test_multi_valued_fields_are_split() -> None:
+    pytest.importorskip("pydicom")
+    from pydicom.multival import MultiValue
+
+    from neurovision.data.dicom_ingest import _as_str_tuple
+
+    # Regression: MultiValue is neither a list nor a tuple, and once came back as one string.
+    assert _as_str_tuple(MultiValue(str, ["SE", "IR"])) == ("SE", "IR")
+    assert _as_str_tuple("SE") == ("SE",)
+    assert _as_str_tuple(None) == ()
+
+
+def test_resaved_series_are_not_rejected_for_being_derived() -> None:
+    header = _header(series_description="FLAIR ax", image_type=("DERIVED", "SECONDARY"))
+    assert classify_series(header).role == "flair"
+
+
+@pytest.mark.parametrize("value", ["PROJECTION IMAGE", "SUBTRACTION", "ADC", "T1 MAP"])
+def test_computed_images_are_rejected(value: str) -> None:
+    header = _header(series_description="T1 ax", image_type=("DERIVED", "PRIMARY", value))
+    assert classify_series(header).outcome is SeriesOutcome.REJECTED
+
+
+def test_an_original_beats_a_longer_reformat_of_it() -> None:
+    original = _header(
+        series_uid="o", series_description="FLAIR ax", image_type=("ORIGINAL",), n_instances=30
+    )
+    reformat = _header(
+        series_uid="r", series_description="FLAIR ax", image_type=("DERIVED",), n_instances=90
+    )
+    chosen, *_ = assign_roles([reformat, original], min_instances=8)
+    assert chosen["flair"].series_uid == "o"
+
+
+def _write_dicom(path: Path, **fields: object) -> None:
+    from pydicom.dataset import Dataset, FileMetaDataset
+    from pydicom.uid import ExplicitVRLittleEndian, generate_uid
+
+    dataset = Dataset()
+    dataset.file_meta = FileMetaDataset()
+    dataset.file_meta.TransferSyntaxUID = ExplicitVRLittleEndian
+    dataset.file_meta.MediaStorageSOPClassUID = "1.2.840.10008.5.1.4.1.1.4.1"
+    dataset.file_meta.MediaStorageSOPInstanceUID = generate_uid()
+    for name, value in fields.items():
+        setattr(dataset, name, value)
+    dataset.save_as(path, enforce_file_format=True)
+
+
+def _group(**fields: object):
+    from pydicom.dataset import Dataset
+
+    out = Dataset()
+    for name, value in fields.items():
+        setattr(out, name, value)
+    return out
+
+
+def test_enhanced_file_is_read_like_a_series(tmp_path: Path) -> None:
+    pytest.importorskip("pydicom")
+    shared = _group(
+        MRTimingAndRelatedParametersSequence=[_group(RepetitionTime=9000.0)],
+        MRModifierSequence=[_group(InversionRecovery="YES", InversionTimes=[2500.0])],
+    )
+    frame = _group(MREchoSequence=[_group(EffectiveEchoTime=120.0)])
+    _write_dicom(
+        tmp_path / "one_file.dcm",
+        SeriesInstanceUID="1.2",
+        SeriesDescription="axial brain",
+        NumberOfFrames=60,
+        EchoPulseSequence="SPIN",
+        PulseSequenceName="T2TSE",
+        ContrastBolusAgentSequence=[_group(CodeMeaning="Gadobutrol")],
+        SharedFunctionalGroupsSequence=[shared],
+        PerFrameFunctionalGroupsSequence=[frame, frame],
+    )
+    (header,) = read_series_headers(tmp_path)
+    assert header.n_instances == 60
+    assert (header.echo_time, header.repetition_time, header.inversion_time) == (120, 9000, 2500)
+    assert header.scanning_sequence == ("SE", "IR")
+    assert (header.sequence_name, header.contrast_agent) == ("T2TSE", "Gadobutrol")
+
+
+def test_converted_enhanced_file_keeps_its_timing(tmp_path: Path) -> None:
+    pytest.importorskip("pydicom")
+    unassigned = _group(EchoTime=12.0, RepetitionTime=500.0, ScanningSequence="SE")
+    _write_dicom(
+        tmp_path / "converted.dcm",
+        SeriesInstanceUID="1.3",
+        NumberOfFrames=24,
+        SharedFunctionalGroupsSequence=[
+            _group(UnassignedSharedConvertedAttributesSequence=[unassigned])
+        ],
+    )
+    (header,) = read_series_headers(tmp_path)
+    assert (header.echo_time, header.repetition_time, header.inversion_time) == (12, 500, None)
+    assert header.scanning_sequence == ("SE",) and header.contrast_agent == ""
+
+
+def test_same_file_name_in_two_folders_loses_no_slice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("pydicom")
+    for folder in ("a", "b"):
+        (tmp_path / "study" / folder).mkdir(parents=True)
+        _write_dicom(tmp_path / "study" / folder / "IM0001", SeriesInstanceUID="1.4")
+    seen: list[int] = []
+
+    def _fake_dcm2niix(cmd: list[str], **_: object) -> None:
+        seen.append(len(list(Path(cmd[-1]).iterdir())))
+        out = Path(cmd[cmd.index("-o") + 1])
+        nib.save(nib.Nifti1Image(np.zeros((2, 2, 2)), np.eye(4)), str(out / "series.nii.gz"))
+
+    monkeypatch.setattr("neurovision.data.dicom_ingest.subprocess.run", _fake_dcm2niix)
+    header = _header(series_uid="1.4")
+    convert_series(tmp_path / "study", header, tmp_path / "out.nii.gz", Path("dcm2niix"))
+    assert seen == [2]

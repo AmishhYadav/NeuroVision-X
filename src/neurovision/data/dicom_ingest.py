@@ -87,7 +87,8 @@ class SeriesHeader:
         repetition_time: TR in ms, or None if absent.
         inversion_time: TI in ms, or None if absent.
         contrast_agent: (0018,0010), empty string when absent.
-        n_instances: Number of DICOM instances (files) in this series.
+        n_instances: Number of images in this series: files, or frames where
+            the scanner puts a whole series into one multi-frame file.
         patient_age: PatientAge (0010,1010), the raw 4-character DICOM "AS"
             string (e.g. `"061Y"`), or `None` if absent. Kept raw here --
             `parse_patient_age` does the unit conversion -- so this plain,
@@ -132,7 +133,7 @@ class SeriesOutcome(StrEnum):
     Attributes:
         ASSIGNED: A role was picked; `role` is one of `ROLES`.
         REJECTED: The series was thrown out outright (localiser/scout/
-            derived image type, a rejection token, a diffusion/perfusion/
+            computed image type, a rejection token, a diffusion/perfusion/
             angio token, or too few instances).
         NO_EVIDENCE: No rule matched any role at all (every score was 0.0).
         AMBIGUOUS: The top two candidate roles scored within
@@ -240,10 +241,39 @@ class IngestResult:
 # The rule table.
 # ---------------------------------------------------------------------------
 
-# Rejection vocabulary. Localisers/scouts/derived series and non-structural
-# (diffusion/perfusion/angio) series are never one of our four target roles,
-# whatever their description otherwise looks like.
-_REJECT_IMAGE_TYPES = {"LOCALIZER", "SCOUT", "DERIVED", "SECONDARY"}
+# Rejection vocabulary. Localisers, computed images (maps, subtractions,
+# projections) and non-structural (diffusion/perfusion/angio) series are never
+# one of our four target roles, whatever their description otherwise looks like.
+# The multi-word values are DICOM's own terms for value 3 of an MR ImageType.
+# "DERIVED" and "SECONDARY" are NOT in this list: software that anonymises or
+# re-saves a study writes them on every image, and all 387 real series this
+# project has carry both. `_is_derived` uses them only to prefer an original
+# over a copy of it.
+_REJECT_IMAGE_TYPES = {
+    "LOCALIZER",
+    "SCOUT",
+    "PROJECTION IMAGE",
+    "MIP",
+    "MINIP",
+    "MODULUS SUBTRACT",
+    "PHASE SUBTRACT",
+    "SUBTRACTION",
+    "SUBTRACT",
+    "SUB",
+    "DENSITY MAP",
+    "DIFFUSION MAP",
+    "PHASE MAP",
+    "T1 MAP",
+    "T2 MAP",
+    "VELOCITY MAP",
+    "ADC",
+    "FA",
+    "TRACEW",
+    "CBF",
+    "CBV",
+    "MTT",
+    "TTP",
+}
 _REJECT_TOKENS = frozenset({"localizer", "localiser", "scout", "survey", "calibration", "ref"})
 _NONSTRUCTURAL_TOKENS = frozenset(
     {"dwi", "adc", "dti", "trace", "dsc", "dce", "perfusion", "asl", "swi", "mra", "tof", "bold"}
@@ -524,9 +554,14 @@ def resolve_study_identity(
     )
 
 
+def _is_derived(header: SeriesHeader) -> bool:
+    """Whether a series says it was computed from other images (value 1 of ImageType)."""
+    return bool(header.image_type) and str(header.image_type[0]).strip().upper() == "DERIVED"
+
+
 def _rejection_reason(header: SeriesHeader, tokens: frozenset[str]) -> str | None:
     """Return why a series is outright not one of our four roles, or None."""
-    image_types = {str(t).upper() for t in header.image_type}
+    image_types = {str(t).strip().upper() for t in header.image_type}
     hit_types = image_types & _REJECT_IMAGE_TYPES
     if hit_types:
         return f"image_type contains {sorted(hit_types)}"
@@ -697,9 +732,9 @@ def _score_t1ce(
 def classify_series(header: SeriesHeader) -> RoleAssignment:
     """Score one DICOM series against the four-role rule table.
 
-    Applies the absolute rejection rules first (LOCALIZER/SCOUT/
-    DERIVED/SECONDARY image type, a rejection token, a diffusion/
-    perfusion/angio token), then scores `t1` / `t1ce` / `t2` / `flair` and
+    Applies the absolute rejection rules first (an image type that says
+    localiser, map, subtraction or projection; a rejection token; a
+    diffusion/perfusion/angio token), then scores `t1` / `t1ce` / `t2` / `flair` and
     returns the highest scorer -- or `role=None` if nothing scored at all,
     or if the top two candidates are within `AMBIGUITY_MARGIN` of each
     other, in which case the series is reported as ambiguous rather than
@@ -793,7 +828,9 @@ def assign_roles(
     Rejects first (too few instances, then everything `classify_series`
     rejects outright), classifies the survivors, then for each role picks
     the highest-scoring series among those classified into it. Ties break
-    by most instances, then lowest series number, then lowest series_uid --
+    by original before derived (a reformatted copy often has more slices than
+    the acquisition it came from), then most instances, then lowest series
+    number, then lowest series_uid --
     fully deterministic, independent of input order or of dict/set
     iteration order. A series that wins no role stays visible in the
     returned `assignments` dict (the "leftovers") rather than being
@@ -807,7 +844,7 @@ def assign_roles(
     Args:
         headers: One `SeriesHeader` per series in the study. May be empty.
         min_instances: A series with fewer instances than this is rejected
-            as a non-diagnostic (localiser/scout/derived) volume.
+            as a non-diagnostic (localiser/scout) volume.
         overrides: series_uid -> role, from a manual UI correction. Applied
             after the automatic pass and overrides it.
 
@@ -863,10 +900,16 @@ def assign_roles(
         if not candidates:
             continue
 
-        def _sort_key(h: SeriesHeader) -> tuple[float, int, float, str]:
+        def _sort_key(h: SeriesHeader) -> tuple[float, bool, int, float, str]:
             candidate_score = assignments[h.series_uid].score
             series_number = h.series_number if h.series_number is not None else math.inf
-            return (-candidate_score, -h.n_instances, series_number, h.series_uid)
+            return (
+                -candidate_score,
+                _is_derived(h),
+                -h.n_instances,
+                series_number,
+                h.series_uid,
+            )
 
         candidates.sort(key=_sort_key)
         role_winner_uid[role] = candidates[0].series_uid
@@ -906,10 +949,16 @@ _DCM2NIIX_TIMEOUT_S = 300
 
 
 def _as_str_tuple(value: Any) -> tuple[str, ...]:
-    """Coerce a pydicom multi-valued element (or a scalar) to a str tuple."""
+    """Coerce a pydicom multi-valued element (or a scalar) to a str tuple.
+
+    pydicom's `MultiValue` is a sequence but neither a list nor a tuple. Until
+    2026-12-31 this function tested for those two, so on real files
+    `["SE", "IR"]` came back as the single string `"['SE', 'IR']"` and no rule
+    that looks for one of its values ever fired.
+    """
     if value is None:
         return ()
-    if isinstance(value, list | tuple):
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
         return tuple(str(v) for v in value)
     return (str(value),)
 
@@ -939,6 +988,71 @@ def _clean_text(value: Any) -> str | None:
     return str(value or "").strip() or None
 
 
+def _enhanced_value(dataset: Any, places: Sequence[tuple[str, str]]) -> Any:
+    """A value that enhanced (multi-frame) DICOM keeps inside a functional group.
+
+    Args:
+        dataset: The DICOM header.
+        places: `(sequence, attribute)` keywords to try, in order, first in the groups shared by
+            all frames, then in those of the first frame.
+
+    Returns:
+        The first value found, or `None`.
+    """
+    for groups in ("SharedFunctionalGroupsSequence", "PerFrameFunctionalGroupsSequence"):
+        for group in list(getattr(dataset, groups, None) or [])[:1]:
+            for sequence, attribute in places:
+                items = getattr(group, sequence, None)
+                value = getattr(items[0], attribute, None) if items else None
+                if value is not None:
+                    return value
+    return None
+
+
+# Files that a hospital archive converted from single slices keep unplaced values here.
+_CONVERTED = (
+    "UnassignedSharedConvertedAttributesSequence",
+    "UnassignedPerFrameConvertedAttributesSequence",
+)
+
+
+def _timing(dataset: Any, attribute: str, sequence: str, enhanced_attribute: str) -> float | None:
+    """TE, TR or TI in ms, from a classic or an enhanced header."""
+    value = getattr(dataset, attribute, None)
+    if value is None:
+        value = _enhanced_value(
+            dataset, [(sequence, enhanced_attribute), *((c, attribute) for c in _CONVERTED)]
+        )
+    if value is not None and not isinstance(value, (str, int, float)) and len(value or ()) > 0:
+        value = value[0]  # InversionTimes can list several
+    return _safe_float(value)
+
+
+def _scanning_sequence(dataset: Any) -> tuple[str, ...]:
+    """ScanningSequence, or the same information in the words of an enhanced header."""
+    classic = getattr(dataset, "ScanningSequence", None)
+    if classic is None:
+        classic = _enhanced_value(dataset, [(c, "ScanningSequence") for c in _CONVERTED])
+    if classic is not None:
+        return _as_str_tuple(classic)
+    pulse = str(getattr(dataset, "EchoPulseSequence", "") or "").upper()
+    names = {"SPIN": ("SE",), "GRADIENT": ("GR",), "BOTH": ("SE", "GR")}.get(pulse, ())
+    recovery = _enhanced_value(dataset, [("MRModifierSequence", "InversionRecovery")])
+    return (*names, "IR") if str(recovery or "").upper() == "YES" else names
+
+
+def _contrast_agent(dataset: Any) -> str:
+    """The contrast agent's name, from either kind of header; empty if there is none."""
+    classic = str(getattr(dataset, "ContrastBolusAgent", "") or "")
+    items = getattr(dataset, "ContrastBolusAgentSequence", None)
+    return classic or (str(getattr(items[0], "CodeMeaning", "") or "") if items else "")
+
+
+def _n_images(dataset: Any) -> int:
+    """How many images one file holds: its frames, or 1."""
+    return max(_safe_int(getattr(dataset, "NumberOfFrames", None)) or 1, 1)
+
+
 def read_series_headers(study_dir: Path) -> list[SeriesHeader]:
     """Read one `SeriesHeader` per DICOM series found under a study folder.
 
@@ -949,6 +1063,10 @@ def read_series_headers(study_dir: Path) -> list[SeriesHeader]:
     one protocol across its instances). Files that are not readable DICOM
     (a DICOMDIR index, a stray README) are skipped rather than failing the
     whole study.
+
+    Some scanners write a whole series into one "enhanced" file. Its frames are
+    counted as images, and the timing values are read from the functional groups
+    where such a file keeps them.
 
     Args:
         study_dir: Root folder of one DICOM study. May contain nested
@@ -987,16 +1105,27 @@ def read_series_headers(study_dir: Path) -> list[SeriesHeader]:
                 series_number=_safe_int(getattr(first, "SeriesNumber", None)),
                 series_description=str(getattr(first, "SeriesDescription", "") or ""),
                 protocol_name=str(getattr(first, "ProtocolName", "") or ""),
-                sequence_name=str(getattr(first, "SequenceName", "") or ""),
-                scanning_sequence=_as_str_tuple(getattr(first, "ScanningSequence", None)),
+                sequence_name=str(
+                    getattr(first, "SequenceName", "")
+                    or getattr(first, "PulseSequenceName", "")
+                    or ""
+                ),
+                scanning_sequence=_scanning_sequence(first),
                 sequence_variant=_as_str_tuple(getattr(first, "SequenceVariant", None)),
                 scan_options=_as_str_tuple(getattr(first, "ScanOptions", None)),
                 image_type=_as_str_tuple(getattr(first, "ImageType", None)),
-                echo_time=_safe_float(getattr(first, "EchoTime", None)),
-                repetition_time=_safe_float(getattr(first, "RepetitionTime", None)),
-                inversion_time=_safe_float(getattr(first, "InversionTime", None)),
-                contrast_agent=str(getattr(first, "ContrastBolusAgent", "") or ""),
-                n_instances=len(datasets),
+                echo_time=_timing(first, "EchoTime", "MREchoSequence", "EffectiveEchoTime"),
+                repetition_time=_timing(
+                    first,
+                    "RepetitionTime",
+                    "MRTimingAndRelatedParametersSequence",
+                    "RepetitionTime",
+                ),
+                inversion_time=_timing(
+                    first, "InversionTime", "MRModifierSequence", "InversionTimes"
+                ),
+                contrast_agent=_contrast_agent(first),
+                n_instances=sum(_n_images(d) for d in datasets),
                 patient_age=str(getattr(first, "PatientAge", "") or "") or None,
                 patient_id=_clean_text(getattr(first, "PatientID", None)),
                 study_uid=_clean_text(getattr(first, "StudyInstanceUID", None)),
@@ -1099,7 +1228,9 @@ def convert_series(study_dir: Path, header: SeriesHeader, out_path: Path, dcm2ni
                 continue
             if str(getattr(dataset, "SeriesInstanceUID", "")) != header.series_uid:
                 continue
-            shutil.copy2(path, series_input_dir / path.name)
+            # Numbered: two folders of one series may both hold an "IM0001", and the second must
+            # not overwrite the first.
+            shutil.copy2(path, series_input_dir / f"{matched:06d}_{path.name}")
             matched += 1
 
         if matched == 0:

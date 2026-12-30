@@ -1766,6 +1766,15 @@ def _export_dicom_seg(
             None, "The original DICOM files of that series were not found.", native_volumes
         )
 
+    if any(int(getattr(d, "NumberOfFrames", None) or 1) > 1 for d in source_datasets):
+        logger.info("_export_dicom_seg: multi-frame source for job %s; no export.", job.job_id)
+        return SegExport(
+            None,
+            "The scanner saved this series as one multi-frame file, which the segmentation "
+            "export does not support yet.",
+            native_volumes,
+        )
+
     sorted_datasets = sort_datasets_along_normal(source_datasets)
 
     # --- 4. Sample the resampled, native-space class map onto that exact

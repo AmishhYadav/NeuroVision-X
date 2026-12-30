@@ -1213,8 +1213,19 @@ def test_export_dicom_seg_no_series_assigned_to_center_role_returns_none(
     assert result.native_volumes_mm3 == {"WT": 0.0, "TC": 0.0, "ET": 0.0}
 
 
-def test_export_dicom_seg_no_matching_raw_dicom_files_returns_none(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("datasets", "reason"),
+    [
+        ([], "The original DICOM files of that series were not found."),
+        (
+            [SimpleNamespace(NumberOfFrames=120)],
+            "The scanner saved this series as one multi-frame file, which the segmentation "
+            "export does not support yet.",
+        ),
+    ],
+)
+def test_export_dicom_seg_names_why_the_source_files_do_not_serve(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, datasets: list, reason: str
 ) -> None:
     fixture = _build_export_dicom_seg_fixture(tmp_path)
     shape = fixture["shape"]
@@ -1232,7 +1243,7 @@ def test_export_dicom_seg_no_matching_raw_dicom_files_returns_none(
         "neurovision.data.clinical_resample.resample_mask_to_source", _fake_resample_mask_to_source
     )
     monkeypatch.setattr(
-        clinical_jobs, "_collect_source_datasets", lambda raw_dicom_dir, series_uid: []
+        clinical_jobs, "_collect_source_datasets", lambda raw_dicom_dir, series_uid: datasets
     )
 
     result = clinical_jobs._export_dicom_seg(
@@ -1245,7 +1256,7 @@ def test_export_dicom_seg_no_matching_raw_dicom_files_returns_none(
     )
 
     assert result.path is None
-    assert result.reason == "The original DICOM files of that series were not found."
+    assert result.reason == reason
 
 
 # --- DICOM-SEG export (E6) wiring: run_clinical_job integration --------------
