@@ -5256,3 +5256,461 @@ numbers:
     cohort: adult_outside
     rule: deployed
   column: n_usable_refused
+- id: s_gate_dep_test
+  text: '0.047 [0.021'
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: test
+  column: selective_risk
+- id: s_gate_dep_test_lo
+  text: '[0.021, 0.091]'
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: test
+  column: cp_lo
+- id: s_gate_dep_test_hi
+  text: ', 0.091] '
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: test
+  column: cp_hi
+- id: s_gate_dep_ssa
+  text: '0.190 [0.099'
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: ssa
+  column: selective_risk
+- id: s_gate_dep_ssa_lo
+  text: '[0.099, 0.314]'
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: ssa
+  column: cp_lo
+- id: s_gate_dep_ssa_hi
+  text: ', 0.314] '
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: ssa
+  column: cp_hi
+- id: s_gate_dep_ped
+  text: '0.671 [0.551'
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: ped
+  column: selective_risk
+- id: s_gate_dep_ped_lo
+  text: '[0.551, 0.777]'
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: ped
+  column: cp_lo
+- id: s_gate_dep_ped_hi
+  text: ', 0.777] '
+  claim: C37
+  file: results/risk_gate/deployed.csv
+  decimals: 3
+  where:
+    model: neurovision
+    beta: 0.1
+    cohort: ped
+  column: cp_hi
+- id: s_gate_ent_test
+  text: '0.055 [0.027'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: test
+  column: selective_risk
+- id: s_gate_ent_test_lo
+  text: '[0.027, 0.098]'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: test
+  column: cp_lo
+- id: s_gate_ent_test_hi
+  text: ', 0.098] '
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: test
+  column: cp_hi
+- id: s_gate_ent_ssa
+  text: '0.113 [0.043'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: ssa
+  column: selective_risk
+- id: s_gate_ent_ssa_lo
+  text: '[0.043, 0.230]'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: ssa
+  column: cp_lo
+- id: s_gate_ent_ssa_hi
+  text: ', 0.230] '
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: ssa
+  column: cp_hi
+- id: s_gate_ent_ped
+  text: '0.688 [0.574'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: ped
+  column: selective_risk
+- id: s_gate_ent_ped_lo
+  text: '[0.574, 0.787]'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: ped
+  column: cp_lo
+- id: s_gate_ent_ped_hi
+  text: ', 0.787] '
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENT
+    beta: 0.1
+    cohort: ped
+  column: cp_hi
+- id: s_gate_ens_test
+  text: '0.049 [0.022'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: test
+  column: selective_risk
+- id: s_gate_ens_test_lo
+  text: '[0.022, 0.090]'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: test
+  column: cp_lo
+- id: s_gate_ens_test_hi
+  text: ', 0.090] '
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: test
+  column: cp_hi
+- id: s_gate_ens_ssa
+  text: '0.161 [0.076'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: ssa
+  column: selective_risk
+- id: s_gate_ens_ssa_lo
+  text: '[0.076, 0.283]'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: ssa
+  column: cp_lo
+- id: s_gate_ens_ssa_hi
+  text: ', 0.283] '
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: ssa
+  column: cp_hi
+- id: s_gate_ens_ped
+  text: '0.630 [0.509'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: ped
+  column: selective_risk
+- id: s_gate_ens_ped_lo
+  text: '[0.509, 0.740]'
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: ped
+  column: cp_lo
+- id: s_gate_ens_ped_hi
+  text: ', 0.740] '
+  claim: C37
+  file: results/risk_gate/cells.csv
+  decimals: 3
+  where:
+    pipeline: NV-ENSPD
+    beta: 0.1
+    cohort: ped
+  column: cp_hi
+- id: s_at_n
+  text: 'to 237 follow-up'
+  claim: C51
+  file: results/after_treatment/accuracy.csv
+  decimals: 0
+  where:
+    part: calibration+test
+    model: neurovision
+    region: WT
+  column: n_visits
+- id: s_at_p
+  text: 'of 80 patients (MU'
+  claim: C51
+  file: results/after_treatment/accuracy.csv
+  decimals: 0
+  where:
+    part: calibration+test
+    model: neurovision
+    region: WT
+  column: n_patients
+- id: s_at_wt_lo
+  text: '0.79 to 0.83 for WT'
+  claim: C51
+  file: results/after_treatment/accuracy.csv
+  decimals: 2
+  where:
+    part: calibration+test
+    model: baseline_unet3d
+    region: WT
+  column: dice_mean
+- id: s_at_wt_hi
+  text: 'to 0.83 for WT'
+  claim: C51
+  file: results/after_treatment/accuracy.csv
+  decimals: 2
+  where:
+    part: calibration+test
+    model: nnunet_gatea
+    region: WT
+  column: dice_mean
+- id: s_at_tc_lo
+  text: '0.65 to 0.67 for TC'
+  claim: C51
+  file: results/after_treatment/accuracy.csv
+  decimals: 2
+  where:
+    part: calibration+test
+    model: nnunet_gatea
+    region: TC
+  column: dice_mean
+- id: s_at_tc_hi
+  text: 'to 0.67 for TC'
+  claim: C51
+  file: results/after_treatment/accuracy.csv
+  decimals: 2
+  where:
+    part: calibration+test
+    model: neurovision
+    region: TC
+  column: dice_mean
+- id: s_at_et_lo
+  text: '0.73 to 0.76 for ET'
+  claim: C51
+  file: results/after_treatment/accuracy.csv
+  decimals: 2
+  where:
+    part: calibration+test
+    model: baseline_unet3d
+    region: ET
+  column: dice_mean
+- id: s_at_et_hi
+  text: 'to 0.76 for ET'
+  claim: C51
+  file: results/after_treatment/accuracy.csv
+  decimals: 2
+  where:
+    part: calibration+test
+    model: nnunet_gatea
+    region: ET
+  column: dice_mean
+- id: s_at_cav_tc_lo
+  text: 'called 45\% to 48\%'
+  claim: C51
+  file: results/after_treatment/cavity.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: TC_mean
+  scale: 100.0
+- id: s_at_cav_tc_hi
+  text: 'to 48\% of the resection'
+  claim: C51
+  file: results/after_treatment/cavity.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: TC_mean
+  scale: 100.0
+- id: s_at_cav_wt_lo
+  text: 'and 60\% to 63\%'
+  claim: C51
+  file: results/after_treatment/cavity.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: WT_mean
+  scale: 100.0
+- id: s_at_cav_wt_hi
+  text: 'to 63\% of it'
+  claim: C51
+  file: results/after_treatment/cavity.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: WT_mean
+  scale: 100.0
+- id: s_at_bad
+  text: 'masks 47\% were'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: unusable_mean
+  scale: 100.0
+- id: s_at_ref
+  text: 'refused 18\% [11'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: refused_mean
+  scale: 100.0
+- id: s_at_ref_lo
+  text: '[11\%, 25\%] of scans'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: refused_ci_lo
+  scale: 100.0
+- id: s_at_ref_hi
+  text: '25\%] of scans'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: refused_ci_hi
+  scale: 100.0
+- id: s_at_sil
+  text: 'let 33\% [25'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: silent_failure_mean
+  scale: 100.0
+- id: s_at_sil_lo
+  text: '[25\%, 41\%] through'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: silent_failure_ci_lo
+  scale: 100.0
+- id: s_at_sil_hi
+  text: '41\%] through'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: silent_failure_ci_hi
+  scale: 100.0
+- id: s_at_viol
+  text: 'in 49 of'
+  claim: C51
+  file: results/after_treatment/bound.csv
+  decimals: 0
+  where:
+    verdict: VIOLATED
+  column: alpha
+  agg: count

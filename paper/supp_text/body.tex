@@ -18,6 +18,7 @@ SSA \cite{adewole2023braTSafrica} & 60 & External, adult & BraTS 2023 release & 
 PED \cite{kazerooni2023bratspeds} & 99 & External, paediatric & BraTS 2023 release & 0.84 & 0.00 & 0.11 & 1.00 & 75\% \\
 BraTS-Africa \cite{tcia_bratsafrica} & 34 & Held out, read once & Kaggle, from TCIA & --- & --- & --- & --- & --- \\
 UCSF-PDGM \cite{tcia_ucsfpdgm} & 235 & Held out, read once & Hugging Face, from TCIA & --- & --- & --- & --- & --- \\
+MU-Glioma-Post \cite{tcia_muglioma,mahmoud2025muglioma} & 80 & After treatment, 237 scans & Hugging Face, from TCIA & --- & --- & --- & --- & --- \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -86,6 +87,7 @@ Calibration on half of the test split & 12-01 & none & E & Before its script; ra
 False tumour cores on UCSF-PDGM & 12-22 & none & E & Read after the registered pass \\
 Paediatric core by tissue & 12-30 & none & E & Protocol committed before its script. One of three conditions failed \\
 Interval on the volume & 12-30 & none & E & Protocol committed before its script, after both held-out cohorts had been read \\
+Scans after treatment & 12-30, 12-31 & none & E & Protocol and its open details committed before any model had seen a scan \\
 Resampling the calibration set & 12-22 & none & E & Protocol committed before its script, with every cell already published \\
 Two-sided bound & 12-22 & none & E & Protocol committed before its script, with every miss-rate cell known \\
 \bottomrule
@@ -143,6 +145,10 @@ Release 1 of BraTS-PEDs on TCIA splits the merged non-enhancing component of our
 \emph{One patient, two images.} At the strongest ladder level the measured ET volume passed RANO 2.0's 40\% increase in 20\% (thick slices), 9\% (bias field), 11\% (motion), 1\% (gamma) and none (noise) of patients for the dual encoder, and in 13\%, 24\%, 6\%, none and none for nnU-Net. RANO's cut-offs are written for target lesions followed after treatment and serve here only as a yardstick; synthetic corruption is not a repeat scan.
 
 \input{tables/tab_volume_interval}
+
+\subsection{After surgery and radiotherapy (exploratory)}
+\label{sec:s-after}
+Our models learned only from scans before treatment. We applied them, frozen, to 237 follow-up scans of 80 patients (MU-Glioma-Post); rates are averaged within a patient first. The reference masks were drafted by an nnU-Net and corrected by neuroradiologists. The models called 45\% to 48\% of the resection cavity tumour core and 60\% to 63\% of it whole tumour, and 61\% to 70\% of all voxels wrongly drawn as core lay in the cavity. Mean Dice was 0.79 to 0.83 for WT, 0.65 to 0.67 for TC and 0.73 to 0.76 for ET. The miss-rate bound was \textsc{violated} in 49 of 50 feasible cells (three $\alpha$, both guarantees); in no other adult cohort did whole tumour read \textsc{violated} for all three models. Of the dual encoder's masks 47\% were unusable; the deployed gate refused 18\% [11\%, 25\%] of scans and let 33\% [25\%, 41\%] through with an unusable mask. The pipeline now asks whether a patient has been treated and refuses if so.
 
 \subsection{Would another calibration set change the readings? (exploratory)}
 Every frozen cell uses one set of 187 calibration cases. We resampled those cases 2{,}000 times with replacement, refitted CRC on each resample and paired each refit with a resample of the cohort. Of the 33 WT and TC cells read as \textsc{violated} on the four shifted cohorts, 27 stayed \textsc{violated}, among them PED tumour core at every $\alpha$ and tumour core on both BraTS-Africa sets at $\alpha=0.10$ and 0.20, for all three models. Six became \textsc{inconclusive}: the dual encoder's UCSF-PDGM tumour core at $\alpha=0.10$ (lower limit 0.0996), nnU-Net's whole tumour on the 34 BraTS-Africa cases at $\alpha=0.10$, and four cells at $\alpha=0.05$. With the cohort held fixed, at least 97.4\% of the refitted thresholds exceeded $\alpha$ in each of the 33 cells.
@@ -240,17 +246,26 @@ Volume & PED & 58/99 & 0.801 & 0.703 & 0.796 & 0.831 & 0.566$^{-}$ \\
 On the secondary family nnU-Net was flatter than the dual encoder on Rician noise (WT and TC) and on gamma (WT), and steeper on motion (WT and TC). The dual encoder was never flatter than the baseline U-Net. For the dual encoder, bias field raised the silent-failure rate from 4\% to 38\% while the refusal rate went only from 4\% to 12\%.
 
 \subsection{Gates}
-Fig.~\ref{fig:s-gates} shows the outcome of each gate on every case at $\beta=0.10$. At $\beta=0.05$ the guarantee cost coverage in distribution: dual-encoder entropy refused 42\% of test cases and ensemble disagreement 15\%, and nnU-Net entropy could not be certified. By the registered rule the deployed gate stayed, because neither new gate matched its selective risk on test (0.055 and 0.049 against 0.047). End to end with nnU-Net (exploratory) a usable mask came out for 88.9\%, 86.7\% and 29.3\% of test, SSA and PED studies.
+Table~\ref{tab:s-gates} compares the deployed gate with the two Learn-then-Test gates at $\beta=0.10$. At $\beta=0.05$ the guarantee cost coverage in distribution: dual-encoder entropy refused 42\% of test cases and ensemble disagreement 15\%, and nnU-Net entropy could not be certified. By the registered rule the deployed gate stayed, because neither new gate matched its selective risk on test (0.055 and 0.049 against 0.047). End to end with nnU-Net (exploratory) a usable mask came out for 88.9\%, 86.7\% and 29.3\% of test, SSA and PED studies.
 
 \emph{Exploratory, after both lockbox passes.} How far apart the volumes $L$ and $U$ of Section~\ref{sec:s-volume} lie is no better warning: over five cohorts and two definitions of an unusable mask it never beat entropy or predicted Dice, and it was worse than entropy on UCSF-PDGM (AUROC 0.767 against 0.938). On the 329 adults from outside BraTS the entropy gate at $\beta=0.10$ caught 33 of 69 unusable masks and refused 2 of 260 usable ones; the deployed rule caught 31 and refused 48. This comparison was not planned, so the deployed gate stays until an unread cohort decides.
 
-\begin{figure*}[!t]
-	\centering
-	\includegraphics[width=0.78\textwidth]{figures/fig_risk_gate_outcomes.pdf}
-	\caption{Outcome of each gate on every case, as a fraction of the cohort. Green: accepted and usable; vermillion: accepted but unusable (silent failure); grey: refused and unusable; orange: refused but usable. Above each bar: verdict against $\beta=0.10$, selective risk and its 95\% Clopper--Pearson interval. The other bars beside the deployed gate are Learn-then-Test gates.}
-	% source: results/risk_gate/cells.csv; results/risk_gate/deployed.csv
-	\label{fig:s-gates}
-\end{figure*}
+\begin{table}[!t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Share of unusable masks among accepted studies at $\beta=0.10$ (dual encoder), with 95\% Clopper--Pearson interval and verdict.}
+\label{tab:s-gates}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Gate & BraTS test & SSA & PED \\
+\midrule
+Deployed & 0.047 [0.021, 0.091] H & 0.190 [0.099, 0.314] I & 0.671 [0.551, 0.777] V \\
+Entropy & 0.055 [0.027, 0.098] H & 0.113 [0.043, 0.230] I & 0.688 [0.574, 0.787] V \\
+Ensemble & 0.049 [0.022, 0.090] H & 0.161 [0.076, 0.283] I & 0.630 [0.509, 0.740] V \\
+\bottomrule
+\end{tabular}
+% source: results/risk_gate/cells.csv; results/risk_gate/deployed.csv. The per-case figure is in the extended report.
+\end{table}
 
 \subsection{Real DICOM}
 All 35 thick-slice refusals had an anisotropy ratio of at least 6. For the 37 studies of E1, the median paired difference was $-0.028$ [$-0.047$, $-0.022$] for TC and $-0.058$ [$-0.074$, $-0.046$] for ET. The probability of an accepted and usable study was 0.23 when scored in atlas space ($n=90$), 0.40 against the carried reference ($n=72$) and 0.79 with the overridden refusals added ($n=57$), with silent failure 0.34, 0.08 and 0.11; the denominators differ, so these are not paired contrasts. After the front-end registration was seeded and run on one thread, three studies were each run twice and gave voxel-identical masks. How far E1 and E2 would move across the unseeded draws was not measured.

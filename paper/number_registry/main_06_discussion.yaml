@@ -78,3 +78,32 @@ numbers:
     variant: all
     tau: 0.0001
   column: miss_at_tau
+- id: main_06__at_visits
+  text: on 237 follow-up
+  claim: C51
+  file: results/after_treatment/accuracy.csv
+  decimals: 0
+  where:
+    part: calibration+test
+    model: neurovision
+    region: WT
+  column: n_visits
+- id: main_06__at_patients
+  text: of 80 patients
+  claim: C51
+  file: results/after_treatment/accuracy.csv
+  decimals: 0
+  where:
+    part: calibration+test
+    model: neurovision
+    region: WT
+  column: n_patients
+- id: main_06__at_viol
+  text: 49 of 50 feasible
+  claim: C51
+  file: results/after_treatment/bound.csv
+  decimals: 0
+  where:
+    verdict: VIOLATED
+  column: alpha
+  agg: count

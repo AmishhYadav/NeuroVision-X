@@ -50,62 +50,6 @@ numbers:
     guarantee: rcps
     empty: exclude
   column: p_exceed
-- id: 05_results__dice_wttc_min
-  text: 0.951 to 0.967
-  claim: C34
-  file: results/conformal_v2/realised.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: test
-    region: WT
-    alpha: 0.1
-    guarantee: crc
-    grid: extended
-    empty: exclude
-  column: dice_median
-- id: 05_results__dice_wttc_max
-  text: 0.967 for WT and TC
-  claim: C34
-  file: results/conformal_v2_nnunet/realised.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: test
-    region: TC
-    alpha: 0.1
-    guarantee: rcps
-    grid: extended
-    empty: exclude
-  column: dice_median
-- id: 05_results__dice_et_min
-  text: 0.851 to 0.931
-  claim: C34
-  file: results/conformal_v2/realised.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: test
-    region: ET
-    alpha: 0.1
-    guarantee: rcps
-    grid: extended
-    empty: zero
-  column: dice_median
-- id: 05_results__dice_et_max
-  text: 0.931 for ET
-  claim: C34
-  file: results/conformal_v2_nnunet/realised.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: test
-    region: ET
-    alpha: 0.1
-    guarantee: crc
-    grid: extended
-    empty: zero
-  column: dice_median
 - id: 05_results__bias_min
   text: 0.115 to 0.149
   claim: C36
@@ -628,7 +572,7 @@ numbers:
     guarantee: crc
   column: mean_miss_rate
 - id: main_05_results__lb_tc_max
-  text: to 0.195);
+  text: to 0.195) and
   claim: C42
   file: results/lockbox_apply/lockbox_ssa35/realised.csv
   decimals: 3
@@ -664,7 +608,7 @@ numbers:
     guarantee: crc
   column: ci_lo
 - id: main_05_results__lb_wt_nn_hi
-  text: 0.142]).
+  text: 0.142]); seven
   claim: C42
   file: results/lockbox_apply/lockbox_ssa35/realised.csv
   decimals: 3
