@@ -1,0 +1,76 @@
+# @package _global_
+# scripts/band_width_gate.py -- does the width of the volume band show an unusable mask?
+# (EXPLORATORY). Protocol: docs/research_docs/protocols/band_width_gate_protocol.md (binding).
+# Input: tracked per-case tables and curves under results/. `neurovision` only. No inference.
+
+out_dir: outputs/band_width_gate
+overwrite: false
+
+seed: 42
+n_boot: 10000
+alpha: 0.05 # Holm, one family over every estimable comparison
+min_each: 5 # a cell needs this many unusable AND usable cases to be compared
+
+# Band width: log volume at the generous threshold minus at the strict one, worst of these regions.
+regions: [WT, TC]
+generous_threshold: 0.1
+strict_threshold: 0.9
+
+refuse_quantile: 0.02 # the band rule refuses the widest 2% of the calibration cohort
+gate_thresholds: results/gatekeeper/thresholds.json # the deployed predicted-Dice cuts
+
+calibration_cohort: val # sets the cut-point only; not in the comparisons
+
+# Per cohort: volumes (with the two usability labels), curves, entropy and predicted Dice.
+cohorts:
+  val:
+    volumes: results/volume_endpoint/neurovision_val/per_case_volumes.csv
+    curves: results/conformal_v2/curves/neurovision/eval_val/curves.npz
+    entropy: results/risk_gate/signals_nv_val.csv
+    qc: results/gatekeeper/calibration_table.csv
+    qc_prefix: predicted_dice_
+    n_expected: 187
+  test:
+    volumes: results/volume_endpoint/neurovision_test/per_case_volumes.csv
+    curves: results/conformal_v2/curves/neurovision/eval_test/curves.npz
+    entropy: results/failure_detection/signals_test.csv
+    qc: results/qc_validation/per_case_test.csv
+    qc_prefix: qc_pred_
+    n_expected: 189
+  ssa:
+    volumes: results/volume_endpoint/neurovision_ssa/per_case_volumes.csv
+    curves: results/conformal_v2/curves/neurovision/eval_ssa_neurovision/curves.npz
+    entropy: results/failure_detection/signals_ssa.csv
+    qc: results/qc_validation/per_case_ssa.csv
+    qc_prefix: qc_pred_
+    n_expected: 60
+  ped:
+    volumes: results/volume_endpoint/neurovision_ped/per_case_volumes.csv
+    curves: results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz
+    entropy: results/failure_detection/signals_ped.csv
+    qc: results/qc_validation/per_case_ped.csv
+    qc_prefix: qc_pred_
+    n_expected: 99
+  lockbox_ssa35:
+    volumes: results/volume_endpoint/neurovision_lockbox_ssa35/per_case_volumes.csv
+    curves: results/lockbox_apply/lockbox_ssa35/curves/neurovision/eval_neurovision/curves.npz
+    entropy: results/lockbox_apply/lockbox_ssa35/signals.csv
+    qc: results/lockbox_ssa35/qc/per_case_lockbox_ssa35.csv
+    qc_prefix: qc_pred_
+    n_expected: 34
+  lockbox_ucsf:
+    volumes: results/volume_endpoint/neurovision_lockbox_ucsf/per_case_volumes.csv
+    curves: results/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz
+    entropy: results/lockbox_apply/lockbox_ucsf/signals.csv
+    qc: results/lockbox_ucsf/qc/per_case_lockbox_ucsf.csv
+    qc_prefix: qc_pred_
+    n_expected: 235
+
+# The tool takes BW as a second refusing signal only if, on these cohorts pooled, "either rule"
+# catches min_gain more of the unusable masks and refuses at most max_usable_refused of the usable.
+adoption:
+  pooled_name: adult_outside
+  cohorts: [ssa, lockbox_ssa35, lockbox_ucsf]
+  target: T-Dice
+  min_gain: 0.25
+  max_usable_refused: 0.05
