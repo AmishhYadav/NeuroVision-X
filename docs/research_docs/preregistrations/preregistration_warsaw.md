@@ -115,12 +115,14 @@ Each question has its own rule and no correction runs across questions. All answ
 
 ## Order of work
 
-1. Fill the two OPEN entries. Rehearse the whole route on cohorts already read (UCSF-PDGM as "before", the MU-Glioma-Post test
+1. Fill the two OPEN entries. Rehearse the whole route on cohorts already read (BraTS test as "before", the MU-Glioma-Post test
    patients as "after"): the driver must reproduce their published numbers.
 2. **The author deposits** a release that holds this file, the driver and its configuration, and writes the DOI above.
-3. Duplicate check of every image against BraTS 2021 and MU-Glioma-Post (hash and coarse correlation, no model). A duplicate is
-   left out and reported.
-4. Preparation, then one scoring pass on Kaggle T4, then `scripts/warsaw_apply.py` once. A crash is recorded here before a rerun.
+3. Preparation with `scripts/prepare_warsaw.py`, which stops without the DOI. An examination that fails its technical checks
+   (same grid, finite and not constant images, skull removed, label counts as committed) is left out and reported. Then a duplicate
+   check of every image against BraTS 2021 and MU-Glioma-Post (hash and coarse correlation, no model); a duplicate is left out and
+   reported too.
+4. One scoring pass on Kaggle T4, then `scripts/warsaw_apply.py` once. A crash is recorded here before a rerun.
 5. Results backed up the same day; note, claims and paper before anything else is started.
 
 **Not allowed:** a changed cut, level, region, exclusion or question after step 3 has begun; choosing which answers to report;
