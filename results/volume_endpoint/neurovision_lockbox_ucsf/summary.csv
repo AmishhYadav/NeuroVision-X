@@ -1,0 +1,2 @@
+name,n,p_usable_dice,p_usable_dice_lo,p_usable_dice_hi,p_usable_volume,p_usable_volume_lo,p_usable_volume_hi,p_usable_both,p_usable_both_lo,p_usable_both_hi,agreement_rate,n_ref_empty_ET,median_vol_rel_err_WT,median_vol_rel_err_ET
+neurovision_lockbox_ucsf,235,0.7787234042553192,0.723404255319149,0.8297872340425532,0.7489361702127659,0.6936170212765957,0.8042553191489362,0.6936170212765957,0.6340425531914894,0.7489361702127659,0.8595744680851064,75,0.05504073904062433,0.06037966932765852

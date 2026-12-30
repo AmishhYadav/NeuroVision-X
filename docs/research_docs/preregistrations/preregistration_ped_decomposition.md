@@ -137,3 +137,20 @@ missed voxels, all 99 patients, every operating point on the published grid) exa
 reported. It must also rebuild the crosswalk of §2a exactly.
 The merged-2024 TC miss rate on the accepted cases is then reported beside it; the two differ only by
 the < 5% annotation difference the §2 gate allows.
+
+---
+
+## Result (added 2026-12-30, after the single run)
+
+Run once at `4281574` (script `a7c3184`), `results/ped_decomposition/`. The crosswalk was rebuilt exactly and all 1,584
+published integers were reproduced before anything was written.
+
+| Condition (`neurovision`, lowest threshold) | Outcome |
+|---|---|
+| 1. NET with CC missed more than ET | **Held:** +0.306 [0.236, 0.384] |
+| 2. CC missed more than ET, intervals apart | **Failed:** 0.018 [0.008, 0.035] against 0.017 [0.008, 0.031] |
+| 3. More than half of the missed core inside the model's own whole tumour | **Held:** 0.761 [0.702, 0.808] |
+
+**Verdict: partly supported.** The original share (NET with CC of all missed voxels) is 0.987, to be read against their
+0.803 of the core. TC miss rate against the merged new masks: 0.264, against 0.263 with the 2023 labels.
+Reading: `experiments.md` note 84, claim C47.

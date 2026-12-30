@@ -1,0 +1,2 @@
+name,n,p_usable_dice,p_usable_dice_lo,p_usable_dice_hi,p_usable_volume,p_usable_volume_lo,p_usable_volume_hi,p_usable_both,p_usable_both_lo,p_usable_both_hi,agreement_rate,n_ref_empty_ET,median_vol_rel_err_WT,median_vol_rel_err_ET
+baseline_unet3d_lockbox_ucsf,235,0.5957446808510638,0.5319148936170213,0.6595744680851063,0.6382978723404256,0.574468085106383,0.6978723404255319,0.5361702127659574,0.4723404255319149,0.6,0.8382978723404255,75,0.04800404244567966,0.0825227705681467

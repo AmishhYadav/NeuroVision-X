@@ -4238,3 +4238,50 @@ evidence about the setup, and forgetting it means repeating it.
     no patient without a tumour core, so the over-draw side never saw one; the UCSF
     result may partly be a label-convention difference (note 80). Rates average over
     cases, not volumes. Read after the lockbox pass. Claim C46.
+
+84. **THE PAEDIATRIC CORE FAILURE IS ONE TISSUE: SOLID NON-ENHANCING TUMOUR, SEEN AS
+    TUMOUR AND NOT CALLED CORE (EXPLORATORY; PREDICTION PARTLY SUPPORTED, 2026-12-30).**
+    Protocol `preregistrations/preregistration_ped_decomposition.md`, fixed by a public
+    commit before the script existed (`2e88de2`; not deposited, so never write
+    "registered"), script `scripts/ped_decomposition.py` (`a7c3184`), one run, results
+    `results/ped_decomposition/`. The TCIA release of BraTS-PEDs splits the old
+    non-enhancing class into non-enhancing tumour (NET) and cyst (CC). 90 of our 99
+    patients matched by shape. Bridge: all 1,584 published integers reproduced (99
+    patients, four models, three thresholds). Independent recount, own loader: the same to
+    four decimals.
+
+    **Who holds the missed voxels.** `neurovision` at the lowest threshold (0.0001), where
+    the published floor is read; pooled voxels, patient bootstrap:
+
+    | tissue | share of the core | miss rate | share of all missed |
+    |---|---|---|---|
+    | enhancing (ET) | 0.197 | 0.017 [0.008, 0.031] | 0.013 |
+    | non-enhancing (NET) | 0.706 | **0.366 [0.288, 0.450]** | **0.980** |
+    | cyst (CC) | 0.097 | 0.018 [0.008, 0.035] | 0.007 |
+
+    **The three written conditions.** (1) NET and CC together are missed more than ET: held,
+    +0.306 [0.236, 0.384]. (2) Cyst is missed more than ET: **failed**, 0.018 against 0.017.
+    (3) More than half of the missed core lies inside the model's own whole-tumour mask: held,
+    0.761 [0.702, 0.808]. By the protocol: partly supported.
+
+    **Reading.** The model saw tumour in three quarters of the voxels it would not call core.
+    That is what a different definition looks like: in the adult labels solid non-enhancing
+    tumour counts as oedema, and dark fluid counts as necrotic core. So the cyst is found and
+    the solid part is not. The failed condition corrects our own picture: the mismatch is
+    about one tissue, not about "everything that does not enhance".
+
+    **Same pattern in every adult-trained model.** NET miss rate at the lowest threshold:
+    0.250 baseline U-Net, 0.366 `neurovision`, 0.598 nnU-Net; ET and CC at most 0.038. At 0.5:
+    0.756, 0.807, 0.765. The stronger model is the most certain that this tissue is not core,
+    which is why its floor is the highest (0.486, C30).
+
+    **After fine-tuning on paediatric cases** (cross-fitted, note 58) NET at 0.5 falls from
+    0.807 to 0.201 [0.155, 0.253], and at the lowest threshold to 0.026. The share of misses
+    inside the whole-tumour mask drops from 0.843 to 0.345: the renaming is gone, ordinary
+    misses are left.
+
+    **Limits.** The new masks come from a public copy, not TCIA itself: the merged labels match
+    ours (91 of 99 at Dice 0.95 or better), but the split between NET and CC could not be checked
+    against the source. Nine patients are not covered. Voxels, not patients, are pooled: large
+    tumours weigh more; averaged over patients NET is missed at 0.442, ET 0.074, CC 0.069.
+    "Seen but named differently" rests on the 0.5 whole-tumour mask. Claim C47.

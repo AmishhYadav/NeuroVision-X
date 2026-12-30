@@ -1,0 +1,207 @@
+23:14:56 | INFO     | neurovision.utils.seed | Seed set to 42 (cudnn.benchmark=True)
+23:14:56 | INFO     | __main__ | all 257 masks match the manifest
+23:15:05 | INFO     | __main__ | crosswalk BraTS-PED-00002-000 -> BraTS-PED-00002-000 (WT Dice 1.0000)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00003-000 -> BraTS-PED-00003-000 (WT Dice 0.9948)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00004-000 -> BraTS-PED-00004-000 (WT Dice 0.9994)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00006-000 -> BraTS-PED-00005-000 (WT Dice 1.0000)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00008-000 ->  (WT Dice 0.2987)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00009-000 -> BraTS-PED-00008-000 (WT Dice 0.9999)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00010-000 -> BraTS-PED-00009-000 (WT Dice 1.0000)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00019-000 ->  (WT Dice 0.7588)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00020-000 -> BraTS-PED-00013-000 (WT Dice 0.9989)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00021-000 -> BraTS-PED-00014-000 (WT Dice 1.0000)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00023-000 -> BraTS-PED-00016-000 (WT Dice 1.0000)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00024-000 -> BraTS-PED-00017-000 (WT Dice 0.9968)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00025-000 -> BraTS-PED-00018-000 (WT Dice 0.9999)
+23:15:06 | INFO     | __main__ | crosswalk BraTS-PED-00026-000 -> BraTS-PED-00019-000 (WT Dice 0.9988)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00032-000 -> BraTS-PED-00022-000 (WT Dice 1.0000)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00036-000 -> BraTS-PED-00025-000 (WT Dice 0.9992)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00037-000 -> BraTS-PED-00026-000 (WT Dice 0.9968)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00039-000 -> BraTS-PED-00027-000 (WT Dice 1.0000)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00040-000 -> BraTS-PED-00028-000 (WT Dice 1.0000)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00041-000 -> BraTS-PED-00029-000 (WT Dice 1.0000)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00042-000 -> BraTS-PED-00030-000 (WT Dice 1.0000)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00044-000 -> BraTS-PED-00031-000 (WT Dice 1.0000)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00046-000 -> BraTS-PED-00032-000 (WT Dice 0.9994)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00047-000 -> BraTS-PED-00033-000 (WT Dice 0.9999)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00048-000 -> BraTS-PED-00034-000 (WT Dice 1.0000)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00050-000 -> BraTS-PED-00036-000 (WT Dice 1.0000)
+23:15:07 | INFO     | __main__ | crosswalk BraTS-PED-00051-000 -> BraTS-PED-00037-000 (WT Dice 0.9985)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00052-000 -> BraTS-PED-00038-000 (WT Dice 0.9688)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00055-000 -> BraTS-PED-00041-000 (WT Dice 1.0000)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00057-000 ->  (WT Dice 0.9222)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00060-000 -> BraTS-PED-00044-000 (WT Dice 1.0000)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00061-000 -> BraTS-PED-00045-000 (WT Dice 1.0000)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00062-000 ->  (WT Dice 0.9519)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00063-000 -> BraTS-PED-00047-000 (WT Dice 0.9997)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00064-000 -> BraTS-PED-00048-000 (WT Dice 0.9978)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00067-000 -> BraTS-PED-00049-000 (WT Dice 1.0000)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00069-000 -> BraTS-PED-00050-000 (WT Dice 0.9998)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00070-000 -> BraTS-PED-00051-000 (WT Dice 1.0000)
+23:15:08 | INFO     | __main__ | crosswalk BraTS-PED-00072-000 -> BraTS-PED-00053-000 (WT Dice 1.0000)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00078-000 -> BraTS-PED-00058-000 (WT Dice 0.9998)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00079-000 -> BraTS-PED-00059-000 (WT Dice 0.9999)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00080-000 -> BraTS-PED-00060-000 (WT Dice 0.9995)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00081-000 -> BraTS-PED-00061-000 (WT Dice 0.9991)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00082-000 -> BraTS-PED-00062-000 (WT Dice 1.0000)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00083-000 -> BraTS-PED-00063-000 (WT Dice 0.9994)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00084-000 -> BraTS-PED-00064-000 (WT Dice 0.9991)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00085-000 -> BraTS-PED-00065-000 (WT Dice 0.9999)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00086-000 -> BraTS-PED-00066-000 (WT Dice 0.9994)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00087-000 -> BraTS-PED-00067-000 (WT Dice 0.9999)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00096-000 -> BraTS-PED-00076-000 (WT Dice 0.9996)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00097-000 -> BraTS-PED-00077-000 (WT Dice 0.9994)
+23:15:09 | INFO     | __main__ | crosswalk BraTS-PED-00098-000 -> BraTS-PED-00078-000 (WT Dice 0.9997)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00099-000 -> BraTS-PED-00079-000 (WT Dice 1.0000)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00100-000 -> BraTS-PED-00080-000 (WT Dice 1.0000)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00101-000 -> BraTS-PED-00081-000 (WT Dice 1.0000)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00102-000 -> BraTS-PED-00082-000 (WT Dice 1.0000)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00103-000 -> BraTS-PED-00083-000 (WT Dice 0.9998)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00104-000 -> BraTS-PED-00084-000 (WT Dice 1.0000)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00105-000 -> BraTS-PED-00085-000 (WT Dice 0.9774)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00106-000 -> BraTS-PED-00086-000 (WT Dice 0.9994)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00107-000 -> BraTS-PED-00087-000 (WT Dice 0.9961)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00108-000 -> BraTS-PED-00088-000 (WT Dice 1.0000)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00109-000 -> BraTS-PED-00089-000 (WT Dice 1.0000)
+23:15:10 | INFO     | __main__ | crosswalk BraTS-PED-00110-000 ->  (WT Dice 0.7041)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00111-000 -> BraTS-PED-00091-000 (WT Dice 0.9991)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00112-000 ->  (WT Dice 0.9723)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00113-000 -> BraTS-PED-00093-000 (WT Dice 1.0000)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00114-000 -> BraTS-PED-00094-000 (WT Dice 1.0000)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00115-000 -> BraTS-PED-00095-000 (WT Dice 1.0000)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00116-000 -> BraTS-PED-00096-000 (WT Dice 0.9997)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00117-000 -> BraTS-PED-00097-000 (WT Dice 0.9951)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00118-000 -> BraTS-PED-00098-000 (WT Dice 1.0000)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00119-000 -> BraTS-PED-00099-000 (WT Dice 1.0000)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00120-000 -> BraTS-PED-00100-000 (WT Dice 0.9997)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00121-000 -> BraTS-PED-00101-000 (WT Dice 0.9997)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00122-000 -> BraTS-PED-00102-000 (WT Dice 0.9999)
+23:15:11 | INFO     | __main__ | crosswalk BraTS-PED-00123-000 -> BraTS-PED-00103-000 (WT Dice 1.0000)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00124-000 -> BraTS-PED-00104-000 (WT Dice 0.9997)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00125-000 -> BraTS-PED-00105-000 (WT Dice 1.0000)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00126-000 -> BraTS-PED-00106-000 (WT Dice 1.0000)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00127-000 -> BraTS-PED-00107-000 (WT Dice 0.9871)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00128-000 -> BraTS-PED-00108-000 (WT Dice 1.0000)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00129-000 -> BraTS-PED-00109-000 (WT Dice 0.9996)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00130-000 -> BraTS-PED-00110-000 (WT Dice 1.0000)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00131-000 ->  (WT Dice 0.8260)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00132-000 ->  (WT Dice 0.9306)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00133-000 -> BraTS-PED-00113-000 (WT Dice 0.9999)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00134-000 -> BraTS-PED-00114-000 (WT Dice 0.9990)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00135-000 -> BraTS-PED-00115-000 (WT Dice 0.9996)
+23:15:12 | INFO     | __main__ | crosswalk BraTS-PED-00136-000 -> BraTS-PED-00116-000 (WT Dice 0.9997)
+23:15:13 | INFO     | __main__ | crosswalk BraTS-PED-00137-000 -> BraTS-PED-00101-000 (WT Dice 0.9997)
+23:15:13 | INFO     | __main__ | crosswalk BraTS-PED-00138-000 -> BraTS-PED-00118-000 (WT Dice 0.9995)
+23:15:13 | INFO     | __main__ | crosswalk BraTS-PED-00139-000 -> BraTS-PED-00119-000 (WT Dice 0.9991)
+23:15:13 | INFO     | __main__ | crosswalk BraTS-PED-00140-000 -> BraTS-PED-00120-000 (WT Dice 1.0000)
+23:15:13 | INFO     | __main__ | crosswalk BraTS-PED-00142-000 -> BraTS-PED-00121-000 (WT Dice 0.9999)
+23:15:13 | INFO     | __main__ | crosswalk BraTS-PED-00143-000 -> BraTS-PED-00122-000 (WT Dice 1.0000)
+23:15:13 | INFO     | __main__ | crosswalk BraTS-PED-00167-000 -> BraTS-PED-00145-000 (WT Dice 0.9996)
+23:15:13 | INFO     | __main__ | crosswalk BraTS-PED-00170-000 -> BraTS-PED-00148-000 (WT Dice 0.9996)
+23:15:13 | INFO     | __main__ | crosswalk BraTS-PED-00171-000 -> BraTS-PED-00149-000 (WT Dice 1.0000)
+23:15:13 | INFO     | __main__ | patient match reproduced: 90 of 99 cases accepted
+23:15:13 | INFO     | __main__ | counted 1/99: BraTS-PED-00002-000
+23:15:14 | INFO     | __main__ | counted 2/99: BraTS-PED-00003-000
+23:15:14 | INFO     | __main__ | counted 3/99: BraTS-PED-00004-000
+23:15:14 | INFO     | __main__ | counted 4/99: BraTS-PED-00006-000
+23:15:14 | INFO     | __main__ | counted 5/99: BraTS-PED-00008-000
+23:15:14 | INFO     | __main__ | counted 6/99: BraTS-PED-00009-000
+23:15:14 | INFO     | __main__ | counted 7/99: BraTS-PED-00010-000
+23:15:14 | INFO     | __main__ | counted 8/99: BraTS-PED-00019-000
+23:15:15 | INFO     | __main__ | counted 9/99: BraTS-PED-00020-000
+23:15:15 | INFO     | __main__ | counted 10/99: BraTS-PED-00021-000
+23:15:15 | INFO     | __main__ | counted 11/99: BraTS-PED-00023-000
+23:15:15 | INFO     | __main__ | counted 12/99: BraTS-PED-00024-000
+23:15:15 | INFO     | __main__ | counted 13/99: BraTS-PED-00025-000
+23:15:16 | INFO     | __main__ | counted 14/99: BraTS-PED-00026-000
+23:15:16 | INFO     | __main__ | counted 15/99: BraTS-PED-00032-000
+23:15:16 | INFO     | __main__ | counted 16/99: BraTS-PED-00036-000
+23:15:16 | INFO     | __main__ | counted 17/99: BraTS-PED-00037-000
+23:15:16 | INFO     | __main__ | counted 18/99: BraTS-PED-00039-000
+23:15:17 | INFO     | __main__ | counted 19/99: BraTS-PED-00040-000
+23:15:17 | INFO     | __main__ | counted 20/99: BraTS-PED-00041-000
+23:15:17 | INFO     | __main__ | counted 21/99: BraTS-PED-00042-000
+23:15:17 | INFO     | __main__ | counted 22/99: BraTS-PED-00044-000
+23:15:17 | INFO     | __main__ | counted 23/99: BraTS-PED-00046-000
+23:15:18 | INFO     | __main__ | counted 24/99: BraTS-PED-00047-000
+23:15:18 | INFO     | __main__ | counted 25/99: BraTS-PED-00048-000
+23:15:18 | INFO     | __main__ | counted 26/99: BraTS-PED-00050-000
+23:15:18 | INFO     | __main__ | counted 27/99: BraTS-PED-00051-000
+23:15:18 | INFO     | __main__ | counted 28/99: BraTS-PED-00052-000
+23:15:19 | INFO     | __main__ | counted 29/99: BraTS-PED-00055-000
+23:15:19 | INFO     | __main__ | counted 30/99: BraTS-PED-00057-000
+23:15:19 | INFO     | __main__ | counted 31/99: BraTS-PED-00060-000
+23:15:19 | INFO     | __main__ | counted 32/99: BraTS-PED-00061-000
+23:15:19 | INFO     | __main__ | counted 33/99: BraTS-PED-00062-000
+23:15:19 | INFO     | __main__ | counted 34/99: BraTS-PED-00063-000
+23:15:19 | INFO     | __main__ | counted 35/99: BraTS-PED-00064-000
+23:15:20 | INFO     | __main__ | counted 36/99: BraTS-PED-00067-000
+23:15:20 | INFO     | __main__ | counted 37/99: BraTS-PED-00069-000
+23:15:20 | INFO     | __main__ | counted 38/99: BraTS-PED-00070-000
+23:15:20 | INFO     | __main__ | counted 39/99: BraTS-PED-00072-000
+23:15:20 | INFO     | __main__ | counted 40/99: BraTS-PED-00078-000
+23:15:21 | INFO     | __main__ | counted 41/99: BraTS-PED-00079-000
+23:15:21 | INFO     | __main__ | counted 42/99: BraTS-PED-00080-000
+23:15:21 | INFO     | __main__ | counted 43/99: BraTS-PED-00081-000
+23:15:21 | INFO     | __main__ | counted 44/99: BraTS-PED-00082-000
+23:15:21 | INFO     | __main__ | counted 45/99: BraTS-PED-00083-000
+23:15:22 | INFO     | __main__ | counted 46/99: BraTS-PED-00084-000
+23:15:22 | INFO     | __main__ | counted 47/99: BraTS-PED-00085-000
+23:15:22 | INFO     | __main__ | counted 48/99: BraTS-PED-00086-000
+23:15:22 | INFO     | __main__ | counted 49/99: BraTS-PED-00087-000
+23:15:22 | INFO     | __main__ | counted 50/99: BraTS-PED-00096-000
+23:15:22 | INFO     | __main__ | counted 51/99: BraTS-PED-00097-000
+23:15:23 | INFO     | __main__ | counted 52/99: BraTS-PED-00098-000
+23:15:23 | INFO     | __main__ | counted 53/99: BraTS-PED-00099-000
+23:15:23 | INFO     | __main__ | counted 54/99: BraTS-PED-00100-000
+23:15:23 | INFO     | __main__ | counted 55/99: BraTS-PED-00101-000
+23:15:24 | INFO     | __main__ | counted 56/99: BraTS-PED-00102-000
+23:15:24 | INFO     | __main__ | counted 57/99: BraTS-PED-00103-000
+23:15:24 | INFO     | __main__ | counted 58/99: BraTS-PED-00104-000
+23:15:24 | INFO     | __main__ | counted 59/99: BraTS-PED-00105-000
+23:15:24 | INFO     | __main__ | counted 60/99: BraTS-PED-00106-000
+23:15:24 | INFO     | __main__ | counted 61/99: BraTS-PED-00107-000
+23:15:25 | INFO     | __main__ | counted 62/99: BraTS-PED-00108-000
+23:15:25 | INFO     | __main__ | counted 63/99: BraTS-PED-00109-000
+23:15:25 | INFO     | __main__ | counted 64/99: BraTS-PED-00110-000
+23:15:25 | INFO     | __main__ | counted 65/99: BraTS-PED-00111-000
+23:15:25 | INFO     | __main__ | counted 66/99: BraTS-PED-00112-000
+23:15:25 | INFO     | __main__ | counted 67/99: BraTS-PED-00113-000
+23:15:26 | INFO     | __main__ | counted 68/99: BraTS-PED-00114-000
+23:15:26 | INFO     | __main__ | counted 69/99: BraTS-PED-00115-000
+23:15:26 | INFO     | __main__ | counted 70/99: BraTS-PED-00116-000
+23:15:26 | INFO     | __main__ | counted 71/99: BraTS-PED-00117-000
+23:15:26 | INFO     | __main__ | counted 72/99: BraTS-PED-00118-000
+23:15:26 | INFO     | __main__ | counted 73/99: BraTS-PED-00119-000
+23:15:27 | INFO     | __main__ | counted 74/99: BraTS-PED-00120-000
+23:15:27 | INFO     | __main__ | counted 75/99: BraTS-PED-00121-000
+23:15:27 | INFO     | __main__ | counted 76/99: BraTS-PED-00122-000
+23:15:27 | INFO     | __main__ | counted 77/99: BraTS-PED-00123-000
+23:15:28 | INFO     | __main__ | counted 78/99: BraTS-PED-00124-000
+23:15:28 | INFO     | __main__ | counted 79/99: BraTS-PED-00125-000
+23:15:28 | INFO     | __main__ | counted 80/99: BraTS-PED-00126-000
+23:15:28 | INFO     | __main__ | counted 81/99: BraTS-PED-00127-000
+23:15:28 | INFO     | __main__ | counted 82/99: BraTS-PED-00128-000
+23:15:29 | INFO     | __main__ | counted 83/99: BraTS-PED-00129-000
+23:15:29 | INFO     | __main__ | counted 84/99: BraTS-PED-00130-000
+23:15:29 | INFO     | __main__ | counted 85/99: BraTS-PED-00131-000
+23:15:29 | INFO     | __main__ | counted 86/99: BraTS-PED-00132-000
+23:15:29 | INFO     | __main__ | counted 87/99: BraTS-PED-00133-000
+23:15:29 | INFO     | __main__ | counted 88/99: BraTS-PED-00134-000
+23:15:29 | INFO     | __main__ | counted 89/99: BraTS-PED-00135-000
+23:15:30 | INFO     | __main__ | counted 90/99: BraTS-PED-00136-000
+23:15:30 | INFO     | __main__ | counted 91/99: BraTS-PED-00137-000
+23:15:30 | INFO     | __main__ | counted 92/99: BraTS-PED-00138-000
+23:15:30 | INFO     | __main__ | counted 93/99: BraTS-PED-00139-000
+23:15:30 | INFO     | __main__ | counted 94/99: BraTS-PED-00140-000
+23:15:31 | INFO     | __main__ | counted 95/99: BraTS-PED-00142-000
+23:15:31 | INFO     | __main__ | counted 96/99: BraTS-PED-00143-000
+23:15:31 | INFO     | __main__ | counted 97/99: BraTS-PED-00167-000
+23:15:31 | INFO     | __main__ | counted 98/99: BraTS-PED-00170-000
+23:15:31 | INFO     | __main__ | counted 99/99: BraTS-PED-00171-000
+23:15:31 | INFO     | __main__ | bridge passed: {'neurovision': 396, 'baseline_unet3d': 396, 'nnunet_gatea': 396, 'neurovision_ft_ped': 396} integers compared
+23:15:31 | INFO     | __main__ | wrote /Users/amish/NeuroVision-X/outputs/ped_decomposition/per_case.csv
+23:15:31 | INFO     | __main__ | wrote /Users/amish/NeuroVision-X/outputs/ped_decomposition/rates.csv
+23:15:31 | INFO     | __main__ | wrote /Users/amish/NeuroVision-X/outputs/ped_decomposition/merged_check.csv
+23:15:31 | INFO     | __main__ | wrote /Users/amish/NeuroVision-X/outputs/ped_decomposition/summary.json
+exit 0

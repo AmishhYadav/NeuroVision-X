@@ -23,6 +23,11 @@ share of patients within 25% (note 65) and median volume errors on SSA and PED; 
 the median WT change under thick slices (note 71); over-draw rates (note 83). **Not seen:** any interval, its
 coverage in any cohort, any volume from the real-DICOM runs, any per-patient volume change under a corruption.
 
+**Added 2026-12-30, 23:20 IST, before the script was run:** replaying the deployed volumes of the two lockbox cohorts
+(needed as input) printed their share of patients within 25% on WT and ET: BraTS-Africa 0.79 / 0.74 / 0.88 and
+UCSF-PDGM 0.75 / 0.64 / 0.60 (`neurovision`, baseline U-Net, nnU-Net). Nothing in this protocol was changed after
+seeing them.
+
 ## Questions
 
 1. In distribution, can a volume be printed with an interval that contains the reference volume in 90% of patients,

@@ -1,0 +1,2 @@
+name,n,p_usable_dice,p_usable_dice_lo,p_usable_dice_hi,p_usable_volume,p_usable_volume_lo,p_usable_volume_hi,p_usable_both,p_usable_both_lo,p_usable_both_hi,agreement_rate,n_ref_empty_ET,median_vol_rel_err_WT,median_vol_rel_err_ET
+nnunet_gatea_lockbox_ucsf,235,0.6638297872340425,0.6042553191489362,0.723404255319149,0.6042553191489362,0.5404255319148936,0.6680851063829787,0.5787234042553191,0.5148936170212766,0.6425531914893617,0.8893617021276595,75,0.045154032537210134,0.06292278873313512

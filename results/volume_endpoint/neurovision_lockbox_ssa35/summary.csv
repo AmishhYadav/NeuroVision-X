@@ -1,0 +1,2 @@
+name,n,p_usable_dice,p_usable_dice_lo,p_usable_dice_hi,p_usable_volume,p_usable_volume_lo,p_usable_volume_hi,p_usable_both,p_usable_both_lo,p_usable_both_hi,agreement_rate,n_ref_empty_ET,median_vol_rel_err_WT,median_vol_rel_err_ET
+neurovision_lockbox_ssa35,34,0.8529411764705882,0.7352941176470589,0.9705882352941176,0.7941176470588235,0.6470588235294118,0.9117647058823529,0.7941176470588235,0.6470588235294118,0.9117647058823529,0.9411764705882353,0,0.029967378500747738,0.13833247863445966

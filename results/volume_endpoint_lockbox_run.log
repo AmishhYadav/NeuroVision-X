@@ -1,0 +1,109 @@
+23:02:32 | INFO     | neurovision.utils.seed | Seed set to 42 (cudnn.benchmark=True)
+23:02:32 | INFO     | __main__ | neurovision_val: /Users/amish/NeuroVision-X/outputs/volume_endpoint/neurovision_val/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | neurovision_test: /Users/amish/NeuroVision-X/outputs/volume_endpoint/neurovision_test/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | neurovision_ssa: /Users/amish/NeuroVision-X/outputs/volume_endpoint/neurovision_ssa/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | neurovision_ped: /Users/amish/NeuroVision-X/outputs/volume_endpoint/neurovision_ped/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | baseline_unet3d_val: /Users/amish/NeuroVision-X/outputs/volume_endpoint/baseline_unet3d_val/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | baseline_unet3d_test: /Users/amish/NeuroVision-X/outputs/volume_endpoint/baseline_unet3d_test/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | baseline_unet3d_ssa: /Users/amish/NeuroVision-X/outputs/volume_endpoint/baseline_unet3d_ssa/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | baseline_unet3d_ped: /Users/amish/NeuroVision-X/outputs/volume_endpoint/baseline_unet3d_ped/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | nnunet_gatea_val: /Users/amish/NeuroVision-X/outputs/volume_endpoint/nnunet_gatea_val/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | nnunet_gatea_test: /Users/amish/NeuroVision-X/outputs/volume_endpoint/nnunet_gatea_test/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | nnunet_gatea_ssa: /Users/amish/NeuroVision-X/outputs/volume_endpoint/nnunet_gatea_ssa/per_case_volumes.csv exists, skipping (overwrite=false).
+23:02:32 | INFO     | __main__ | nnunet_gatea_ped: /Users/amish/NeuroVision-X/outputs/volume_endpoint/nnunet_gatea_ped/per_case_volumes.csv exists, skipping (overwrite=false).
+/Users/amish/NeuroVision-X/.venv/lib/python3.11/site-packages/monai/transforms/utils.py:1486: FutureWarning: Parameter `min_size` is deprecated since version 0.26.0 and will be removed in 2.0.0 (or later). To avoid this warning, please use the parameter `max_size` instead. For more details, see the documentation of `remove_small_objects`. Note that the new threshold removes objects smaller than **or equal to** its value, while the previous parameter only removed smaller ones.
+  out_np = morphology.remove_small_objects(img_np, min_size, connectivity)
+23:02:40 | INFO     | __main__ | neurovision_lockbox_ssa35: 10/34 cases
+23:02:47 | INFO     | __main__ | neurovision_lockbox_ssa35: 20/34 cases
+23:02:56 | INFO     | __main__ | neurovision_lockbox_ssa35: 30/34 cases
+23:02:58 | INFO     | __main__ | neurovision_lockbox_ssa35: n=34 usable dice 0.853 volume 0.794 both 0.794 agreement 0.941
+/Users/amish/NeuroVision-X/.venv/lib/python3.11/site-packages/monai/transforms/utils.py:1486: FutureWarning: Parameter `min_size` is deprecated since version 0.26.0 and will be removed in 2.0.0 (or later). To avoid this warning, please use the parameter `max_size` instead. For more details, see the documentation of `remove_small_objects`. Note that the new threshold removes objects smaller than **or equal to** its value, while the previous parameter only removed smaller ones.
+  out_np = morphology.remove_small_objects(img_np, min_size, connectivity)
+23:03:06 | INFO     | __main__ | baseline_unet3d_lockbox_ssa35: 10/34 cases
+23:03:14 | INFO     | __main__ | baseline_unet3d_lockbox_ssa35: 20/34 cases
+23:03:22 | INFO     | __main__ | baseline_unet3d_lockbox_ssa35: 30/34 cases
+23:03:25 | INFO     | __main__ | baseline_unet3d_lockbox_ssa35: n=34 usable dice 0.853 volume 0.735 both 0.735 agreement 0.882
+/Users/amish/NeuroVision-X/.venv/lib/python3.11/site-packages/monai/transforms/utils.py:1486: FutureWarning: Parameter `min_size` is deprecated since version 0.26.0 and will be removed in 2.0.0 (or later). To avoid this warning, please use the parameter `max_size` instead. For more details, see the documentation of `remove_small_objects`. Note that the new threshold removes objects smaller than **or equal to** its value, while the previous parameter only removed smaller ones.
+  out_np = morphology.remove_small_objects(img_np, min_size, connectivity)
+23:03:33 | INFO     | __main__ | nnunet_gatea_lockbox_ssa35: 10/34 cases
+23:03:40 | INFO     | __main__ | nnunet_gatea_lockbox_ssa35: 20/34 cases
+23:03:49 | INFO     | __main__ | nnunet_gatea_lockbox_ssa35: 30/34 cases
+23:03:52 | INFO     | __main__ | nnunet_gatea_lockbox_ssa35: n=34 usable dice 0.912 volume 0.882 both 0.853 agreement 0.912
+/Users/amish/NeuroVision-X/.venv/lib/python3.11/site-packages/monai/transforms/utils.py:1486: FutureWarning: Parameter `min_size` is deprecated since version 0.26.0 and will be removed in 2.0.0 (or later). To avoid this warning, please use the parameter `max_size` instead. For more details, see the documentation of `remove_small_objects`. Note that the new threshold removes objects smaller than **or equal to** its value, while the previous parameter only removed smaller ones.
+  out_np = morphology.remove_small_objects(img_np, min_size, connectivity)
+23:04:00 | INFO     | __main__ | neurovision_lockbox_ucsf: 10/235 cases
+23:04:09 | INFO     | __main__ | neurovision_lockbox_ucsf: 20/235 cases
+23:04:18 | INFO     | __main__ | neurovision_lockbox_ucsf: 30/235 cases
+23:04:27 | INFO     | __main__ | neurovision_lockbox_ucsf: 40/235 cases
+23:04:36 | INFO     | __main__ | neurovision_lockbox_ucsf: 50/235 cases
+23:04:47 | INFO     | __main__ | neurovision_lockbox_ucsf: 60/235 cases
+23:04:57 | INFO     | __main__ | neurovision_lockbox_ucsf: 70/235 cases
+23:05:07 | INFO     | __main__ | neurovision_lockbox_ucsf: 80/235 cases
+23:05:17 | INFO     | __main__ | neurovision_lockbox_ucsf: 90/235 cases
+23:05:28 | INFO     | __main__ | neurovision_lockbox_ucsf: 100/235 cases
+23:05:38 | INFO     | __main__ | neurovision_lockbox_ucsf: 110/235 cases
+23:05:47 | INFO     | __main__ | neurovision_lockbox_ucsf: 120/235 cases
+23:05:57 | INFO     | __main__ | neurovision_lockbox_ucsf: 130/235 cases
+23:06:06 | INFO     | __main__ | neurovision_lockbox_ucsf: 140/235 cases
+23:06:15 | INFO     | __main__ | neurovision_lockbox_ucsf: 150/235 cases
+23:06:24 | INFO     | __main__ | neurovision_lockbox_ucsf: 160/235 cases
+23:06:34 | INFO     | __main__ | neurovision_lockbox_ucsf: 170/235 cases
+23:06:44 | INFO     | __main__ | neurovision_lockbox_ucsf: 180/235 cases
+23:06:53 | INFO     | __main__ | neurovision_lockbox_ucsf: 190/235 cases
+23:07:03 | INFO     | __main__ | neurovision_lockbox_ucsf: 200/235 cases
+23:07:12 | INFO     | __main__ | neurovision_lockbox_ucsf: 210/235 cases
+23:07:21 | INFO     | __main__ | neurovision_lockbox_ucsf: 220/235 cases
+23:07:30 | INFO     | __main__ | neurovision_lockbox_ucsf: 230/235 cases
+23:07:35 | INFO     | __main__ | neurovision_lockbox_ucsf: n=235 usable dice 0.779 volume 0.749 both 0.694 agreement 0.860
+/Users/amish/NeuroVision-X/.venv/lib/python3.11/site-packages/monai/transforms/utils.py:1486: FutureWarning: Parameter `min_size` is deprecated since version 0.26.0 and will be removed in 2.0.0 (or later). To avoid this warning, please use the parameter `max_size` instead. For more details, see the documentation of `remove_small_objects`. Note that the new threshold removes objects smaller than **or equal to** its value, while the previous parameter only removed smaller ones.
+  out_np = morphology.remove_small_objects(img_np, min_size, connectivity)
+23:07:43 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 10/235 cases
+23:07:52 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 20/235 cases
+23:08:01 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 30/235 cases
+23:08:11 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 40/235 cases
+23:08:19 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 50/235 cases
+23:08:31 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 60/235 cases
+23:08:40 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 70/235 cases
+23:08:50 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 80/235 cases
+23:08:59 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 90/235 cases
+23:09:09 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 100/235 cases
+23:09:18 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 110/235 cases
+23:09:27 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 120/235 cases
+23:09:37 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 130/235 cases
+23:09:46 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 140/235 cases
+23:09:55 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 150/235 cases
+23:10:04 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 160/235 cases
+23:10:14 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 170/235 cases
+23:10:23 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 180/235 cases
+23:10:32 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 190/235 cases
+23:10:42 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 200/235 cases
+23:10:51 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 210/235 cases
+23:11:01 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 220/235 cases
+23:11:10 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: 230/235 cases
+23:11:15 | INFO     | __main__ | baseline_unet3d_lockbox_ucsf: n=235 usable dice 0.596 volume 0.638 both 0.536 agreement 0.838
+/Users/amish/NeuroVision-X/.venv/lib/python3.11/site-packages/monai/transforms/utils.py:1486: FutureWarning: Parameter `min_size` is deprecated since version 0.26.0 and will be removed in 2.0.0 (or later). To avoid this warning, please use the parameter `max_size` instead. For more details, see the documentation of `remove_small_objects`. Note that the new threshold removes objects smaller than **or equal to** its value, while the previous parameter only removed smaller ones.
+  out_np = morphology.remove_small_objects(img_np, min_size, connectivity)
+23:11:23 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 10/235 cases
+23:11:32 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 20/235 cases
+23:11:41 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 30/235 cases
+23:11:50 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 40/235 cases
+23:11:59 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 50/235 cases
+23:12:10 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 60/235 cases
+23:12:19 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 70/235 cases
+23:12:28 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 80/235 cases
+23:12:37 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 90/235 cases
+23:12:47 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 100/235 cases
+23:12:56 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 110/235 cases
+23:13:05 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 120/235 cases
+23:13:14 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 130/235 cases
+23:13:23 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 140/235 cases
+23:13:32 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 150/235 cases
+23:13:41 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 160/235 cases
+23:13:51 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 170/235 cases
+23:14:01 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 180/235 cases
+23:14:10 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 190/235 cases
+23:14:20 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 200/235 cases
+23:14:29 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 210/235 cases
+23:14:38 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 220/235 cases
+23:14:48 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: 230/235 cases
+23:14:53 | INFO     | __main__ | nnunet_gatea_lockbox_ucsf: n=235 usable dice 0.664 volume 0.604 both 0.579 agreement 0.889
