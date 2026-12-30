@@ -232,6 +232,31 @@ def gate_table(cases: pd.DataFrame, cfg: DictConfig) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def entropy_gate_rows(cases: pd.DataFrame, cfg: DictConfig) -> pd.DataFrame:
+    """POST HOC (added 2026-12-31 after the first run had been read; not in the protocol's tables).
+
+    The entropy cut-off that note 72 certified on BraTS validation, beside the deployed rule, per
+    adult cohort from outside BraTS and pooled. It refuses above the cut, like the band rule.
+    """
+    spec = cfg.posthoc_entropy
+    fits = pd.read_csv(_resolve(spec.fits))
+    hit = fits[(fits["pipeline"] == spec.pipeline) & np.isclose(fits["beta"], float(spec.beta))]
+    if len(hit) != 1:
+        raise ValueError(f"{spec.fits}: expected one row for {spec.pipeline} at {spec.beta}")
+    cut = float(hit["lam"].iloc[0])
+    rows = []
+    pooled = [str(cfg.adoption.pooled_name), list(cfg.adoption.cohorts)]
+    for name, members in [*((c, [c]) for c in cfg.adoption.cohorts), pooled]:
+        group = cases[cases["cohort"].isin(members)]
+        for rule, refused in (
+            ("entropy", group["ENT"] > cut),
+            ("deployed", group["refused_deployed"]),
+        ):
+            key = {"cohort": name, "rule": rule, "target": "T-Dice"}
+            rows.append({**key, **gate_counts(refused, group["unusable_dice"])})
+    return pd.DataFrame(rows).assign(entropy_cut=cut)
+
+
 def adoption_rule(
     either_caught: float,
     deployed_caught: float,
@@ -361,6 +386,7 @@ def run(cfg: DictConfig) -> dict[str, Any]:
     auroc_table.to_csv(out / "auroc.csv", index=False)
     family.to_csv(out / "family.csv", index=False)
     gate.to_csv(out / "gate.csv", index=False)
+    entropy_gate_rows(cases, cfg).to_csv(out / "posthoc_entropy_gate.csv", index=False)
     write_json(summary, out / "summary.json")
 
     shown = ["cohort", "target", "against", "auroc_bw", "auroc_against", "p_holm", "verdict"]

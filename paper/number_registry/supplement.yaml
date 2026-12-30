@@ -5173,3 +5173,86 @@ numbers:
     kind: motion
     level: 4
   column: share_ratio_ge_1_40
+- id: s_bw_ucsf
+  text: AUROC 0.767
+  claim: C50
+  file: results/band_width_gate/auroc.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ucsf
+    target: T-Dice
+    signal: BW
+  column: auroc
+- id: s_ent_ucsf
+  text: against 0.938). On the 329
+  claim: C50
+  file: results/band_width_gate/auroc.csv
+  decimals: 3
+  where:
+    cohort: lockbox_ucsf
+    target: T-Dice
+    signal: ENT
+  column: auroc
+- id: s_egate_n
+  text: On the 329 adults
+  claim: C50
+  file: results/band_width_gate/posthoc_entropy_gate.csv
+  decimals: 0
+  where:
+    cohort: adult_outside
+    rule: entropy
+  column: n
+- id: s_egate_bad
+  text: of 69 unusable
+  claim: C50
+  file: results/band_width_gate/posthoc_entropy_gate.csv
+  decimals: 0
+  where:
+    cohort: adult_outside
+    rule: entropy
+  column: n_unusable
+- id: s_egate_caught
+  text: caught 33 of
+  claim: C50
+  file: results/band_width_gate/posthoc_entropy_gate.csv
+  decimals: 0
+  where:
+    cohort: adult_outside
+    rule: entropy
+  column: n_unusable_refused
+- id: s_egate_ref
+  text: refused 2 of
+  claim: C50
+  file: results/band_width_gate/posthoc_entropy_gate.csv
+  decimals: 0
+  where:
+    cohort: adult_outside
+    rule: entropy
+  column: n_usable_refused
+- id: s_egate_ok
+  text: of 260 usable
+  claim: C50
+  file: results/band_width_gate/posthoc_entropy_gate.csv
+  decimals: 0
+  where:
+    cohort: adult_outside
+    rule: entropy
+  column: n_usable
+- id: s_egate_dep
+  text: rule caught 31
+  claim: C50
+  file: results/band_width_gate/posthoc_entropy_gate.csv
+  decimals: 0
+  where:
+    cohort: adult_outside
+    rule: deployed
+  column: n_unusable_refused
+- id: s_egate_dref
+  text: and refused 48
+  claim: C50
+  file: results/band_width_gate/posthoc_entropy_gate.csv
+  decimals: 0
+  where:
+    cohort: adult_outside
+    rule: deployed
+  column: n_usable_refused

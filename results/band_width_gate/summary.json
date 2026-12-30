@@ -1,0 +1,115 @@
+{
+  "seed": 42,
+  "n_boot": 10000,
+  "cut": 0.988073225683743,
+  "deployed_refuse_below": {
+    "WT": 0.7073707222938538,
+    "TC": 0.46520265221595763
+  },
+  "counts": {
+    "val": {
+      "n": 187,
+      "n_unusable_dice": 18,
+      "n_unusable_volume": 35,
+      "n_ent_infinite": 0
+    },
+    "test": {
+      "n": 189,
+      "n_unusable_dice": 12,
+      "n_unusable_volume": 37,
+      "n_ent_infinite": 0
+    },
+    "ssa": {
+      "n": 60,
+      "n_unusable_dice": 12,
+      "n_unusable_volume": 28,
+      "n_ent_infinite": 1
+    },
+    "ped": {
+      "n": 99,
+      "n_unusable_dice": 72,
+      "n_unusable_volume": 58,
+      "n_ent_infinite": 1
+    },
+    "lockbox_ssa35": {
+      "n": 34,
+      "n_unusable_dice": 5,
+      "n_unusable_volume": 7,
+      "n_ent_infinite": 0
+    },
+    "lockbox_ucsf": {
+      "n": 235,
+      "n_unusable_dice": 52,
+      "n_unusable_volume": 59,
+      "n_ent_infinite": 2
+    }
+  },
+  "adoption": {
+    "cohorts": [
+      "ssa",
+      "lockbox_ssa35",
+      "lockbox_ucsf"
+    ],
+    "target": "T-Dice",
+    "gain": 0.07246376811594202,
+    "min_gain": 0.25,
+    "usable_refused": 0.18461538461538463,
+    "max_usable_refused": 0.05,
+    "adopt": false
+  },
+  "expectations": [
+    {
+      "statement": "T-Vol: AUROC(BW) > AUROC(ENT) in at least 3 of the 5 cohorts",
+      "values": {
+        "cohorts_compared": [
+          "lockbox_ssa35",
+          "lockbox_ucsf",
+          "ped",
+          "ssa",
+          "test"
+        ],
+        "cohorts_bw_higher": [
+          "lockbox_ssa35",
+          "test"
+        ],
+        "auroc": {
+          "lockbox_ssa35": {
+            "BW": 0.8465608465608465,
+            "ENT": 0.783068783068783
+          },
+          "lockbox_ucsf": {
+            "BW": 0.7346879815100154,
+            "ENT": 0.8749036979969184
+          },
+          "ped": {
+            "BW": 0.7283431455004206,
+            "ENT": 0.80067283431455
+          },
+          "ssa": {
+            "BW": 0.703125,
+            "ENT": 0.7622767857142857
+          },
+          "test": {
+            "BW": 0.8081436699857752,
+            "ENT": 0.7476884779516358
+          }
+        }
+      },
+      "holds": false
+    },
+    {
+      "statement": "PED, T-Dice: BW is not better than QC",
+      "values": {
+        "verdict": "worse"
+      },
+      "holds": true
+    },
+    {
+      "statement": "the adoption rule is not met",
+      "values": {
+        "adopt": false
+      },
+      "holds": true
+    }
+  ]
+}

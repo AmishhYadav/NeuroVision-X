@@ -246,6 +246,9 @@ def synthetic_run(tmp_path: Path) -> DictConfig:
     thresholds = {"predicted_dice": {"WT": [0.7, 0.8], "TC": [0.5, 0.6]}}
     (tmp_path / "thresholds.json").write_text(json.dumps(thresholds))
     cfg.gate_thresholds = str(tmp_path / "thresholds.json")
+    fits = {"pipeline": ["NV-ENT", "NV-ENT", "NN-ENT"], "beta": [0.05, 0.1, 0.1]}
+    pd.DataFrame({**fits, "lam": [0.2, 0.5, 0.4]}).to_csv(tmp_path / "fits.csv", index=False)
+    cfg.posthoc_entropy.fits = str(tmp_path / "fits.csv")
     cfg.out_dir = str(tmp_path / "out")
     cfg.n_boot = 100
     return cfg
@@ -311,6 +314,15 @@ def test_whole_run_writes_five_files_and_refuses_a_second(tmp_path):
     assert summary["adoption"]["usable_refused"] == pytest.approx(
         either[~outside["unusable_dice"]].mean()
     )
+
+    entropy = pd.read_csv(out / "posthoc_entropy_gate.csv").set_index(["cohort", "rule"])
+    assert len(entropy) == 8 and set(entropy["entropy_cut"]) == {0.5}
+    by_hand = outside["ENT"] > 0.5
+    row = entropy.loc[("adult_outside", "entropy")]
+    assert row["n_unusable_refused"] == (by_hand & outside["unusable_dice"]).sum()
+    assert row["n_usable_refused"] == (by_hand & ~outside["unusable_dice"]).sum()
+    deployed = entropy.loc[("adult_outside", "deployed")]
+    assert deployed["n_refused"] == outside["refused_deployed"].sum()
 
     first, second, third = summary["expectations"]
     assert first["values"]["cohorts_compared"] == sorted(

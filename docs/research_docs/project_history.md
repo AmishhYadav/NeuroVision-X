@@ -875,3 +875,5 @@ Full detail and restart commands: `status_2026-09-27.md`. In short:
 - 2026-12-31 — **Onboarding kit v4:** a threshold whose mask is ruined is never recommended, and the kit reads whether the
   printed volume range holds at the site.
 - 2026-12-31 — **`path_to_practice.md`:** what it takes to reach doctors, from the Indian regulator's final software guidance.
+- 2026-12-31 — Note 86 / C50 (exploratory): the width of the volume band is no better warning than entropy or predicted Dice (0 of 20 better, 3 worse); the gate stays. Post hoc: the entropy cut of note 72 refuses 2 usable masks where the deployed rule refuses 48, on 329 outside adults, at the same catch; goes into the sealed Warsaw test.
+- 2026-12-31 — Tool: segmentation runs one window at a time with 3D convolutions in slabs: 1.9 GiB instead of about 12, same masks, 82 s per study on the Mac.

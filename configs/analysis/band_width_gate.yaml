@@ -74,3 +74,10 @@ adoption:
   target: T-Dice
   min_gain: 0.25
   max_usable_refused: 0.05
+
+# POST HOC, added after the first run was read: the entropy gate certified in note 72 beside the
+# deployed rule on the same adult cohorts.
+posthoc_entropy:
+  fits: results/risk_gate/fits.csv
+  pipeline: NV-ENT
+  beta: 0.10

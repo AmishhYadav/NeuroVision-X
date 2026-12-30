@@ -4341,3 +4341,34 @@ evidence about the setup, and forgetting it means repeating it.
     **Limits.** Not a new method. Coverage is against one set of outlines. The ladder and the
     two routes are not repeat scans. RANO's cut-offs are a yardstick here: they are written
     for target lesions after treatment. Lockbox cohorts were opened before. Claims C48, C49.
+
+86. **THE WIDTH OF THE VOLUME BAND IS NOT A WARNING (EXPLORATORY, NEGATIVE), AND THE ENTROPY GATE
+    BEATS THE TOOL'S OWN RULE ON OUTSIDE ADULTS (POST HOC) (2026-12-31).** Protocol
+    `protocols/band_width_gate_protocol.md` (`12345b7`, before the script), script
+    `scripts/band_width_gate.py` (`a8b4b98`), one run on tracked files, no inference, results
+    `results/band_width_gate/`. `neurovision` only.
+
+    **Question.** Every volume interval starts from a strict and a generous mask. Is a patient
+    whose two volumes lie far apart (BW) a patient whose mask is unusable?
+
+    **Answer: no better than what we have.** 20 comparisons (five cohorts, two definitions of
+    unusable, against entropy and against predicted Dice): BETTER 0, WORSE 3, inconclusive 17.
+    Worse than entropy on UCSF-PDGM for both definitions (AUROC 0.767 against 0.938; 0.735 against
+    0.875), worse than predicted Dice on PED (0.603 against 0.833). A cut at the worst 2% of BraTS
+    validation, added to the deployed rule, catches 36 instead of 31 of the 69 unusable adult masks
+    from outside BraTS. The written rule asked for 25 points more and got 7. **Nothing changes in
+    the gate.**
+
+    **Written expectations.** 1 (for volume errors BW beats entropy in at least 3 of 5 cohorts)
+    NOT met: 2 of 5. 2 (not better than predicted Dice on PED) met. 3 (rule not met) met.
+
+    **Seen on the way, post hoc.** On the same 329 adults (SSA, BraTS-Africa held out, UCSF-PDGM)
+    the deployed predicted-Dice rule catches 31 of 69 unusable masks and refuses 48 of 260 usable
+    ones, 45 of them at UCSF. The entropy cut that note 72 certified on BraTS validation (beta
+    0.10) catches 33 and refuses 2. On BraTS test it catches 2 of 12 where the deployed rule
+    catches 4 (4 of 177 usable refused by either). Note 72 kept the deployed gate by its registered
+    rule, which looks at BraTS test only, so this is no reason to switch now: it is the question
+    to put to a hospital nobody has read (Warsaw protocol).
+
+    **Limits.** Every cohort had been read before. PED is the one place where predicted Dice is the
+    better signal, and the tool refuses children by age. Claim C50.

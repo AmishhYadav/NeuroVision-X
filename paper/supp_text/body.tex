@@ -242,6 +242,8 @@ On the secondary family nnU-Net was flatter than the dual encoder on Rician nois
 \subsection{Gates}
 Fig.~\ref{fig:s-gates} shows the outcome of each gate on every case at $\beta=0.10$. At $\beta=0.05$ the guarantee cost coverage in distribution: dual-encoder entropy refused 42\% of test cases and ensemble disagreement 15\%, and nnU-Net entropy could not be certified. By the registered rule the deployed gate stayed, because neither new gate matched its selective risk on test (0.055 and 0.049 against 0.047). End to end with nnU-Net (exploratory) a usable mask came out for 88.9\%, 86.7\% and 29.3\% of test, SSA and PED studies.
 
+\emph{Exploratory, after both lockbox passes.} How far apart the volumes $L$ and $U$ of Section~\ref{sec:s-volume} lie is no better warning: over five cohorts and two definitions of an unusable mask it never beat entropy or predicted Dice, and it was worse than entropy on UCSF-PDGM (AUROC 0.767 against 0.938). On the 329 adults from outside BraTS the entropy gate at $\beta=0.10$ caught 33 of 69 unusable masks and refused 2 of 260 usable ones; the deployed rule caught 31 and refused 48. This comparison was not planned, so the deployed gate stays until an unread cohort decides.
+
 \begin{figure*}[!t]
 	\centering
 	\includegraphics[width=0.78\textwidth]{figures/fig_risk_gate_outcomes.pdf}
