@@ -1724,8 +1724,8 @@ def _register_exception_handlers(app: FastAPI) -> None:
 def _register_spa_routes(app: FastAPI, index_html: Path) -> None:
     """Serves `index.html` for the frontend's own page URLs.
 
-    The frontend is a single-page app: `/app`, `/clinical` and `/report/...`
-    are routes inside it, not files, so StaticFiles would 404 on reload. Only
+    The frontend is a single-page app: `/app`, `/clinical`, `/clinical/compare/...` and
+    `/report/...` are routes inside it, not files, so StaticFiles would 404 on reload. Only
     those exact prefixes are listed -- no catch-all -- so any other unknown
     path (and any unknown `/api/...` path) still returns 404. `no-cache` makes
     a browser pick up a rebuilt `index.html` straight away.
@@ -1738,6 +1738,9 @@ def _register_spa_routes(app: FastAPI, index_html: Path) -> None:
 
     app.add_api_route("/app", _index, methods=["GET"], include_in_schema=False)
     app.add_api_route("/clinical", _index, methods=["GET"], include_in_schema=False)
+    app.add_api_route(
+        "/clinical/compare/{rest:path}", _index, methods=["GET"], include_in_schema=False
+    )
     app.add_api_route("/report/{rest:path}", _index, methods=["GET"], include_in_schema=False)
 
 

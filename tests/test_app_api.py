@@ -771,7 +771,15 @@ def _fake_dist_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, with_dist
 
 
 @pytest.mark.parametrize(
-    "path", ["/", "/app", "/clinical", "/report/BraTS2021_00156", "/report/job/abc123"]
+    "path",
+    [
+        "/",
+        "/app",
+        "/clinical",
+        "/clinical/compare/abc/def",
+        "/report/BraTS2021_00156",
+        "/report/job/abc123",
+    ],
 )
 def test_spa_page_urls_serve_index_html(
     backend: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str

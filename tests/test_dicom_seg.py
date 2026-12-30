@@ -391,6 +391,32 @@ def test_write_dicom_seg_round_trips(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
+def test_write_dicom_seg_works_when_an_anonymiser_removed_fields(tmp_path: Path) -> None:
+    """Seen on a real upload: the files had no birth date, sex, study date, time or ID."""
+    pytest.importorskip("highdicom")
+    import pydicom
+
+    from neurovision.reporting.dicom_seg import _EXPECTED_FIELDS, write_dicom_seg
+
+    sources = _make_source_datasets()
+    for ds in sources:
+        for name in _EXPECTED_FIELDS:
+            if name in ds:
+                delattr(ds, name)
+        if "FrameOfReferenceUID" in ds:
+            del ds.FrameOfReferenceUID
+    out = write_dicom_seg(
+        _dicom_seg_cfg_namespace(), _regions_matching_source(), sources, tmp_path / "seg.dcm"
+    )
+    written = pydicom.dcmread(str(out))
+    for name in _EXPECTED_FIELDS:
+        assert name in written and not str(written[name].value or "")
+    assert written.StudyInstanceUID == sources[0].StudyInstanceUID
+    assert written.FrameOfReferenceUID and written.PatientID == ""
+    # The input is left alone.
+    assert not any(n in ds for ds in sources for n in (*_EXPECTED_FIELDS, "FrameOfReferenceUID"))
+
+
 def test_write_dicom_seg_accepts_explicit_non_atlas_mask_spacing(tmp_path: Path) -> None:
     hd = pytest.importorskip("highdicom")
 

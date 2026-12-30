@@ -57,6 +57,7 @@ following that module's convention exactly:
 
 from __future__ import annotations
 
+import copy
 import logging
 import math
 from collections.abc import Sequence
@@ -82,6 +83,18 @@ __all__ = [
 ]
 
 logger = logging.getLogger(__name__)
+
+# Present in every DICOM image but allowed to be empty (DICOM type 2), and read by highdicom.
+_EXPECTED_FIELDS = (
+    "PatientID",
+    "PatientName",
+    "PatientBirthDate",
+    "PatientSex",
+    "StudyDate",
+    "StudyTime",
+    "StudyID",
+    "AccessionNumber",
+)
 
 
 @dataclass(frozen=True)
@@ -422,6 +435,41 @@ def read_source_geometry(
     return shape, spacing_mm
 
 
+def _with_expected_fields(source_datasets: Sequence[Any]) -> list[Any]:
+    """The datasets, with fields the DICOM standard wants and highdicom reads, where absent.
+
+    A scanner always writes these fields, but anonymising tools often remove them, and then no
+    segmentation could be written.
+
+    - Patient and study fields may be empty by the standard: written empty, which says "not known".
+    - The frame of reference (the coordinate system the positions refer to) is one per series by
+      the standard, so a series without it gets one made from its own series number.
+
+    Args:
+        source_datasets: The source series' datasets; not changed.
+
+    Returns:
+        The same datasets in the same order, copies where something was added.
+    """
+    from pydicom.uid import generate_uid
+
+    absent = [name for name in _EXPECTED_FIELDS if name not in source_datasets[0]]
+    no_frame = any("FrameOfReferenceUID" not in ds for ds in source_datasets)
+    if not absent and not no_frame:
+        return list(source_datasets)
+    completed = copy.deepcopy(list(source_datasets))  # headers only; a shallow copy shares them
+    first = completed[0]
+    for name in absent:
+        setattr(first, name, "")
+    if no_frame:
+        absent.append("FrameOfReferenceUID")
+        frame = generate_uid(entropy_srcs=[str(first.SeriesInstanceUID), "frame of reference"])
+        for ds in completed:
+            ds.FrameOfReferenceUID = frame
+    logger.info("write_dicom_seg: the source files lack %s; filled in", ", ".join(absent))
+    return completed
+
+
 def write_dicom_seg(
     cfg: Any,
     regions: np.ndarray,
@@ -617,7 +665,7 @@ def write_dicom_seg(
     pixel_array = np.stack(pixel_channels, axis=-1)  # (D, H, W, num_present_segments)
 
     seg = hd.seg.Segmentation(
-        source_images=list(source_datasets),
+        source_images=_with_expected_fields(source_datasets),
         pixel_array=pixel_array,
         segmentation_type=dicom_seg_cfg.segmentation_type,
         segment_descriptions=segment_descriptions,
