@@ -366,10 +366,11 @@ def weighted_ratio_fit(
 def weighted_error_fit(errors: np.ndarray, groups: np.ndarray, level: float) -> RatioFit:
     """Two-sided limits of calibration errors when patients have several visits.
 
-    Every patient weighs the same. Visits of one patient are not independent, so a patient with ten scans must not count ten
-    times. With `K` patients, each of the `n_k` visits of patient `k` gets weight
-    `1 / ((K + 1) n_k)`. The remaining `1 / (K + 1)` stands for the new patient and is placed at
-    +inf (and at -inf for the lower side). With one visit per patient this equals `fit_ratio`.
+    Every patient weighs the same. Visits of one patient are not independent, so a patient with
+    ten scans must not count ten times. With `K` patients, each of the `n_k` visits of patient
+    `k` gets weight `1 / ((K + 1) n_k)`. The remaining `1 / (K + 1)` stands for the new patient
+    and is placed at +inf (and at -inf for the lower side). With one visit per patient this
+    equals `fit_ratio`.
 
     The errors may be those of single volumes (`ratio_errors`) or of the change between two
     visits (reference change minus predicted change, both on the log scale).

@@ -1,0 +1,50 @@
+# @package _global_
+# scripts/after_treatment.py -- scans after treatment: today's models, one model for before and
+# after, and change between visits (EXPLORATORY).
+# Protocol: docs/research_docs/protocols/after_treatment_protocol.md (binding).
+# Input: folders written by scripts/severity_ladder.py with clean_only=true (per_case.csv and
+# curves.npz per cohort and model), plus tracked per-case tables. No inference here.
+
+out_dir: outputs/after_treatment
+overwrite: false
+
+seed: 42
+n_boot: 10000
+regions: [WT, TC, ET]
+alphas: [0.05, 0.10, 0.20]
+level: 0.9                # volume and change intervals
+usable_dice: 0.7          # a mask is usable at this Dice in WT and in TC (project rule)
+no_harm_margin: 0.01
+rise: 1.40                # RANO 2.0 volume cut-offs, on the scale (v + 0.5 cm3)
+fall: 0.35
+
+splits: configs/data/splits_mu_post.yaml
+visits: results/after_treatment/visits.csv      # per visit: patient, days, label voxels
+
+# How an empty reference counts in a miss rate (published convention).
+empty: {WT: exclude, TC: exclude, ET: zero}
+
+today: [neurovision, baseline_unet3d, nnunet_gatea]
+new_model: nnunet_prepost
+old_model: nnunet_gatea
+
+# <scored_root>/<cohort>/<model>/none/level0/{per_case.csv,curves.npz}
+scored_root: outputs/after_treatment/scored
+cohorts: {calibration: mu_val, test: mu_test}
+
+# Frozen thresholds: conformal v2 fits and the deployed gate.
+conformal_fits:
+  neurovision: results/conformal_v2/fits.csv
+  baseline_unet3d: results/conformal_v2/fits.csv
+  nnunet_gatea: results/conformal_v2_nnunet/fits.csv
+gate_thresholds: results/gatekeeper/thresholds.json
+
+# Cohorts from before treatment, for "no harm" and the descriptive rows. The old model's per-case
+# Dice comes from the tracked table of note 80 (candidate NN; NV is neurovision).
+before:
+  old_table: results/model_choice/per_case.csv
+  old_candidate: NN
+  tool_candidate: NV
+  cohorts: {brats_test: test, ssa: ssa, lockbox_ssa35: lock_ssa, ucsf: ucsf}
+  no_harm_cohort: brats_test
+  false_core_cohort: ucsf
