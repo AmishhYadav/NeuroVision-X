@@ -4285,3 +4285,59 @@ evidence about the setup, and forgetting it means repeating it.
     against the source. Nine patients are not covered. Voxels, not patients, are pooled: large
     tumours weigh more; averaged over patients NET is missed at 0.442, ET 0.074, CC 0.069.
     "Seen but named differently" rests on the 0.5 whole-tumour mask. Claim C47.
+
+85. **A TUMOUR VOLUME WITH AN INTERVAL (EXPLORATORY) -- IT KEEPS ITS PROMISE WHERE IT WAS
+    FITTED, BREAKS FOR CORE AND ENHANCING TUMOUR ELSEWHERE, AND ON ORIGINAL DICOM IT EXPOSED
+    THAT THE TOOL WAS LOSING TUMOUR (2026-12-30).** Protocol
+    `protocols/volume_interval_protocol.md` (`998b8f9`, before the script), script
+    `scripts/volume_interval.py` (`6a09665`), one run, results `results/volume_interval/`.
+    Three models; the volume the tool reports against the reference volume; nobody
+    excluded, a missing region counts as 0. Every F1 and F2 cell at 0.90 (180) was
+    recomputed by a second implementation without project code: no difference.
+
+    **In distribution.** 54 of 54 re-split cells reach their level. At 0.90 the interval
+    built from the model's own probabilities ("band") is narrower than one percentage for
+    everyone and was chosen on validation, as written: median top-to-bottom factor 1.38 for
+    WT, 1.59 for TC, 1.76 for ET (`neurovision`).
+
+    **Fitted on BraTS, read elsewhere, 0.90, band.** Adult cohorts (SSA, both lockboxes;
+    27 model-region cells): VIOLATED 7, no WT, 3 TC, 4 ET, the rest inconclusive. PED: 9 of 9
+    VIOLATED. `neurovision` on PED tumour core covers 0.23, all 76 misses above the interval:
+    the tissue of note 84. UCSF tumour core for nnU-Net and the baseline misses BELOW (52 of
+    61, 63 of 70): drawn cores that are not there, which a miss-rate bound cannot see
+    (C44). SSA enhancing tumour misses ABOVE for all three (19 of 19, 23 of 24, 12 of 13).
+
+    **Fitted on several hospitals, one left out.** VIOLATED drops from 7 to 3 of the 27
+    adult cells. The price is width: TC factor 3 to 6 for `neurovision` and about 50 to 200
+    for the other two models when Africa is in the fit; WT stays usable at 1.4 to 1.7. The
+    widest fit over all three sources (the tool's candidate) gives 1.65 / 5.3 / 3.3 for WT /
+    TC / ET. So whole tumour can carry an honest interval at a hospital the tool has not seen,
+    and tumour core cannot carry a useful one.
+
+    **Original DICOM, 90 BraTS test patients, `neurovision`, one percentage for everyone.**
+    Coverage 0.59 [0.48, 0.69] for WT, 0.81 for TC, 0.67 for ET, all VIOLATED, 79 of 84
+    misses with the reference ABOVE: the tool measures too little. The same model covers
+    0.90 / 0.93 / 0.93 on the benchmark version of BraTS test. Looking for the reason (post
+    hoc): in 24 of the 90 studies the whole tumour shrank by 30% or more, and there a median
+    41% of the reference tumour lies outside the tool's brain mask, against 5% in the
+    others (Spearman -0.84). The skull-stripping step removed tumour. Followed up under
+    `protocols/skull_strip_protocol.md`. These runs were made through the live path at
+    window overlap 0.25; the cohort evaluations used 0.5.
+
+    **One patient, two images, nothing else changed.** Share of patients whose ET volume
+    would cross RANO 2.0's +40%, `neurovision` / nnU-Net: 7 mm slices 20% / 13%, strongest
+    bias field 9% / 24%, strongest motion 11% / 6%, noise 0% / 0%, contrast change 1% / 0%. For
+    WT the strongest bias field moves 34% / 27% across it. At the mildest level measured the
+    95% limit of the change is x1.01 to x1.19 for every kind except bias (x1.35 to x1.72).
+    Smooth shading is the change that fakes growth.
+
+    **Written expectations.** 1 (in distribution passes) met. 2 (PED TC all three; UCSF TC
+    for nnU-Net and baseline VIOLATED) met. 3 (leave-one-out VIOLATED less often; PED TC
+    still) first half met, second half met for one percentage and for `neurovision`'s band;
+    for the other two models the band became so wide (x47, x186) that it covers. 4 (band
+    narrower) met. 5 (WT factor under 1.6, ET over 1.4) met. 6 (over 5% cross +40% in ET at
+    level 4) met.
+
+    **Limits.** Not a new method. Coverage is against one set of outlines. The ladder and the
+    two routes are not repeat scans. RANO's cut-offs are a yardstick here: they are written
+    for target lesions after treatment. Lockbox cohorts were opened before. Claims C48, C49.
