@@ -4,29 +4,14 @@
 //
 // Print: the <details> stays closed, so it prints as nothing but its
 // summary line, and the summary itself is print:hidden ("expand nothing").
-import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import type { BurdenBlock, ReportProvenance, ReportResponse } from "../../api";
 import { burdenLabel, formatBurdenValue, formatGeometryValue, geometryLabel } from "../../lib/report";
+import { ClinicalProvenance } from "./ClinicalProvenance";
+import { KvTable } from "./KvTable";
 
 function isEmptyBlock(block: BurdenBlock | undefined): block is undefined {
   return !block || Object.keys(block).length === 0;
-}
-
-function KvTable({ title, rows }: { title: string; rows: [string, ReactNode][] }) {
-  return (
-    <div className="min-w-0 break-inside-avoid">
-      <h3 className="text-xs font-medium text-text-dim">{title}</h3>
-      <dl className="mt-2 text-xs">
-        {rows.map(([k, v]) => (
-          <div key={k} className="flex items-baseline justify-between gap-4 border-t border-surface-seam/70 py-1.5">
-            <dt className="min-w-0 text-text-secondary">{k}</dt>
-            <dd className="max-w-[60%] text-right font-mono tabular break-all text-text-primary">{v}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
 }
 
 function BurdenTable({ title, block }: { title: string; block: BurdenBlock | undefined }) {
@@ -98,6 +83,7 @@ export function TechnicalData({ report, number }: { report: ReportResponse; numb
           <p className="mt-2 text-xs leading-relaxed text-text-secondary">{report.eloquence.citation}</p>
         </div>
         <KvTable title="Provenance" rows={provenance.map(([k, v]) => [k, flattenProvenanceValue(v)])} />
+        {report.clinical && <ClinicalProvenance clinical={report.clinical} />}
       </div>
     </details>
   );

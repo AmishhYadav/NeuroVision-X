@@ -3,6 +3,7 @@ import type { BurdenBlock, ReportResponse } from "../../api";
 import type { ReportPanelStatus } from "../../lib/reportStatus";
 import { formatPercent, formatVolumeMl } from "../../lib/report";
 import { CountUp, GrowIn, Rise } from "../../components/workspace/motionKit";
+import { VolumesWithRange } from "./VolumesWithRange";
 
 interface StudySidebarProps {
   report: ReportResponse | null;
@@ -73,14 +74,15 @@ function VolumeRow({
 }: {
   swatch?: string;
   label: string;
-  mm3: number | null;
+  /** Left out when the row is only a share (the volume is shown elsewhere). */
+  mm3?: number | null;
   fraction?: number | null;
 }) {
   return (
     <div className="flex items-center gap-2 text-[13px]">
       <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${swatch ?? ""}`} aria-hidden="true" />
       <span className="text-text-secondary">{label}</span>
-      <span className="ml-auto font-mono text-text-primary">{formatVolumeMl(mm3)}</span>
+      <span className="ml-auto font-mono text-text-primary">{mm3 === undefined ? null : formatVolumeMl(mm3)}</span>
       {fraction !== undefined && (
         <span className="w-14 text-right font-mono text-text-dim">{formatPercent(fraction)}</span>
       )}
@@ -134,6 +136,17 @@ export function StudySidebar({ report, reportStatus, onHoverStructure, highlight
       ? `Atlas: ${report.provenance.atlas_name} v${report.provenance.atlas_version}`
       : null;
 
+  const compositionBar = fracEt !== null && fracNcr !== null && fracEd !== null && (
+    <StackedBar
+      label="Composition of whole tumour: enhancing, necrotic core, oedema"
+      segments={[
+        { color: "bg-data-enhancing", value: fracEt },
+        { color: "bg-data-necrotic", value: fracNcr },
+        { color: "bg-data-oedema", value: fracEd },
+      ]}
+    />
+  );
+
   const body = (rows: number, content: React.ReactNode) =>
     loading ? (
       <Skeleton rows={rows} />
@@ -148,44 +161,52 @@ export function StudySidebar({ report, reportStatus, onHoverStructure, highlight
       <Section title="Tumour volume" delay={0}>
         {body(
           5,
-          <>
-            <p className="text-xs text-text-dim">Whole tumour (WT)</p>
-            {volWt === null ? (
-              <p className="mt-0.5 font-mono text-3xl text-text-primary">{formatVolumeMl(null)}</p>
-            ) : (
-              <p className="mt-0.5 font-mono text-3xl text-text-primary">
-                <CountUp value={volWt} format={formatVolumeMl} />
-              </p>
-            )}
-            {fracEt !== null && fracNcr !== null && fracEd !== null && (
-              <div className="mt-3">
-                <StackedBar
-                  label="Composition of whole tumour: enhancing, necrotic core, oedema"
-                  segments={[
-                    { color: "bg-data-enhancing", value: fracEt },
-                    { color: "bg-data-necrotic", value: fracNcr },
-                    { color: "bg-data-oedema", value: fracEd },
-                  ]}
+          report?.clinical ? (
+            <>
+              <VolumesWithRange volumes={report.clinical.volumes} />
+              {/* What the whole tumour is made of. Tumour core and ET volumes are above, not repeated. */}
+              <h4 className="mt-5 mb-2 text-xs font-medium text-text-dim">Composition of whole tumour</h4>
+              {compositionBar}
+              <div className="mt-3 flex flex-col gap-1.5">
+                <VolumeRow swatch="bg-data-enhancing" label="Enhancing (ET)" fraction={fracEt} />
+                <VolumeRow
+                  swatch="bg-data-necrotic"
+                  label="Necrotic core"
+                  mm3={num(volumes, "vol_NCR_mm3")}
+                  fraction={fracNcr}
                 />
+                <VolumeRow swatch="bg-data-oedema" label="Oedema" mm3={num(volumes, "vol_ED_mm3")} fraction={fracEd} />
               </div>
-            )}
-            <div className="mt-3 flex flex-col gap-1.5">
-              <VolumeRow
-                swatch="bg-data-enhancing"
-                label="Enhancing (ET)"
-                mm3={num(volumes, "vol_ET_mm3")}
-                fraction={fracEt}
-              />
-              <VolumeRow
-                swatch="bg-data-necrotic"
-                label="Necrotic core"
-                mm3={num(volumes, "vol_NCR_mm3")}
-                fraction={fracNcr}
-              />
-              <VolumeRow swatch="bg-data-oedema" label="Oedema" mm3={num(volumes, "vol_ED_mm3")} fraction={fracEd} />
-              <VolumeRow label="Tumour core (TC)" mm3={num(volumes, "vol_TC_mm3")} />
-            </div>
-          </>,
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-text-dim">Whole tumour (WT)</p>
+              {volWt === null ? (
+                <p className="mt-0.5 font-mono text-3xl text-text-primary">{formatVolumeMl(null)}</p>
+              ) : (
+                <p className="mt-0.5 font-mono text-3xl text-text-primary">
+                  <CountUp value={volWt} format={formatVolumeMl} />
+                </p>
+              )}
+              {compositionBar && <div className="mt-3">{compositionBar}</div>}
+              <div className="mt-3 flex flex-col gap-1.5">
+                <VolumeRow
+                  swatch="bg-data-enhancing"
+                  label="Enhancing (ET)"
+                  mm3={num(volumes, "vol_ET_mm3")}
+                  fraction={fracEt}
+                />
+                <VolumeRow
+                  swatch="bg-data-necrotic"
+                  label="Necrotic core"
+                  mm3={num(volumes, "vol_NCR_mm3")}
+                  fraction={fracNcr}
+                />
+                <VolumeRow swatch="bg-data-oedema" label="Oedema" mm3={num(volumes, "vol_ED_mm3")} fraction={fracEd} />
+                <VolumeRow label="Tumour core (TC)" mm3={num(volumes, "vol_TC_mm3")} />
+              </div>
+            </>
+          ),
         )}
       </Section>
 

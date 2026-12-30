@@ -15,11 +15,13 @@
 // the brain does.
 import { useState } from "react";
 import { motion } from "motion/react";
-import type { AnatomyStructureRow, BurdenBlock, ReportResponse } from "../../api";
+import type { AnatomyStructureRow, BurdenBlock, ClinicalVolumes, ReportResponse } from "../../api";
+import { CLINICAL_REGIONS } from "../../lib/clinicalFormat";
 import { formatPercent } from "../../lib/report";
 import { isFigure, regionTable, type RegionKey, type RegionTable } from "../../lib/reportLayout";
 import type { InterpretedFact, InterpretedSection } from "../../lib/reportInterpretation";
 import { COMPOSITION_STEP } from "../../lib/reportShots";
+import { ClinicalVolumeTable, FigureRange, RangeSentence } from "./ClinicalVolumeFacts";
 import { stepIdFor, useDirector } from "./directorContext";
 import { CountUp, GrowIn, tween, useReduce } from "./motion";
 
@@ -154,9 +156,9 @@ function TabledFacts({ facts, caption }: { facts: InterpretedFact[]; caption: st
 // Overview: the key figures strip
 // --------------------------------------------------------------------- //
 
-export function KeyFigures({ facts }: { facts: InterpretedFact[] }) {
+export function KeyFigures({ facts, volumes }: { facts: InterpretedFact[]; volumes?: ClinicalVolumes }) {
   if (facts.length === 0) return null;
-  return (
+  const figures = (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
       {facts.map((f, i) => (
         <div key={i} className="min-w-0 border-t border-surface-seam pt-3">
@@ -164,9 +166,37 @@ export function KeyFigures({ facts }: { facts: InterpretedFact[] }) {
           <dd className={`mt-1 text-2xl text-text-primary ${valueClass(f.value)}`}>
             <CountUp text={f.value} delay={0.15 + i * 0.08} />
           </dd>
+          {volumes && <FigureRange volumes={volumes} label={f.label} />}
         </div>
       ))}
     </dl>
+  );
+  if (!volumes) return figures;
+  return (
+    <>
+      {figures}
+      <RangeSentence volumes={volumes} />
+    </>
+  );
+}
+
+/** The chapter about size for a clinical report: WT, TC and ET move into a table with their ranges; the rest stay rows. */
+function ClinicalSizeFacts({ facts, volumes }: { facts: InterpretedFact[]; volumes: ClinicalVolumes }) {
+  const { chapters } = useDirector();
+  const stepAttrs = useStepAttrs();
+  const isRegion = (f: InterpretedFact) => CLINICAL_REGIONS.some((r) => r.name === f.label);
+  const notes = Object.fromEntries(
+    CLINICAL_REGIONS.map(({ key, name }) => [key, facts.find((f) => f.label === name)?.note]),
+  );
+  return (
+    <div className="flex flex-col gap-8">
+      <ClinicalVolumeTable
+        volumes={volumes}
+        notes={notes}
+        rowAttrs={(name) => stepAttrs(stepIdFor(chapters, "size", name))}
+      />
+      <FactLedger facts={facts.filter((f) => !isRegion(f))} sectionId="size" />
+    </div>
   );
 }
 
@@ -397,7 +427,13 @@ function LimitsFacts({ facts }: { facts: InterpretedFact[] }) {
 export function SectionFacts({ section, report }: { section: InterpretedSection; report: ReportResponse }) {
   switch (section.id) {
     case "overview":
-      return <KeyFigures facts={section.facts} />;
+      return <KeyFigures facts={section.facts} volumes={report.clinical?.volumes} />;
+    case "size":
+      return report.clinical ? (
+        <ClinicalSizeFacts facts={section.facts} volumes={report.clinical.volumes} />
+      ) : (
+        <FactLedger facts={section.facts} sectionId={section.id} />
+      );
     case "composition":
       return <CompositionFacts facts={section.facts} fractions={report.burden.fractions} />;
     case "regions":

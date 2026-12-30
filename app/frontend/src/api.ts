@@ -354,7 +354,78 @@ export interface ReportMolecular {
   cns5: { label: string; name: string | null; requires: string[]; source: string | null };
 }
 
+/** Whose scan it is, as the server recorded it. `null` means the files did not say. */
+export interface ClinicalStudyFacts {
+  patient_id: string | null;
+  /** "YYYY-MM-DD". */
+  study_date: string | null;
+  study_uid: string | null;
+  age_years: number | null;
+  age_source: "dicom" | "entered" | null;
+  prior_treatment: PriorTreatment;
+  series: { role: string; description: string | null; n_images: number | null }[];
+}
+
+export interface ClinicalGateReason {
+  signal: string;
+  decision: GateDecisionValue;
+  message: string;
+}
+
+export interface ClinicalRegionVolume {
+  mm3: number;
+  /** Lower and upper end of the volume range; null when the case has none. */
+  range_mm3: [number, number] | null;
+}
+
+/** How the ranges were set. `statement` and `caveat` are shown verbatim. */
+export interface ClinicalVolumeRange {
+  level: number;
+  method: string;
+  fit: string;
+  n_patients: number;
+  sources: string[];
+  statement: string;
+  caveat: string;
+}
+
+/** Exactly one of `range` and `no_range_reason` is set. */
+export interface ClinicalVolumes {
+  regions: Record<RegionKey, ClinicalRegionVolume>;
+  range: ClinicalVolumeRange | null;
+  no_range_reason: string | null;
+}
+
+export interface ClinicalSegmentationObject {
+  status: "written" | "not_written";
+  reason: string | null;
+  native_volumes_mm3: Record<RegionKey, number> | null;
+}
+
+export interface ClinicalSoftware {
+  name: string | null;
+  code_revision: string | null;
+  code_modified: boolean | null;
+  model: string | null;
+  checkpoint_sha256: string | null;
+  window_overlap: number | null;
+  registration_seed: number | null;
+  brain_extraction: string | null;
+  libraries: Record<string, string | null>;
+}
+
+/** The `clinical` block of a job report (absent on research reports and older job reports). */
+export interface ReportClinical {
+  study: ClinicalStudyFacts;
+  gate: { decision: GateDecisionValue; reasons: ClinicalGateReason[] };
+  volumes: ClinicalVolumes;
+  segmentation_object: ClinicalSegmentationObject;
+  software: ClinicalSoftware;
+}
+
 export interface ReportResponse {
+  /** Only on clinical job reports that carry it; dropped by `validateReport` when malformed. */
+  clinical?: ReportClinical;
   report_version: number;
   case_id: string;
   generated_utc: string;

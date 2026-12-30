@@ -5,6 +5,7 @@
 // slicing.ts already use for the viewer.
 
 import type { ReportProvenance, ReportResponse } from "../api";
+import { parseClinicalBlock } from "./clinicalBlock";
 
 // --------------------------------------------------------------------- //
 // Scalar formatters
@@ -285,7 +286,13 @@ export function validateReport(raw: unknown): ReportResponse {
     fail("burden is required.");
   }
 
-  return r as unknown as ReportResponse;
+  // Optional: research reports and older job reports have no `clinical` key. A
+  // block that does not parse is dropped, so the page shows the report as if it
+  // had none instead of failing on it.
+  if (r.clinical === undefined) return r as unknown as ReportResponse;
+  const { clinical, ...rest } = r;
+  const parsed = parseClinicalBlock(clinical);
+  return (parsed ? { ...rest, clinical: parsed } : rest) as unknown as ReportResponse;
 }
 
 // --------------------------------------------------------------------- //

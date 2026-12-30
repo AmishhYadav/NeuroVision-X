@@ -17,6 +17,8 @@ interface StudyHeaderProps {
   onExport: () => void;
   exporting: boolean;
   exportError: string | null;
+  /** Set when the export will lack its DICOM segmentation: the id of the note that says why. */
+  exportNoteId?: string;
   onOpenReport: () => void;
   /** False when the server says no report exists for this job. */
   reportAvailable: boolean;
@@ -34,6 +36,7 @@ const GHOST =
 export function StudyHeader(props: StudyHeaderProps) {
   const { job, decision, onBack, onOpenDetails, onExport, exporting, exportError, onOpenReport, reportAvailable } =
     props;
+  const { exportNoteId } = props;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const verdict = verdictCopy(decision);
 
@@ -86,7 +89,8 @@ export function StudyHeader(props: StudyHeaderProps) {
           data-testid="clinical-export"
           disabled={exporting}
           onClick={onExport}
-          title="Download report.json, report.md, DICOM-SEG and a twin snapshot as one zip"
+          aria-describedby={exportNoteId}
+          title={`Download report.json, report.md, ${exportNoteId ? "" : "DICOM-SEG "}and a twin snapshot as one zip`}
           className="btn-secondary min-h-9 touch-manipulation !px-3 !py-1.5 text-[13px] pointer-coarse:min-h-touch"
         >
           <Download size={14} aria-hidden="true" className="max-sm:hidden" />

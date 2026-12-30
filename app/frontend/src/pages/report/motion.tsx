@@ -118,8 +118,11 @@ export function CountUp({ text, className, delay = 0 }: { text: string; classNam
   if (!figure) return <span className={className}>{text}</span>;
   return (
     <span ref={ref} className={className}>
-      <motion.span aria-hidden="true">{shown}</motion.span>
-      <span className="sr-only">{text}</span>
+      {/* Paper does not wait for a count: it gets the final figure, or a figure not yet scrolled to would print as 0. */}
+      <motion.span aria-hidden="true" className="print:hidden">
+        {shown}
+      </motion.span>
+      <span className="sr-only print:not-sr-only">{text}</span>
     </span>
   );
 }

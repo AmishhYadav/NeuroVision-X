@@ -23,6 +23,7 @@ import { opaque } from "../../lib/opaque";
 import { sliceIndexer } from "../../lib/slicing";
 import { reportRowForStructure } from "../../lib/structureDetail";
 import { tumourProfile } from "../../lib/tumourProfile";
+import { SegmentationNote, SEGMENTATION_NOTE_ID } from "./SegmentationNote";
 import { StudySidebar } from "./StudySidebar";
 import { TrainingOverlapBanner } from "./TrainingOverlapBanner";
 import { UncertaintyCard } from "./UncertaintyCard";
@@ -186,6 +187,9 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
     }
     return set;
   }, [reportState.report, atlasTable]);
+
+  const segmentation = reportState.report?.clinical?.segmentation_object;
+  const segmentationMissing = segmentation?.status === "not_written" ? segmentation : null;
 
   const { exporting, exportError, exportStudy } = useStudyExport(jobId, twinHostRef, twinOnStage);
 
@@ -395,10 +399,14 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
           onExport={() => void exportStudy()}
           exporting={exporting}
           exportError={exportError}
+          exportNoteId={segmentationMissing ? SEGMENTATION_NOTE_ID : undefined}
           onOpenReport={() => navigateTo(`/report/job/${encodeURIComponent(jobId)}`)}
           reportAvailable={reportState.status !== "not_found"}
         />
       </Entrance>
+
+      {/* Under the header, not in it: the header is sticky and a long reason must be free to scroll away. */}
+      {segmentationMissing && <SegmentationNote reason={segmentationMissing.reason} />}
 
       <div className="flex flex-none flex-col xl:min-h-0 xl:flex-1 xl:flex-row">
         <Entrance order={1} className="flex min-w-0 flex-none flex-col gap-3 p-3 xl:min-h-0 xl:flex-1">

@@ -32,6 +32,7 @@ import { shotsForReport, viewNote, visibleClasses } from "../../lib/reportShots"
 import { structureName } from "../../lib/atlasSelection";
 import { MolecularPanel } from "../clinical/MolecularPanel";
 import { BackLink, backTarget } from "./BackLink";
+import { ClinicalPrintProvenance } from "./ClinicalProvenance";
 import { DirectorContext, type DirectorContextValue } from "./directorContext";
 import { JobHeading } from "./JobHeading";
 import { useReduce } from "./motion";
@@ -78,6 +79,14 @@ const PRINT_CSS = `
   #report-doc { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #report-doc h2 { break-after: avoid-page; }
   #section-technical:not([open]) { display: none; }
+  /* Opened on screen, the technical data prints these lines itself. */
+  #section-technical[open] ~ [data-print-provenance] { display: none; }
+  /* The verdict colours are made for dark screens: ink on paper. */
+  #report-doc[data-clinical] {
+    --color-gate-proceed: #111111;
+    --color-gate-caution: #111111;
+    --color-gate-refuse: #111111;
+  }
   /* Reveal animations may have left an element mid-fade; paper has no scroll. */
   [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
 }
@@ -128,7 +137,7 @@ function HeroTop({
       </div>
       <p className="eyebrow mt-10 lg:mt-14">Structured report</p>
       {source.kind === "job" ? (
-        <JobHeading jobId={source.id} />
+        <JobHeading jobId={source.id} clinical={report.clinical} />
       ) : (
         <h1 className="mt-1.5 font-mono text-[1.5rem] leading-tight font-semibold break-all text-text-primary sm:text-[1.75rem]">
           {caseId}
@@ -288,6 +297,7 @@ export function ReportPage({ source }: { source: TwinSource }) {
           >
             <article
               id="report-doc"
+              data-clinical={report.clinical ? "" : undefined}
               className={`min-w-0 px-4 sm:px-6 lg:col-start-1 lg:px-12 xl:px-16 ${
                 stageGone ? "lg:row-start-2 lg:mx-auto lg:w-full lg:max-w-[52rem] lg:pt-6" : "lg:row-start-1 lg:pt-14"
               }`}
@@ -319,6 +329,7 @@ export function ReportPage({ source }: { source: TwinSource }) {
                 </Fragment>
               ))}
               <TechnicalData report={report} number={numberOf("technical")} />
+              {report.clinical && <ClinicalPrintProvenance clinical={report.clinical} />}
             </article>
 
             <TwinStage
