@@ -47,6 +47,11 @@ each one breaks, and puts the result in the paper as the same question asked of 
 7. Uploads cannot be deleted from the page; several uploads run at once on one machine.
 8. The "error bound" card shows two volumes that read like a range and are not one.
 
+### Beyond this phase
+
+What it takes to put the tool in front of doctors (rules in India, audit, silent run, licence, and the three steps only
+the author can take) is in `path_to_practice.md`, written 2026-12-31 from the regulator's own documents.
+
 ## Rules for this phase
 
 - Protocol first, in the public repository, then the script, then one run. These analyses are labelled exploratory.
