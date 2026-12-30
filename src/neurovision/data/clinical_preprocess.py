@@ -63,8 +63,11 @@ dependency's GPU-shaped one.
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import os
 import sys
+import urllib.request
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -110,6 +113,23 @@ _HD_BET_MODES: tuple[str, ...] = ("fast", "accurate")
 # library's own lookup asks Zenodo for the newest version and would delete our
 # local copy if a newer one appeared, silently changing the reference space.
 _ATLAS_VERSION = "2.0.0"
+# Version 2.0.0 has its own record number on Zenodo, so this address cannot move to a newer one.
+_ATLAS_FILE_URL = "https://zenodo.org/records/15927391/files/{name}?download=1"
+# SHA-256 of every file in that version, taken from the copy all results were measured with.
+_ATLAS_SHA256: dict[str, str] = {
+    "brats_MNI152lin_T1_1mm.nii.gz": (
+        "bcd5833e172b6554ec60ca80a5aaa3bf53faefe3511eea21b9312790355e1fe5"
+    ),
+    "brats_sri24.nii": "50ceb5c1f1b727bf578110bea92d80ed801cf6d3207e08b619db548a27023b1b",
+    "brats_sri24_skullstripped.nii": (
+        "411d00a3bad7dbce3dcd133b7b41e1c4da80476c8bc98256b0b756a98d05f100"
+    ),
+    "mni_icbm152_t1_tal_nlin_sym_09c.nii": (
+        "93359ab97c1c027376397612a9b6c30e95406c15bf8695bd4a8efcb2064eaa34"
+    ),
+    "sri24.nii": "1e43bd8cc81407f4989ded7cf735afb8c83d8259a55fca543b40215b9f6c9f3d",
+    "sri24_skullstripped.nii": "b6a90a8896eb66fc05e9819a8a6554e8c8a788568b0c949603a2cc0f8722417c",
+}
 
 _SAVE_DIR_KWARG_BY_STAGE: dict[str, str] = {
     "coregistration": "save_dir_coregistration",
@@ -587,6 +607,39 @@ def run_plan(plan: PreprocessPlan) -> PreprocessResult:
         return _run_plan(plan)
 
 
+def _download_atlas_file(name: str, target: Path) -> None:
+    """Downloads one file of the pinned atlas version; keeps it only if its bytes are right.
+
+    The library's own download is not used: it needs an "archive" link that Zenodo's reply no
+    longer contains (seen 2026-12-30), so it fails on every new machine. It would also accept a
+    newer atlas version.
+
+    Args:
+        name: File name inside the record, e.g. `"brats_sri24.nii"`.
+        target: Where the finished file goes. Nothing appears there unless the check passes.
+
+    Raises:
+        KeyError: If the pinned version has no file of this name.
+        OSError: If the download fails.
+        ValueError: If the downloaded bytes are not the pinned ones.
+    """
+    expected = _ATLAS_SHA256[name]
+    url = _ATLAS_FILE_URL.format(name=name)
+    ensure_dir(target.parent)
+    part = target.with_name(f"{target.name}.{os.getpid()}.part")
+    digest = hashlib.sha256()
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response, part.open("wb") as out:
+            while chunk := response.read(1 << 20):
+                digest.update(chunk)
+                out.write(chunk)
+        if digest.hexdigest() != expected:
+            raise ValueError(f"{url} did not return the pinned file (checksum differs)")
+        os.replace(part, target)
+    finally:
+        part.unlink(missing_ok=True)
+
+
 def resolve_atlas_image(atlas_member: Any) -> Path:
     """Return the path of the pinned atlas file, without any network call if it is on disk.
 
@@ -598,31 +651,23 @@ def resolve_atlas_image(atlas_member: Any) -> Path:
         Path to `<atlases folder>/<record>_v<_ATLAS_VERSION>/<file>`.
 
     Raises:
-        RuntimeError: If the file is absent and the library's download cannot
-            put it there (e.g. offline, or Zenodo's reply changed).
+        RuntimeError: If the file is absent and cannot be downloaded (e.g. offline).
     """
     # Lazy import, like every other brainles use in this module.
-    from brainles_preprocessing.utils.zenodo import (
-        ATLASES_FOLDER,
-        ATLASES_RECORD_ID,
-        fetch_atlases,
-    )
+    from brainles_preprocessing.utils.zenodo import ATLASES_FOLDER, ATLASES_RECORD_ID
 
     folder = Path(ATLASES_FOLDER) / f"{ATLASES_RECORD_ID}_v{_ATLAS_VERSION}"
     local = folder / atlas_member.value
     if local.is_file():
         return local
 
-    # First use on a new machine: let the library download. It always contacts
-    # Zenodo, which is why we only get here when the pinned file is missing.
-    logger.info("Atlas file %s not found locally; asking brainles to download it.", local)
+    logger.info("Atlas file %s not found locally; downloading the pinned version.", local)
     error: Exception | None = None
     try:
-        fetch_atlases()
+        _download_atlas_file(atlas_member.value, local)
+        return local
     except Exception as exc:  # noqa: BLE001 - any failure gets the same actionable message
         error = exc
-    if local.is_file():
-        return local
 
     raise RuntimeError(
         f"Atlas file {atlas_member.value!r} is missing and could not be downloaded "

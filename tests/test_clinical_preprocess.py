@@ -579,38 +579,41 @@ def test_run_plan_passes_seed_and_threads(tmp_path: Path, monkeypatch: pytest.Mo
 # ---------------------------------------------------------------------------
 
 
-def _fake_zenodo(
-    monkeypatch: pytest.MonkeyPatch, atlases_folder: Path, fetch: Any
-) -> SimpleNamespace:
+def _fake_zenodo(monkeypatch: pytest.MonkeyPatch, atlases_folder: Path) -> SimpleNamespace:
     """Inject a fake `brainles_preprocessing.utils.zenodo` and return a fake atlas member."""
     import sys
     import types
 
+    def _never_fetch() -> Path:
+        raise AssertionError("the library's own download must never be used")
+
     zenodo = types.ModuleType("brainles_preprocessing.utils.zenodo")
     zenodo.ATLASES_FOLDER = atlases_folder  # type: ignore[attr-defined]
     zenodo.ATLASES_RECORD_ID = "15236131"  # type: ignore[attr-defined]
-    zenodo.fetch_atlases = fetch  # type: ignore[attr-defined]
+    zenodo.fetch_atlases = _never_fetch  # type: ignore[attr-defined]
     for name in ("brainles_preprocessing", "brainles_preprocessing.utils"):
         monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
     monkeypatch.setitem(sys.modules, "brainles_preprocessing.utils.zenodo", zenodo)
     return SimpleNamespace(value="brats_sri24.nii")
 
 
-def _never_fetch() -> Path:
-    raise AssertionError("fetch_atlases must not be called when the pinned file exists")
+def _fake_download(monkeypatch: pytest.MonkeyPatch, answer: bytes | Exception) -> list[str]:
+    """Replaces the network: every request gets `answer`. Returns the list of asked addresses."""
+    import io
+
+    asked: list[str] = []
+
+    def _urlopen(url: str, timeout: float) -> io.BytesIO:
+        asked.append(url)
+        if isinstance(answer, Exception):
+            raise answer
+        return io.BytesIO(answer)
+
+    monkeypatch.setattr(clinical_preprocess.urllib.request, "urlopen", _urlopen)
+    return asked
 
 
 def test_resolve_atlas_image_uses_local_file_without_network(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    pinned = tmp_path / "15236131_v2.0.0" / "brats_sri24.nii"
-    pinned.parent.mkdir()
-    pinned.write_bytes(b"x")
-    member = _fake_zenodo(monkeypatch, tmp_path, _never_fetch)
-    assert clinical_preprocess.resolve_atlas_image(member) == pinned
-
-
-def test_resolve_atlas_image_ignores_newer_version_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pinned = tmp_path / "15236131_v2.0.0" / "brats_sri24.nii"
@@ -618,38 +621,53 @@ def test_resolve_atlas_image_ignores_newer_version_folder(
     for f in (pinned, newer):
         f.parent.mkdir()
         f.write_bytes(b"x")
-    member = _fake_zenodo(monkeypatch, tmp_path, _never_fetch)
+    member = _fake_zenodo(monkeypatch, tmp_path)
+    asked = _fake_download(monkeypatch, AssertionError("no network when the file is on disk"))
     assert clinical_preprocess.resolve_atlas_image(member) == pinned
+    assert asked == []
 
 
-def test_resolve_atlas_image_downloads_when_absent(
+def test_resolve_atlas_image_downloads_the_pinned_file_when_absent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    pinned = tmp_path / "15236131_v2.0.0" / "brats_sri24.nii"
+    import hashlib
 
-    def _fetch() -> Path:
-        pinned.parent.mkdir()
-        pinned.write_bytes(b"x")
-        return pinned.parent
+    member = _fake_zenodo(monkeypatch, tmp_path)
+    asked = _fake_download(monkeypatch, b"atlas")
+    monkeypatch.setitem(
+        clinical_preprocess._ATLAS_SHA256, "brats_sri24.nii", hashlib.sha256(b"atlas").hexdigest()
+    )
+    path = clinical_preprocess.resolve_atlas_image(member)
+    assert path == tmp_path / "15236131_v2.0.0" / "brats_sri24.nii"
+    assert path.read_bytes() == b"atlas"
+    assert asked == ["https://zenodo.org/records/15927391/files/brats_sri24.nii?download=1"]
+    assert [p.name for p in path.parent.iterdir()] == ["brats_sri24.nii"]
 
-    member = _fake_zenodo(monkeypatch, tmp_path, _fetch)
-    assert clinical_preprocess.resolve_atlas_image(member) == pinned
 
-
-def test_resolve_atlas_image_failed_download_gives_actionable_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("answer", "cause"), [(b"an error page", ValueError), (OSError("offline"), OSError)]
+)
+def test_resolve_atlas_image_refuses_wrong_bytes_and_explains(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    answer: bytes | Exception,
+    cause: type[Exception],
 ) -> None:
-    def _fetch() -> Path:
-        raise KeyError("archive")
-
-    member = _fake_zenodo(monkeypatch, tmp_path, _fetch)
+    member = _fake_zenodo(monkeypatch, tmp_path)
+    _fake_download(monkeypatch, answer)
     with pytest.raises(RuntimeError) as excinfo:
         clinical_preprocess.resolve_atlas_image(member)
-    message = str(excinfo.value)
-    assert str(tmp_path / "15236131_v2.0.0") in message
-    assert "15236131" in message
-    assert "2.0.0" in message
-    assert isinstance(excinfo.value.__cause__, KeyError)
+    folder = tmp_path / "15236131_v2.0.0"
+    assert str(folder) in str(excinfo.value) and "2.0.0" in str(excinfo.value)
+    assert isinstance(excinfo.value.__cause__, cause)
+    assert list(folder.iterdir()) == []  # neither the file nor a partial download is left behind
+
+
+def test_atlas_checksums_match_the_committed_manifest() -> None:
+    manifest = Path(__file__).parents[1] / "docs/data_manifests/public_tool_files.sha256"
+    rows = [ln.split() for ln in manifest.read_text().splitlines() if not ln.startswith("#")]
+    committed = {row[1]: row[0] for row in rows if row}
+    assert clinical_preprocess._ATLAS_SHA256["brats_sri24.nii"] == committed["brats_sri24.nii"]
 
 
 def test_run_plan_passes_a_path_not_an_enum_as_atlas(
