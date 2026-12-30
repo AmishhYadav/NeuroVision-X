@@ -1,0 +1,53 @@
+# @package _global_
+# scripts/ped_decomposition.py -- which tissue are the missed paediatric tumour-core voxels? (EXPLORATORY)
+# Protocol: docs/research_docs/preregistrations/preregistration_ped_decomposition.md (binding).
+# Needs local data (preprocessed labels, the four-label masks, saved logits), so it runs only on the
+# machine that holds them. Output goes to outputs/; `python scripts/sync_results.py` mirrors it.
+# All paths are relative to the repo root.
+
+out_dir: outputs/ped_decomposition
+overwrite: false            # a non-empty out_dir is left alone unless this is true
+protocol: docs/research_docs/preregistrations/preregistration_ped_decomposition.md
+
+seed: 42
+n_boot: 10000               # case-level bootstrap resamples, shared by every model and tissue
+ci_level: 0.95
+accept_dice: 0.95           # a patient match needs this much whole-tumour AND tumour-core Dice
+wt_inside_threshold: 0.5    # "the model saw tumour here": its whole-tumour probability >= this
+
+# Operating points (a mask is probability >= t).
+t_min: 0.0001               # lowest threshold of the published grid
+alpha: 0.2                  # level of the published CRC threshold t(alpha), one per model below
+default_threshold: 0.5
+primary_model: neurovision  # the only model whose result at t_min gives the verdict
+
+paths:
+  prep_dir: data/preprocessed/brats_ped
+  mask_dir: data/raw/brats_ped_2024
+  manifest: docs/data_manifests/brats_ped_2024_seg_sha256.txt
+  crosswalk: docs/data_manifests/brats_ped_2023_to_tcia_v1_crosswalk.csv
+
+# logit_dirs: one or more eval directories (each holds logits/); together they cover every case once.
+# curves: the published per-case counts that the script must reproduce exactly.
+# t_alpha: must equal the value in published_threshold, or the run stops.
+models:
+  neurovision:
+    logit_dirs: [outputs/eval_ped_neurovision]
+    curves: results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz
+    t_alpha: 0.98
+    published_threshold: results/conformal_v2/fits.csv
+  baseline_unet3d:
+    logit_dirs: [outputs/eval_ped_baseline_unet3d]
+    curves: results/conformal_v2/curves/baseline_unet3d/eval_ped_baseline_unet3d/curves.npz
+    t_alpha: 0.97
+    published_threshold: results/conformal_v2/fits.csv
+  nnunet_gatea:
+    logit_dirs: [outputs/nnunet_gatea_probs/eval_ped]
+    curves: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ped/curves.npz
+    t_alpha: 0.995
+    published_threshold: results/conformal_v2_nnunet/fits.csv
+  neurovision_ft_ped:
+    logit_dirs: [outputs/eval_ft_ped_cf0, outputs/eval_ft_ped_cf1]
+    curves: results/conformal/neurovision_ft_ped/eval_ft_ped_pooled/curves.npz
+    t_alpha: 0.95
+    published_threshold: results/conformal/neurovision_ft_ped/fit.json

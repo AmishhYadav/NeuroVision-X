@@ -1260,6 +1260,14 @@ volume_endpoint:
     nnunet_gatea_test: {eval_dir: outputs/nnunet_gatea_probs/eval_test, data_dir: data/preprocessed/brats}
     nnunet_gatea_ssa: {eval_dir: outputs/nnunet_gatea_probs/eval_ssa, data_dir: data/preprocessed/brats_ssa}
     nnunet_gatea_ped: {eval_dir: outputs/nnunet_gatea_probs/eval_ped, data_dir: data/preprocessed/brats_ped}
+    # The two lockbox cohorts, already read once for the published results. Appended LAST for the
+    # same reason; consumed by the volume-interval analysis (protocols/volume_interval_protocol.md).
+    neurovision_lockbox_ssa35: {eval_dir: outputs/lockbox_ssa35/eval_neurovision, data_dir: data/preprocessed/lockbox_ssa35}
+    baseline_unet3d_lockbox_ssa35: {eval_dir: outputs/lockbox_ssa35/eval_baseline_unet3d, data_dir: data/preprocessed/lockbox_ssa35}
+    nnunet_gatea_lockbox_ssa35: {eval_dir: outputs/lockbox_ssa35/eval_nnunet_gatea, data_dir: data/preprocessed/lockbox_ssa35}
+    neurovision_lockbox_ucsf: {eval_dir: outputs/lockbox_ucsf/eval_neurovision, data_dir: data/preprocessed/lockbox_ucsf}
+    baseline_unet3d_lockbox_ucsf: {eval_dir: outputs/lockbox_ucsf/eval_baseline_unet3d, data_dir: data/preprocessed/lockbox_ucsf}
+    nnunet_gatea_lockbox_ucsf: {eval_dir: outputs/lockbox_ucsf/eval_nnunet_gatea, data_dir: data/preprocessed/lockbox_ucsf}
   tol: 0.25 # a volume error up to 25% is "usable"
   regions: [WT, ET] # regions the volume label applies to
   empty_pred_max_ml: 0.0 # empty reference: any predicted voxel is a failure
