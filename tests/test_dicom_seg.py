@@ -26,6 +26,7 @@ from neurovision.reporting.dicom_seg import (
     check_geometry_against_source,
     classes_from_regions,
     segment_masks,
+    series_description_for,
     write_dicom_seg,
 )
 from neurovision.utils.io import read_yaml
@@ -587,3 +588,75 @@ def test_absent_segment_is_omitted_not_zero_filled(
         "omitting" in record.message and "Enhancing tumour" in record.message
         for record in caplog.records
     )
+
+
+# ---------------------------------------------------------------------------
+# 16. The gate's verdict and the code revision travel inside the object.
+# ---------------------------------------------------------------------------
+
+
+def test_caution_series_description_is_marked_and_fits_the_dicom_limit() -> None:
+    dicom_seg_cfg = _dicom_seg_cfg_namespace().clinical.dicom_seg
+    caution = series_description_for(dicom_seg_cfg, "proceed_with_caution")
+    assert caution.startswith("CAUTION - ")
+    assert "RESEARCH ONLY" in caution
+    assert len(caution) <= 64
+    for verdict in (None, "proceed"):
+        assert series_description_for(dicom_seg_cfg, verdict) == dicom_seg_cfg.series_description
+
+
+def test_caution_series_description_without_the_short_form_is_not_cut() -> None:
+    cfg = SimpleNamespace(series_description="x" * 60)
+    assert series_description_for(cfg, "proceed_with_caution") == "CAUTION - " + "x" * 60
+
+
+def _written_seg(tmp_path: Path, **facts: str) -> Any:
+    hd = pytest.importorskip("highdicom")
+    out_path = tmp_path / "seg.dcm"
+    write_dicom_seg(
+        _dicom_seg_cfg_namespace(),
+        _regions_matching_source(),
+        _make_source_datasets(),
+        out_path,
+        **facts,
+    )
+    return hd.seg.segread(str(out_path))
+
+
+def _algorithm_version(seg: Any) -> str:
+    segment = seg.SegmentSequence[0]
+    return str(segment.SegmentationAlgorithmIdentificationSequence[0].AlgorithmVersion)
+
+
+def test_write_dicom_seg_caution_and_revision_are_written(tmp_path: Path) -> None:
+    seg = _written_seg(
+        tmp_path, verdict="proceed_with_caution", software_version="0123456789ab-modified"
+    )
+    assert str(seg.SeriesDescription).startswith("CAUTION - ")
+    assert "PROCEED WITH CAUTION" in str(seg.ImageComments)
+    assert str(seg.SoftwareVersions) == "0123456789ab-modified"
+    assert _algorithm_version(seg) == "0123456789ab-modified"
+
+
+def test_write_dicom_seg_proceed_names_the_verdict_without_a_caution_mark(
+    tmp_path: Path,
+) -> None:
+    seg = _written_seg(tmp_path, verdict="proceed")
+    assert not str(seg.SeriesDescription).startswith("CAUTION")
+    assert "verdict PROCEED;" in str(seg.ImageComments)
+
+
+def test_write_dicom_seg_without_facts_is_as_before(tmp_path: Path) -> None:
+    cfg = _dicom_seg_cfg_namespace().clinical.dicom_seg
+    seg = _written_seg(tmp_path)
+    assert str(seg.SeriesDescription) == cfg.series_description
+    assert str(seg.ImageComments) == cfg.disclaimer
+    assert str(seg.SoftwareVersions) == str(cfg.software_versions)
+    assert _algorithm_version(seg) == str(cfg.software_versions)
+
+
+def test_write_dicom_seg_refuses_to_write_for_a_refused_study(tmp_path: Path) -> None:
+    pytest.importorskip("highdicom")
+    with pytest.raises(ValueError, match="refuse"):
+        _written_seg(tmp_path, verdict="refuse")
+    assert not (tmp_path / "seg.dcm").exists()

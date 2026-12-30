@@ -538,6 +538,31 @@ def _build_molecular_block(molecular: Mapping[str, object]) -> dict[str, object]
 
 
 # --------------------------------------------------------------------------- #
+# Study, verdict and software (optional block; built by `clinical_block`)
+# --------------------------------------------------------------------------- #
+
+_CLINICAL_REQUIRED_KEYS: tuple[str, ...] = (
+    "study",
+    "gate",
+    "volumes",
+    "segmentation_object",
+    "software",
+)
+
+
+def _build_clinical(clinical: Mapping[str, object]) -> dict[str, object]:
+    """Copies a `clinical_block.build_clinical_block` output through unchanged.
+
+    Raises:
+        ValueError: If one of its five parts is missing.
+    """
+    for key in _CLINICAL_REQUIRED_KEYS:
+        if key not in clinical:
+            raise ValueError(f"build_report: clinical block is missing required key '{key}'.")
+    return copy.deepcopy(dict(clinical))
+
+
+# --------------------------------------------------------------------------- #
 # Eloquence proximity (purely geometric, from distance + threshold -- no
 # verdict is derived from these; the classification NAME is a caller-supplied
 # string identifying the published source, see `classification_name` below)
@@ -588,6 +613,7 @@ def build_report(
     involvement_caveats: Sequence[str] = (),
     geometry: Mapping[str, object] | None = None,
     molecular: Mapping[str, object] | None = None,
+    clinical: Mapping[str, object] | None = None,
 ) -> dict:
     """Assembles one case's report dict from already-computed artifacts.
 
@@ -650,10 +676,16 @@ def build_report(
             way. Stored through unchanged (see `_build_molecular_block`) --
             this module does not import `neurovision.reporting.molecular`,
             same no-deep-learning-stack reasoning as `involvement`/`geometry`.
+        clinical: An optional `neurovision.reporting.clinical_block.
+            build_clinical_block` output: whose scan, the gate's verdict, the
+            volumes with their ranges, the DICOM segmentation and the
+            software. When `None` (the default), the returned dict has no
+            `"clinical"` key and is unchanged. When given, it is inserted
+            immediately after `"not_claimed"` and before `"burden"`.
 
     Returns:
         A plain dict, field order `report_version, case_id, generated_utc,
-        disclaimer, not_claimed, burden, anatomy, [involvement,] [geometry,]
+        disclaimer, not_claimed, [clinical,] burden, anatomy, [involvement,] [geometry,]
         [molecular,] eloquence, provenance` -- `involvement` present only
         when the `involvement` argument is given, `geometry` present only
         when the `geometry` argument is given, `molecular` present only when
@@ -735,9 +767,11 @@ def build_report(
         "generated_utc": provenance.generated_utc,
         "disclaimer": DISCLAIMER,
         "not_claimed": NOT_CLAIMED,
-        "burden": _group_burden(burden),
-        "anatomy": anatomy_block,
     }
+    if clinical is not None:
+        result["clinical"] = _build_clinical(clinical)
+    result["burden"] = _group_burden(burden)
+    result["anatomy"] = anatomy_block
     if involvement is not None:
         result["involvement"] = _build_involvement_block(involvement, involvement_caveats)
     if geometry is not None:
@@ -903,10 +937,107 @@ def _pipe_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
     return "\n".join(lines)
 
 
+_NOT_IN_FILES: str = "not in the files"
+_NOT_RECORDED: str = "not recorded"
+_REGION_WORDS: dict[str, str] = {
+    "WT": "Whole tumour",
+    "TC": "Tumour core",
+    "ET": "Enhancing tumour",
+}
+_TREATMENT_WORDS: dict[str, str] = {"none": "none reported", "yes": "yes", "unknown": "not sure"}
+
+
+def _one_line(value: object, missing: str = _NOT_IN_FILES) -> str:
+    """Text from a file on one line, so it cannot start a heading or break a list."""
+    if value is None:
+        return missing
+    return " ".join(str(value).split()) or missing
+
+
+def _cm3(value_mm3: float) -> str:
+    """A volume in cm³ to one decimal."""
+    return f"{value_mm3 / 1000.0:.1f}"
+
+
+def _study_and_volume_lines(clinical: Mapping) -> list[str]:
+    """The "Study and verdict" and "Volumes" sections."""
+    study = clinical["study"]
+    gate = clinical["gate"]
+    volumes = clinical["volumes"]
+
+    age = study.get("age_years")
+    if age is None:
+        age_text = _NOT_IN_FILES
+    else:
+        entered = " (entered at upload)" if study.get("age_source") == "entered" else ""
+        age_text = f"{age:g} years{entered}"
+    treatment = _TREATMENT_WORDS.get(study.get("prior_treatment"), "not sure")
+
+    lines = [
+        "## Study and verdict",
+        "",
+        f"- **Patient ID**: {_one_line(study.get('patient_id'))}",
+        f"- **Scan date**: {_one_line(study.get('study_date'))}",
+        f"- **Age**: {age_text}",
+        f"- **Earlier treatment**: {treatment}",
+        f"- **Verdict**: {str(gate['decision']).replace('_', ' ').upper()}",
+        "",
+    ]
+    if gate["reasons"]:
+        lines.append("Reasons for the verdict:")
+        lines.append("")
+        for reason in gate["reasons"]:
+            signal = str(reason["signal"]).replace("_", " ")
+            lines.append(f"- {signal}: {_one_line(reason['message'])}")
+        lines.append("")
+
+    rows = []
+    for region, entry in volumes["regions"].items():
+        limits = entry.get("range_mm3")
+        rows.append(
+            [
+                _REGION_WORDS.get(region, _cell(region)),
+                _cm3(entry["mm3"]),
+                "–" if limits is None else f"{_cm3(limits[0])} to {_cm3(limits[1])}",
+            ]
+        )
+    lines += ["## Volumes", "", _pipe_table(["Region", "Volume (cm³)", "Range (cm³)"], rows), ""]
+    described = volumes.get("range")
+    if described is None:
+        lines.append(str(volumes["no_range_reason"]))
+    else:
+        lines += [str(described["statement"]), "", str(described["caveat"])]
+    lines.append("")
+    return lines
+
+
+def _software_lines(software: Mapping) -> list[str]:
+    """The software lines of the provenance section."""
+    modified = {True: "yes", False: "no"}.get(software.get("code_modified"), _NOT_RECORDED)
+    libraries = ", ".join(
+        f"{name} {_one_line(version, 'not installed')}"
+        for name, version in software["libraries"].items()
+    )
+    seed = software.get("registration_seed")
+    return [
+        f"- **software**: {_one_line(software.get('name'), _NOT_RECORDED)}",
+        f"- **code changed since that revision**: {modified}",
+        f"- **model**: {_one_line(software.get('model'), _NOT_RECORDED)}",
+        f"- **checkpoint SHA-256**: "
+        f"{_one_line(software.get('checkpoint_sha256'), _NOT_RECORDED)}",
+        f"- **window overlap**: {_one_line(software.get('window_overlap'), _NOT_RECORDED)}",
+        f"- **registration seed**: {'none' if seed is None else seed}",
+        f"- **brain extraction**: {_one_line(software.get('brain_extraction'), _NOT_RECORDED)}",
+        f"- **libraries**: {libraries or _NOT_RECORDED}",
+    ]
+
+
 def render_markdown(report: Mapping) -> str:
     """Renders a `build_report` dict as a readable Markdown document.
 
-    Section order: title, the disclaimer (first, before any content), the
+    Section order: title, the disclaimer (first, before any content), then, only
+    when `report["clinical"]` is present, "Study and verdict" and "Volumes" (and
+    the software lines at the end of the provenance section), the
     tumour burden profile, anatomical involvement (atlas name/version and
     the mass-effect caveat immediately under the heading), an optional
     "Involvement Profile" section (groups/tissue/epicentre, rendered only
@@ -945,6 +1076,10 @@ def render_markdown(report: Mapping) -> str:
     lines.append("")
     lines.append("> " + str(report["disclaimer"]))
     lines.append("")
+
+    clinical = report.get("clinical")
+    if clinical is not None:
+        lines += _study_and_volume_lines(clinical)
 
     # --- Burden -------------------------------------------------------- #
     lines.append("## Tumour Burden Profile")
@@ -1163,6 +1298,8 @@ def render_markdown(report: Mapping) -> str:
             lines.append(f"- **{key}**: {body}")
         else:
             lines.append(f"- **{key}**: {_cell(value)}")
+    if clinical is not None:
+        lines += _software_lines(clinical["software"])
 
     return "\n".join(lines)
 

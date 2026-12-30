@@ -1058,7 +1058,7 @@ def _clinical_dicom_seg_path(settings: Settings, job: clinical_jobs.ClinicalJob)
     Mirrors that function's own `out_path` convention exactly (see its
     docstring): `<job_dir>/dicom_seg/<case_id>.dcm`, where `job_dir` is
     `jobs.job_root(settings) / job.job_id`. Not itself derived from
-    `_export_dicom_seg`, since that function returns a path only on success
+    `_export_dicom_seg`, since that function names a path only on success
     -- this route needs to name the expected path even when nothing was ever
     written there, to report exactly that as a 404.
     """
@@ -1305,8 +1305,9 @@ async def export_clinical_job(
           inside a clinical bundle.
         - `MANIFEST.txt`: a first line naming the job, case and generation
           time, a second saying whether the bundle contains patient
-          identifiers (yes if the job has a patient ID or the DICOM
-          segmentation is included), then one `_manifest_line` per entry above (or an `ABSENT`
+          identifiers (yes if the job has a patient ID, study number or scan
+          date, or the DICOM segmentation is included), then one
+          `_manifest_line` per entry above (or an `ABSENT`
           line for a missing DICOM-SEG) -- so a reader of the zip, offline,
           with no access to the live job, can tell which artifacts were
           present and verify every byte against its recorded sha256.
@@ -1364,7 +1365,11 @@ async def export_clinical_job(
         f"NeuroVision-X export  job={job_id}  case={job.case_id}  "
         f"generated_utc={datetime.now(UTC).isoformat()}"
     ]
-    identified = bool(job.patient_id) or dicom_seg_bytes is not None
+    # The report names the patient, the examination and the scanner's own series titles, and a
+    # title can hold a name. Only a study without any of these counts as free of identifiers.
+    identified = (
+        bool(job.patient_id or job.study_uid or job.study_date) or dicom_seg_bytes is not None
+    )
     manifest_lines.append(f"Contains patient identifiers: {'yes' if identified else 'no'}")
     if dicom_seg_bytes is not None:
         manifest_lines.append(

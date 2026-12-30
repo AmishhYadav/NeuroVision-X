@@ -16,6 +16,15 @@ import pytest
 
 from neurovision.anatomy.shape_descriptors import shape_profile_keys
 from neurovision.reporting import report as report_module
+from neurovision.reporting.clinical_block import (
+    VolumeIntervals,
+    build_clinical_block,
+    gate_part,
+    segmentation_object_part,
+    software_part,
+    study_part,
+    volumes_part,
+)
 from neurovision.reporting.molecular import (
     empty_molecular_block,
     load_molecular_knowledge,
@@ -1085,3 +1094,146 @@ def test_new_not_claimed_entry_about_molecular_subtype_renders() -> None:
 
 def test_not_claimed_count_is_nine_after_molecular_block() -> None:
     assert len(NOT_CLAIMED) == 9
+
+
+# --------------------------------------------------------------------------- #
+# The optional "clinical" block: study, verdict, volumes, software
+# --------------------------------------------------------------------------- #
+
+
+def _clinical(*, with_range: bool = True, **study: object) -> dict:
+    study_kwargs: dict = dict(
+        patient_id="SYNTH-7",
+        study_date="2026-05-04",
+        study_uid="1.2.3",
+        dicom_age_years=None,
+        entered_age_years=57.0,
+        prior_treatment="unknown",
+        series=[{"role": "t1", "description": "AX T1", "n_images": 24}],
+    )
+    study_kwargs.update(study)
+    volumes = {"WT": 23456.0, "TC": 9000.0, "ET": 0.0}
+    intervals = None
+    reason = "The volume range is switched off in this installation."
+    if with_range:
+        ranges = {"WT": (20000.0, 30000.0), "TC": (8000.0, 12000.0), "ET": (0.0, 400.0)}
+        intervals = VolumeIntervals(ranges, 0.9, "band", "F3", 516, ("a", "b", "c"))
+        reason = None
+    caution = {
+        "signal": "predicted_dice",
+        "decision": "proceed_with_caution",
+        "enabled": True,
+        "message": "The WT mask may be poor.",
+    }
+    return build_clinical_block(
+        study=study_part(**study_kwargs),
+        gate=gate_part({"decision": "proceed_with_caution", "verdicts": [caution]}),
+        volumes=volumes_part(volumes, intervals, reason),
+        segmentation_object=segmentation_object_part("written", None, volumes),
+        software=software_part(
+            code_revision="f" * 40,
+            code_modified=False,
+            model="neurovision",
+            checkpoint_sha256="c" * 64,
+            window_overlap=0.5,
+            registration_seed=42,
+            brain_extraction="HD-BET, mode fast, test-time augmentation off",
+            libraries={"torch": "2.0", "HD-BET": None},
+        ),
+    )
+
+
+def test_report_without_clinical_block_is_byte_identical() -> None:
+    plain = _build()
+    passed_none = _build(clinical=None)
+    assert json.dumps(json_safe(plain)) == json.dumps(json_safe(passed_none))
+    assert render_markdown(plain) == render_markdown(passed_none)
+    assert list(plain) == [
+        "report_version",
+        "case_id",
+        "generated_utc",
+        "disclaimer",
+        "not_claimed",
+        "burden",
+        "anatomy",
+        "eloquence",
+        "provenance",
+    ]
+
+
+def test_clinical_block_sits_between_not_claimed_and_burden() -> None:
+    keys = list(_build(clinical=_clinical()))
+    assert keys[keys.index("not_claimed") : keys.index("burden") + 1] == [
+        "not_claimed",
+        "clinical",
+        "burden",
+    ]
+
+
+def test_clinical_block_missing_a_part_raises() -> None:
+    block = _clinical()
+    del block["gate"]
+    with pytest.raises(ValueError, match="gate"):
+        _build(clinical=block)
+
+
+def test_markdown_study_verdict_and_volumes_with_a_range() -> None:
+    md = render_markdown(json.loads(json.dumps(json_safe(_build(clinical=_clinical())))))
+    assert md.index("> ") < md.index("## Study and verdict") < md.index("## Tumour Burden")
+    for line in (
+        "- **Patient ID**: SYNTH-7",
+        "- **Scan date**: 2026-05-04",
+        "- **Age**: 57 years (entered at upload)",
+        "- **Earlier treatment**: not sure",
+        "- **Verdict**: PROCEED WITH CAUTION",
+        "- predicted dice: The WT mask may be poor.",
+        "| Whole tumour | 23.5 | 20.0 to 30.0 |",
+        "| Enhancing tumour | 0.0 | 0.0 to 0.4 |",
+        "In 9 of 10 patients like those used to set it",
+        "from three sources",
+        "- **software**: NeuroVision-X",
+        "- **code changed since that revision**: no",
+        "- **libraries**: torch 2.0, HD-BET not installed",
+    ):
+        assert line in md, line
+
+
+def test_markdown_without_a_range_and_with_missing_values() -> None:
+    block = _clinical(
+        with_range=False,
+        patient_id=None,
+        study_date=None,
+        entered_age_years=None,
+        prior_treatment="none",
+    )
+    md = render_markdown(json_safe(_build(clinical=block)))
+    assert "- **Patient ID**: not in the files" in md
+    assert "- **Scan date**: not in the files" in md
+    assert "- **Age**: not in the files" in md
+    assert "- **Earlier treatment**: none reported" in md
+    assert "| Tumour core | 9.0 | – |" in md
+    assert "The volume range is switched off in this installation." in md
+    assert "None" not in md.split("## Tumour Burden")[0]
+
+
+def test_markdown_patient_id_cannot_start_a_heading() -> None:
+    md = render_markdown(_build(clinical=_clinical(patient_id="A\n## Verdict: PROCEED")))
+    assert "- **Patient ID**: A ## Verdict: PROCEED\n" in md
+    assert "\n## Verdict" not in md
+
+
+def test_clinical_text_keeps_to_the_allowed_words() -> None:
+    md = render_markdown(_build(clinical=_clinical()))
+    _, rest = _not_claimed_text_from_markdown(md)
+    assert _scan_for_forbidden(rest) == []
+    top = md.split("## Tumour Burden")[0].split("## Study and verdict")[1]
+    for word in ("diagnosis", "guarantee", "clinically validated", "\u2014"):
+        assert word not in top.lower()
+
+
+def test_old_report_json_without_the_block_still_renders() -> None:
+    old = json.loads(json.dumps(json_safe(_build())))
+    md = render_markdown(old)
+    assert "## Study and verdict" not in md
+    assert "\n## Volumes" not in md
+    assert "## Tumour Burden Profile" in md

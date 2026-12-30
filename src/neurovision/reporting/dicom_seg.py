@@ -77,6 +77,7 @@ __all__ = [
     "classes_from_regions",
     "segment_masks",
     "read_source_geometry",
+    "series_description_for",
     "write_dicom_seg",
 ]
 
@@ -150,6 +151,34 @@ SEGMENT_DEFINITIONS: tuple[SegmentDefinition, ...] = (
 # physical fact of the atlas this project has committed to, not a per-call
 # parameter.
 _MASK_SPACING_MM: tuple[float, float, float] = (1.0, 1.0, 1.0)
+
+# A PACS series list shows SeriesDescription and little else, so a cautioned
+# result has to say so in its first word.
+_CAUTION_PREFIX = "CAUTION - "
+# Only these two may be written: a refused study has no segmentation to export.
+_VERDICT_WORDS: dict[str, str] = {
+    "proceed": "PROCEED",
+    "proceed_with_caution": "PROCEED WITH CAUTION",
+}
+
+
+def series_description_for(dicom_seg_cfg: Any, verdict: str | None = None) -> str:
+    """The SeriesDescription for a gate verdict.
+
+    Args:
+        dicom_seg_cfg: `cfg.clinical.dicom_seg`.
+        verdict: The gate's verdict, or `None`.
+
+    Returns:
+        The configured `series_description`; for `"proceed_with_caution"`,
+        `"CAUTION - "` followed by the shorter `series_description_after_caution`
+        (or by `series_description` when that is not configured). Not
+        truncated: the caller checks DICOM's 64-character limit.
+    """
+    if verdict != "proceed_with_caution":
+        return str(dicom_seg_cfg.series_description)
+    rest = getattr(dicom_seg_cfg, "series_description_after_caution", None)
+    return _CAUTION_PREFIX + str(rest or dicom_seg_cfg.series_description)
 
 
 @dataclass(frozen=True)
@@ -399,6 +428,8 @@ def write_dicom_seg(
     source_datasets: Sequence[Any],
     out_path: Path,
     mask_spacing_mm: tuple[float, float, float] | None = None,
+    verdict: str | None = None,
+    software_version: str | None = None,
 ) -> Path:
     """Writes a mask as a DICOM Segmentation object, or refuses.
 
@@ -453,6 +484,12 @@ def write_dicom_seg(
             here it has already been resampled onto the source series' own
             grid, and its spacing is that series' own
             (`neurovision.reporting.dicom_frames`, `read_source_geometry`).
+        verdict: The gate's verdict, `"proceed"` or
+            `"proceed_with_caution"`. It is named in ImageComments, and a
+            caution also starts SeriesDescription with "CAUTION - ". `None`
+            writes neither.
+        software_version: Replaces the configured `software_versions` in both
+            places it is written. `None` keeps the configured value.
 
     Returns:
         `out_path`, once the SEG object has been written there.
@@ -461,7 +498,9 @@ def write_dicom_seg(
         ValueError: If `cfg.clinical.dicom_seg.segmentation_type` is not
             `"BINARY"`; if `regions` has the wrong shape or non-binary
             values (see `classes_from_regions`); if `source_datasets` is
-            empty; if the mask's geometry does not match the source series
+            empty; if `verdict` is neither of the two that may be written; if
+            the series description is over 64 characters; if the mask's
+            geometry does not match the source series
             (nothing is written in this case); or if the class map has no
             tumour voxels at all.
     """
@@ -480,6 +519,11 @@ def write_dicom_seg(
 
     if not source_datasets:
         raise ValueError("write_dicom_seg: source_datasets is empty; nothing to reference.")
+    if verdict is not None and verdict not in _VERDICT_WORDS:
+        raise ValueError(f"write_dicom_seg: no segmentation is written for verdict {verdict!r}.")
+    software_versions = (
+        str(dicom_seg_cfg.software_versions) if software_version is None else software_version
+    )
 
     class_map = classes_from_regions(np.asarray(regions))
 
@@ -518,7 +562,7 @@ def write_dicom_seg(
     # truncating the configured string when passing it to highdicom's
     # constructor -- a truncated disclaimer that still looks plausible is
     # worse than a crash that tells the caller exactly what to fix.
-    series_description = str(dicom_seg_cfg.series_description)
+    series_description = series_description_for(dicom_seg_cfg, verdict)
     if len(series_description) > 64:
         raise ValueError(
             "write_dicom_seg: cfg.clinical.dicom_seg.series_description is "
@@ -539,7 +583,7 @@ def write_dicom_seg(
         # is no standard code for "this specific research model", so this
         # names it honestly rather than borrowing an unrelated standard code.
         family=Code("1", "99NVX", "Dual-encoder CNN + Swin transformer segmentation model"),
-        version=str(dicom_seg_cfg.software_versions),
+        version=software_versions,
     )
 
     segment_descriptions = []
@@ -580,7 +624,7 @@ def write_dicom_seg(
         instance_number=1,
         manufacturer=str(dicom_seg_cfg.manufacturer),
         manufacturer_model_name=str(dicom_seg_cfg.manufacturer_model_name),
-        software_versions=str(dicom_seg_cfg.software_versions),
+        software_versions=software_versions,
         device_serial_number=str(dicom_seg_cfg.device_serial_number),
         series_description=series_description,
     )
@@ -589,7 +633,13 @@ def write_dicom_seg(
     # ImageComments instead, whose VR is LT (Long Text, 10240 characters).
     # Set the ordinary way now that SeriesDescription itself is short enough
     # to pass through highdicom's own constructor validation.
-    seg.ImageComments = str(dicom_seg_cfg.disclaimer)
+    comments = str(dicom_seg_cfg.disclaimer)
+    if verdict is not None:
+        comments = (
+            f"{comments.rstrip()} Automated checks gave this result the verdict "
+            f"{_VERDICT_WORDS[verdict]}; the report lists any reasons."
+        )
+    seg.ImageComments = comments
 
     out_path = Path(out_path)
     ensure_dir(out_path.parent)

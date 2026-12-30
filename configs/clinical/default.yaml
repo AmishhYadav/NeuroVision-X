@@ -234,6 +234,9 @@ dicom_seg:
   # produces a non-conformant object that a strict PACS may reject. A
   # disclaimer that gets the study rejected is not a disclaimer.
   series_description: "NeuroVision-X segmentation - RESEARCH ONLY, not diagnostic"
+  # What follows "CAUTION - " when the gate cautioned. Shorter, so that the two
+  # together still fit the 64 characters.
+  series_description_after_caution: "NeuroVision-X mask - RESEARCH ONLY, not diagnostic"
 
   # The full statement, written to ImageComments, whose VR is LT (10240
   # characters). The disclaimer is not decoration: the report artifact in
@@ -264,6 +267,19 @@ dicom_seg:
   # Fixed, not ${output_dir}: an exported study object is a property of the
   # study, not of any trained model.
   out_dir: outputs/clinical_dicom_seg
+
+volume_interval:
+  # A range printed beside each reported volume.
+  # Off until the brain-mask fix has been measured on real DICOM: until then the front end can lose
+  # tumour before the model sees it, and no range fitted on clean data covers that (note 85).
+  enabled: false
+  fits: results/volume_interval/fits.json
+  level: 0.9
+  fit: F3
+  # What the fits were made with. Other weights or another overlap give other volumes, so no range
+  # is printed then. The hash is the line of docs/data_manifests/checkpoints.sha256.
+  fitted_overlap: 0.5
+  fitted_checkpoint_sha256: 5915e58080b7b5ae99407c32839c8c91aa8fe8dec51e617573ebd10ace05a5ec
 
 gatekeeper:
   # E5: the refusal gate. Combines the input QC verdict, the QC model's

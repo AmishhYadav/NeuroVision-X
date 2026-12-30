@@ -1504,7 +1504,7 @@ def test_upload_over_the_limit_stops_reading_and_leaves_nothing(
 # --- export without local paths -------------------------------------------------
 
 
-def _exported(client: TestClient, patient_id: str | None, seg: bytes | None):
+def _exported(client: TestClient, patient_id: str | None, seg: bytes | None, **fields: object):
     settings = config.get_settings()
     job = _fabricate_done_clinical_job(settings)
     _write_clinical_report(settings, job, _full_clinical_report(job.case_id))
@@ -1513,7 +1513,11 @@ def _exported(client: TestClient, patient_id: str | None, seg: bytes | None):
     job_dir = jobs.job_root(settings) / job.job_id
     full_path = str(job_dir / "ingest" / "t1.nii.gz")
     clinical_jobs._update_clinical_job(
-        settings, job, patient_id=patient_id, ingest_result={"paths": {"t1": full_path}}
+        settings,
+        job,
+        patient_id=patient_id,
+        ingest_result={"paths": {"t1": full_path}},
+        **fields,
     )
     response = _export(client, job.job_id)
     assert response.status_code == 200
@@ -1548,3 +1552,12 @@ def test_export_manifest_says_whether_it_identifies_the_patient(
     assert lines[1] == f"Contains patient identifiers: {answer}"
     note = "carries the patient tags of the source study"
     assert any(note in line for line in lines) == (seg is not None)
+
+
+@pytest.mark.parametrize("field", [{"study_uid": "1.2.3"}, {"study_date": "2026-03-02"}])
+def test_export_manifest_counts_the_examination_as_an_identifier(
+    client: TestClient, field: dict[str, str]
+) -> None:
+    archive, _, _ = _exported(client, None, None, **field)
+    lines = archive.read("MANIFEST.txt").decode("utf-8").splitlines()
+    assert lines[1] == "Contains patient identifiers: yes"

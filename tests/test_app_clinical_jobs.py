@@ -11,6 +11,7 @@ that step.
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import io
 import json
 import logging
@@ -18,6 +19,7 @@ import math
 import os
 import threading
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -63,6 +65,8 @@ def _isolated_job_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     `jobs.job_root`.
     """
     monkeypatch.setenv("NVX_JOB_DIR", str(tmp_path / "jobs"))
+    # Never the real checkpoint: a report hashes whatever this names.
+    monkeypatch.setenv("NVX_CLINICAL_CHECKPOINT", str(tmp_path / "no_checkpoint.pt"))
     clinical_jobs._CLINICAL_JOBS.clear()
     yield
     clinical_jobs._CLINICAL_JOBS.clear()
@@ -1023,7 +1027,9 @@ def test_export_dicom_seg_chain_order_and_arguments(
 
     write_calls: list[dict] = []
 
-    def _fake_write_dicom_seg(cfg, regions, source_datasets, out_path, mask_spacing_mm=None):
+    def _fake_write_dicom_seg(
+        cfg, regions, source_datasets, out_path, mask_spacing_mm=None, **facts
+    ):
         write_calls.append(
             {
                 "cfg": cfg,
@@ -1056,7 +1062,10 @@ def test_export_dicom_seg_chain_order_and_arguments(
         sentinel_cfg,
     )
 
-    assert result == job_dir / "dicom_seg" / f"{job.case_id}.dcm"
+    assert result.path == job_dir / "dicom_seg" / f"{job.case_id}.dcm"
+    assert result.reason is None
+    # One necrotic-core voxel on a 1 mm grid: in WT and TC, not in ET.
+    assert result.native_volumes_mm3 == {"WT": 1.0, "TC": 1.0, "ET": 0.0}
 
     # resample_mask_to_source got the FULL uncropped atlas-space CLASS MAP,
     # not region channels, before any region split.
@@ -1112,7 +1121,9 @@ def test_export_dicom_seg_write_dicom_seg_refusal_returns_none(
     )
     _patch_frame_helpers(monkeypatch)
 
-    def _refusing_write_dicom_seg(cfg, regions, source_datasets, out_path, mask_spacing_mm=None):
+    def _refusing_write_dicom_seg(
+        cfg, regions, source_datasets, out_path, mask_spacing_mm=None, **facts
+    ):
         raise ValueError("write_dicom_seg: refusing to write -- geometry mismatch")
 
     monkeypatch.setattr(
@@ -1128,7 +1139,9 @@ def test_export_dicom_seg_write_dicom_seg_refusal_returns_none(
         cfg=None,
     )
 
-    assert result is None
+    assert result.path is None
+    # The resampled mask is all zeros here, so the reason names that.
+    assert result.reason == "No tumour was outlined, so there is nothing to export."
     assert not (fixture["job_dir"] / "dicom_seg" / f"{fixture['job'].case_id}.dcm").exists()
 
 
@@ -1195,7 +1208,9 @@ def test_export_dicom_seg_no_series_assigned_to_center_role_returns_none(
         cfg=None,
     )
 
-    assert result is None
+    assert result.path is None
+    assert result.reason == "No series could be identified to attach the segmentation to."
+    assert result.native_volumes_mm3 == {"WT": 0.0, "TC": 0.0, "ET": 0.0}
 
 
 def test_export_dicom_seg_no_matching_raw_dicom_files_returns_none(
@@ -1229,7 +1244,8 @@ def test_export_dicom_seg_no_matching_raw_dicom_files_returns_none(
         cfg=None,
     )
 
-    assert result is None
+    assert result.path is None
+    assert result.reason == "The original DICOM files of that series were not found."
 
 
 # --- DICOM-SEG export (E6) wiring: run_clinical_job integration --------------
@@ -1335,7 +1351,9 @@ def test_run_clinical_job_dicom_seg_refusal_still_reaches_done_with_no_cached_dc
     job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
     _wire_dicom_seg_chain(monkeypatch, tmp_path)
 
-    def _refusing_write_dicom_seg(cfg, regions, source_datasets, out_path, mask_spacing_mm=None):
+    def _refusing_write_dicom_seg(
+        cfg, regions, source_datasets, out_path, mask_spacing_mm=None, **facts
+    ):
         raise ValueError("refused: geometry mismatch")
 
     monkeypatch.setattr(
@@ -1383,7 +1401,9 @@ def test_run_clinical_job_dicom_seg_success_caches_dcm_at_expected_path(
     job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
     _wire_dicom_seg_chain(monkeypatch, tmp_path)
 
-    def _fake_write_dicom_seg(cfg, regions, source_datasets, out_path, mask_spacing_mm=None):
+    def _fake_write_dicom_seg(
+        cfg, regions, source_datasets, out_path, mask_spacing_mm=None, **facts
+    ):
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
         Path(out_path).write_bytes(b"fake dicom bytes")
         return Path(out_path)
@@ -1410,7 +1430,9 @@ def _fake_dicom_seg_cfg(
     return SimpleNamespace(
         clinical=SimpleNamespace(
             dicom_seg=SimpleNamespace(
-                segmentation_type=segmentation_type, series_description=series_description
+                segmentation_type=segmentation_type,
+                series_description=series_description,
+                series_description_after_caution="short",
             )
         )
     )
@@ -1517,6 +1539,10 @@ def test_run_clinical_job_over_length_series_description_logged_at_error_not_war
 # --- Structured report (Phase 4) wiring: _generate_report -------------------
 
 
+# The three volumes every report reads from the burden table.
+_NO_VOLUMES = {"vol_WT_mm3": 0.0, "vol_TC_mm3": 0.0, "vol_ET_mm3": 0.0}
+
+
 class _FakeAtlas:
     """A minimal `Atlas`-shaped stand-in: only the attributes `_generate_report`
     and the REAL (unmocked) `atlas_for_case`/`region_mask` actually touch."""
@@ -1555,6 +1581,7 @@ def _build_generate_report_fixture(
     """
     settings = _settings(tmp_path)
     job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    job.gatekeeper_decision = {"decision": "proceed", "verdicts": []}
     job_dir = clinical_jobs.jobs.job_root(settings) / job.job_id
 
     job_prep_dir = job_dir / "prep"
@@ -1702,7 +1729,7 @@ def test_generate_report_calls_underlying_functions_with_expected_arguments(
     )
 
     burden_calls: list[dict] = []
-    fake_burden = {"vol_WT_mm3": 42.0}
+    fake_burden = {"vol_WT_mm3": 42.0, "vol_TC_mm3": 7.0, "vol_ET_mm3": 1.0}
 
     def _fake_burden_profile(classes_, geom, *, min_volume_mm3, connectivity):
         burden_calls.append(
@@ -1892,7 +1919,7 @@ def test_generate_report_calls_underlying_functions_with_expected_arguments(
     }
     assert provenance.segmentation_source == "prediction"
     assert job.job_id in provenance.segmentation_dir
-    assert provenance.code_revision is None
+    assert provenance.code_revision == clinical_jobs._code_state()[0]
 
     # T5.4: _generate_report always passes the EMPTY molecular block (every
     # marker "Not entered", IDH's ai_estimate the fixed unavailability
@@ -1941,7 +1968,9 @@ def test_generate_report_involvement_disabled_skips_involvement_and_passes_none(
         ),
     )
     monkeypatch.setattr("neurovision.anatomy.localize.summarize_case", lambda *a, **kw: {})
-    monkeypatch.setattr("neurovision.anatomy.burden.burden_profile", lambda *a, **kw: {})
+    monkeypatch.setattr(
+        "neurovision.anatomy.burden.burden_profile", lambda *a, **kw: dict(_NO_VOLUMES)
+    )
     # _FakeAtlas has no `structure_mask` (it is not a real Atlas) -- Bug 1's
     # fix calls eloquent_union_mask unconditionally, so it must be mocked
     # here too, same as every other _generate_report test using _FakeAtlas.
@@ -2050,7 +2079,9 @@ def test_generate_report_near_eloquent_gets_real_distance_not_null(
         # case does not overlap.
         lambda table, knowledge: {"distance_to_eloquent_mm": float("nan")},
     )
-    monkeypatch.setattr("neurovision.anatomy.burden.burden_profile", lambda *a, **kw: {})
+    monkeypatch.setattr(
+        "neurovision.anatomy.burden.burden_profile", lambda *a, **kw: dict(_NO_VOLUMES)
+    )
 
     build_report_calls: list[dict] = []
 
@@ -2147,7 +2178,9 @@ def test_generate_report_near_eloquent_distance_survives_non_trivial_bbox_crop(
         "neurovision.anatomy.localize.summarize_case",
         lambda table, knowledge: {"distance_to_eloquent_mm": float("nan")},
     )
-    monkeypatch.setattr("neurovision.anatomy.burden.burden_profile", lambda *a, **kw: {})
+    monkeypatch.setattr(
+        "neurovision.anatomy.burden.burden_profile", lambda *a, **kw: dict(_NO_VOLUMES)
+    )
 
     build_report_calls: list[dict] = []
 
@@ -2194,7 +2227,9 @@ def test_generate_report_min_frac_drops_low_overlap_row_from_report(
         "neurovision.anatomy.localize.distance_to_eloquent",
         lambda mask, eloquent_mask, *, spacing: float("nan"),
     )
-    monkeypatch.setattr("neurovision.anatomy.burden.burden_profile", lambda *a, **kw: {})
+    monkeypatch.setattr(
+        "neurovision.anatomy.burden.burden_profile", lambda *a, **kw: dict(_NO_VOLUMES)
+    )
 
     # "Structure_A" is well above min_frac on both fractions (survives).
     # "Structure_B" is below min_frac on BOTH fractions (must be dropped) --
@@ -2267,12 +2302,12 @@ def test_run_clinical_job_calls_generate_report_and_reaches_done(
     _wire_dicom_seg_chain(monkeypatch, tmp_path)
     monkeypatch.setattr(
         "neurovision.reporting.dicom_seg.write_dicom_seg",
-        lambda cfg, regions, source_datasets, out_path, mask_spacing_mm=None: None,
+        lambda cfg, regions, source_datasets, out_path, **kwargs: None,
     )
 
     calls: list[dict] = []
 
-    def _fake_generate_report(job_, clinical_settings, job_dir, cfg):
+    def _fake_generate_report(job_, clinical_settings, job_dir, cfg, seg_export):
         calls.append({"job": job_, "clinical_settings": clinical_settings, "job_dir": job_dir})
         out_dir = job_dir / "report"
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -2301,10 +2336,10 @@ def test_run_clinical_job_report_generation_failure_isolated_still_reaches_done(
     _wire_dicom_seg_chain(monkeypatch, tmp_path)
     monkeypatch.setattr(
         "neurovision.reporting.dicom_seg.write_dicom_seg",
-        lambda cfg, regions, source_datasets, out_path, mask_spacing_mm=None: None,
+        lambda cfg, regions, source_datasets, out_path, **kwargs: None,
     )
 
-    def _raising_generate_report(job_, clinical_settings, job_dir, cfg):
+    def _raising_generate_report(job_, clinical_settings, job_dir, cfg, seg_export):
         raise RuntimeError("sentinel: report generation blew up")
 
     monkeypatch.setattr(clinical_jobs, "_generate_report", _raising_generate_report)
@@ -3042,3 +3077,300 @@ def test_copy_never_writes_past_the_declared_size() -> None:
     with pytest.raises(ValueError, match="could not be unpacked"):
         clinical_jobs._copy_at_most(io.BytesIO(b"12345"), target, 4)
     assert target.getvalue() == b""
+
+
+# --- the report's "clinical" block, and the facts written into the SEG --------
+
+
+def _write_report_with_fake_anatomy(
+    fixture: dict, monkeypatch: pytest.MonkeyPatch, cfg: object, **kwargs: object
+) -> dict:
+    """Runs the real `_generate_report` with the atlas work faked; returns the report."""
+    shape = fixture["shape"]
+    cfg.analysis.localize.involvement.enabled = False
+    _patch_anatomy_loaders(monkeypatch, atlas=_FakeAtlas(shape), knowledge=_FakeKnowledge())
+    table = pd.DataFrame(
+        {
+            "region": ["WT"],
+            "structure": ["Structure_A"],
+            "frac_of_structure": [1.0],
+            "frac_of_tumour": [1.0],
+        }
+    )
+    for name, fake in {
+        "localize.localize_case": lambda *a, **kw: table,
+        "localize.summarize_case": lambda *a, **kw: {},
+        "localize.eloquent_union_mask": lambda *a: np.zeros(shape, dtype=bool),
+        "localize.distance_to_eloquent": lambda *a, **kw: float("nan"),
+    }.items():
+        monkeypatch.setattr(f"neurovision.anatomy.{name}", fake)
+    path = clinical_jobs._generate_report(
+        fixture["job"], fixture["clinical_settings"], fixture["job_dir"], cfg, **kwargs
+    )
+    return json.loads(path.read_text())
+
+
+def _series_header(uid: str, description: str, n_instances: int) -> SimpleNamespace:
+    return SimpleNamespace(series_uid=uid, series_description=description, n_instances=n_instances)
+
+
+def test_report_clinical_block_carries_study_verdict_and_software(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    fixture = _build_generate_report_fixture(tmp_path)
+    job = fixture["job"]
+    job.patient_id = "SYNTH-PID-42"
+    job.study_date = "2026-05-04"
+    job.entered_age_years = 61.0
+    job.ingest_result = {
+        "patient_age_years": None,
+        "assignments": {"1.2.t1": {"role": "t1"}, "1.2.loc": {"role": None}},
+    }
+    job.gatekeeper_decision = GateDecision(
+        decision=Decision.PROCEED_WITH_CAUTION, verdicts=()
+    ).to_dict()
+    monkeypatch.setattr(clinical_jobs, "_code_state", lambda: ("a" * 40, True))
+    monkeypatch.setattr(
+        clinical_jobs,
+        "read_series_headers",
+        lambda path: [_series_header("1.2.t1", "AX T1", 24)],
+    )
+    export = clinical_jobs.SegExport(None, "why not", {"WT": 2.0, "TC": 1.0, "ET": 0.0})
+
+    with caplog.at_level(logging.DEBUG):
+        report = _write_report_with_fake_anatomy(
+            fixture, monkeypatch, clinical_jobs._compose_clinical_cfg(), seg_export=export
+        )
+
+    block = report["clinical"]
+    assert list(report).index("clinical") == list(report).index("not_claimed") + 1
+    assert block["study"]["patient_id"] == "SYNTH-PID-42"
+    assert (block["study"]["age_years"], block["study"]["age_source"]) == (61.0, "entered")
+    assert block["study"]["series"] == [{"role": "t1", "description": "AX T1", "n_images": 24}]
+    assert block["gate"]["decision"] == "proceed_with_caution"
+    assert block["segmentation_object"] == {
+        "status": "not_written",
+        "reason": "why not",
+        "native_volumes_mm3": {"WT": 2.0, "TC": 1.0, "ET": 0.0},
+    }
+    assert block["software"]["code_revision"] == "a" * 40
+    assert block["software"]["code_modified"] is True
+    assert block["software"]["window_overlap"] == 0.5
+    assert block["software"]["registration_seed"] == 42
+    assert block["software"]["checkpoint_sha256"] is None  # no checkpoint file here
+    assert report["provenance"]["code_revision"] == "a" * 40
+    # One ET voxel of 1 mm3: the printed volumes are the burden table's own.
+    assert block["volumes"]["regions"]["ET"]["mm3"] == report["burden"]["volumes"]["vol_ET_mm3"]
+    assert block["volumes"]["no_range_reason"].startswith("The volume range is switched off")
+    assert "SYNTH-PID-42" not in caplog.text
+
+
+def test_report_series_survive_unreadable_headers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture = _build_generate_report_fixture(tmp_path)
+    fixture["job"].ingest_result = {"assignments": {"1.2.f": {"role": "flair"}}}
+
+    def _boom(path):
+        raise OSError("a file name that could name the patient")
+
+    monkeypatch.setattr(clinical_jobs, "read_series_headers", _boom)
+    series = clinical_jobs._report_series(fixture["job"], tmp_path)
+    assert series == [{"role": "flair", "description": None, "n_images": None}]
+
+
+def _enable_ranges(fixture: dict, tmp_path: Path, model: str = "neurovision") -> object:
+    """Config with the range switched on, a small fits file, saved logits and matching weights."""
+    job = fixture["job"]
+    checkpoint = tmp_path / "weights.pt"
+    checkpoint.write_bytes(b"weights")
+    fixture["clinical_settings"] = replace(
+        fixture["clinical_settings"], checkpoint=checkpoint, demo_overlap=0.5
+    )
+    job.prior_treatment = "none"
+    job.entered_age_years = 50.0
+    band = {"F3": {"q": 0.0, "level": 0.9, "n": 3}}
+    fits = {
+        "model": model,
+        "method_chosen": "band",
+        "thresholds": {"small_mask": 0.9, "large_mask": 0.1},
+        "sources": {"a": {"n": 1}, "b": {"n": 2}},
+        "fits": {region: {"0.90": {"band": band}} for region in ("WT", "TC", "ET")},
+    }
+    fits_path = tmp_path / "fits.json"
+    fits_path.write_text(json.dumps(fits))
+    # sigmoid(5) passes both thresholds, sigmoid(0) only the low one: 1 and 3 voxels.
+    logits = np.full((3, *fixture["shape"]), -20.0, dtype=np.float16)
+    logits[:, 0, 0, 0] = 5.0
+    logits[:, 0, 0, 1:3] = 0.0
+    path = inference.cached_logits_path(fixture["clinical_settings"], job.case_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.save(path, logits)
+
+    cfg = clinical_jobs._compose_clinical_cfg()
+    cfg.clinical.volume_interval.enabled = True
+    cfg.clinical.volume_interval.fits = str(fits_path)
+    cfg.clinical.volume_interval.fitted_checkpoint_sha256 = hashlib.sha256(b"weights").hexdigest()
+    return cfg
+
+
+def test_report_volume_range_from_saved_logits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture = _build_generate_report_fixture(tmp_path)
+    cfg = _enable_ranges(fixture, tmp_path)
+    report = _write_report_with_fake_anatomy(fixture, monkeypatch, cfg)
+
+    volumes = report["clinical"]["volumes"]
+    assert volumes["no_range_reason"] is None
+    # q = 0: the raw range is 1 to 3 mm3, and the reported ET volume is 1 mm3.
+    assert volumes["regions"]["ET"]["range_mm3"] == pytest.approx([1.0, 3.0])
+    assert volumes["range"]["n_patients"] == 3
+    assert volumes["range"]["sources"] == ["a", "b"]
+
+
+@pytest.mark.parametrize("broken", ["missing_file", "other_model"])
+def test_report_without_a_range_when_it_cannot_be_computed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    broken: str,
+) -> None:
+    fixture = _build_generate_report_fixture(tmp_path)
+    cfg = _enable_ranges(
+        fixture, tmp_path, model="baseline_unet3d" if broken == "other_model" else "neurovision"
+    )
+    if broken == "missing_file":
+        cfg.clinical.volume_interval.fits = str(tmp_path / "nowhere.json")
+
+    report = _write_report_with_fake_anatomy(fixture, monkeypatch, cfg)
+
+    volumes = report["clinical"]["volumes"]
+    assert volumes["no_range_reason"] == (
+        "The volume range could not be computed; see the server log."
+    )
+    assert volumes["range"] is None
+    assert any("the volume range failed" in r.message for r in caplog.records)
+
+
+@pytest.mark.parametrize("changed", ["overlap", "weights"])
+def test_report_prints_no_range_for_another_setup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changed: str
+) -> None:
+    fixture = _build_generate_report_fixture(tmp_path)
+    cfg = _enable_ranges(fixture, tmp_path)
+    if changed == "overlap":
+        fixture["clinical_settings"] = replace(fixture["clinical_settings"], demo_overlap=0.25)
+    else:
+        (tmp_path / "weights.pt").write_bytes(b"retrained")
+
+    volumes = _write_report_with_fake_anatomy(fixture, monkeypatch, cfg)["clinical"]["volumes"]
+    assert volumes["range"] is None
+    assert volumes["no_range_reason"] == (
+        "The volume range was set for another version or setting of the model."
+    )
+
+
+def test_configured_weights_are_the_committed_ones() -> None:
+    manifest = clinical_jobs.REPO_ROOT / "docs/data_manifests/checkpoints.sha256"
+    rows = dict(reversed(line.split(None, 1)) for line in manifest.read_text().splitlines())
+    block = clinical_jobs._compose_clinical_cfg().clinical.volume_interval
+    assert block.fitted_checkpoint_sha256 == rows["outputs/neurovision/checkpoints/best.pt"]
+    assert block.fitted_overlap == clinical_jobs._DEFAULT_CLINICAL_OVERLAP
+
+
+def test_report_is_not_written_without_a_verdict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture = _build_generate_report_fixture(tmp_path)
+    fixture["job"].gatekeeper_decision = None
+    with pytest.raises(ValueError, match="no gate decision"):
+        _write_report_with_fake_anatomy(fixture, monkeypatch, clinical_jobs._compose_clinical_cfg())
+
+
+def test_run_clinical_job_passes_a_failed_export_on_to_the_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    _wire_dicom_seg_chain(monkeypatch, tmp_path)
+
+    def _raising_export(*args):
+        raise RuntimeError("sentinel")
+
+    seen: list[object] = []
+    monkeypatch.setattr(clinical_jobs, "_export_dicom_seg", _raising_export)
+    monkeypatch.setattr(clinical_jobs, "_generate_report", lambda *args: seen.append(args[-1]))
+
+    assert clinical_jobs.run_clinical_job(settings, job.job_id).state == "done"
+    assert seen == [
+        clinical_jobs.SegExport(None, "The export failed unexpectedly; see the server log.", None)
+    ]
+
+
+def test_export_dicom_seg_hands_over_verdict_revision_and_native_volumes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture = _build_export_dicom_seg_fixture(tmp_path)
+    fixture["job"].gatekeeper_decision = {"decision": "proceed_with_caution", "verdicts": []}
+    monkeypatch.setattr(clinical_jobs, "_code_state", lambda: ("0123456789abcdef" * 2, True))
+
+    native = np.zeros(fixture["shape"], dtype=np.uint8)
+    native[0, 0, 0], native[0, 0, 1], native[0, 0, 2] = 1, 2, 3
+
+    def _fake_resample(
+        mask, atlas_affine, transformations_dir, target_role, target_native_path, out_dir
+    ):
+        Path(out_dir).mkdir(parents=True, exist_ok=True)
+        out_path = Path(out_dir) / "resampled.nii.gz"
+        nib.save(nib.Nifti1Image(native, np.diag([0.5, 2.0, 3.0, 1.0])), str(out_path))
+        return out_path
+
+    written: dict = {}
+    monkeypatch.setattr(
+        "neurovision.data.clinical_resample.resample_mask_to_source", _fake_resample
+    )
+    monkeypatch.setattr(
+        clinical_jobs, "_collect_source_datasets", lambda raw_dicom_dir, series_uid: ["a"]
+    )
+    monkeypatch.setattr(
+        "neurovision.reporting.dicom_seg.write_dicom_seg",
+        lambda cfg, regions, datasets, out_path, **kwargs: written.update(kwargs),
+    )
+    _patch_frame_helpers(monkeypatch)
+
+    result = clinical_jobs._export_dicom_seg(
+        fixture["job"],
+        fixture["preprocess_result"],
+        fixture["ingest_result"],
+        fixture["clinical_settings"],
+        fixture["job_dir"],
+        cfg=None,
+    )
+
+    assert written["verdict"] == "proceed_with_caution"
+    assert written["software_version"] == "0123456789ab-modified"
+    # 3 mm3 voxels: WT holds all three classes, TC classes 1 and 3, ET class 3.
+    assert result.native_volumes_mm3 == pytest.approx({"WT": 9.0, "TC": 6.0, "ET": 3.0})
+
+
+def test_validate_dicom_seg_cfg_rejects_over_length_caution_description() -> None:
+    cfg = _fake_dicom_seg_cfg()
+    cfg.clinical.dicom_seg.series_description_after_caution = "x" * 55  # 65 with the prefix
+    with pytest.raises(ValueError, match="65"):
+        clinical_jobs._validate_dicom_seg_cfg(cfg)
+
+
+def test_rehydrate_deletes_leftover_uploads_only(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    root = clinical_jobs.jobs.job_root(settings)
+    leftover = root / "upload-abc123.zip.part"
+    kept = [root / "study.zip", root / "upload-abc.zip", root / "job1" / "upload-x.zip.part"]
+    for path in (leftover, *kept):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x")
+
+    clinical_jobs.rehydrate_clinical_jobs(settings)
+
+    assert not leftover.exists()
+    assert all(path.exists() for path in kept)

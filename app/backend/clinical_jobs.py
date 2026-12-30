@@ -144,6 +144,7 @@ time -- neither may ever crash a running job or a server startup.
 
 from __future__ import annotations
 
+import functools
 import io
 import json
 import logging
@@ -170,7 +171,12 @@ from scipy.special import expit
 from neurovision.analysis.qc_inference import CaseArrays, entropy_from_logits, pack_sample
 from neurovision.data.brats import BratsCase
 from neurovision.data.clinical_preprocess import PreprocessResult, preprocess_clinical_study
-from neurovision.data.dicom_ingest import ROLES, IngestResult, ingest_study
+from neurovision.data.dicom_ingest import (
+    ROLES,
+    IngestResult,
+    ingest_study,
+    read_series_headers,
+)
 from neurovision.data.preprocessing import preprocess_case
 from neurovision.data.transforms import REGION_NAMES
 from neurovision.inference.gatekeeper import (
@@ -186,8 +192,21 @@ from neurovision.inference.input_qc import InputQCReport, Severity, load_volume_
 from neurovision.inference.postprocess import postprocess_logits, uncrop_to_original
 from neurovision.models.qc import build_segqc
 from neurovision.models.qc import predicted_dice as qc_predicted_dice
+from neurovision.reporting.clinical_block import (
+    REPORT_REGIONS,
+    VolumeIntervals,
+    build_clinical_block,
+    gate_part,
+    no_range_reason,
+    segmentation_object_part,
+    software_part,
+    study_part,
+    volume_intervals,
+    volumes_part,
+)
 from neurovision.training.checkpoint import load_checkpoint
 from neurovision.utils.device import get_device
+from neurovision.utils.provenance import file_sha256, git_revision, library_versions
 
 from . import inference, jobs, volumes
 from .config import REPO_ROOT, Settings, _path_env
@@ -230,6 +249,29 @@ MAX_STUDY_UNCOMPRESSED_BYTES = 8 * 1024**3
 MAX_STUDY_ZIP_FILES = 50_000
 
 _COPY_CHUNK_BYTES = 1024 * 1024
+
+# The temporary files `api._save_upload` writes into the job root. It removes
+# them itself; one survives only if the process died during an upload.
+_LEFTOVER_UPLOAD_GLOB = "upload-*.zip.part"
+
+# Distributions whose version can change a live result, as pip names them.
+_REPORTED_LIBRARIES = (
+    "torch",
+    "monai",
+    "numpy",
+    "scipy",
+    "nibabel",
+    "antspyx",
+    "brainles-preprocessing",
+    "brainles-hd-bet",  # the copy that runs; the "HD-BET" package is not used
+    "dcm2niix",
+    "pydicom",
+    "highdicom",
+)
+
+_EXPORT_FAILED_REASON = "The export failed unexpectedly; see the server log."
+_RANGE_FAILED_REASON = "The volume range could not be computed; see the server log."
+_RANGE_OTHER_SETUP_REASON = "The volume range was set for another version or setting of the model."
 
 # What `zipfile` raises for an archive that is damaged, lies about its sizes,
 # is encrypted, uses an unsupported compression, or names a file and a folder
@@ -334,6 +376,19 @@ _QUEUE: queue.Queue[tuple[Settings, str]] = queue.Queue()
 _WAITING: list[str] = []
 _ACTIVE_JOB_ID: str | None = None
 _WORKER: threading.Thread | None = None
+
+
+@functools.lru_cache(maxsize=1)
+def _code_state() -> tuple[str | None, bool | None]:
+    """The git revision of the running code, read once per process.
+
+    First called at server start (`rehydrate_clinical_jobs`), so a commit made
+    while the server runs is not reported for code that was loaded before it.
+
+    Returns:
+        `neurovision.utils.provenance.git_revision(REPO_ROOT)`.
+    """
+    return git_revision(REPO_ROOT)
 
 
 def _conformal_fit_path() -> Path:
@@ -645,6 +700,26 @@ def _update_clinical_job(settings: Settings, job: ClinicalJob, **fields: object)
     _persist_clinical_job(settings, job.job_id, snapshot)
 
 
+def _remove_leftover_uploads(root: Path) -> None:
+    """Deletes half-received uploads left directly in `root` by a crashed process.
+
+    Each one holds a patient's whole study, so it must not stay. The file names
+    are random, so they are safe to log.
+
+    Args:
+        root: The job root.
+    """
+    for path in root.glob(_LEFTOVER_UPLOAD_GLOB):
+        if not path.is_file():
+            continue
+        try:
+            path.unlink()
+        except OSError:
+            logger.warning("Could not delete the leftover upload %s", path.name, exc_info=True)
+        else:
+            logger.info("Deleted the leftover upload %s", path.name)
+
+
 def rehydrate_clinical_jobs(settings: Settings) -> int:
     """Repopulates `_CLINICAL_JOBS` from `job.json` files left by a prior process.
 
@@ -661,6 +736,8 @@ def rehydrate_clinical_jobs(settings: Settings) -> int:
     state is written back to `job.json` so a second rehydration (or a human
     reading the file) sees the same answer.
 
+    Half-received `upload-*.zip.part` files in the job root are deleted first.
+
     A `job.json` that fails to parse, or whose `state` is not one of
     `JobState`'s literal values, is logged at WARNING and skipped -- a
     corrupt file from an old, incompatible version of this module must
@@ -674,6 +751,8 @@ def rehydrate_clinical_jobs(settings: Settings) -> int:
         The number of jobs newly loaded into `_CLINICAL_JOBS` (0 if none,
         or if every job on disk was already in memory).
     """
+    _code_state()  # read the revision now, while it still matches the loaded code
+    _remove_leftover_uploads(jobs.job_root(settings))
     valid_states = get_args(JobState)
     loaded = 0
     for job_dir in sorted(jobs.job_root(settings).iterdir()):
@@ -1413,6 +1492,51 @@ def _collect_source_datasets(raw_dicom_dir: Path, series_uid: str) -> list[Any]:
     return datasets
 
 
+@dataclass(frozen=True)
+class SegExport:
+    """What became of one job's DICOM segmentation.
+
+    Attributes:
+        path: The written `.dcm` file, or `None`.
+        reason: Why there is none, in words for the report, or `None`. It holds
+            no file path or job detail.
+        native_volumes_mm3: WT/TC/ET volumes of the mask in the scanner's own
+            geometry, or `None` if the mask was never resampled there.
+    """
+
+    path: Path | None
+    reason: str | None
+    native_volumes_mm3: dict[str, float] | None
+
+
+def _native_volumes_mm3(native_class_map: np.ndarray, affine: np.ndarray) -> dict[str, float]:
+    """Nested region volumes of a class map on the scanner's own voxel grid.
+
+    Args:
+        native_class_map: Class map with values in `{0, 1, 2, 3}`.
+        affine: Its `(4, 4)` voxel-to-mm affine.
+
+    Returns:
+        `{"WT", "TC", "ET"}` -> mm3.
+    """
+    from neurovision.anatomy.burden import region_mask
+
+    # The determinant also gives the right voxel volume for a tilted acquisition.
+    voxel_mm3 = float(abs(np.linalg.det(np.asarray(affine, dtype=np.float64)[:3, :3])))
+    return {
+        region: int(np.count_nonzero(region_mask(native_class_map, region))) * voxel_mm3
+        for region in REPORT_REGIONS
+    }
+
+
+def _software_version_text() -> str | None:
+    """The revision as written into the DICOM object, or `None` if unknown."""
+    revision, modified = _code_state()
+    if revision is None:
+        return None
+    return revision[:12] + ("-modified" if modified else "")
+
+
 def _validate_dicom_seg_cfg(cfg: Any) -> None:
     """Validates the STATIC, config-derived parts of `cfg.clinical.dicom_seg`.
 
@@ -1466,7 +1590,14 @@ def _validate_dicom_seg_cfg(cfg: Any) -> None:
             "a routine per-case geometry refusal."
         )
 
-    series_description = str(dicom_seg_cfg.series_description)
+    from neurovision.reporting.dicom_seg import series_description_for
+
+    # Both forms, so a too-long caution form does not wait for the first
+    # cautioned patient to be noticed.
+    series_description = max(
+        (series_description_for(dicom_seg_cfg, v) for v in ("proceed", "proceed_with_caution")),
+        key=len,
+    )
     if len(series_description) > 64:
         raise ValueError(
             "_validate_dicom_seg_cfg: cfg.clinical.dicom_seg.series_description is "
@@ -1484,7 +1615,7 @@ def _export_dicom_seg(
     clinical_settings: Settings,
     job_dir: Path,
     cfg: Any,
-) -> Path | None:
+) -> SegExport:
     """Exports E6's DICOM-SEG object for one finished clinical job, or gives up cleanly.
 
     The chain, in the order actually executed: (1) uncrop the cropped
@@ -1527,12 +1658,13 @@ def _export_dicom_seg(
     requirement for the clinical decision the job has already made by the time
     this runs (see `run_clinical_job`'s own Grad-CAM block, computed just
     before this one, for the same philosophy). Four "cannot export, but
-    nothing is wrong" cases are absorbed HERE, returning `None` rather than
-    raising: no series was assigned the center role at all; no raw DICOM files
-    under `raw_dicom/` actually match that series_uid; `mask_to_dicom_frames`'s
-    own named refusal (`ValueError` -- the resampled mask and the source
-    series turned out not to be on the same physical grid); and
-    `write_dicom_seg`'s own named refusal (`ValueError` -- e.g. a residual
+    nothing is wrong" cases are absorbed HERE, returning a `SegExport` with a
+    reason and no path rather than raising: no series was assigned the center
+    role at all; no raw DICOM files under `raw_dicom/` actually match that
+    series_uid; `mask_to_dicom_frames`'s own named refusal (`ValueError` -- the
+    resampled mask and the source series turned out not to be on the same
+    physical grid); and `write_dicom_seg`'s own named refusal (`ValueError` --
+    e.g. a residual
     geometry mismatch after a correct resample, which should be rare and
     worth logging distinctly from a bug, but is handled identically). Any
     OTHER exception in this chain (a missing E2 transformations directory, a
@@ -1564,10 +1696,13 @@ def _export_dicom_seg(
         cfg: The composed config, passed straight through to `write_dicom_seg`
             (reads `cfg.clinical.dicom_seg`).
 
+    The object carries the gate's verdict (`job.gatekeeper_decision`) and the
+    code revision.
+
     Returns:
-        Path to the written `.dcm` file, or `None` if no SEG object could be
-        produced for one of the reasons named above (logged at the point it
-        happened).
+        A `SegExport`: the written file, or the reason there is none (also
+        logged at the point it happened), with the volumes on the scanner's
+        grid whenever the resample succeeded.
     """
     from neurovision.data.clinical_resample import resample_mask_to_source
     from neurovision.reporting.dicom_frames import mask_to_dicom_frames, sort_datasets_along_normal
@@ -1598,6 +1733,7 @@ def _export_dicom_seg(
     resampled_img = nib.load(str(resampled_path))
     native_class_map = np.asarray(resampled_img.dataobj).astype(np.uint8)  # (x, y, z), NIfTI axes
     native_affine = resampled_img.affine
+    native_volumes = _native_volumes_mm3(native_class_map, native_affine)
 
     # --- 3. Find the center-role series' own raw DICOM headers and sort them
     # into physical slice order -- needed BEFORE sampling (step 4), since
@@ -1610,7 +1746,11 @@ def _export_dicom_seg(
             center_role,
             job.job_id,
         )
-        return None
+        return SegExport(
+            None,
+            "No series could be identified to attach the segmentation to.",
+            native_volumes,
+        )
 
     raw_dicom_dir = job_dir / "raw_dicom"
     source_datasets = _collect_source_datasets(raw_dicom_dir, series_uid)
@@ -1622,7 +1762,9 @@ def _export_dicom_seg(
             series_uid,
             job.job_id,
         )
-        return None
+        return SegExport(
+            None, "The original DICOM files of that series were not found.", native_volumes
+        )
 
     sorted_datasets = sort_datasets_along_normal(source_datasets)
 
@@ -1640,7 +1782,9 @@ def _export_dicom_seg(
         logger.warning(
             "_export_dicom_seg: mask_to_dicom_frames refused for job %s: %s", job.job_id, exc
         )
-        return None
+        return SegExport(
+            None, "The mask and the scanner images are not on the same grid.", native_volumes
+        )
 
     # --- 5. NOW split the sampled, DICOM-frame-ordered class map into the
     # three nested region channels write_dicom_seg wants. --------------------
@@ -1651,15 +1795,231 @@ def _export_dicom_seg(
     out_path = job_dir / "dicom_seg" / f"{job.case_id}.dcm"
     mask_spacing_mm = read_source_geometry(sorted_datasets)[1]
     try:
-        write_dicom_seg(cfg, regions, sorted_datasets, out_path, mask_spacing_mm=mask_spacing_mm)
+        write_dicom_seg(
+            cfg,
+            regions,
+            sorted_datasets,
+            out_path,
+            mask_spacing_mm=mask_spacing_mm,
+            verdict=(job.gatekeeper_decision or {}).get("decision"),
+            software_version=_software_version_text(),
+        )
     except ValueError as exc:
         # write_dicom_seg's own refusal (a residual geometry mismatch, an
         # all-empty class map, ...) -- see its docstring's Raises section.
         logger.warning("_export_dicom_seg: write_dicom_seg refused for job %s: %s", job.job_id, exc)
-        return None
+        reason = (
+            "The segmentation object could not be written for this series."
+            if np.any(regions)
+            else "No tumour was outlined, so there is nothing to export."
+        )
+        return SegExport(None, reason, native_volumes)
 
     logger.info("_export_dicom_seg: wrote DICOM-SEG for job %s to %s", job.job_id, out_path)
-    return out_path
+    return SegExport(out_path, None, native_volumes)
+
+
+# ---------------------------------------------------------------------------
+# The report's "clinical" block: whose scan, the verdict, the ranges, the software.
+# ---------------------------------------------------------------------------
+
+
+def _report_series(job: ClinicalJob, raw_dicom_dir: Path) -> list[dict[str, Any]]:
+    """Description and image count of the series used for each role.
+
+    Args:
+        job: Its `ingest_result` says which series got which role.
+        raw_dicom_dir: The job's extracted study.
+
+    Returns:
+        One `{"role", "description", "n_images"}` per assigned role, in `ROLES`
+        order. The last two are `None` if the headers cannot be read.
+    """
+    assignments = (job.ingest_result or {}).get("assignments") or {}
+    uid_by_role: dict[str, str] = {}
+    for uid, assignment in assignments.items():
+        if assignment.get("role") in ROLES:
+            uid_by_role.setdefault(assignment["role"], uid)
+    if not uid_by_role:
+        return []
+
+    headers: dict[str, Any] = {}
+    try:
+        headers = {header.series_uid: header for header in read_series_headers(raw_dicom_dir)}
+    except Exception as exc:  # noqa: BLE001 - the report is still worth writing without them
+        # Only the type: the text can hold file names that name the patient.
+        logger.warning(
+            "Job %s: series headers could not be read for the report (%s).",
+            job.job_id,
+            type(exc).__name__,
+        )
+
+    series: list[dict[str, Any]] = []
+    for role in ROLES:
+        if role not in uid_by_role:
+            continue
+        header = headers.get(uid_by_role[role])
+        series.append(
+            {
+                "role": role,
+                "description": None if header is None else header.series_description,
+                "n_images": None if header is None else header.n_instances,
+            }
+        )
+    return series
+
+
+def _fits_match_this_setup(clinical_settings: Settings, vi_cfg: Any) -> bool:
+    """Whether the ranges were fitted with the weights and window overlap running here.
+
+    Args:
+        clinical_settings: This job's segmentation settings.
+        vi_cfg: `cfg.clinical.volume_interval`.
+    """
+    return math.isclose(
+        float(clinical_settings.demo_overlap), float(vi_cfg.fitted_overlap)
+    ) and file_sha256(clinical_settings.checkpoint) == str(vi_cfg.fitted_checkpoint_sha256)
+
+
+def _compute_volume_intervals(
+    job: ClinicalJob,
+    clinical_settings: Settings,
+    vi_cfg: Any,
+    reported_mm3: dict[str, float],
+    voxel_mm3: float,
+) -> VolumeIntervals:
+    """Reads the fits file and this job's saved logits and computes the ranges.
+
+    Args:
+        job: The job.
+        clinical_settings: Locates the cached logits; names the model.
+        vi_cfg: `cfg.clinical.volume_interval`.
+        reported_mm3: region -> reported volume.
+        voxel_mm3: Volume of one voxel of the research frame.
+
+    Returns:
+        The ranges and their description.
+
+    Raises:
+        OSError, KeyError, ValueError: If the fits file or the logits are
+            missing or malformed, or the fits belong to another model.
+    """
+    fits_path = Path(str(vi_cfg.fits))
+    if not fits_path.is_absolute():
+        fits_path = REPO_ROOT / fits_path
+    fits = json.loads(fits_path.read_text(encoding="utf-8"))
+    if fits["model"] != clinical_settings.experiment:
+        raise ValueError(
+            f"the ranges were fitted for model {fits['model']!r}, not "
+            f"{clinical_settings.experiment!r}"
+        )
+    logits = np.load(inference.cached_logits_path(clinical_settings, job.case_id))
+    return volume_intervals(
+        logits, reported_mm3, voxel_mm3, fits, float(vi_cfg.level), str(vi_cfg.fit)
+    )
+
+
+def _software_block(clinical_settings: Settings, cfg: Any) -> dict[str, object]:
+    """Which code, weights, settings and libraries produced this job."""
+    revision, modified = _code_state()
+    try:
+        checkpoint_sha256: str | None = file_sha256(clinical_settings.checkpoint)
+    except OSError:
+        logger.warning("The checkpoint could not be hashed for the report.", exc_info=True)
+        checkpoint_sha256 = None
+
+    preprocess = cfg.clinical.preprocess
+    if preprocess.brain_extraction:
+        tta = "on" if preprocess.hd_bet_tta else "off"
+        brain_extraction = f"HD-BET, mode {preprocess.hd_bet_mode}, test-time augmentation {tta}"
+    else:
+        brain_extraction = "off"
+    seed = preprocess.registration_seed
+
+    return software_part(
+        code_revision=revision,
+        code_modified=modified,
+        model=clinical_settings.experiment,
+        checkpoint_sha256=checkpoint_sha256,
+        window_overlap=float(clinical_settings.demo_overlap),
+        registration_seed=None if seed is None else int(seed),
+        brain_extraction=brain_extraction,
+        libraries=library_versions(_REPORTED_LIBRARIES),
+    )
+
+
+def _clinical_block(
+    job: ClinicalJob,
+    clinical_settings: Settings,
+    job_dir: Path,
+    cfg: Any,
+    burden: dict[str, Any],
+    voxel_mm3: float,
+    seg_export: SegExport | None,
+) -> dict[str, object]:
+    """Gathers this job's facts for the report's `clinical` block.
+
+    Args:
+        job: The job, with its ingest result and gate decision.
+        clinical_settings: This job's segmentation settings.
+        job_dir: The job's folder.
+        cfg: The composed config.
+        burden: `burden_profile` of the mask; the reported volumes come from it.
+        voxel_mm3: Volume of one voxel of that mask.
+        seg_export: What became of the DICOM segmentation, or `None` if the
+            export did not run.
+
+    Returns:
+        `clinical_block.build_clinical_block`'s output.
+
+    Raises:
+        ValueError: If the job has no gate decision.
+    """
+    gate = gate_part(job.gatekeeper_decision)
+    study = study_part(
+        patient_id=job.patient_id,
+        study_date=job.study_date,
+        study_uid=job.study_uid,
+        dicom_age_years=(job.ingest_result or {}).get("patient_age_years"),
+        entered_age_years=job.entered_age_years,
+        prior_treatment=job.prior_treatment,
+        series=_report_series(job, job_dir / "raw_dicom"),
+    )
+
+    # The same numbers as the burden table, so the two can never disagree.
+    reported = {region: float(burden[f"vol_{region}_mm3"]) for region in REPORT_REGIONS}
+    intervals: VolumeIntervals | None = None
+    try:
+        vi_cfg = cfg.clinical.volume_interval
+        reason = no_range_reason(
+            bool(vi_cfg.enabled),
+            job.prior_treatment,
+            study["age_years"],
+            float(cfg.clinical.gatekeeper.intended_use.min_age_years),
+        )
+        if reason is None and not _fits_match_this_setup(clinical_settings, vi_cfg):
+            reason = _RANGE_OTHER_SETUP_REASON
+        if reason is None:
+            intervals = _compute_volume_intervals(
+                job, clinical_settings, vi_cfg, reported, voxel_mm3
+            )
+    except Exception:  # noqa: BLE001 - a report without a range is better than no report
+        logger.error("Job %s: the volume range failed.", job.job_id, exc_info=True)
+        intervals, reason = None, _RANGE_FAILED_REASON
+
+    if seg_export is None:
+        seg_export = SegExport(None, "The export did not run.", None)
+    return build_clinical_block(
+        study=study,
+        gate=gate,
+        volumes=volumes_part(reported, intervals, reason),
+        segmentation_object=segmentation_object_part(
+            "not_written" if seg_export.path is None else "written",
+            seg_export.reason,
+            seg_export.native_volumes_mm3,
+        ),
+        software=_software_block(clinical_settings, cfg),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1672,6 +2032,7 @@ def _generate_report(
     clinical_settings: Settings,
     job_dir: Path,
     cfg: Any,
+    seg_export: SegExport | None = None,
 ) -> Path | None:
     """Builds and caches one clinical job's structured anatomical report (Phase 4).
 
@@ -1761,13 +2122,15 @@ def _generate_report(
             Reads `cfg.anatomy`, `cfg.analysis.localize`,
             `cfg.analysis.burden`, and `cfg.analysis.report`.
 
+    The report's `clinical` block (see `_clinical_block`) needs the job's gate
+    decision, so a job without one gets no report.
+
     Returns:
         Path to the written `<case_id>.json`. This function never actually
-        returns `None` itself -- the `| None` in the signature matches the
-        same "supplementary, may not exist" contract `_export_dicom_seg`'s
-        return type states; here it is `run_clinical_job`'s wrapping
-        try/except that turns a raised exception into "no report for this
-        job", not an internal `None` return.
+        returns `None` itself: the `| None` in the signature says the report is
+        supplementary and may not exist, and it is `run_clinical_job`'s
+        wrapping try/except that turns a raised exception into "no report for
+        this job".
 
     Raises:
         FileNotFoundError: If this job's `meta.json`, its cached prediction,
@@ -1974,11 +2337,7 @@ def _generate_report(
         # "which model" section) -- the job id is this artifact's own
         # sufficient provenance back to exactly which run produced it.
         segmentation_dir=f"live clinical pipeline, job {job.job_id}",
-        # No cheap, correct way to attach a git SHA to a live server request
-        # the way scripts/report.py::git_revision does ONCE per batch run --
-        # left unset (Provenance.code_revision is optional) rather than
-        # guessed.
-        code_revision=None,
+        code_revision=_code_state()[0],
         generated_utc=datetime.now(UTC).isoformat(),
     )
 
@@ -1999,6 +2358,15 @@ def _generate_report(
         involvement_caveats=involvement_caveats,
         geometry=geometry,
         molecular=molecular_block,
+        clinical=_clinical_block(
+            job,
+            clinical_settings,
+            job_dir,
+            cfg,
+            burden,
+            float(np.prod(spacing)),
+            seg_export,
+        ),
     )
 
     out_dir = job_dir / "report"
@@ -2471,12 +2839,13 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
         # `_export_dicom_seg` logs for a genuine per-case refusal), not
         # FATAL -- this remains a supplementary artifact.
         _update_clinical_job(settings, job, stage="exporting_dicom_seg", progress=0.95)
+        seg_export: SegExport | None = None
         try:
             _validate_dicom_seg_cfg(cfg)
-            dicom_seg_path = _export_dicom_seg(
+            seg_export = _export_dicom_seg(
                 job, preprocess_result, ingest_result, clinical_settings, job_dir, cfg
             )
-            if dicom_seg_path is None:
+            if seg_export is None or seg_export.path is None:
                 logger.info(
                     "run_clinical_job: no DICOM-SEG object produced for job %s (see the "
                     "preceding log line for why).",
@@ -2488,6 +2857,7 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
                 job_id,
                 exc_info=True,
             )
+            seg_export = SegExport(None, _EXPORT_FAILED_REASON, None)
 
         # --- Structured anatomical report (Phase 4; supplementary, must
         # never fail the job) -- same failure-isolation philosophy as
@@ -2498,7 +2868,7 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
         # otherwise-good job into "failed".
         _update_clinical_job(settings, job, stage="generating_report", progress=0.98)
         try:
-            report_path = _generate_report(job, clinical_settings, job_dir, cfg)
+            report_path = _generate_report(job, clinical_settings, job_dir, cfg, seg_export)
             logger.info(
                 "run_clinical_job: wrote structured report for job %s to %s",
                 job_id,
