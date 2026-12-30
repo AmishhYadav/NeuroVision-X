@@ -715,6 +715,10 @@ def rehydrate_clinical_jobs(settings: Settings) -> int:
     return loaded
 
 
+class JobRunningError(RuntimeError):
+    """A job cannot be deleted while the worker is writing its files."""
+
+
 def delete_clinical_job(settings: Settings, job_id: str) -> bool:
     """Removes a clinical job and everything it wrote to disk.
 
@@ -730,6 +734,9 @@ def delete_clinical_job(settings: Settings, job_id: str) -> bool:
         ValueError: If `job_id` resolves to a directory outside
             `jobs.job_root(settings)` -- the same "never trust an id used as
             a path component" discipline `jobs.delete_job` applies.
+        JobRunningError: If the worker is running this job now. Its folder is
+            being written, and the finished result would come back after the
+            user was told it is gone.
     """
     root = jobs.job_root(settings).resolve()
     job_dir = (root / job_id).resolve()
@@ -740,6 +747,8 @@ def delete_clinical_job(settings: Settings, job_id: str) -> bool:
         )
 
     with _LOCK:
+        if job_id == _ACTIVE_JOB_ID:
+            raise JobRunningError(f"clinical job {job_id!r} is running; delete it after it ends.")
         existed_in_store = _CLINICAL_JOBS.pop(job_id, None) is not None
         if job_id in _WAITING:
             _WAITING.remove(job_id)  # the worker skips what is no longer listed

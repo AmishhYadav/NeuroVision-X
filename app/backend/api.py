@@ -759,9 +759,16 @@ def get_clinical_job_detail(job_id: str) -> dict[str, Any]:
 
 @router.delete("/clinical/jobs/{job_id}")
 def delete_clinical_job_route(job_id: str) -> dict[str, Any]:
-    """Deletes a clinical job and everything it wrote to disk, or 404 if it did not exist."""
+    """Deletes a clinical job and everything it wrote to disk.
+
+    404 if it did not exist, 409 while it is running.
+    """
     settings = get_settings()
-    if not clinical_jobs.delete_clinical_job(settings, job_id):
+    try:
+        deleted = clinical_jobs.delete_clinical_job(settings, job_id)
+    except clinical_jobs.JobRunningError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if not deleted:
         raise HTTPException(status_code=404, detail=f"unknown clinical job {job_id!r}")
     return {"job_id": job_id, "deleted": True}
 

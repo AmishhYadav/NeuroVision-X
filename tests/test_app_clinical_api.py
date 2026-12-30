@@ -529,6 +529,16 @@ def test_delete_clinical_job_then_second_delete_is_404(client: TestClient) -> No
     assert second.status_code == 404
 
 
+def test_delete_running_clinical_job_is_409(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job_id = _upload(client, _valid_study_zip()).json()["job_id"]
+    monkeypatch.setattr(clinical_jobs, "_ACTIVE_JOB_ID", job_id)
+
+    assert client.delete(f"/api/clinical/jobs/{job_id}").status_code == 409
+    assert client.get(f"/api/clinical/jobs/{job_id}").status_code == 200
+
+
 # --- volume / mask: not-done jobs are 409, unknown ids/modalities are 404 ----
 
 

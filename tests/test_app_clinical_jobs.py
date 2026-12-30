@@ -2953,6 +2953,23 @@ def test_job_deleted_while_waiting_is_skipped(
     assert ran == [first, third]
 
 
+def test_running_job_cannot_be_deleted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(tmp_path)
+    ran, started, release = _held_worker(monkeypatch)
+    running = _queue_jobs(settings, 1)[0]
+    assert started.acquire(timeout=5)
+
+    with pytest.raises(clinical_jobs.JobRunningError, match="running"):
+        clinical_jobs.delete_clinical_job(settings, running)
+    assert (clinical_jobs.jobs.job_root(settings) / running).is_dir()
+    assert clinical_jobs.get_clinical_job(running) is not None
+
+    release.release(1)
+    _wait_for_queue()
+    assert ran == [running]
+    assert clinical_jobs.delete_clinical_job(settings, running)
+
+
 def test_worker_goes_on_after_an_unexpected_exception(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
