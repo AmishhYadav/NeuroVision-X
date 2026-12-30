@@ -1561,3 +1561,152 @@ def test_export_manifest_counts_the_examination_as_an_identifier(
     archive, _, _ = _exported(client, None, None, **field)
     lines = archive.read("MANIFEST.txt").decode("utf-8").splitlines()
     assert lines[1] == "Contains patient identifiers: yes"
+
+
+# --- GET /api/clinical/compare ----------------------------------------------
+
+
+def _comparable_block(day: str, wt_mm3: float, patient_id: str | None = "P-1") -> dict:
+    """The parts of a report's `clinical` block that a comparison reads."""
+    return {
+        "study": {"patient_id": patient_id, "study_date": day, "prior_treatment": "yes"},
+        "gate": {"decision": "proceed"},
+        "volumes": {"regions": {r: {"mm3": wt_mm3} for r in ("WT", "TC", "ET")}},
+        "software": {
+            "model": "neurovision",
+            "checkpoint_sha256": "a" * 64,
+            "window_overlap": 0.5,
+        },
+    }
+
+
+def _job_with_block(block: dict | None) -> str:
+    """A done job whose cached report holds `block`, or none for `None`."""
+    settings = config.get_settings()
+    job = _fabricate_done_clinical_job(settings)
+    report: dict = {"case_id": job.case_id}
+    if block is not None:
+        report["clinical"] = block
+    _write_clinical_report(settings, job, report)
+    return job.job_id
+
+
+def _two_jobs() -> tuple[str, str]:
+    return (
+        _job_with_block(_comparable_block("2026-01-01", 9500.0)),
+        _job_with_block(_comparable_block("2026-03-02", 19500.0)),
+    )
+
+
+def _compare(client: TestClient, first: str, second: str):
+    return client.get("/api/clinical/compare", params={"first": first, "second": second})
+
+
+def _configure_comparison(monkeypatch: pytest.MonkeyPatch, **values: object) -> None:
+    visit_change = SimpleNamespace(**({"enabled": True, "fits": None} | values))
+    cfg = SimpleNamespace(clinical=SimpleNamespace(visit_change=visit_change))
+    monkeypatch.setattr(api.clinical_jobs, "_compose_clinical_cfg", lambda: cfg)
+
+
+def _change_fits() -> dict:
+    fit = {"q_lo": -0.1, "q_hi": 0.1, "level": 0.9, "n": 20}
+    return {
+        "scale": "ln(v + 0.5 cm3)",
+        "level": 0.9,
+        "prior_treatment": "yes",
+        "model": "neurovision",
+        "checkpoint_sha256": "a" * 64,
+        "window_overlap": 0.5,
+        "caveat": "One hospital.",
+        "change": {region: dict(fit) for region in ("WT", "TC", "ET")},
+    }
+
+
+def test_compare_with_the_committed_config_gives_change_and_no_range(client: TestClient) -> None:
+    first, second = _two_jobs()
+
+    response = _compare(client, second, first)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["earlier"]["job_id"], body["later"]["job_id"]) == (first, second)
+    assert body["days_between"] == 60
+    assert body["regions"]["WT"]["change_percent"] == pytest.approx(100.0)
+    assert body["regions"]["WT"]["range_percent"] is None
+    assert body["error"] is None
+    assert "has not been measured" in body["no_error_reason"]
+
+
+def test_compare_reads_the_fits_file(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fits_path = tmp_path / "tool_fits.json"
+    fits_path.write_text(json.dumps(_change_fits()), encoding="utf-8")
+    _configure_comparison(monkeypatch, fits=str(fits_path))
+
+    body = _compare(client, *_two_jobs()).json()
+
+    assert body["regions"]["WT"]["reading"] == "larger"
+    assert (body["error"]["n_patients"], body["no_error_reason"]) == (20, None)
+
+
+@pytest.mark.parametrize("content", [None, "{not json", "[]", '{"level": 0.9}'])
+def test_compare_with_an_unreadable_fits_file_answers_without_a_range(
+    client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    content: str | None,
+) -> None:
+    fits_path = tmp_path / "tool_fits.json"
+    if content is not None:
+        fits_path.write_text(content, encoding="utf-8")
+    _configure_comparison(monkeypatch, fits=str(fits_path))
+
+    response = _compare(client, *_two_jobs())
+
+    assert response.status_code == 200
+    assert response.json()["no_error_reason"] == "The error range could not be read."
+    assert response.json()["error"] is None
+
+
+def test_compare_switched_off_is_404(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    _configure_comparison(monkeypatch, enabled=False)
+
+    response = _compare(client, *_two_jobs())
+
+    assert response.status_code == 404
+    assert "switched off" in response.json()["detail"]
+
+
+def test_compare_unknown_job_is_404(client: TestClient) -> None:
+    done = _job_with_block(_comparable_block("2026-01-01", 1.0))
+
+    assert _compare(client, done, "no-such-job").status_code == 404
+    assert _compare(client, "no-such-job", done).status_code == 404
+
+
+def test_compare_job_that_is_not_done_is_409(client: TestClient) -> None:
+    done = _job_with_block(_comparable_block("2026-01-01", 1.0))
+    queued = _upload(client, _valid_study_zip()).json()["job_id"]
+
+    assert _compare(client, done, queued).status_code == 409
+
+
+def test_compare_report_without_a_clinical_block_is_409(client: TestClient) -> None:
+    done = _job_with_block(_comparable_block("2026-01-01", 1.0))
+
+    response = _compare(client, done, _job_with_block(None))
+
+    assert response.status_code == 409
+    assert "Upload it again" in response.json()["detail"]
+
+
+def test_compare_two_patients_is_409_without_naming_them(client: TestClient) -> None:
+    first = _job_with_block(_comparable_block("2026-01-01", 1.0))
+    second = _job_with_block(_comparable_block("2026-02-01", 1.0, patient_id="P-2"))
+
+    response = _compare(client, first, second)
+
+    assert response.status_code == 409
+    assert "different patient IDs" in response.json()["detail"]
+    assert "P-2" not in response.json()["detail"]

@@ -1177,6 +1177,62 @@ def get_clinical_job_report(job_id: str) -> dict[str, Any]:
     return _load_merged_clinical_report(job_id)
 
 
+_NO_CHANGE_FITS_REASON = (
+    "How much two scans differ from measurement error alone has not been measured for this "
+    "setup, so no error range is given."
+)
+_UNREADABLE_CHANGE_FITS_REASON = "The error range could not be read."
+
+
+@router.get("/clinical/compare")
+def get_clinical_comparison(first: str, second: str) -> dict[str, Any]:
+    """What changed between two finished studies of one patient.
+
+    The two job ids may come in either order. 404 for an unknown job or when
+    the comparison is switched off; 409 for a job that is not done, a report
+    that predates the `clinical` block, or two studies that cannot be compared.
+    See `neurovision.reporting.visit_change.compare_visits` for the payload.
+    """
+    from neurovision.reporting.visit_change import NotComparable, compare_visits, read_change_fits
+
+    settings_cfg = clinical_jobs._compose_clinical_cfg().clinical.visit_change
+    if not settings_cfg.enabled:
+        raise HTTPException(
+            status_code=404,
+            detail="Comparing two scans is switched off in this installation.",
+        )
+
+    visits = []
+    for job_id in (first, second):
+        block = _load_merged_clinical_report(job_id).get("clinical")
+        if not block:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "This study was processed before the tool recorded what a comparison needs. "
+                    "Upload it again to compare it."
+                ),
+            )
+        visits.append({"job_id": job_id, "clinical": block})
+
+    fits = None
+    no_fits_reason = _NO_CHANGE_FITS_REASON
+    if settings_cfg.fits is not None:
+        # A relative path is taken from the repository; joining leaves an absolute one as it is.
+        fits_path = REPO_ROOT / str(settings_cfg.fits)
+        try:
+            fits = json.loads(fits_path.read_text(encoding="utf-8"))
+            read_change_fits(fits)  # checked here so a bad file never becomes a 500
+        except (OSError, ValueError):
+            logger.warning("The change fits file %s could not be read.", fits_path, exc_info=True)
+            fits, no_fits_reason = None, _UNREADABLE_CHANGE_FITS_REASON
+
+    try:
+        return compare_visits(visits[0], visits[1], fits, no_fits_reason)
+    except NotComparable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
 @router.get("/clinical/jobs/{job_id}/report/markdown")
 def get_clinical_job_report_markdown(job_id: str) -> Response:
     """Returns the clinical job's report rendered as Markdown, from the same merged dict.

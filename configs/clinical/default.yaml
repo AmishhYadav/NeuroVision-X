@@ -295,6 +295,12 @@ volume_interval:
   fitted_overlap: 0.5
   fitted_checkpoint_sha256: 5915e58080b7b5ae99407c32839c8c91aa8fe8dec51e617573ebd10ace05a5ec
 
+visit_change:
+  # Two finished scans of one patient side by side. The error range needs a fits file made from repeated scans
+  # (scripts/after_treatment.py); until one exists the page shows volumes and change without a range and says so.
+  enabled: true
+  fits: null
+
 gatekeeper:
   # E5: the refusal gate. Combines the input QC verdict, the QC model's
   # predicted Dice, the conformal band width and a case-level
