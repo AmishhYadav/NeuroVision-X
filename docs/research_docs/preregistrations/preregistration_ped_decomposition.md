@@ -1,10 +1,22 @@
 # Pre-registration — PED tumour-core miss decomposed by 2024 sub-region (MasterPlan W3.3)
 
-**Status: DRAFT, 2026-12-07; source, matching rule and data facts updated 2026-12-22. Not registered.** §3 is
-unchanged since 2026-12-07. The §2 data check has been run (results in §2a). The prediction in §4 was made stricter on
-2026-12-22, after the label volumes were seen. No model output has been compared with the new masks. Registration (GitHub release `w3.3-prereg` → Zenodo) happens after the
-download facts in §1 are filled in and before any analysis in §4 runs. The registration DOI must
-predate every output file of §4 (MasterPlan §B10).
+**Status: FIXED 2026-12-30 (IST) by a public commit, before the analysis script existed. Not deposited, no DOI.** §3 is
+unchanged since 2026-12-07 except the pinned thresholds. The §2 data check was run on 2026-12-22 (results in §2a). The
+prediction in §4 was made stricter on 2026-12-22, after the label volumes were seen. No model output has been compared
+with the new masks. **Label: exploratory** (outside the six confirmatory families, MasterPlan §B3 rule 4).
+
+**Changed on 2026-12-30, before the run:**
+
+1. *Registration route.* The draft asked for a GitHub release and a Zenodo DOI. A deposit is public and permanent and
+   the project reserves it for the author, who was away. The order "protocol, then script, then run" rests instead on
+   the public repository, whose push times are recorded by the host. The paper must say "fixed in the public repository
+   before the run", never "deposited" or "registered".
+2. *Thresholds pinned* in §3, and the tool's default 0.5 added as a third operating point (descriptive).
+3. *Case-mean miss rate* per sub-region added (descriptive), because the published bound is an average over cases while
+   §4 pools voxels. Baseline U-Net added as a fourth model (descriptive).
+4. *Resolution* stated: on the 90 accepted patients the published pooled TC miss rate at the lowest threshold has a 95%
+   interval of about 0.07 either side (0.263 [0.199, 0.338] for `neurovision`, from the published counts). A difference
+   between tissues below about 0.10 will not be resolved.
 
 ## Why
 
@@ -75,13 +87,16 @@ and cropped on the SRI24 grid.
 
 - `neurovision` (deployed, seed 42), nnU-Net Gate A, and the PED fine-tuned models (`ft_ped_cf0`,
   `ft_ped_cf1`) from their saved PED logits.
-- Thresholds: the published conformal-v2 TC thresholds τ (at the paper's α grid) and the feasibility
-  floor τ_min, read from `results/conformal_v2/` and `results/conformal_v2_nnunet/`. Fine-tuned models:
-  the thresholds from the published fine-tuning analysis (note 63).
+- Baseline U-Net, seed 42 (added 2026-12-30, descriptive).
+- Operating points, a mask being {p >= t}: **t_min = 0.0001**, the lowest threshold of the published grid (where the
+  floor is read); **t(0.20)**, the published CRC threshold for alpha 0.20, `empty=exclude`; and 0.5.
+  t(0.20) is 0.98 for `neurovision`, 0.97 for the baseline U-Net and 0.995 for nnU-Net (extended grid,
+  `results/conformal_v2*/fits.csv`), and 0.95 for the fine-tuned pair
+  (`results/conformal/neurovision_ft_ped/fit.json`, note 63; that is the top of the older grid).
 
 ## 4. Analysis (descriptive, one stated prediction)
 
-For each model, at τ_min and at τ for α = 0.20:
+For each model, at each operating point of §3:
 
 - Per 2024 sub-region s in {ET, NET, CC} inside the 2023 TC: voxel miss rate (true TC voxels in s not
   predicted as TC, divided by TC voxels in s), pooled over accepted cases, with a case-level bootstrap
@@ -89,12 +104,13 @@ For each model, at τ_min and at τ for α = 0.20:
   fourth group, "unassigned", reported beside the others.
 - Share of all missed TC voxels falling in each sub-region (voxel-weighted, per lessons.md trap 4).
 - Per-case table: case ID, TC voxels by sub-region, misses by sub-region.
+- Case-mean miss rate per sub-region, over accepted cases that contain it, same bootstrap (added 2026-12-30).
 
 - **What the model calls the missed voxels (added 2026-12-22):** the share of missed TC voxels that lie inside the
   model's own whole-tumour mask (probability 0.5), so it saw tumour there but not core, against the share outside it,
   so it saw nothing. Per sub-region and in total, same bootstrap.
 
-**Prediction (registered).** The label-definition explanation holds if, for `neurovision` at τ_min, all three are true:
+**Prediction (fixed before the run).** The label-definition explanation holds if, for `neurovision` at τ_min, all three are true:
 
 1. the miss rate of NET ∪ CC minus that of ET is above 0, with a 95% CI that excludes 0 (paired bootstrap over cases);
 2. the CC miss rate is above the ET miss rate, with non-overlapping 95% CIs;
@@ -116,7 +132,8 @@ model.
 
 `outputs/ped_decomposition/` → mirrored to `results/ped_decomposition/` the same day
 (`scripts/sync_results.py`). Note in `experiments.md`; C14 addendum in `claims_and_evidence.md`.
-Bridge: the driver, fed the **2023** labels, must reproduce the published per-case 2023 TC miss
-rates at τ_min exactly (same code path, only the label source differs), or the run is not reported.
+Bridge: the driver, fed the **2023** labels, must reproduce the published per-case 2023 TC counts (tumour voxels and
+missed voxels, all 99 patients, every operating point on the published grid) exactly, as integers, or the run is not
+reported. It must also rebuild the crosswalk of §2a exactly.
 The merged-2024 TC miss rate on the accepted cases is then reported beside it; the two differ only by
 the < 5% annotation difference the §2 gate allows.
