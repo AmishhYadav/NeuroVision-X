@@ -57,6 +57,8 @@ of audits. Labelling costs about an hour per case from scratch and less than hal
 it first ran silently on new patients, and was repaired before anyone relied on it [4]. Our own numbers
 got worse on most data that came from somewhere new.
 
+A draft protocol for stage 1, to be changed and signed by the people in charge: `hospital_audit_protocol_draft.md`.
+
 ## Three steps only the author can take
 
 1. Find one neuroradiologist, through the college or the teacher, and show them the tool on `data/test_uploads`. Ask one

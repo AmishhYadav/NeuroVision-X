@@ -7,9 +7,10 @@ Project instructions for Claude Code. Read this before doing anything in this re
 | File | What it holds |
 |---|---|
 | `docs/research/MasterPlan.md` | **THE ACTIVE PLAN (from 2026-11-15).** Read it before planning any work. Starting cold? §B1–B3 are the goal and the binding rules, §B5 is the board. The Milestone 4–5 plan is in git history |
+| `docs/research/phase2_measurement_plan.md` | **The phase in progress (from 2026-12-30): from a mask to a measurement, before and after treatment.** Its last section says where it stands and the exact next steps. Plain-language version: `phase2_explained.md`; the way to real use: `path_to_practice.md` |
 | `docs/research_docs/project_review_2026-11-15.md` | Why the plan changed: the owner's review of the science, the process, the paper and the semester report |
 | `docs/research_docs/` | **Everything the paper is written from** — results, claims, pre-registrations, protocols, reproducibility. Index: its `README.md` |
-| `docs/research_docs/experiments.md` | Every run and every measured result, notes 1–83 |
+| `docs/research_docs/experiments.md` | Every run and every measured result, numbered notes |
 | `docs/research_docs/claims_and_evidence.md` | The gate on what may be written. A claim not in that table does not go in the paper |
 | `docs/research_docs/lessons.md` | The traps, with evidence. Each one already cost GPU hours, a wrong number, or a silent bug |
 | *(removed 2026-11-24)* | `docs/archive/` (old plans, Milestone 1–3 build record): `git show c1f0ffd:docs/archive/<file>` |
@@ -210,9 +211,11 @@ package's `__init__.py` for the decorator to run.
 
 ---
 
-## Current status — 2026-12-22
+## Current status — 2026-12-31
 
-**The live plan is `docs/research/MasterPlan.md`; its board is §B5.** Why it replaced the Milestone 5
+**The live plan is `docs/research/MasterPlan.md`; its board is §B5. The work in progress is Phase 2**
+(`docs/research/phase2_measurement_plan.md`, branch `measurement-phase`), which lifts the tool freeze and the ban on
+model work for its own items only. Why the master plan replaced the Milestone 5
 plan: `docs/research_docs/project_review_2026-11-15.md`. Short status: `docs/research_docs/status_2026-11-15.md`.
 GPU sessions are logged in `docs/research_docs/gpu_ledger.md`, never in the board.
 
@@ -221,8 +224,9 @@ run it the day a result exists — MasterPlan §B3 rule 1). Cite `results/…` i
 exists only under `outputs/`. Checkpoint hashes: `docs/data_manifests/checkpoints.sha256`; the
 checkpoints themselves are in the private Kaggle dataset `amishyadav123/neurovision-checkpoints`.
 
-**Open right now** (all analyses are run; both lockboxes are read, notes 78–79, C42/C43): W3.3 PED four-label
-decomposition (masks now on TCIA, not Synapse: `docs/research/ped_labels_download_guide.md`), W7.4 release decisions, the author's facts in `paper/main.tex` (printed in bold; the paper is `main.tex` 8 pages + `supplement.tex` 5, JBHI limit 14 together; `extended.tex` is archived, not submitted), W5.6 round 2 and W5.7 outside
+**Open right now** (all analyses of the master plan are run; both lockboxes are read, notes 78–79, C42/C43; W3.3 is
+done, note 84): the Phase 2 items in its plan; **the author's deposit of the Warsaw protocol** (a third, sealed cohort: no model may see it before);
+W7.4 release decisions, the author's facts in `paper/main.tex` (printed in bold; the paper is `main.tex` 8 pages + `supplement.tex` 6, JBHI limit 14 together; `extended.tex` is archived, not submitted), W5.6 round 2 and W5.7 outside
 readers, W5.8 submission (2027-04-15), and W8 author explain-backs, last by the author's choice. **Binding rules:** `MasterPlan.md` §B3 — results backed up the day they exist, no new run
 while one is unread, lockbox for new cohorts, tool feature freeze (`app/` changes only to fix a
 measured defect or to label something honestly), no further `neurovision` training.
@@ -244,6 +248,14 @@ usable mask for 85% / 78% / 24% of test / SSA / PED studies, with silent failure
 `neurovision` in 24 (note 80, C44, exploratory; part may be label convention): the reason `neurovision` stays the
 tool's model although nnU-Net is ahead in 13 of 15 cohort-region cells.** Resampling the calibration set too, 27 of 33
 shifted WT/TC violations stand; UCSF tumour core turns inconclusive (note 81, C45, exploratory). A bound on both errors (missed and over-drawn) at 0.10 exists on BraTS for WT/TC under CRC, only 2 of 6 under RCPS, and tumour core violates it on every shifted cohort (note 83, C46, exploratory). The founding hypothesis is a pre-registered null.
+
+**Phase 2 so far (all exploratory):** the paediatric core failure is one tissue, solid non-enhancing tumour (note 84, C47).
+A 90% range on the tumour volume keeps its promise on BraTS, breaks in 7 of 27 cells elsewhere, never for whole tumour in
+adults (note 85, C48/C49). The skull-stripping step cut tumour away in 24 of 90 real studies (C49); better masks are being
+compared. The width of that range does not warn of bad masks; an entropy cut looks better than the deployed gate, post hoc,
+and will be tested on Warsaw (note 86, C50). After surgery all three models call the resection cavity tumour, the
+miss-rate bound breaks in 49 of 50 cells, and the gate lets 33% through unusable (note 87, C51): the tool now asks and
+refuses treated patients. A nnU-Net for scans before and after treatment (`nnunet_prepost`) is in training on Kaggle.
 
 **What is built.** Everything through Milestone 3 (`git show c1f0ffd:docs/archive/project_state.md`), plus lesion-wise
 metrics, TTA (measured, note 59: ET +0.0007, inconclusive), conformal risk control, the QC model, the end-to-end error budget,

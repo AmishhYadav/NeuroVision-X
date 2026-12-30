@@ -1,7 +1,7 @@
 # Model card — NeuroVision-X (`neurovision`, seed 42)
 
 **Status:** research artifact. **Not a medical device. Not for diagnosis.**
-**Last updated:** 2026-12-03 · **Authoritative numbers:** `docs/research_docs/claims_and_evidence.md`
+**Last updated:** 2026-12-31 · **Authoritative numbers:** `docs/research_docs/claims_and_evidence.md`
 (a claim not in that table does not belong here either) · **Runs:** `docs/research_docs/experiments.md`
 
 ---
@@ -33,6 +33,11 @@ demonstration; a starting point for method work that cites its measured limits.
 patient acts on the output. Every cleared product in this space is clinician/PACS-facing and
 regulated; this is neither. Patient-facing framing was rejected as a design decision, and the
 rejection is enforced in the UI copy, not only in documentation.
+
+**Patients who have already been treated.** The model has only seen scans from before surgery. On 237 scans
+after surgery and radiotherapy (80 patients, one hospital; note 87, C51, exploratory) it calls 48% of the
+resection cavity tumour core, 47% of its masks are unusable, and the gate refuses only 18%. Since
+2026-12-30 the tool asks whether the patient was treated and refuses if the answer is yes.
 
 **Populations it was not built for.** Paediatric tumours and sub-Saharan African cohorts are both
 *measured* here and both are out-of-distribution for this checkpoint — see §5. Paediatric tumour core
@@ -115,13 +120,15 @@ lesion-wise one is the comparable one.
 
 ## 5. Out-of-distribution performance
 
-Two external cohorts, entirely held out, nothing fit on either.
+External cohorts, nothing fit on any of them. (The held-out cohorts UCSF-PDGM and 34 more BraTS-Africa
+cases are in notes 78 to 80, C42 to C44.)
 
 | Cohort | Dice ET | Dice TC | Dice WT |
 |---|---|---|---|
 | BraTS test (in distribution) | 0.8709 | 0.9161 | 0.9321 |
 | BraTS-Africa (SSA, n=60) | 0.7784 | 0.7846 | 0.8959 |
 | BraTS-PED (n=99) | 0.5634 | 0.4394 | 0.8490 |
+| After surgery (MU-Glioma-Post, 80 patients, 237 scans; a patient counts once) | 0.758 | 0.666 | 0.800 |
 
 **The accuracy gain does not transfer.** The ET advantage disappears under shift, and tumour core is
 *significantly worse* than the plain U-Net on pooled shifted data (−0.0333, p_holm 0.0132). Only part
@@ -181,6 +188,13 @@ never got a threshold and was told to label more cases).
 
 Read the second bullet as the operating reality, not the first.
 
+**The size of the tumour, with a range** (note 85, C48, C49, exploratory). A 90% interval on the reported
+volume keeps its level on BraTS for every region. On adults from elsewhere it fails in some cells, never for
+whole tumour, and on children it fails everywhere. A change of image alone (thick slices, a strong bias
+field) moves the measured enhancing volume by more than 40% in up to a fifth of patients. The tool can print
+such ranges, but this is **switched off** until the skull-stripping problem in §7 is solved. How wide a
+patient's range is does not warn of a bad mask (note 86, C50, negative).
+
 ## 7. The clinical pipeline, and what the refusal gate actually does
 
 A real DICOM study goes through: ingest → input QC → co-registration + atlas registration +
@@ -229,6 +243,9 @@ Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not
 - **Gate.** Against the carried reference, 6 of 35 accepted studies are unusable (silent failure 0.08 of
   72 scored studies). In atlas space the same figure is 0.34 of 90, which counts disagreement with
   BraTS's own registration as error.
+- **Skull-stripping removes tumour.** In 24 of the 90 studies the whole tumour shrank by 30% or more against
+  the reference, because the brain mask had cut part of it away before the model saw it (note 85, C49). Six
+  other ways of making the mask are being compared (`protocols/skull_strip_protocol.md`).
 - **Reproducibility defect, fixed.** Until commits `a5e41f5` / `a2908b3` the front-end registration was
   unseeded and multithreaded, so the same study could give a different mask on each run (WT Dice between
   two runs: median 0.962, range 0.742–0.984, n = 22). After the fix three studies run twice were
@@ -248,7 +265,9 @@ Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not
    carries no per-case information.
 7. **The report's molecular panel is not an AI prediction.** It maps clinician-entered pathology to a
    CNS5 name; the AI slot reads "not available — model not trained".
-8. **DICOM-SEG export can legitimately refuse.** It validates geometry against the source series and
+8. **Only scans from before treatment.** After surgery the model draws the resection cavity as tumour (§2).
+   A second model for such scans is in training; nothing in the tool uses it.
+9. **DICOM-SEG export can legitimately refuse.** It validates geometry against the source series and
    does not resample from atlas space, so a real post-registration case can come back "export
    refused". That is a reported outcome, not a crash.
 
@@ -259,7 +278,7 @@ Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not
 | Deployed checkpoint | `outputs/neurovision/checkpoints/best.pt` |
 | Saved fp16 logits (val / test / SSA / PED) | the table in `reproducibility.md` §11; every re-scoring runs off these with zero inference |
 | Exact rebuild commands | `docs/research_docs/reproducibility.md` (§5 for the clinical demo) |
-| Every measured result | `docs/research_docs/experiments.md`, notes 1–77 |
+| Every measured result | `docs/research_docs/experiments.md`, notes 1–87 |
 | What may be asserted | `docs/research_docs/claims_and_evidence.md` |
 | Traps that already cost real money | `docs/research_docs/lessons.md` |
 
