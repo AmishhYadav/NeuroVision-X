@@ -1,0 +1,594 @@
+{
+  "protocol": "docs/research_docs/protocols/volume_interval_protocol.md",
+  "label": "exploratory",
+  "git_sha": "6a096655d2b9a3756e7136f0b817c4fdb93fe741",
+  "checks_passed": [
+    "case ids of each volume table and its curves agree",
+    "reference volume x 1000 equals the curves' reference voxels",
+    "replayed Dice in each volume table is within dice_check_tol of the published Dice",
+    "every model has the same cases per cohort",
+    "no case is in two cohorts"
+  ],
+  "method_choice": {
+    "level": 0.9,
+    "n_cases": 187,
+    "chosen": "band",
+    "qualified": [
+      "ratio",
+      "band"
+    ],
+    "fell_back": false,
+    "per_method": {
+      "ratio": {
+        "mean_width_factor": 2.263453730750824,
+        "passes_all_regions": true,
+        "regions": {
+          "WT": {
+            "mean_coverage": 0.9127021276595745,
+            "mcse": 0.001315146934166687,
+            "mean_median_width_factor": 1.5929545777480463,
+            "passes": true
+          },
+          "TC": {
+            "mean_coverage": 0.9149787234042553,
+            "mcse": 0.0013066073782002884,
+            "mean_median_width_factor": 2.8406330658757355,
+            "passes": true
+          },
+          "ET": {
+            "mean_coverage": 0.9156914893617021,
+            "mcse": 0.001320983358772935,
+            "mean_median_width_factor": 2.35677354862869,
+            "passes": true
+          }
+        }
+      },
+      "band": {
+        "mean_width_factor": 1.674487191839524,
+        "passes_all_regions": true,
+        "regions": {
+          "WT": {
+            "mean_coverage": 0.9021595744680851,
+            "mcse": 0.0013618924226898518,
+            "mean_median_width_factor": 1.3671457674424368,
+            "passes": true
+          },
+          "TC": {
+            "mean_coverage": 0.9032765957446809,
+            "mcse": 0.0013594506763584865,
+            "mean_median_width_factor": 1.7824345020670858,
+            "passes": true
+          },
+          "ET": {
+            "mean_coverage": 0.9048191489361702,
+            "mcse": 0.0013715903365654207,
+            "mean_median_width_factor": 1.8738813060090505,
+            "passes": true
+          }
+        }
+      }
+    }
+  },
+  "verdict_counts_level": 0.9,
+  "verdict_counts": {
+    "F1": {
+      "band": {
+        "lockbox_ssa35": {
+          "INCONCLUSIVE": 9
+        },
+        "lockbox_ucsf": {
+          "INCONCLUSIVE": 6,
+          "VIOLATED": 3
+        },
+        "ped": {
+          "VIOLATED": 9
+        },
+        "ssa": {
+          "INCONCLUSIVE": 5,
+          "VIOLATED": 4
+        },
+        "test": {
+          "INCONCLUSIVE": 9
+        }
+      },
+      "ratio": {
+        "lockbox_ssa35": {
+          "INCONCLUSIVE": 8,
+          "VIOLATED": 1
+        },
+        "lockbox_ucsf": {
+          "INCONCLUSIVE": 6,
+          "VIOLATED": 3
+        },
+        "ped": {
+          "INCONCLUSIVE": 1,
+          "VIOLATED": 8
+        },
+        "real_dicom_all": {
+          "VIOLATED": 3
+        },
+        "real_dicom_deployed": {
+          "VIOLATED": 3
+        },
+        "real_dicom_override": {
+          "INCONCLUSIVE": 1,
+          "VIOLATED": 2
+        },
+        "ssa": {
+          "INCONCLUSIVE": 3,
+          "VIOLATED": 6
+        },
+        "test": {
+          "INCONCLUSIVE": 9
+        }
+      }
+    },
+    "F2": {
+      "band": {
+        "lockbox_ssa35": {
+          "INCONCLUSIVE": 9
+        },
+        "lockbox_ucsf": {
+          "HOLDS": 1,
+          "INCONCLUSIVE": 6,
+          "VIOLATED": 2
+        },
+        "ped": {
+          "INCONCLUSIVE": 4,
+          "VIOLATED": 5
+        },
+        "ssa": {
+          "INCONCLUSIVE": 8,
+          "VIOLATED": 1
+        },
+        "test": {
+          "HOLDS": 7,
+          "INCONCLUSIVE": 2
+        }
+      },
+      "ratio": {
+        "lockbox_ssa35": {
+          "INCONCLUSIVE": 9
+        },
+        "lockbox_ucsf": {
+          "HOLDS": 2,
+          "INCONCLUSIVE": 6,
+          "VIOLATED": 1
+        },
+        "ped": {
+          "INCONCLUSIVE": 4,
+          "VIOLATED": 5
+        },
+        "ssa": {
+          "HOLDS": 1,
+          "INCONCLUSIVE": 6,
+          "VIOLATED": 2
+        },
+        "test": {
+          "HOLDS": 8,
+          "INCONCLUSIVE": 1
+        }
+      }
+    },
+    "F3": {
+      "band": {
+        "lockbox_ssa35": {
+          "in fit": 9
+        },
+        "lockbox_ucsf": {
+          "in fit": 9
+        },
+        "ped": {
+          "INCONCLUSIVE": 4,
+          "VIOLATED": 5
+        },
+        "ssa": {
+          "in fit": 9
+        },
+        "test": {
+          "HOLDS": 7,
+          "INCONCLUSIVE": 2
+        },
+        "val": {
+          "in fit": 9
+        }
+      },
+      "ratio": {
+        "lockbox_ssa35": {
+          "in fit": 9
+        },
+        "lockbox_ucsf": {
+          "in fit": 9
+        },
+        "ped": {
+          "INCONCLUSIVE": 4,
+          "VIOLATED": 5
+        },
+        "real_dicom_all": {
+          "INCONCLUSIVE": 2,
+          "VIOLATED": 1
+        },
+        "real_dicom_deployed": {
+          "INCONCLUSIVE": 2,
+          "VIOLATED": 1
+        },
+        "real_dicom_override": {
+          "INCONCLUSIVE": 2,
+          "VIOLATED": 1
+        },
+        "ssa": {
+          "in fit": 9
+        },
+        "test": {
+          "HOLDS": 9
+        },
+        "val": {
+          "in fit": 9
+        }
+      }
+    }
+  },
+  "ladder_skipped": [
+    "baseline_unet3d/bias",
+    "baseline_unet3d/gamma"
+  ],
+  "real_dicom_enabled": true,
+  "config": {
+    "out_dir": "outputs/volume_interval",
+    "overwrite": false,
+    "seed": 42,
+    "levels": [
+      0.8,
+      0.9,
+      0.95
+    ],
+    "main_level": 0.9,
+    "regions": [
+      "WT",
+      "TC",
+      "ET"
+    ],
+    "tool_model": "neurovision",
+    "n_resplits": 1000,
+    "calibration_cohort": "val",
+    "resplit_pool": [
+      "val",
+      "test"
+    ],
+    "band_thresholds": {
+      "small_mask": 0.9,
+      "large_mask": 0.1
+    },
+    "point_threshold": 0.5,
+    "dice_check_tol": 0.001,
+    "sources": {
+      "brats": [
+        "val"
+      ],
+      "africa": [
+        "ssa",
+        "lockbox_ssa35"
+      ],
+      "ucsf": [
+        "lockbox_ucsf"
+      ]
+    },
+    "leave_one_out": {
+      "test": [
+        "africa",
+        "ucsf"
+      ],
+      "ssa": [
+        "brats",
+        "ucsf"
+      ],
+      "lockbox_ssa35": [
+        "brats",
+        "ucsf"
+      ],
+      "lockbox_ucsf": [
+        "brats",
+        "africa"
+      ],
+      "ped": [
+        "brats",
+        "africa",
+        "ucsf"
+      ]
+    },
+    "local": {
+      "cohorts": [
+        "ssa",
+        "ped",
+        "lockbox_ssa35",
+        "lockbox_ucsf"
+      ],
+      "k": [
+        10,
+        20,
+        30,
+        40
+      ],
+      "min_held_out": 10,
+      "n_draws": 1000
+    },
+    "models": {
+      "neurovision": {
+        "val": {
+          "volumes": "results/volume_endpoint/neurovision_val/per_case_volumes.csv",
+          "curves": "results/conformal_v2/curves/neurovision/eval_val/curves.npz"
+        },
+        "test": {
+          "volumes": "results/volume_endpoint/neurovision_test/per_case_volumes.csv",
+          "curves": "results/conformal_v2/curves/neurovision/eval_test/curves.npz"
+        },
+        "ssa": {
+          "volumes": "results/volume_endpoint/neurovision_ssa/per_case_volumes.csv",
+          "curves": "results/conformal_v2/curves/neurovision/eval_ssa_neurovision/curves.npz"
+        },
+        "ped": {
+          "volumes": "results/volume_endpoint/neurovision_ped/per_case_volumes.csv",
+          "curves": "results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz"
+        },
+        "lockbox_ssa35": {
+          "volumes": "results/volume_endpoint/neurovision_lockbox_ssa35/per_case_volumes.csv",
+          "curves": "results/lockbox_apply/lockbox_ssa35/curves/neurovision/eval_neurovision/curves.npz"
+        },
+        "lockbox_ucsf": {
+          "volumes": "results/volume_endpoint/neurovision_lockbox_ucsf/per_case_volumes.csv",
+          "curves": "results/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz"
+        }
+      },
+      "baseline_unet3d": {
+        "val": {
+          "volumes": "results/volume_endpoint/baseline_unet3d_val/per_case_volumes.csv",
+          "curves": "results/conformal_v2/curves/baseline_unet3d/eval_val_baseline_unet3d/curves.npz"
+        },
+        "test": {
+          "volumes": "results/volume_endpoint/baseline_unet3d_test/per_case_volumes.csv",
+          "curves": "results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz"
+        },
+        "ssa": {
+          "volumes": "results/volume_endpoint/baseline_unet3d_ssa/per_case_volumes.csv",
+          "curves": "results/conformal_v2/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves.npz"
+        },
+        "ped": {
+          "volumes": "results/volume_endpoint/baseline_unet3d_ped/per_case_volumes.csv",
+          "curves": "results/conformal_v2/curves/baseline_unet3d/eval_ped_baseline_unet3d/curves.npz"
+        },
+        "lockbox_ssa35": {
+          "volumes": "results/volume_endpoint/baseline_unet3d_lockbox_ssa35/per_case_volumes.csv",
+          "curves": "results/lockbox_apply/lockbox_ssa35/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz"
+        },
+        "lockbox_ucsf": {
+          "volumes": "results/volume_endpoint/baseline_unet3d_lockbox_ucsf/per_case_volumes.csv",
+          "curves": "results/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz"
+        }
+      },
+      "nnunet_gatea": {
+        "val": {
+          "volumes": "results/volume_endpoint/nnunet_gatea_val/per_case_volumes.csv",
+          "curves": "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_val/curves.npz"
+        },
+        "test": {
+          "volumes": "results/volume_endpoint/nnunet_gatea_test/per_case_volumes.csv",
+          "curves": "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz"
+        },
+        "ssa": {
+          "volumes": "results/volume_endpoint/nnunet_gatea_ssa/per_case_volumes.csv",
+          "curves": "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ssa/curves.npz"
+        },
+        "ped": {
+          "volumes": "results/volume_endpoint/nnunet_gatea_ped/per_case_volumes.csv",
+          "curves": "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ped/curves.npz"
+        },
+        "lockbox_ssa35": {
+          "volumes": "results/volume_endpoint/nnunet_gatea_lockbox_ssa35/per_case_volumes.csv",
+          "curves": "results/lockbox_apply/lockbox_ssa35/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz"
+        },
+        "lockbox_ucsf": {
+          "volumes": "results/volume_endpoint/nnunet_gatea_lockbox_ucsf/per_case_volumes.csv",
+          "curves": "results/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz"
+        }
+      }
+    },
+    "ladder": {
+      "roots": {
+        "neurovision": "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder",
+        "baseline_unet3d": "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder",
+        "nnunet_gatea": "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder"
+      },
+      "clean_kind": "none",
+      "kinds": [
+        "thick_slice",
+        "rician",
+        "bias",
+        "gamma",
+        "motion"
+      ],
+      "levels": [
+        2,
+        3,
+        4
+      ]
+    },
+    "real_dicom": {
+      "enabled": true,
+      "per_case": "results/real_dicom_v2/per_case.csv",
+      "cases_dir": "outputs/real_dicom_v2/cases",
+      "reference_cohort": "test"
+    }
+  },
+  "wall_time_s": 6.4,
+  "inputs_sha256": {
+    "outputs/real_dicom_v2/cases/BraTS2021_00002/override/atlas_space_mask.nii.gz": "82bb23e19beb4db2b5744fa704494fa96aa9f0ec7a6406f20b258355abfbb599",
+    "outputs/real_dicom_v2/cases/BraTS2021_00009/override/atlas_space_mask.nii.gz": "59a55ed66c2e37ce6b6bb6fdee48232f69f21b56ebc6a38fffefe192b7f2447d",
+    "outputs/real_dicom_v2/cases/BraTS2021_00019/override/atlas_space_mask.nii.gz": "4dee8522bf7a2012b187fb4f061bbfa6cca0bf369ed6077a4d03076eb2fcf1f9",
+    "outputs/real_dicom_v2/cases/BraTS2021_00020/override/atlas_space_mask.nii.gz": "6d6f2e2cf6ab40e5898d2b8b7477e81c71d04c4506de60cc0b36f701ecfb56d5",
+    "outputs/real_dicom_v2/cases/BraTS2021_00032/override/atlas_space_mask.nii.gz": "506c4c637f4fe88a5dcb2807b1c816e1ac0d72f7246d15e6dccc90781db0073c",
+    "outputs/real_dicom_v2/cases/BraTS2021_00059/override/atlas_space_mask.nii.gz": "20c8f92ac45545f246f1cbe27cdeeeb5a1c9be8f79dbb221dc7d2e563fb519e7",
+    "outputs/real_dicom_v2/cases/BraTS2021_00063/override/atlas_space_mask.nii.gz": "29a318b4ddcc2677e38c424420682c2fbcd05504c005775dc665333a51305d45",
+    "outputs/real_dicom_v2/cases/BraTS2021_00077/override/atlas_space_mask.nii.gz": "0302cdbfb7e1a5c0f2bf443090cee57e80c56150b9bcdd198a3c086d25ffd63a",
+    "outputs/real_dicom_v2/cases/BraTS2021_00084/override/atlas_space_mask.nii.gz": "8f7e6b6c05b8b312dd039f595781b2bff10898986ea97482830494e2f6b8edac",
+    "outputs/real_dicom_v2/cases/BraTS2021_00095/override/atlas_space_mask.nii.gz": "37fa8389c6f3a3ae979cc897cc904f16da3655ca7c90ce72017da15e34060c5e",
+    "outputs/real_dicom_v2/cases/BraTS2021_00098/override/atlas_space_mask.nii.gz": "45f7a1df703933e65df3c8be7fe2a30e319933ac7d88bcce104d350dfed27f48",
+    "outputs/real_dicom_v2/cases/BraTS2021_00099/override/atlas_space_mask.nii.gz": "69e509fa5c99e904489f685d36106bb4a8b90744a4aea91de5cdb1ae86219416",
+    "outputs/real_dicom_v2/cases/BraTS2021_00124/override/atlas_space_mask.nii.gz": "2b90ad7f67671807ed531cbcd9920187bb322d24d093f7cee85622e621c5eaab",
+    "outputs/real_dicom_v2/cases/BraTS2021_00134/override/atlas_space_mask.nii.gz": "f262ccf88696cb9bf95eca2bd3249b82f9fc8bd2f2a0c0dbe21eb05811555e71",
+    "outputs/real_dicom_v2/cases/BraTS2021_00156/deployed/atlas_space_mask.nii.gz": "1c8dde879ef2f914bc1177f8b1ac84ca13b8ca6e387342a18d0ca47440b479d0",
+    "outputs/real_dicom_v2/cases/BraTS2021_00160/deployed/atlas_space_mask.nii.gz": "201c1f18ba8c9177499b0bb18653d351f99c7dbc319cff1b9373b77c33c0d687",
+    "outputs/real_dicom_v2/cases/BraTS2021_00165/deployed/atlas_space_mask.nii.gz": "813f4dd742b631dc439c4fb6a5ee5a03ea34bd230f86bb3361327afd716ce4d5",
+    "outputs/real_dicom_v2/cases/BraTS2021_00184/deployed/atlas_space_mask.nii.gz": "ee3ced228a80f6e3da04daa0bc1d68df5fdab4c80d063d6d8de24e8fdebd4da2",
+    "outputs/real_dicom_v2/cases/BraTS2021_00185/deployed/atlas_space_mask.nii.gz": "c81162c9cdc293226d1a56a1d838c4d5305de709806a1937025c23fa31c0fa02",
+    "outputs/real_dicom_v2/cases/BraTS2021_00191/deployed/atlas_space_mask.nii.gz": "ae3269d7ccfa96498bea94d611dc897a3b210fed0d5cec702f4debc15965c822",
+    "outputs/real_dicom_v2/cases/BraTS2021_00194/deployed/atlas_space_mask.nii.gz": "ae2a0c2819e43b32a17abfb89291581c75583ae2bf2eef9a6d60263fe77f2658",
+    "outputs/real_dicom_v2/cases/BraTS2021_00199/deployed/atlas_space_mask.nii.gz": "dbdad104b0a71ad1f4ceb14cbe382055f6d2eb507112ff5d30df33706eea8d05",
+    "outputs/real_dicom_v2/cases/BraTS2021_00201/deployed/atlas_space_mask.nii.gz": "74807e183819fa0f3d22e1ba95e2ab69c50b3140ec1e936327e710f2d5680d7e",
+    "outputs/real_dicom_v2/cases/BraTS2021_00206/override/atlas_space_mask.nii.gz": "87c8d4d475c9cf80b68a584e60d949088471637bc67ca585a0baa7cb76621021",
+    "outputs/real_dicom_v2/cases/BraTS2021_00230/deployed/atlas_space_mask.nii.gz": "53dfefa297ba73b076a5955eeebf70974c4d70c16eadcc88a942f15fcfcd6547",
+    "outputs/real_dicom_v2/cases/BraTS2021_00233/deployed/atlas_space_mask.nii.gz": "a920c3385388a4c8b95fba2cd3d1349561e08d6d5c6e3a941655b36676dbb7ee",
+    "outputs/real_dicom_v2/cases/BraTS2021_00247/deployed/atlas_space_mask.nii.gz": "d29d336a8fad2e6f39482366ccb3111cb86db22c39ee8852466c095a39299997",
+    "outputs/real_dicom_v2/cases/BraTS2021_00251/deployed/atlas_space_mask.nii.gz": "1065ef685de676cb663dd8ec6c05752fc8b8d4b254242c8f895cbae380d676ab",
+    "outputs/real_dicom_v2/cases/BraTS2021_00263/deployed/atlas_space_mask.nii.gz": "488662f908380fd8336794f6df188bb00c20c0e922ec66935135450d5e59dc4b",
+    "outputs/real_dicom_v2/cases/BraTS2021_00269/override/atlas_space_mask.nii.gz": "99089bf30c72b21c84f859dab58790a96f77578a8779cf74b4dd029e654937e3",
+    "outputs/real_dicom_v2/cases/BraTS2021_00271/deployed/atlas_space_mask.nii.gz": "b9110e2ed93fa9847741f06916631e3801cdaa41f085d838aaf99f702eb520a8",
+    "outputs/real_dicom_v2/cases/BraTS2021_00283/deployed/atlas_space_mask.nii.gz": "0b97dcb1197559240a10223ae222aae4492b9fb3b9e632c50301d6be5614df91",
+    "outputs/real_dicom_v2/cases/BraTS2021_00296/deployed/atlas_space_mask.nii.gz": "99de056626b5165e83ac0c3e2de12561ff2437759cf593cf1230751a2ac88240",
+    "outputs/real_dicom_v2/cases/BraTS2021_00305/deployed/atlas_space_mask.nii.gz": "671da131ff6dfe16d6170b348c789133c9c82f837cce5491610e7438103a9bce",
+    "outputs/real_dicom_v2/cases/BraTS2021_00314/override/atlas_space_mask.nii.gz": "39c30914e1ffacb3011849b5660f88ec4281e172ba5937407416b174dd126764",
+    "outputs/real_dicom_v2/cases/BraTS2021_00320/deployed/atlas_space_mask.nii.gz": "ed725381364a232bf0b17934e80f6adcbc043269095f307f66c24334a7640732",
+    "outputs/real_dicom_v2/cases/BraTS2021_00321/deployed/atlas_space_mask.nii.gz": "809567f1aacc9763a9fbd6e8734ad2c5d461faac01864271c12d8e2ccdb1e543",
+    "outputs/real_dicom_v2/cases/BraTS2021_00328/deployed/atlas_space_mask.nii.gz": "5bdbe5172d6cd3dc690908f604a7e642f44de75527911f9957d8d6aa536ac105",
+    "outputs/real_dicom_v2/cases/BraTS2021_00347/deployed/atlas_space_mask.nii.gz": "ef9b76d477cb0bd915a0b8b37116f63e52f1368234027e3442c8059c94396580",
+    "outputs/real_dicom_v2/cases/BraTS2021_00359/deployed/atlas_space_mask.nii.gz": "3012fe77d4d0d218005b87b8da8600339ab4f055ba79e6be068f63c5ea466857",
+    "outputs/real_dicom_v2/cases/BraTS2021_00364/deployed/atlas_space_mask.nii.gz": "976853547fd2729f76adc7f0986959e976e41df8293de1e9d0e60358a8ecccac",
+    "outputs/real_dicom_v2/cases/BraTS2021_00371/deployed/atlas_space_mask.nii.gz": "614f906daf071b85746581f34649b95137fa390865b57780ebe04a77e68d57b0",
+    "outputs/real_dicom_v2/cases/BraTS2021_00401/override/atlas_space_mask.nii.gz": "dc1a5276e803b8826321156cbb46a5967aac20d3300eda789745a76f4fb6d012",
+    "outputs/real_dicom_v2/cases/BraTS2021_00403/override/atlas_space_mask.nii.gz": "273d299a0e0f420317ef7d63ce6de48eadcb217520825c98f5e812187f231e45",
+    "outputs/real_dicom_v2/cases/BraTS2021_00412/deployed/atlas_space_mask.nii.gz": "6c53584a112ec3b814626f48c05450b6e43439ce28e3bf4399512efde23e35dd",
+    "outputs/real_dicom_v2/cases/BraTS2021_00444/override/atlas_space_mask.nii.gz": "f7150486656e3fd1c8146dc07639d644ad389421028e7fceceb798ad46c367b2",
+    "outputs/real_dicom_v2/cases/BraTS2021_00451/override/atlas_space_mask.nii.gz": "712cf4bbe5a3236a3701c50544e9f033fb8710c65e9801874fd8a85985a77f23",
+    "outputs/real_dicom_v2/cases/BraTS2021_00456/override/atlas_space_mask.nii.gz": "9fafd82fc2b15224d2cfc72c6d6aa66994a679cc7922ddfeb33bfd38192833aa",
+    "outputs/real_dicom_v2/cases/BraTS2021_00464/deployed/atlas_space_mask.nii.gz": "2ec88da2ccd890b75c6deb11cacb629c5d43c719185e1c7a960034bb911b9311",
+    "outputs/real_dicom_v2/cases/BraTS2021_00466/override/atlas_space_mask.nii.gz": "4bf5400c46462f07a12d01d0b91fdc280ebb8ab700631ccfd80bee4562bff005",
+    "outputs/real_dicom_v2/cases/BraTS2021_00470/override/atlas_space_mask.nii.gz": "8ab6cd62b1771c6c41a737742d042b218312075d6c72a567382f362752652bd6",
+    "outputs/real_dicom_v2/cases/BraTS2021_00478/deployed/atlas_space_mask.nii.gz": "82b00365e2c7f008f71af74a9c8b2d223355afba1ce759f0609f6cd5ae4c6b18",
+    "outputs/real_dicom_v2/cases/BraTS2021_00479/deployed/atlas_space_mask.nii.gz": "0e71d1dab92cd625748d58951e57e9fc22ab7ab56ef8ef09dfbc9ef983fadd96",
+    "outputs/real_dicom_v2/cases/BraTS2021_00485/deployed/atlas_space_mask.nii.gz": "6971ee1808bd04776c9dc1e19049d078fb02038a5b469c6eb9fe35c3fd565bf9",
+    "outputs/real_dicom_v2/cases/BraTS2021_00504/deployed/atlas_space_mask.nii.gz": "19de253dd798cb761efdaa9a1e4dd57c3a1489794ad395375dcbe202ce07b25b",
+    "outputs/real_dicom_v2/cases/BraTS2021_00524/deployed/atlas_space_mask.nii.gz": "d402c2867bd6a6634fd12485d1fdbcf2df51dd985007e4fc256c177ab86fb3b8",
+    "outputs/real_dicom_v2/cases/BraTS2021_00561/deployed/atlas_space_mask.nii.gz": "dbdb05e4bbf9ff0b6ed4aac300008d58eb841cd2590d58c5d74df3860ef48678",
+    "outputs/real_dicom_v2/cases/BraTS2021_00579/deployed/atlas_space_mask.nii.gz": "3a1645c3a06e081aa88945026886ce02be68e7ddf61244ce9905dd2f6775b717",
+    "outputs/real_dicom_v2/cases/BraTS2021_00583/override/atlas_space_mask.nii.gz": "c5e48766028ace1dda9c18b246eadb13f6fa53555fc8c14ccdadb23b1289c870",
+    "outputs/real_dicom_v2/cases/BraTS2021_00606/deployed/atlas_space_mask.nii.gz": "759b00ad5cc0284d5b32d39b50a9f1b28aee3c985ac2df5aaa9a6cd3d6380c9a",
+    "outputs/real_dicom_v2/cases/BraTS2021_00610/deployed/atlas_space_mask.nii.gz": "0c97193d0aa965e3137535294f85630926a608cedcf67b780187e576a4017388",
+    "outputs/real_dicom_v2/cases/BraTS2021_00611/deployed/atlas_space_mask.nii.gz": "212f27bfcb6279aa1bca3d4b56879284148e567d84923f92e1c88399b5e5df39",
+    "outputs/real_dicom_v2/cases/BraTS2021_00613/deployed/atlas_space_mask.nii.gz": "8a479228695ec7409b1000c147e17bae184c827bbbe18782a7d4b4aed35593e8",
+    "outputs/real_dicom_v2/cases/BraTS2021_00620/deployed/atlas_space_mask.nii.gz": "aad7f2a49bb1e7ac519bb059d102fdc5afda7a8fc48de8276cc8401a1689d531",
+    "outputs/real_dicom_v2/cases/BraTS2021_00628/deployed/atlas_space_mask.nii.gz": "e3710fa8c19ec8ab6536f71345bcfa84b1a855e7a1cbe4cb1a241302b9aa12b8",
+    "outputs/real_dicom_v2/cases/BraTS2021_00631/deployed/atlas_space_mask.nii.gz": "8814f73410c44bfaaddd5fb9203e4fc6001ee076dbf80991f3f1129e5f2d2550",
+    "outputs/real_dicom_v2/cases/BraTS2021_00638/deployed/atlas_space_mask.nii.gz": "ce31e520737c4bddb4bc099b62be1387ebd82b29459d49276dddb3622fbbf6f3",
+    "outputs/real_dicom_v2/cases/BraTS2021_00646/deployed/atlas_space_mask.nii.gz": "68e60dbcfb32bb1d8f3b19fc62a839195ca16ea6498b53f7f09c7e924f88c72c",
+    "outputs/real_dicom_v2/cases/BraTS2021_00651/deployed/atlas_space_mask.nii.gz": "96011c7a23afe25c2c05ab308f4c5a896ed717cf7f74ce9dc73ac24c53b0b294",
+    "outputs/real_dicom_v2/cases/BraTS2021_00658/deployed/atlas_space_mask.nii.gz": "dfeb56ecc97c2bd8af03af9449fa8aba9623dc2833bbf26f1c21e4a41c7b5b9f",
+    "outputs/real_dicom_v2/cases/BraTS2021_00661/deployed/atlas_space_mask.nii.gz": "b7624c22196c742ab4c162dbccc71b3ff2c41649c6d78c000139a550e6c4d7db",
+    "outputs/real_dicom_v2/cases/BraTS2021_00663/deployed/atlas_space_mask.nii.gz": "1d086bd3b95da7041464d0fe2ae97bbec79d58152b336cf9b34a5e121271d41f",
+    "outputs/real_dicom_v2/cases/BraTS2021_00668/override/atlas_space_mask.nii.gz": "dacc9824b0c3b611285cb73e20e064ae623f7bcf6ba8b2a1d7692abbdd0ff2da",
+    "outputs/real_dicom_v2/cases/BraTS2021_00679/deployed/atlas_space_mask.nii.gz": "c115a8507bc305a05c57cf2b47cfee2b1b1170778c27f7f42613ea00252ccb5a",
+    "outputs/real_dicom_v2/cases/BraTS2021_00694/deployed/atlas_space_mask.nii.gz": "174fc8ac8255a62689c286c1701d7d09df4225f1a16d4e87a6940c698ead0f4d",
+    "outputs/real_dicom_v2/cases/BraTS2021_00703/deployed/atlas_space_mask.nii.gz": "89fb6b00cc99afd68317e7236958fb6c269545705a11637c3ca2cd65f3ad4354",
+    "outputs/real_dicom_v2/cases/BraTS2021_00715/deployed/atlas_space_mask.nii.gz": "6849cf33833c65bf4522149336d3fa945b4fc68146de52964bbd6adc37738059",
+    "outputs/real_dicom_v2/cases/BraTS2021_00724/deployed/atlas_space_mask.nii.gz": "47c6b5d293adb7b32173459bff2676138fa4ee8f27c8d74ea15c41593c412244",
+    "outputs/real_dicom_v2/cases/BraTS2021_00727/override/atlas_space_mask.nii.gz": "0e306e795d2acddf6a1a5aa7d81e0a21079bfceb32b0bb2ad6449a3bd46fa8df",
+    "outputs/real_dicom_v2/cases/BraTS2021_00734/override/atlas_space_mask.nii.gz": "347a5a3f30e250920b01a3643585ac620bbb5a2414d2ab5fa245da733463fe69",
+    "outputs/real_dicom_v2/cases/BraTS2021_00774/deployed/atlas_space_mask.nii.gz": "538ad6527b3119ffb718863ce1cde6d79785cf6972c2eb94e54236c9efdcb545",
+    "outputs/real_dicom_v2/cases/BraTS2021_00775/deployed/atlas_space_mask.nii.gz": "2a79bcaa40f1fe460824336cd1e376a116ef83d5edc1c4891ca26a4f58315a32",
+    "outputs/real_dicom_v2/cases/BraTS2021_00778/override/atlas_space_mask.nii.gz": "7546c26570f6c36fa95f7f443a86614f8e9cf6a911f7b2eaa6fc546574031e43",
+    "outputs/real_dicom_v2/cases/BraTS2021_00780/override/atlas_space_mask.nii.gz": "f984e77c6bc5f4d7cf0fdf41d8a5aa64dd9f8a9ac31b8fb42ce96c985f0b9b80",
+    "outputs/real_dicom_v2/cases/BraTS2021_00787/override/atlas_space_mask.nii.gz": "6139e75187d65e1a27dc96d4f30ec2d6b7709ace9c59ecaa014897372452a84a",
+    "outputs/real_dicom_v2/cases/BraTS2021_00789/override/atlas_space_mask.nii.gz": "789f27c8d0f43a717ce7bfd3e64f68ba49c775068db4e51e139e2d66ace49dcb",
+    "outputs/real_dicom_v2/cases/BraTS2021_00795/override/atlas_space_mask.nii.gz": "ac84b1ab93ae428134a9abe976d754dacfc53a1015ec648f86776fd898f731f6",
+    "outputs/real_dicom_v2/cases/BraTS2021_00807/override/atlas_space_mask.nii.gz": "3dbbd0076111cb5dcdb24fb7017b6e20abaf376b2fd5523f1d574376641876a9",
+    "outputs/real_dicom_v2/cases/BraTS2021_00816/override/atlas_space_mask.nii.gz": "d003e686c679e8054942bd92303358527228730ca379a33eb54e08eea922c657",
+    "outputs/real_dicom_v2/cases/BraTS2021_01008/deployed/atlas_space_mask.nii.gz": "9efef5596ee3caa90cc049e84f429155d64bcacb6d4bcb4818770b4204111726",
+    "results/conformal_v2/curves/baseline_unet3d/eval_ped_baseline_unet3d/curves.npz": "53ce569876b3e429878757c4b49faf3b67657d2235d2c6428f24c056561b5b95",
+    "results/conformal_v2/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves.npz": "461b32518ccd4c2f719db8f0da759daeb98b948ea6712b3600055e43fd2b53af",
+    "results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz": "43a309725ed1f41e5e8b2238673f7d7200bd4752abff4ace4260e88a26ac493a",
+    "results/conformal_v2/curves/baseline_unet3d/eval_val_baseline_unet3d/curves.npz": "fbec8f0a5212eb35fd6b0940ef4727d5c163efbc33c07453e71ef2f817bf3759",
+    "results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz": "dc6dcb02d7c5e2c55c0f3cf70e390fcbd497fe773c34d03cbf4a6de57fa6c00a",
+    "results/conformal_v2/curves/neurovision/eval_ssa_neurovision/curves.npz": "e60f24b9a80783ac37741856d8490b28f7d689c71116b529b148dd5b90dedef8",
+    "results/conformal_v2/curves/neurovision/eval_test/curves.npz": "9777088f3bb16efdbab70e0dff571b5a4c4fd2e4e208a8dd758a622ee756bae9",
+    "results/conformal_v2/curves/neurovision/eval_val/curves.npz": "0e265fab288e4f6d2c0fb7ff1daa97c01eb619398fed5f9155253151590a93c9",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ped/curves.npz": "5b405b3d1f9aa400fa9d76d662195a82a74345fe997b16b371ac3a85e165f03a",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ssa/curves.npz": "ea7133c747e282c94bf5bc0f79a82b73468d224590f559f979644f504a678f6d",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz": "b3b00e26730534ca75d89fd86e722669caa037d2a7ead4f8fb2c2589993071c5",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_val/curves.npz": "e220dcb445e3c687166844b17fb6a899b705ae295d76f47156e3c14e39e525f5",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/motion/level2/curves.npz": "3b4bc788641f166b71b2a7a4ffb2f92c708d57d66221f08b1804ccff7d965658",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/motion/level3/curves.npz": "efcd19c7b8d4cceec177cad34d16bd5db526ff93fb1b9148ebf4acc5237b8c30",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/motion/level4/curves.npz": "82b284ecb5d8ce35cfa6ea1405f3efe0b8551ea7c20aac2520d863686c90a87c",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/none/level0/curves.npz": "7c4c433dce6bef07159e2d8c9f6940649bc5d4a4b9e64bd220707104a3304e33",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/rician/level2/curves.npz": "388951ee3c1c4b2466db560b8d6c10179590ca31e294e5aeed5b3d810065c33a",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/rician/level3/curves.npz": "3f9656c6b2cfcb2d950478ea7f1938b893a8c3af47976663cf2a2639b25a0532",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/rician/level4/curves.npz": "e868cce7276d793893092cda1bf10b12d17843e7d0d0824f6704184633ffc9e6",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/thick_slice/level2/curves.npz": "9cfc1017f9d863d686c0c8cffb2b8f5ce6f24cc5607e19cd98bbba57074d62c3",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/thick_slice/level3/curves.npz": "d815c33365c32f05ad5b8e7d33faee3851fad769e7e5169f048fa780e5f91005",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d/thick_slice/level4/curves.npz": "f509d89877102362a788c248bb70ffe666ff1036a7760b15e201bbd1cae4a7a4",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/bias/level2/curves.npz": "d768e312c5e02f43ab93a1ac2f37efb45bbd7bfbb5622dbd868e3506de1cdb04",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/bias/level3/curves.npz": "2c739119ab781b6f189ac7ebf9cce8a2707ed8d24180c19ba254398a2bcc6986",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/bias/level4/curves.npz": "71f3391df7bc615114143a5bcd5ff3752e9806cce5750a79bcfb37169829a7d6",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/gamma/level2/curves.npz": "e0fdc83d2c499e35b08099406178bccad7a9eb5a9317b78b6f61ee2b7b162f3f",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/gamma/level3/curves.npz": "f713495953dd5e88e9e7da7c8f69786d0583fc4dd9d32a9c26432ab45e0a5ae1",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/gamma/level4/curves.npz": "7266c41614a8a2a28e48f378ed8aa525ad18880253626b746e220f5acb388bd4",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/motion/level2/curves.npz": "783aa4307bbba540025cc9c46bc96458db5794188210fc6e3b36f510d098ced8",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/motion/level3/curves.npz": "325c2812d19b5ddaeb77f86d195723b65b6b79afb16279941565dae4c2a1cbe0",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/motion/level4/curves.npz": "71083ab149af24c0b2b8e6ab93988f4d506f6f81bc7dd919a6cd764d850dbfe5",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/none/level0/curves.npz": "1000fbec2d8598d110b57569e9ac5426ac46b3bc727ccb97cf72d8f45e41218d",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/rician/level2/curves.npz": "b92ea569c310072b3841cd440a7f1e1daa39f59eae7f464060fe5c0d00e6ee2e",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/rician/level3/curves.npz": "b1103224c783b5a5005d52889ab6e86ddc5a21aea71f4c6442057a5b0d6bf32f",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/rician/level4/curves.npz": "ab3170d4a353a3dee77167085ff6d1703c6378c4914861cadd14fe4008da4421",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/thick_slice/level2/curves.npz": "749f2912b87ab422131369a2052f6a7f45997ade8ab79527ed6b16480179ab6a",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/thick_slice/level3/curves.npz": "d1d789517a10f6c3ecdd209421c3991ec7feb9c0e2d601fc278aa9511d8c2ab7",
+    "results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision/thick_slice/level4/curves.npz": "1a7ab842f0c654b3c3f5dbb8f0c99cca097a51bb8cbd608068fc3608d268d1cb",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/bias/level2/curves.npz": "714976b497516950050ccf2c47db0c8fcfec9ca733a5dc180dd8c1e15093eefe",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/bias/level3/curves.npz": "0ce8ec98e50954145348487baf963948e2bce335356976301a38f19860353095",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/bias/level4/curves.npz": "03592e85a41d17ec0c96697e9aedf38310863d248043d7ba456d9321b04e39a5",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/gamma/level2/curves.npz": "89bb70972271972faeeb8e959f8151ac4e083cb3cf1bdb5e3e13b3dfaa7e2e02",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/gamma/level3/curves.npz": "85f5a8af551fb40225401ca575271415453019f05b23bc15e2c040560b4ff98b",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/gamma/level4/curves.npz": "8fe86dc6d598a025b2c9d61fb0495303b934d7e8d70fb2dd8fb77bfd5886d968",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/motion/level2/curves.npz": "2c563201443d1090f9a5888d83a398b683a8ba0d6966428fc40f23a4dbefc072",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/motion/level3/curves.npz": "4055e4bebe01c93ab62a82d1999b1c6b871080002dd1a7ffe23eedb53b26d3fa",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/motion/level4/curves.npz": "4f0945d869b08f4dc611795db60fd0e542c023a3349904bd5ede99d7fd4da897",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/none/level0/curves.npz": "029697bd0b30fa70c614377fdd01338b87e2733219a24b9b5b68ca71ee413a5f",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/rician/level2/curves.npz": "6c525180d7ac2f98f88838693111cd9099915133d6f24007c16af9c5fd6a20c9",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/rician/level3/curves.npz": "bcdd4a6d7192a316001b9e9c9cd321079777edc5281079c58106ac43a3e529ce",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/rician/level4/curves.npz": "36b4c165ad6dd3ac12d022907b13a019afb62dd4a2902dcef34c2a409c644314",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/thick_slice/level2/curves.npz": "6b62596f9b6e5674bb4f527581797106d58cdc181c1215bed3c5162c0dba7e38",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/thick_slice/level3/curves.npz": "717c64283d5341309f5cb28049ab61be9ce5bb7366bcd744a8317b7c2c0565ea",
+    "results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea/thick_slice/level4/curves.npz": "67975ec04ae35f538b2c692e493d456f3fcf6296e42df3c1a2b01ee4d8259ea4",
+    "results/lockbox_apply/lockbox_ssa35/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz": "7d571191b410b145aa2d714a805fc84e4584adb1f998b9b1fc37092d33edb13d",
+    "results/lockbox_apply/lockbox_ssa35/curves/neurovision/eval_neurovision/curves.npz": "3898aef03f6ae6fdda9d62b3943f9a8051b2621945771d579fa73649b0d4a0a7",
+    "results/lockbox_apply/lockbox_ssa35/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz": "925073dde06ceeccc1e05094ec14c7cb685677ad69a4cbbd2e48ee87b777f4ce",
+    "results/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz": "82810103c70714ce3735ef16125afa81d9df651d70856a12c5d570860c217c2b",
+    "results/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz": "f81ad8c7af88597139f2f8c6785e5ee9721d8d85c87b3aac31303aa7deceeeb9",
+    "results/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz": "5edd4b61832971ca66c4485c9ffe604f6d73b2d00f52d9b4f7f62c600e6011a6",
+    "results/real_dicom_v2/per_case.csv": "5f5e15a7fc80cf9aa1be80eed9e00d7d99af3f956d26d675be0fbf5ff9a84b7f",
+    "results/volume_endpoint/baseline_unet3d_lockbox_ssa35/per_case_volumes.csv": "b7335c5a420c371274db76abc4316f240bde0d86c69a91b611407c441138e82a",
+    "results/volume_endpoint/baseline_unet3d_lockbox_ucsf/per_case_volumes.csv": "88071d29d0fee0a5b93aa9e018ec0909c71deab6760e47e961a4f5e26ec60f45",
+    "results/volume_endpoint/baseline_unet3d_ped/per_case_volumes.csv": "0aeac9c6e05788067e50f71f8aafb7e770009a2a976f1e83b3e769fceeae7ccb",
+    "results/volume_endpoint/baseline_unet3d_ssa/per_case_volumes.csv": "458d80a2e900bf81cfcd43018b3e435a3f0ec0d9e3b75a028db219979dfb723c",
+    "results/volume_endpoint/baseline_unet3d_test/per_case_volumes.csv": "0d0b5f5f363b5bc71480a5fa640552e9a984c866c7e67c1e99b6588901f6b6b2",
+    "results/volume_endpoint/baseline_unet3d_val/per_case_volumes.csv": "92c7d7903471f9d2432a7d3cd119283a7b6e23fa309eec924c904c9b2f5cdbc5",
+    "results/volume_endpoint/neurovision_lockbox_ssa35/per_case_volumes.csv": "58ec3141a6d9755f9a32943e1b0e09058815c240cca54a6e7c21e8b0bf55dfae",
+    "results/volume_endpoint/neurovision_lockbox_ucsf/per_case_volumes.csv": "faa42422fd8d2d5e1aac5878dea69324cd63d5e07583669c1bab1dc381393e4a",
+    "results/volume_endpoint/neurovision_ped/per_case_volumes.csv": "ce6f8ff99efcbccdfbbfb92d02245467d2ef3623d1c04b31a8de763d7e1e7a2c",
+    "results/volume_endpoint/neurovision_ssa/per_case_volumes.csv": "c89b7cbb839651cf87c136ee738cc61c84a27babc2caa478343ac3f18fcfd44c",
+    "results/volume_endpoint/neurovision_test/per_case_volumes.csv": "01f9a0c7f19168d1159f0b5f44b218cc2b1edf8707b7be6c5e4c6f30a79e124d",
+    "results/volume_endpoint/neurovision_val/per_case_volumes.csv": "f7b3d0a7c757ff80e6964592963554db8a30d13a103cbdd60137bdd5c1db3e7e",
+    "results/volume_endpoint/nnunet_gatea_lockbox_ssa35/per_case_volumes.csv": "7f5b5f2dd60ec419b99f3fd5473bed9d72ad2c29ee23a7b76b442be9a0bdbf8c",
+    "results/volume_endpoint/nnunet_gatea_lockbox_ucsf/per_case_volumes.csv": "3baae9b27864d69adb0ed9ebc105b4efb2a4aaa4ca5989af5fcfa546e8798a03",
+    "results/volume_endpoint/nnunet_gatea_ped/per_case_volumes.csv": "345e107ec29458ad9d1676ff31d9b26d6ae80f3de2e58078eebb2eac7ab51df9",
+    "results/volume_endpoint/nnunet_gatea_ssa/per_case_volumes.csv": "f8c6230ea5923dfdf7e8ca920d589ecc5df340f8e4f530294fadb3dd60c1f5d7",
+    "results/volume_endpoint/nnunet_gatea_test/per_case_volumes.csv": "5d4a4c25f1de067be93c8e1c80965cb69afebc4e91da1c1e19896e4b40fe78b8",
+    "results/volume_endpoint/nnunet_gatea_val/per_case_volumes.csv": "d109e8beaf7953ec3693dfd7b82bec3bfe78eb81c565e8db7d0548a501ee80c7"
+  }
+}
