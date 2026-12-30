@@ -15,7 +15,7 @@ export const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
 
 /** Exact path matching (not substring): "/application" is not the viewer. */
 export function navKeyForPath(pathname: string): NavKey {
-  if (pathname === "/clinical") return "clinical";
+  if (pathname === "/clinical" || pathname.startsWith("/clinical/compare/")) return "clinical";
   if (pathname === "/app") return "viewer";
   if (pathname.startsWith("/report/")) return "report";
   return "home";

@@ -7,11 +7,15 @@ import "./index.css";
 const App = lazy(() => import("./App.tsx"));
 const Landing = lazy(() => import("./pages/landing/Landing.tsx").then((m) => ({ default: m.Landing })));
 const ClinicalPage = lazy(() => import("./pages/clinical/ClinicalPage.tsx").then((m) => ({ default: m.ClinicalPage })));
+const ComparePage = lazy(() =>
+  import("./pages/clinical/compare/ComparePage.tsx").then((m) => ({ default: m.ComparePage })),
+);
 const ReportPage = lazy(() => import("./pages/report/ReportPage.tsx").then((m) => ({ default: m.ReportPage })));
 
-// Four real destinations, no router dependency: the landing page at "/",
+// Five real destinations, no router dependency: the landing page at "/",
 // the precomputed-case viewer at "/app" (unchanged), the live clinical
-// upload page at "/clinical", and the plain-language report - at
+// upload page at "/clinical", the comparison of two studies at
+// "/clinical/compare/{job_a}/{job_b}", and the plain-language report - at
 // "/report/{case_id}" for a research case and "/report/job/{job_id}" for a
 // clinical job (same page, different source). Plain pathname + pushState so
 // all of them are real, bookmarkable, back-button-safe URLs - see
@@ -30,6 +34,7 @@ function Root() {
   let page: ReactNode;
   if (path === "/app") page = <App />;
   else if (path === "/clinical") page = <ClinicalPage />;
+  else if (path.startsWith("/clinical/compare/")) page = <ComparePage key={path} path={path} />;
   else if (path.startsWith(JOB_REPORT_PREFIX))
     page = <ReportPage source={{ kind: "job", id: decodeURIComponent(path.slice(JOB_REPORT_PREFIX.length)) }} />;
   else if (path.startsWith("/report/"))

@@ -21,6 +21,7 @@ describe("navKeyForPath", () => {
   it("maps exact routes", () => {
     expect(navKeyForPath("/")).toBe("home");
     expect(navKeyForPath("/clinical")).toBe("clinical");
+    expect(navKeyForPath("/clinical/compare/a/b")).toBe("clinical");
     expect(navKeyForPath("/app")).toBe("viewer");
     expect(navKeyForPath("/report/abc")).toBe("report");
   });

@@ -11,6 +11,7 @@
 // at compile time - so this is not a runtime circular dependency.
 import { validateReport } from "./lib/report";
 import { filenameFromContentDisposition } from "./lib/download";
+import { parseVisitChange } from "./lib/visitChange";
 
 export type Modality = "t1" | "t1ce" | "t2" | "flair";
 export type MaskSource = "prediction" | "label";
@@ -920,6 +921,79 @@ export function getClinicalJob(jobId: string, signal?: AbortSignal): Promise<Cli
  */
 export function listClinicalJobs(signal?: AbortSignal): Promise<{ jobs: ClinicalJob[] }> {
   return getJson<{ jobs: ClinicalJob[] }>("/clinical/jobs", signal);
+}
+
+/** How a change compares with the measurement error, in the server's words. */
+export type ChangeReading = "larger" | "smaller" | "within_error";
+
+/** One of the two studies being compared. */
+export interface ComparedStudy {
+  job_id: string;
+  patient_id: string;
+  /** `YYYY-MM-DD`. */
+  study_date: string;
+  decision: GateDecisionValue;
+  prior_treatment: PriorTreatment;
+}
+
+export interface RegionChange {
+  earlier_mm3: number;
+  later_mm3: number;
+  /** Later minus earlier, so it can be negative. */
+  change_mm3: number;
+  /** The server's own figure (see `VisitChange.scale_note`); it is not recomputed here. */
+  change_percent: number;
+  /** Never set without `VisitChange.error`, and set together with `reading`. */
+  range_percent: [number, number] | null;
+  reading: ChangeReading | null;
+}
+
+export interface MeasurementError {
+  level: number;
+  n_patients: number;
+  statement: string;
+  caveat: string;
+}
+
+/** `GET /clinical/compare`: the change between two finished studies of one patient. */
+export interface VisitChange {
+  earlier: ComparedStudy;
+  later: ComparedStudy;
+  days_between: number;
+  regions: Record<RegionKey, RegionChange>;
+  /** Exactly one of `error` and `no_error_reason` is set. */
+  error: MeasurementError | null;
+  no_error_reason: string | null;
+  scale_note: string;
+  cautions: string[];
+}
+
+/**
+ * Compares two studies. A non-2xx answer throws an `ApiError` whose message is
+ * the server's own sentence (`detail`), to be shown as it is; an answer that is
+ * not shaped as the contract says throws too, so no half page is ever drawn.
+ */
+export async function getVisitChange(first: string, second: string, signal?: AbortSignal): Promise<VisitChange> {
+  const path = `/clinical/compare?${new URLSearchParams({ first, second }).toString()}`;
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new ApiUnreachableError();
+  }
+  if (!res.ok) {
+    if (GATEWAY_DOWN.has(res.status)) throw new ApiUnreachableError();
+    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    const detail = typeof body?.detail === "string" ? body.detail : null;
+    throw new ApiError(res.status, detail ?? `The server could not compare these studies (status ${res.status}).`);
+  }
+  const change = parseVisitChange(await res.json().catch(() => null));
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  if (change === null) {
+    throw new ApiError(res.status, "The server's answer was not in the expected form, so nothing is shown.");
+  }
+  return change;
 }
 
 /**

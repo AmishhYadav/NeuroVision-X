@@ -1,5 +1,6 @@
 import { ArrowLeft, Download, FileText, ListChecks, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { CompareControl } from "./CompareControl";
 import { verdictCopy } from "./verdict";
 import { VerdictPill } from "./VerdictPill";
 import type { ClinicalJob, GateDecisionValue } from "../../../api";
@@ -31,7 +32,8 @@ const GHOST =
  * The study's slim top bar: whose scan is this (back link, patient ID, scan
  * date, short code), what did the gate decide and what does that mean (pill +
  * one sentence), and what you can do next - one primary (open the report),
- * Export, the pipeline detail drawer and, quietest, delete.
+ * Export, the pipeline detail drawer, Compare (only when this patient has another
+ * finished study) and, quietest, delete.
  */
 export function StudyHeader(props: StudyHeaderProps) {
   const { job, decision, onBack, onOpenDetails, onExport, exporting, exportError, onOpenReport, reportAvailable } =
@@ -84,6 +86,7 @@ export function StudyHeader(props: StudyHeaderProps) {
           <ListChecks size={15} aria-hidden="true" className="max-sm:hidden" />
           Pipeline &amp; QC
         </button>
+        <CompareControl job={job} className={GHOST} />
         <button
           type="button"
           data-testid="clinical-export"
