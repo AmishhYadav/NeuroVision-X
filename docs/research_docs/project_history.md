@@ -865,3 +865,13 @@ Full detail and restart commands: `status_2026-09-27.md`. In short:
 - 2026-12-30 — **Paediatric core failure traced to one tissue** (W3.3, note 84, C47, exploratory; prediction partly supported): 98% of the missed core voxels are solid non-enhancing tumour, three quarters of them inside the model's own whole-tumour mask; cysts, expected to be missed, are found.
 - 2026-12-30 — **Volume with an interval** (note 85, C48/C49, exploratory): holds in distribution, breaks elsewhere for core and enhancing tumour, survives for whole tumour when fitted on several hospitals. On original DICOM it exposed a tool defect: **skull-stripping removed part of the tumour in 24 of 90 studies**, unseen by the gate; fix under `protocols/skull_strip_protocol.md`.
 - 2026-12-30 — **Tool safety batch 1:** an upload with two patients or two dates is refused, earlier treatment is asked and judged, live jobs use the calibrated window overlap (0.5, was 0.25), one study at a time, export without local paths.
+- 2026-12-31 — **After-treatment study under way:** 594 visits of 203 patients prepared (no exclusions, all hashes match), its
+  open details fixed and its scoring script written before any model output existed; training of one model for both
+  situations started on Kaggle.
+- 2026-12-31 — **Tool safety batch 2:** the pinned atlas is fetched directly (the library's own download is broken, so a new
+  installation had stopped working); an upload with a second examination is refused; a running study cannot be deleted; the
+  report names the patient, the verdict and its reasons, the software and weights; the DICOM segmentation starts with
+  CAUTION when the gate cautioned. Volume ranges are built and stay off until the brain-mask fix is measured.
+- 2026-12-31 — **Onboarding kit v4:** a threshold whose mask is ruined is never recommended, and the kit reads whether the
+  printed volume range holds at the site.
+- 2026-12-31 — **`path_to_practice.md`:** what it takes to reach doctors, from the Indian regulator's final software guidance.

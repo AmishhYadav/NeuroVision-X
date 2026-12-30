@@ -39,6 +39,8 @@ The Gate A preprocessing ran as a **CPU** kernel (`neurovision-gatea-prep`), no 
 | 2026-12-12 | `neurovision-w31b-ucsf-logits-a` v1 — W3.1b step a, in-house half 1: `evaluate.py save_logits=true` for `neurovision`, `neurovision_seed43` on the 235 UCSF-PDGM lockbox cases | `401b7a9f2a15dbd1c3b9d1f6d79e747e4b5a3a82` | 1.44 h | **COMPLETE**, both exit 0, 235/235 logits each (42.7 / 42.5 min). Record: `w31b_ucsf_logits_2026-12-12.md`. Output in the kernel (13.8 GB), to pull to `outputs/lockbox_ucsf/` |
 | 2026-12-12 | `neurovision-w31b-ucsf-logits-b` v1 — W3.1b step a, in-house half 2: `neurovision_heavy_aug`, `baseline_unet3d` (split from a because of the 20 GB output limit) | `401b7a9f2a15dbd1c3b9d1f6d79e747e4b5a3a82` | 1.06 h | **COMPLETE**, both exit 0, 235/235 logits each (44.8 / 17.9 min). Output in the kernel (13.8 GB) |
 | 2026-12-12 | `neurovision-w31b-ucsf-nnunet` v1 — W3.1b step a, nnU-Net half: `nnunet_predict_probs.py` (W2.6 route), Gate A, TTA on; code path unchanged vs W2.6 (`git diff` empty) | `401b7a9f2a15dbd1c3b9d1f6d79e747e4b5a3a82` | 0.85 h | **COMPLETE**, exit 0, 235/235 logit files, 8.3–9.1 s/case in 25-case calls; ~8 h in Kaggle's queue first (not billed). Output in the kernel (4.8 GB) |
+| 2026-12-31 | `neurovision-prepost-s1` v1 — Phase 2 P3, one model for scans before and after treatment: nnU-Net `3d_fullres`, `nnUNetTrainer_250epochs`, started from Gate A's final weights, 875 BraTS + 2 x 357 MU-Glioma-Post training visits; budget 11 h, watchdog 11.8 h, resumable (pushed 2026-12-30 23:59 IST, started about 00:20 IST) | `f4b448a` | running | Protocol `protocols/after_treatment_protocol.md`. Chain rehearsed on CPU first (merge, pretrained start, stop, resume) |
+| 2026-12-31 | `neurovision-mu-today` v1 — Phase 2 P3 Part 1: `neurovision`, baseline U-Net and nnU-Net Gate A on the 237 calibration and test visits after treatment (`severity_ladder.py clean_only`), after a 10-case BraTS bridge; watchdog 3.5 h | `f4b448a` | running | No model here ever saw one of these visits |
 
 Non-GPU Kaggle actions: 2026-11-23 private dataset `amishyadav123/neurovision-checkpoints` created
 (15 checkpoints, hashes in `docs/data_manifests/checkpoints.sha256`; MasterPlan W0.1).
@@ -48,3 +50,8 @@ in the notebook's own JSON write after both scripts exited 0; v2 complete, QC OK
 2026-12-11 CPU kernel `neurovision-w31b-ucsf-twins` (W3.1b label-only duplicate screen, 260 known twins as a
 positive control, 0.34 h): the control failed (own copy ranked first for 56/260), so the screen was not applied;
 disclosed in Amendment 1. No GPU used.
+2026-12-30 CPU kernel `neurovision-mu-prep` (`6a09665`, 0.55 h): MU-Glioma-Post downloaded (2,972 files, every hash
+checked), 594 visits prepared, 0 excluded, nnU-Net preprocessing of the 357 training visits with the unchanged plans.
+2026-12-30/31 CPU kernels `neurovision-ss-register-{0,1,2}` (brain-mask study, stage `register`, from the competition's own
+copy): v1 stopped at once, because brainles could not download its atlas (Zenodo's reply no longer has an archive
+link); fixed in the tool itself (`c7faafa`); v2 running. `neurovision-zenodo-probe`: one-minute check behind that fix.
