@@ -633,6 +633,15 @@ def test_build_inhouse_cfg_takes_patch_size_from_eval_config(tmp_path: Path) -> 
     assert out.device == "cpu" and "root_dir" not in out.data  # run-owned keys stay the run's
 
 
+def test_another_window_overlap_only_when_asked_for_by_name(tmp_path: Path) -> None:
+    cfg = _make_cfg(tmp_path)
+    ref = tmp_path / "eval_config.yaml"
+    cfg.inference.sliding_window.overlap = 0.75  # the run's own value is ignored, as before
+    assert ladder.build_inhouse_cfg(cfg, ref).inference.sliding_window.overlap == 0.25
+    OmegaConf.update(cfg, "analysis.severity_ladder.window_overlap", 0.6, force_add=True)
+    assert ladder.build_inhouse_cfg(cfg, ref).inference.sliding_window.overlap == 0.6
+
+
 def test_build_inhouse_cfg_never_uses_eval_config_checkpoint(tmp_path: Path) -> None:
     cfg = _make_cfg(tmp_path)
     out = ladder.build_inhouse_cfg(cfg, tmp_path / "eval_config.yaml")

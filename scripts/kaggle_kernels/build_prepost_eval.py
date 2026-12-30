@@ -70,7 +70,7 @@ jobs = [
         "splits",
         "test",
         ["neurovision"],
-        extra=["inference.sliding_window.overlap=0.25"],
+        extra=["analysis.severity_ladder.window_overlap=0.25"],
     ),
 ]
 out = write_kernel(

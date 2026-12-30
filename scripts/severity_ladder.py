@@ -262,6 +262,15 @@ def build_inhouse_cfg(cfg: DictConfig, eval_config: Path) -> DictConfig:
     merged = OmegaConf.create(container)
     OmegaConf.resolve(merged)
     check_inference_matches_reference(merged, eval_config)
+    other_overlap = OmegaConf.select(merged, "analysis.severity_ladder.window_overlap")
+    if other_overlap is not None:
+        # Asked for by name, and only ever to measure what that setting changes.
+        logger.warning(
+            "severity_ladder: window overlap %s instead of the reference's %s",
+            other_overlap,
+            merged.inference.sliding_window.overlap,
+        )
+        merged.inference.sliding_window.overlap = float(other_overlap)
     return merged
 
 
@@ -1077,6 +1086,13 @@ def run_severity_ladder(cfg: DictConfig, repo_root: Path) -> dict[str, Any]:
     if unknown:
         raise ValueError(f"models_to_run names unconfigured model(s) {unknown}.")
     clean_only = bool(sl_cfg.get("clean_only", False))
+    if sl_cfg.get("window_overlap") is not None:
+        fixed = [m for m in models if sl_cfg["models"][m].get("backend") == "nnunet"]
+        if fixed or not clean_only:
+            raise ValueError(
+                "window_overlap needs clean_only=true and in-house models only"
+                + (f"; nnU-Net sets its own window ({fixed})." if fixed else ".")
+            )
     for m in models:  # fail early, before any shard: a bridge needs its reference
         ref = sl_cfg["models"][m].get("reference_metrics")
         if ref is None and clean_only:
