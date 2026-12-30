@@ -19,6 +19,7 @@ tables:
   - error_budget
   # Supplement: the interval on the tumour volume (note 85)
   - volume_interval
+  - cell_tables
 
 # Repo-relative (resolved against the repo root) or absolute.
 out_dir: paper/tables
@@ -238,3 +239,87 @@ volume_interval:
     ped: PED
   width_cohorts: [ssa, lockbox_ssa35, lockbox_ucsf]
   caption: 'Share of patients whose reference volume lies inside the 90\% interval, with verdict (exploratory). Before the slash: fitted on BraTS validation; after it: fitted on the other adult sources only, with the target''s source left out. Factor: median ratio of the interval''s upper to its lower end, range over the three adult outside cohorts.'
+
+# Full tables of the exploratory analyses, for the extended report (Appendix E): one cell per key
+# combination, printed as stored. V violated, H holds, I inconclusive; -- infeasible.
+cell_tables:
+  - stem: tab_after_treatment_bound
+    label: tab:after-treatment-bound
+    sources: [results/after_treatment/bound.csv]
+    where: {part: calibration+test}
+    rows:
+      model: ${model_labels}
+      region: {WT: WT, TC: TC, ET: ET}
+    columns:
+      alpha: {0.05: '$\alpha=0.05$', 0.1: '$\alpha=0.10$', 0.2: '$\alpha=0.20$'}
+      guarantee: {crc: CRC, rcps: RCPS}
+    row_heads: [Model, Region]
+    cell: '{miss_mean:.3f} [{miss_ci_lo:.3f}, {miss_ci_hi:.3f}]'
+    verdict: verdict
+    caption: 'Scans after surgery (MU-Glioma-Post, 237 scans of 80 patients, exploratory): miss rate at the frozen thresholds, averaged within a patient first, with 95\% interval over patients and verdict.'
+  - stem: tab_volume_band_full
+    label: tab:volume-band-full
+    sources: [results/volume_interval/coverage.csv]
+    where: {method: band}
+    rows: &volume_rows
+      level: {0.8: '0.80', 0.9: '0.90', 0.95: '0.95'}
+      model: ${model_labels}
+      region: {WT: WT, TC: TC, ET: ET}
+    columns: &volume_columns
+      cohort: {test: BraTS, ssa: SSA, lockbox_ssa35: 'Africa, h.o.', lockbox_ucsf: UCSF, ped: PED}
+      fit: {F1: F1, F2: F2}
+    row_heads: [Level, Model, Region]
+    cell: '{miscoverage:.2f}'
+    verdict: verdict
+    caption: 'Volume interval built from the volumes at probabilities 0.9 and 0.1 (exploratory): share of patients whose reference volume lies outside, with verdict against one minus the level. F1: fitted on BraTS validation. F2: fitted on the other adult sources, the target''s own left out.'
+  - stem: tab_volume_ratio_full
+    label: tab:volume-ratio-full
+    sources: [results/volume_interval/coverage.csv]
+    where: {method: ratio}
+    rows: *volume_rows
+    columns: *volume_columns
+    row_heads: [Level, Model, Region]
+    cell: '{miscoverage:.2f}'
+    verdict: verdict
+    caption: 'As the previous table, for the interval that adds one percentage for every patient (exploratory).'
+  - stem: tab_calibration_draw
+    label: tab:calibration-draw
+    sources: [results/conformal_calibration_draw/cells.csv]
+    where: {}
+    rows:
+      model: ${model_labels}
+      region: {WT: WT, TC: TC}
+      alpha: {0.05: '0.05', 0.1: '0.10', 0.2: '0.20'}
+    columns:
+      cohort: {ssa: SSA, ped: PED, lockbox_ssa35: 'BraTS-Africa, held out', lockbox_ucsf: UCSF-PDGM}
+    row_heads: [Model, Region, '$\alpha$']
+    cell: '{published_risk:.3f} [{joint_lo:.3f}, {joint_hi:.3f}]'
+    verdict: joint_verdict
+    caption: 'CRC miss rate at the published threshold, with the 95\% interval and verdict when the calibration cases are resampled as well (2{,}000 draws, exploratory).'
+  - stem: tab_two_sided_full
+    label: tab:two-sided-full
+    sources: [results/conformal_two_sided/frozen.csv]
+    where: {variant: all, guarantee: crc}
+    rows:
+      level: {0.1: '0.10', 0.2: '0.20'}
+      model: ${model_labels}
+      region: {WT: WT, TC: TC}
+    columns:
+      cohort: {test: BraTS, ssa: SSA, ped: PED, lockbox_ssa35: 'Africa, h.o.', lockbox_ucsf: UCSF}
+    row_heads: [Level, Model, Region]
+    cell: '{miss_point:.3f} / {over_point:.3f}'
+    verdict: two_sided
+    caption: 'One threshold for both errors under CRC (exploratory): miss rate / over-draw rate at the frozen operating point, with the two-sided verdict.'
+  - stem: tab_band_width
+    label: tab:band-width
+    sources: [results/band_width_gate/family.csv]
+    where: {}
+    rows:
+      cohort: {test: BraTS test, ssa: SSA, ped: PED, lockbox_ssa35: 'BraTS-Africa, held out', lockbox_ucsf: UCSF-PDGM}
+    columns:
+      target: {T-Dice: Dice, T-Vol: volume}
+      against: {ENT: against entropy, QC: against predicted Dice}
+    row_heads: [Cohort]
+    cell: '{delta:+.3f} [{lo:+.3f}, {hi:+.3f}]'
+    verdict: verdict
+    caption: 'Width of the volume band as a warning of an unusable mask (exploratory): difference in AUROC, 95\% interval and verdict after Holm correction (W: worse, B: better, I: inconclusive), for the two definitions of unusable.'

@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import importlib
 import inspect
+import itertools
 import logging
 import math
 import sys
@@ -1294,6 +1295,92 @@ def run_volume_interval(cfg: DictConfig) -> list[Path]:
     return [write_table(text, _resolve(cfg.out_dir), str(tc.stem))]
 
 
+_VERDICT_LETTERS = {"violated": "V", "holds": "H", "inconclusive": "I", "better": "B", "worse": "W"}
+
+
+def format_cell(row: Mapping[str, object], template: str, verdict: str | None) -> str:
+    """One table cell: `template` filled from the row, then the verdict's letter.
+
+    Args:
+        row: Column name -> value.
+        template: `str.format` template, e.g. `"{miss:.3f} [{lo:.3f}, {hi:.3f}]"`.
+        verdict: Column with the verdict, or None for none.
+
+    Returns:
+        The cell, or `--` where the verdict is "infeasible" or a printed number is missing.
+
+    Raises:
+        KeyError: The verdict has no letter.
+    """
+    word = "" if verdict is None else str(row[verdict]).lower()
+    text = template.format(**row)
+    if word == "infeasible" or "nan" in text:
+        return "--"
+    return text if verdict is None else f"{text} {_VERDICT_LETTERS[word]}"
+
+
+def cell_table_body(
+    df: pd.DataFrame,
+    rows: Mapping[str, Mapping[object, str]],
+    columns: Mapping[str, Mapping[object, str]],
+    template: str,
+    verdict: str | None,
+    what: str,
+) -> list[str]:
+    """Rows of a table with one cell per combination of keys.
+
+    Args:
+        df: Result rows, already filtered.
+        rows: Key column -> {value: printed label}; the printed rows are all combinations, the
+            first key changing slowest. A little space separates its values.
+        columns: The same for the printed columns.
+        template: See `format_cell`.
+        verdict: See `format_cell`.
+        what: Table name, for error messages.
+
+    Returns:
+        LaTeX rows.
+    """
+    row_keys = list(itertools.product(*rows.values()))
+    column_keys = list(itertools.product(*columns.values()))
+    found = exact_rows(
+        df, [*rows, *columns], [(*r, *c) for r in row_keys for c in column_keys], what
+    )
+    body: list[str] = []
+    for i, key in enumerate(row_keys):
+        if i and len(rows) > 1 and key[0] != row_keys[i - 1][0]:
+            body.append(r"\addlinespace")
+        labels = [labels[k] for k, labels in zip(key, rows.values(), strict=True)]
+        cells = [format_cell(found[(*key, *c)].to_dict(), template, verdict) for c in column_keys]
+        body.append(_line([*labels, *cells]))
+    return body
+
+
+def run_cell_tables(cfg: DictConfig) -> list[Path]:
+    """Builds every table of `cfg.cell_tables`: one cell per row and column key, nothing derived."""
+    written = []
+    for tc in cfg.cell_tables:
+        df = _read_all(list(tc.sources))
+        rows = OmegaConf.to_container(tc.rows, resolve=True)
+        columns = OmegaConf.to_container(tc.columns, resolve=True)
+        for column, value in dict(tc.where).items():
+            df = df[df[column] == value]
+        for column, labels in {**rows, **columns}.items():
+            df = df[df[column].isin(list(labels))]
+        body = cell_table_body(df, rows, columns, str(tc.cell), tc.verdict, str(tc.stem))
+        heads = [", ".join(c) for c in itertools.product(*(v.values() for v in columns.values()))]
+        text = build_wide_table(
+            "@{}" + "l" * len(rows) + "c" * len(heads) + "@{}",
+            [_line([*tc.row_heads, *heads])],
+            body,
+            str(tc.caption),
+            str(tc.label),
+            [_sha_line(str(p)) for p in tc.sources],
+        )
+        written.append(write_table(text, _resolve(cfg.out_dir), str(tc.stem)))
+    return written
+
+
 # Later tables plug in here: name -> function(cfg) returning the written paths.
 TABLES: dict[str, Callable[[DictConfig], list[Path]]] = {
     "indist": run_indist,
@@ -1308,6 +1395,7 @@ TABLES: dict[str, Callable[[DictConfig], list[Path]]] = {
     "recalibration": run_recalibration,
     "error_budget": run_error_budget,
     "volume_interval": run_volume_interval,
+    "cell_tables": run_cell_tables,
 }
 
 

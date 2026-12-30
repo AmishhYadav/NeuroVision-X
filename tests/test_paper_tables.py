@@ -478,3 +478,46 @@ def test_volume_interval_table_matches_the_committed_file(tmp_path):
     cfg.out_dir = str(tmp_path)
     written = mod.run_volume_interval(cfg)[0]
     assert written.read_bytes() == (mod._REPO_ROOT / "paper/tables" / written.name).read_bytes()
+
+
+def test_format_cell_by_hand():
+    row = {"x": 0.12345, "lo": 0.1, "hi": 0.2, "v": "VIOLATED"}
+    assert mod.format_cell(row, "{x:.3f} [{lo:.2f}, {hi:.2f}]", "v") == "0.123 [0.10, 0.20] V"
+    assert mod.format_cell(row, "{x:+.2f}", None) == "+0.12"
+    assert mod.format_cell({**row, "v": "infeasible"}, "{x:.3f}", "v") == "--"
+    assert mod.format_cell({**row, "x": math.nan, "v": "holds"}, "{x:.3f}", "v") == "--"
+    with pytest.raises(KeyError):
+        mod.format_cell({**row, "v": "maybe"}, "{x:.3f}", "v")
+
+
+def test_cell_table_body_order_and_completeness():
+    df = pd.DataFrame(
+        [
+            {"m": m, "r": r, "a": a, "x": i, "v": "holds"}
+            for i, (m, r, a) in enumerate(
+                [("p", "WT", 0.1), ("p", "WT", 0.2), ("p", "TC", 0.1), ("p", "TC", 0.2)]
+                + [("q", "WT", 0.1), ("q", "WT", 0.2), ("q", "TC", 0.1), ("q", "TC", 0.2)]
+            )
+        ]
+    )
+    rows = {"m": {"q": "Q", "p": "P"}, "r": {"WT": "WT", "TC": "TC"}}
+    body = mod.cell_table_body(df, rows, {"a": {0.1: "x", 0.2: "y"}}, "{x:d}", "v", "t")
+    assert body == [
+        r"Q & WT & 4 H & 5 H \\",
+        r"Q & TC & 6 H & 7 H \\",
+        r"\addlinespace",
+        r"P & WT & 0 H & 1 H \\",
+        r"P & TC & 2 H & 3 H \\",
+    ]
+    with pytest.raises(ValueError, match="missing rows"):
+        mod.cell_table_body(df.iloc[:-1], rows, {"a": {0.1: "x", 0.2: "y"}}, "{x:d}", "v", "t")
+
+
+def test_cell_tables_match_the_committed_files(tmp_path):
+    cfg = OmegaConf.load(mod._CONFIG_DIR + "/analysis/paper_tables.yaml")
+    cfg.out_dir = str(tmp_path)
+    written = mod.run_cell_tables(cfg)
+    assert len(written) == len(cfg.cell_tables)
+    for path in written:
+        committed = mod._REPO_ROOT / "paper/tables" / path.name
+        assert path.read_bytes() == committed.read_bytes(), path.name
