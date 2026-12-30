@@ -694,3 +694,122 @@ def test_run_plan_passes_a_path_not_an_enum_as_atlas(
 
     assert seen["atlas_image_path"] == fake_atlas
     assert isinstance(seen["atlas_image_path"], Path)
+
+
+# ---------------------------------------------------------------------------
+# A brain mask of our own
+# ---------------------------------------------------------------------------
+
+
+def _four_inputs(tmp_path: Path) -> dict[str, Path]:
+    return {
+        r: _write_tiny_nifti(tmp_path / f"in_{r}.nii.gz") for r in ("t1", "t1ce", "t2", "flair")
+    }
+
+
+def test_brain_mask_method_defaults_to_the_library_run(tmp_path: Path) -> None:
+    plan = build_plan(_make_cfg(tmp_path), _four_inputs(tmp_path), out_dir=tmp_path / "out")
+    assert plan.brain_mask_method == "t1ce"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "match"),
+    [
+        ({"brain_mask_method": "t9"}, "unknown brain_mask_method"),
+        ({"brain_mask_method": "t1ce+t1", "hd_bet_tta": True}, "was measured with"),
+        ({"brain_mask_method": "t1ce+t1", "hd_bet_mode": "accurate"}, "was measured with"),
+        ({"brain_mask_method": "t1ce+t1", "n4_bias_correction": True}, "was measured with"),
+    ],
+)
+def test_brain_mask_method_refuses_settings_it_would_ignore(
+    tmp_path: Path, overrides: dict[str, Any], match: str
+) -> None:
+    with pytest.raises(ValueError, match=match):
+        build_plan(_make_cfg(tmp_path, **overrides), _four_inputs(tmp_path), tmp_path / "out")
+
+
+def test_brain_mask_method_needs_its_sequences(tmp_path: Path) -> None:
+    inputs = _four_inputs(tmp_path)
+    del inputs["flair"]
+    cfg = _make_cfg(tmp_path, brain_mask_method="t1ce+flair")
+    with pytest.raises(ValueError, match="needs .'flair'."):
+        build_plan(cfg, inputs, out_dir=tmp_path / "out")
+
+
+def _registered_volumes(plan: Any) -> np.ndarray:
+    """What brainles leaves behind: four registered volumes with values 1..n."""
+    folder = plan.out_dir / "_brainles_tmp" / "atlas-correction"
+    folder.mkdir(parents=True)
+    values = np.arange(1, 28, dtype=np.float32).reshape(3, 3, 3)
+    for role in plan.outputs:
+        name = "atlas_corrected__t1ce" + ("" if role == "t1ce" else f"__{role}")
+        nib.save(nib.Nifti1Image(values, np.diag([2.0, 2, 2, 1])), str(folder / f"{name}.nii.gz"))
+    return values
+
+
+def test_own_brain_mask_is_applied_to_every_sequence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = _make_cfg(tmp_path, brain_mask_method="t1ce+t1")
+    plan = build_plan(cfg, _four_inputs(tmp_path), out_dir=tmp_path / "out")
+    values = _registered_volumes(plan)
+    brain = values > 9  # drops the first of three layers
+    asked: list[tuple] = []
+
+    def _fake_masks(files: dict[str, Path], methods: list[str], device: str) -> dict:
+        asked.append((sorted(files), methods, device))
+        return {methods[0]: brain}
+
+    monkeypatch.setattr(clinical_preprocess, "brain_masks", _fake_masks)
+    clinical_preprocess._apply_own_brain_mask(plan)
+
+    assert asked == [(["flair", "t1", "t1ce", "t2"], ["t1ce+t1"], "cpu")]
+    mask = nib.load(str(plan.brain_mask_path))
+    np.testing.assert_array_equal(np.asarray(mask.dataobj), brain)
+    np.testing.assert_allclose(mask.affine, np.diag([2.0, 2, 2, 1]))
+    for path in plan.outputs.values():
+        out = nib.load(str(path))
+        np.testing.assert_allclose(np.asarray(out.dataobj), np.where(brain, values, 0) / 27.0)
+        np.testing.assert_allclose(out.affine, np.diag([2.0, 2, 2, 1]))
+
+    monkeypatch.setattr(clinical_preprocess, "brain_masks", lambda f, m, d: {m[0]: brain & False})
+    with pytest.raises(RuntimeError, match="found no brain"):
+        clinical_preprocess._apply_own_brain_mask(plan)
+
+
+def test_own_brain_mask_names_missing_registered_volumes(tmp_path: Path) -> None:
+    cfg = _make_cfg(tmp_path, brain_mask_method="t1ce+t1")
+    plan = build_plan(cfg, _four_inputs(tmp_path), out_dir=tmp_path / "out")
+    with pytest.raises(RuntimeError, match="no registered volume"):
+        clinical_preprocess._apply_own_brain_mask(plan)
+
+
+def test_run_plan_with_own_mask_lets_brainles_only_register(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("brainles_preprocessing")
+    from brainles_preprocessing.preprocessor import AtlasCentricPreprocessor
+
+    monkeypatch.setattr(clinical_preprocess, "resolve_atlas_image", lambda member: tmp_path)
+    monkeypatch.setattr(
+        clinical_preprocess,
+        "_make_brain_extractor",
+        lambda plan: pytest.fail("brainles must not strip the skull here"),
+    )
+    cfg = _make_cfg(tmp_path, brain_mask_method="t1ce+t1")
+    plan = build_plan(cfg, _four_inputs(tmp_path), out_dir=tmp_path / "out")
+    seen: dict[str, Any] = {}
+
+    def _fake_run(self: Any, **kwargs: Any) -> None:
+        seen.update(kwargs, extractor=self.brain_extractor)
+        _registered_volumes(plan)
+
+    monkeypatch.setattr(AtlasCentricPreprocessor, "run", _fake_run)
+    monkeypatch.setattr(
+        clinical_preprocess, "brain_masks", lambda f, m, d: {m[0]: np.ones((3, 3, 3), dtype=bool)}
+    )
+    result = clinical_preprocess.run_plan(plan)
+
+    assert seen["extractor"] is None and "save_dir_brain_extraction" not in seen
+    assert "brain_extraction" in result.stages_run  # the skull was removed, by us
+    assert all(path.is_file() for path in [*result.outputs.values(), result.brain_mask])

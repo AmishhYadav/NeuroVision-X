@@ -840,3 +840,66 @@ def test_run_input_qc_default_stage_unchanged() -> None:
     report_default = run_input_qc(cfg, volumes, brain_mask=mask)
     report_explicit = run_input_qc(cfg, volumes, brain_mask=mask, stage="post_registration")
     assert report_default.to_dict() == report_explicit.to_dict()
+
+
+# ---------------------------------------------------------------------------
+# Brain coverage: did skull-stripping take part of the brain along?
+# ---------------------------------------------------------------------------
+
+
+def _coverage_cfg(**overrides: object) -> SimpleNamespace:
+    values = {
+        "inner_brain_depth_mm": 2.0,
+        "inner_brain_missing_max": 0.10,
+        "inner_brain_missing_action": "refuse",
+    } | overrides
+    cfg = _make_cfg(**values)
+    cfg.anatomy = SimpleNamespace()
+    return cfg
+
+
+@pytest.fixture
+def small_atlas(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An 11-voxel cube of brain in a 15-voxel box; its inner part is a 7-voxel cube."""
+    tissue = np.zeros((15, 15, 15), dtype=np.uint8)
+    tissue[2:13, 2:13, 2:13] = 1
+    monkeypatch.setattr(
+        "neurovision.anatomy.atlas.load_atlas", lambda cfg: SimpleNamespace(tissue=tissue)
+    )
+
+
+def test_brain_coverage_is_silent_when_switched_off() -> None:
+    (finding,) = input_qc.check_brain_coverage(np.ones((3, 3, 3)), _make_cfg())
+    assert finding.severity is Severity.OK and "switched off" in finding.message
+    (finding,) = input_qc.check_brain_coverage(None, _coverage_cfg())
+    assert finding.severity is Severity.OK and "no brain mask" in finding.message
+
+
+@pytest.mark.parametrize(
+    ("first_layer", "action", "severity"),
+    [
+        (4, "refuse", Severity.OK),  # the inner cube starts at layer 4: nothing missing
+        (5, "refuse", Severity.REFUSE),  # one of its seven layers missing: 14%
+        (5, "caution", Severity.WARN),
+    ],
+)
+def test_brain_coverage_by_hand(
+    small_atlas: None, first_layer: int, action: str, severity: Severity
+) -> None:
+    mask = np.zeros((15, 15, 15), dtype=np.uint8)
+    mask[first_layer:] = 1
+    cfg = _coverage_cfg(inner_brain_missing_action=action)
+    (finding,) = input_qc.check_brain_coverage(mask, cfg)
+    assert finding.severity is severity
+    assert finding.detail["inner_brain_missing"] == pytest.approx((first_layer - 4) / 7)
+    if severity is not Severity.OK:
+        assert "14.3% of the inner brain is missing" in finding.message
+
+
+def test_brain_coverage_other_grid_and_bad_action(small_atlas: None) -> None:
+    (finding,) = input_qc.check_brain_coverage(np.ones((3, 3, 3)), _coverage_cfg())
+    assert finding.severity is Severity.OK and "not measured" in finding.message
+    with pytest.raises(ValueError, match="refuse or caution"):
+        input_qc.check_brain_coverage(
+            np.zeros((15, 15, 15)), _coverage_cfg(inner_brain_missing_action="shrug")
+        )

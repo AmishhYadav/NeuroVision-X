@@ -110,6 +110,7 @@ CHECK_IDS: frozenset[str] = frozenset(
         "expected_shape",
         "dynamic_range",
         "brain_volume",
+        "brain_coverage",
         "nonzero_in_brain",
         "skull_present",
     }
@@ -1069,6 +1070,59 @@ _Stage = Literal["pre_registration", "post_registration"]
 _VALID_STAGES: frozenset[str] = frozenset({"pre_registration", "post_registration"})
 
 
+def check_brain_coverage(mask: np.ndarray | None, cfg: Any) -> tuple[Finding, ...]:
+    """Notices a brain mask that has lost part of the brain, tumour possibly included.
+
+    No label is needed: a study registered to the atlas fills the atlas's inner brain, so the
+    share of that region outside the mask is what skull-stripping removed by mistake.
+
+    Args:
+        mask: The brain mask on the atlas grid, or `None`.
+        cfg: The root config: `clinical.input_qc.inner_brain_*` and `anatomy` (the atlas).
+
+    Returns:
+        One `brain_coverage` finding. OK, saying so, when the check is off or cannot be made.
+    """
+    qc_cfg = cfg.clinical.input_qc
+    limit = getattr(qc_cfg, "inner_brain_missing_max", None)
+    if limit is None or mask is None:
+        reason = "the check is switched off" if limit is None else "there is no brain mask yet"
+        return (
+            Finding("brain_coverage", Severity.OK, f"Brain coverage not measured: {reason}.", {}),
+        )
+
+    from neurovision.anatomy.atlas import load_atlas
+    from neurovision.data.brain_mask import inner_brain, inner_brain_missing
+
+    inner = inner_brain(
+        np.asarray(load_atlas(cfg.anatomy).tissue), float(qc_cfg.inner_brain_depth_mm)
+    )
+    brain = np.asarray(mask) > 0
+    if brain.shape != inner.shape:
+        # geometry_consistency and expected_shape already speak for this case.
+        message = (
+            f"Brain coverage not measured: the mask is {brain.shape}, the atlas {inner.shape}."
+        )
+        return (Finding("brain_coverage", Severity.OK, message, {}),)
+    missing = inner_brain_missing(brain, inner)
+    detail = {"inner_brain_missing": missing, "limit": float(limit)}
+    if missing <= float(limit):
+        message = f"The brain mask leaves out {missing:.1%} of the inner brain."
+        return (Finding("brain_coverage", Severity.OK, message, detail),)
+    action = str(qc_cfg.inner_brain_missing_action)
+    if action not in ("refuse", "caution"):
+        raise ValueError(f"inner_brain_missing_action must be refuse or caution, got {action!r}")
+    return (
+        Finding(
+            "brain_coverage",
+            Severity.REFUSE if action == "refuse" else Severity.WARN,
+            f"Removing the skull also removed brain: {missing:.1%} of the inner brain is missing "
+            f"(limit {float(limit):.1%}). Tumour may have been cut away with it.",
+            detail,
+        ),
+    )
+
+
 def run_input_qc(
     cfg: Any,
     volumes: Mapping[str, VolumeInfo],
@@ -1196,6 +1250,7 @@ def run_input_qc(
     ref_role = _reference_role(volumes)
     reference_spacing = volumes[ref_role].spacing_mm if ref_role is not None else (1.0, 1.0, 1.0)
     findings.extend(check_brain_mask(brain_mask, reference_spacing, volumes, qc_cfg))
+    findings.extend(check_brain_coverage(brain_mask, cfg))
 
     verdict = _worst_severity(f.severity for f in findings)
     if verdict is Severity.REFUSE:

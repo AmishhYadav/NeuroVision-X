@@ -18,6 +18,8 @@ Four stages, because they need different machines:
             format, exactly as the tool does after skull-stripping. scripts/severity_ladder.py with
             clean_only=true then scores each candidate with the deployed segmentation model.
 
+The masks themselves come from `neurovision.data.brain_mask`, which the tool uses too.
+
 Scoring is a separate script (scripts/skull_strip_score.py), so that nothing is judged while the
 expensive part runs. Every stage skips finished studies, so a killed run can simply be restarted.
 
@@ -46,65 +48,19 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from neurovision.data.brain_mask import (  # noqa: E402
+    CANDIDATES,
+    SEQUENCES,
+    brain_masks,
+    strip_and_normalise,
+)
 from neurovision.utils.io import ensure_dir, read_json, write_json  # noqa: E402
 from neurovision.utils.logging import setup_logging  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
-SEQUENCES = ("t1", "t1ce", "t2", "flair")
-# (sequence, HD-BET network) of every pass any candidate needs.
-PASSES = tuple((s, 0) for s in SEQUENCES) + tuple(("t1ce", k) for k in range(1, 5))
 _ROLE_BY_FOLDER = {"FLAIR": "flair", "T1w": "t1", "T1wCE": "t1ce", "T2w": "t2"}
 _DONE = "DONE"
-
-
-# ---------------------------------------------------------------------------
-# Candidates
-# ---------------------------------------------------------------------------
-
-
-def clean_union(masks: Sequence[np.ndarray]) -> np.ndarray:
-    """Union of brain masks, holes filled, largest connected piece kept.
-
-    Args:
-        masks: Boolean arrays `(D, H, W)`.
-
-    Returns:
-        Boolean `(D, H, W)`.
-    """
-    from scipy import ndimage
-
-    union = np.logical_or.reduce([np.asarray(m, dtype=bool) for m in masks])
-    if not union.any():
-        return union
-    union = ndimage.binary_fill_holes(union)
-    labels, n = ndimage.label(union)
-    if n > 1:
-        sizes = np.bincount(labels.ravel())
-        sizes[0] = 0  # background
-        union = labels == int(sizes.argmax())
-    return union
-
-
-def candidate_masks(passes: dict[str, np.ndarray], average: np.ndarray) -> dict[str, np.ndarray]:
-    """The seven brain masks of the protocol.
-
-    Args:
-        passes: `{"t1ce_0": bool (D, H, W), ...}`, one mask per network pass.
-        average: Mask from the averaged output of the five networks on T1CE, `(D, H, W)`.
-
-    Returns:
-        `{"B1": ..., ..., "B7": ...}`. B1 is exactly what the tool uses today: no cleaning.
-    """
-    return {
-        "B1": passes["t1ce_0"],
-        "B2": passes["t1_0"],
-        "B3": passes["flair_0"],
-        "B4": clean_union([passes["t1ce_0"], passes["t1_0"]]),
-        "B5": clean_union([passes["t1ce_0"], passes["flair_0"]]),
-        "B6": clean_union([passes[f"{s}_0"] for s in SEQUENCES]),
-        "B7": average,
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -286,69 +242,6 @@ def stage_register(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 
 
-def _load_hd_bet(device: str) -> tuple[Any, Any, Any]:
-    """HD-BET's own network and settings, as `brainles_hd_bet.run.run_hd_bet` builds them."""
-    import importlib.util
-
-    from brainles_hd_bet import run as hd
-
-    spec = importlib.util.spec_from_file_location("cf", Path(hd.__file__).parent / "config.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    cf = module.config()
-    net, _ = cf.get_network(cf.val_use_train_mode, None)
-    return cf, (net.cpu() if device == "cpu" else net.cuda(0)), ("cpu" if device == "cpu" else 0)
-
-
-def _mask_on_file_grid(segmentation: np.ndarray, properties: dict[str, Any]) -> np.ndarray:
-    """HD-BET's own export step without the file: resample, then NIfTI axis order (x, y, z)."""
-    from brainles_hd_bet.data_loading import resize_segmentation
-
-    size = np.array(properties["size"])[[2, 1, 0]]
-    if np.any(np.array(segmentation.shape) != size):
-        segmentation = resize_segmentation(segmentation, size, order=1)
-    return np.asarray(segmentation).transpose(2, 1, 0) > 0
-
-
-def hd_bet_masks(files: dict[str, Path], device: str = "cuda") -> dict[str, np.ndarray]:
-    """All network passes of one study, turned into the seven candidate masks.
-
-    Mirroring is off everywhere, as in the tool.
-
-    Args:
-        files: `{"t1": path, ...}`, the four registered volumes.
-        device: "cuda" or "cpu".
-
-    Returns:
-        `{"B1": bool (240, 240, 155), ...}` on the files' grid.
-    """
-    import torch
-    from brainles_hd_bet.data_loading import load_and_preprocess
-    from brainles_hd_bet.predict_case import predict_case_3D_net
-    from brainles_hd_bet.utils import SetNetworkToVal, get_params_fname, maybe_download_parameters
-
-    cf, net, target = _load_hd_bet(device)
-    loaded = {s: load_and_preprocess(str(files[s])) for s in SEQUENCES}
-    masks: dict[str, np.ndarray] = {}
-    total: np.ndarray | None = None  # softmax of the T1CE passes, summed
-    for k in sorted({k for _, k in PASSES}):
-        maybe_download_parameters(k)
-        net.load_state_dict(torch.load(get_params_fname(k), map_location="cpu"))
-        net.eval()
-        net.apply(SetNetworkToVal(False, False))
-        for sequence in (s for s, network in PASSES if network == k):
-            data, properties = loaded[sequence]
-            _, _, softmax, _ = predict_case_3D_net(
-                net, data, False, cf.val_num_repeats, cf.val_batch_size,
-                cf.net_input_must_be_divisible_by, cf.val_min_size, target, cf.da_mirror_axes,
-            )  # fmt: skip
-            masks[f"{sequence}_{k}"] = _mask_on_file_grid(np.argmax(softmax, 0), properties)
-            if sequence == "t1ce":
-                total = softmax if total is None else total + softmax
-    average = _mask_on_file_grid(np.argmax(total, 0), loaded["t1ce"][1])
-    return candidate_masks(masks, average)
-
-
 def save_masks(path: Path, masks: dict[str, np.ndarray]) -> None:
     """Writes boolean masks bit-packed (about 1 MB a mask before zip compression)."""
     shape = next(iter(masks.values())).shape
@@ -377,7 +270,9 @@ def stage_masks(args: argparse.Namespace) -> int:
         if path.is_file():
             continue
         started = time.monotonic()
-        masks = hd_bet_masks({s: case_dir / f"{s}.nii.gz" for s in SEQUENCES}, args.device)
+        files = {s: case_dir / f"{s}.nii.gz" for s in SEQUENCES}
+        by_method = brain_masks(files, list(CANDIDATES.values()), args.device)
+        masks = {name: by_method[method] for name, method in CANDIDATES.items()}
         partial = path.with_name(f"{case_dir.name}.partial.npz")
         save_masks(partial, masks)
         partial.replace(path)
@@ -416,19 +311,6 @@ def stage_bridge(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 
 
-def skull_strip_and_normalise(image: np.ndarray, brain: np.ndarray) -> np.ndarray:
-    """What the tool's front end does with one volume once it has a brain mask.
-
-    brainles sets everything outside the mask to 0 and then maps the volume's minimum to 0 and its
-    maximum to 1. (If interpolation left a negative value inside the brain, that moves the zero
-    background up a little; the project's preprocessing then sees it as signal. Kept as it is,
-    because the point is to repeat the tool.)
-    """
-    out = np.where(brain, image, 0).astype(np.float64)
-    lo, hi = float(out.min()), float(out.max())
-    return np.clip((out - lo) / (hi - lo), 0, 1).astype(np.float32) if hi > lo else out
-
-
 def write_case(case_dir: Path, brain: np.ndarray, out_dir: Path) -> None:
     """Writes `<out_dir>/<case>/{image,label}.npy, meta.json` for one brain mask.
 
@@ -443,7 +325,7 @@ def write_case(case_dir: Path, brain: np.ndarray, out_dir: Path) -> None:
         paths = {}
         for sequence in SEQUENCES:
             image = nib.load(str(case_dir / f"{sequence}.nii.gz"))
-            data = skull_strip_and_normalise(np.asarray(image.dataobj, dtype=np.float32), brain)
+            data = strip_and_normalise(np.asarray(image.dataobj, dtype=np.float32), brain)
             paths[sequence] = tmp / f"{sequence}.nii"
             nib.save(nib.Nifti1Image(data, image.affine), str(paths[sequence]))
         case = BratsCase(case_id=case_dir.name, seg=case_dir / "carried_label.nii.gz", **paths)

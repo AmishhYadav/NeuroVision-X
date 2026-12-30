@@ -21,32 +21,7 @@ def _box(shape: tuple[int, ...], *spans: tuple[int, int]) -> np.ndarray:
     return out
 
 
-# --- masks -----------------------------------------------------------------------------------
-
-
-def test_union_fills_holes_and_keeps_the_largest_piece() -> None:
-    shape = (9, 9, 9)
-    shell = _box(shape, (1, 7), (1, 7), (1, 7)) & ~_box(shape, (3, 5), (3, 5), (3, 5))
-    crumb = _box(shape, (8, 9), (8, 9), (8, 9))
-    out = study.clean_union([shell, crumb])
-    np.testing.assert_array_equal(out, _box(shape, (1, 7), (1, 7), (1, 7)))
-    assert not study.clean_union([np.zeros(shape, dtype=bool)]).any()
-
-
-def test_candidates_follow_the_protocol() -> None:
-    shape = (6, 6, 6)
-    parts = {
-        "t1ce_0": _box(shape, (0, 2), (0, 6), (0, 6)),
-        "t1_0": _box(shape, (0, 3), (0, 6), (0, 6)),
-        "flair_0": _box(shape, (0, 4), (0, 6), (0, 6)),
-        "t2_0": _box(shape, (0, 5), (0, 6), (0, 6)),
-    }
-    average = _box(shape, (0, 1), (0, 6), (0, 6))
-    sizes = {k: int(v.sum()) // 36 for k, v in study.candidate_masks(parts, average).items()}
-    assert sizes == {"B1": 2, "B2": 3, "B3": 4, "B4": 3, "B5": 4, "B6": 5, "B7": 1}
-    assert set(sizes) == set(score.PASS_COUNT)
-    # Every pass a candidate needs is in the list the GPU stage runs.
-    assert {f"{s}_{k}" for s, k in study.PASSES} >= set(parts)
+# --- study script ---------------------------------------------------------------------------
 
 
 def test_masks_survive_the_round_trip(tmp_path: Path) -> None:
@@ -57,12 +32,6 @@ def test_masks_survive_the_round_trip(tmp_path: Path) -> None:
     assert set(back) == set(masks)
     for name, mask in masks.items():
         np.testing.assert_array_equal(back[name], mask)
-
-
-def test_normalising_repeats_the_front_end() -> None:
-    image = np.array([[[2.0, 4.0, 8.0]]])
-    brain = np.array([[[False, True, True]]])
-    np.testing.assert_allclose(study.skull_strip_and_normalise(image, brain), [[[0.0, 0.5, 1.0]]])
 
 
 def test_write_case_masks_the_images_and_keeps_the_label(tmp_path: Path) -> None:

@@ -73,6 +73,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import nibabel as nib
+import numpy as np
+
+from neurovision.data.brain_mask import METHOD_PASSES, brain_masks, strip_and_normalise
 from neurovision.data.dicom_ingest import ROLES
 from neurovision.utils.ants_determinism import ants_seed, itk_threads
 from neurovision.utils.device import get_device
@@ -107,6 +111,12 @@ _ATLAS_NAMES: tuple[str, ...] = (
 # tuple, not imported, for the same reason `_ATLAS_NAMES` is: `build_plan`
 # must validate `hd_bet_mode` with no heavy import at module scope.
 _HD_BET_MODES: tuple[str, ...] = ("fast", "accurate")
+
+# The mask brainles makes by itself: one HD-BET run on the centre modality. Every other method of
+# `brain_mask.METHOD_PASSES` is built here after brainles has registered the study.
+_BRAINLES_MASK_METHOD = "t1ce"
+# Where brainles leaves the registered, not yet normalised volumes inside its temp folder.
+_REGISTERED_STAGE = ("_brainles_tmp", "atlas-correction")
 
 # The atlas version every real-DICOM result in this project was measured with
 # (experiments.md notes 55 and 75). Pinned on purpose and never "latest": the
@@ -160,6 +170,9 @@ class PreprocessPlan:
             `run_brain_extraction` is True.
         hd_bet_tta: Forwarded to `HDBetExtractor.extract`'s `do_tta`. Only
             meaningful when `run_brain_extraction` is True.
+        brain_mask_method: How the brain mask is made, a key of
+            `neurovision.data.brain_mask.METHOD_PASSES`. `"t1ce"` is brainles'
+            own run; any other method is built from separate HD-BET passes.
         run_defacing: Whether defacing runs.
         registration_seed: Seed set on `ants.config._random_seed` during the run, or `None`
             for unseeded (the old, non-reproducible behaviour).
@@ -197,6 +210,7 @@ class PreprocessPlan:
     brain_mask_path: Path
     intermediate_dirs: dict[str, Path]
     log_file: Path
+    brain_mask_method: str = _BRAINLES_MASK_METHOD
 
 
 @dataclass(frozen=True)
@@ -443,6 +457,12 @@ def build_plan(
         )
     hd_bet_tta = bool(preprocess_cfg.hd_bet_tta)
     run_defacing = bool(preprocess_cfg.defacing)
+    # Optional key: configs from before 2026-12-31 mean brainles' own mask.
+    brain_mask_method = str(getattr(preprocess_cfg, "brain_mask_method", _BRAINLES_MASK_METHOD))
+    if run_brain_extraction:
+        _check_brain_mask_method(
+            brain_mask_method, center_role, tuple(inputs), hd_bet_mode, hd_bet_tta, run_n4
+        )
     keep_intermediate = bool(preprocess_cfg.keep_intermediate)
     # Optional keys: old configs without them keep working (unseeded).
     registration_seed = _read_optional_int(preprocess_cfg, "registration_seed", minimum=0)
@@ -491,12 +511,95 @@ def build_plan(
         brain_mask_path=brain_mask_path,
         intermediate_dirs=intermediate_dirs,
         log_file=log_file,
+        brain_mask_method=brain_mask_method,
     )
 
     for warning in _plan_warnings(plan):
         logger.warning(warning)
 
     return plan
+
+
+def _check_brain_mask_method(
+    method: str,
+    center_role: str,
+    roles: tuple[str, ...],
+    hd_bet_mode: str,
+    hd_bet_tta: bool,
+    run_n4: bool,
+) -> None:
+    """Refuses a brain mask setting that would not do what it says.
+
+    Args:
+        method: `cfg.clinical.preprocess.brain_mask_method`.
+        center_role: The centre modality.
+        roles: The sequences this study has.
+        hd_bet_mode: The configured HD-BET mode.
+        hd_bet_tta: The configured test-time augmentation.
+        run_n4: Whether N4 runs.
+
+    Raises:
+        ValueError: If the method is unknown, needs a sequence the study lacks, or is combined
+            with settings that only brainles' own run reads.
+    """
+    if method not in METHOD_PASSES:
+        raise ValueError(
+            f"build_plan: unknown brain_mask_method {method!r}; expected one of "
+            f"{sorted(METHOD_PASSES)}."
+        )
+    if method == _BRAINLES_MASK_METHOD:
+        return
+    if center_role != "t1ce" or hd_bet_mode != "fast" or hd_bet_tta or run_n4:
+        raise ValueError(
+            f"build_plan: brain_mask_method {method!r} was measured with center_modality t1ce, "
+            "hd_bet_mode fast, no test-time augmentation and no N4; set those, or use "
+            f"{_BRAINLES_MASK_METHOD!r}."
+        )
+    missing = sorted({sequence for sequence, _ in METHOD_PASSES[method]} - set(roles))
+    if missing:
+        raise ValueError(f"build_plan: brain_mask_method {method!r} needs {missing}.")
+
+
+def _apply_own_brain_mask(plan: PreprocessPlan) -> None:
+    """Builds the plan's brain mask from separate HD-BET passes and removes the skull with it.
+
+    brainles has registered the study by now, with the skull still on. The mask, the masked
+    volumes and their scaling are written to the paths brainles would have used, so nothing
+    downstream can tell the two routes apart.
+
+    Args:
+        plan: The executed plan, `brain_mask_method` other than brainles' own.
+
+    Raises:
+        RuntimeError: If brainles left no registered volume for a sequence, or HD-BET found no
+            brain at all.
+    """
+    folder = plan.out_dir.joinpath(*_REGISTERED_STAGE)
+    center = plan.center_role
+    files = {
+        role: folder
+        / (
+            f"atlas_corrected__{center}.nii.gz"
+            if role == center
+            else f"atlas_corrected__{center}__{role}.nii.gz"
+        )
+        for role in plan.outputs
+    }
+    absent = [str(path) for path in files.values() if not path.is_file()]
+    if absent:
+        raise RuntimeError(f"run_plan: brainles left no registered volume at {absent}.")
+
+    method = plan.brain_mask_method
+    logger.info("Brain mask by %r: %d HD-BET passes", method, len(METHOD_PASSES[method]))
+    brain = brain_masks(files, [method], "cuda" if plan.use_gpu else "cpu")[method]
+    if not brain.any():
+        raise RuntimeError(f"run_plan: brain mask method {method!r} found no brain.")
+    for role, path in files.items():
+        image = nib.load(str(path))
+        stripped = strip_and_normalise(np.asarray(image.dataobj, dtype=np.float32), brain)
+        nib.save(nib.Nifti1Image(stripped, image.affine), str(plan.outputs[role]))
+    affine = nib.load(str(files[center])).affine
+    nib.save(nib.Nifti1Image(brain.astype(np.uint8), affine), str(plan.brain_mask_path))
 
 
 def _make_brain_extractor(plan: PreprocessPlan) -> Any:
@@ -705,9 +808,12 @@ def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
         ensure_dir(stage_dir)
 
     normalizer = PercentileNormalizer()
+    # Our own mask needs the registered volumes with their skull, so brainles then only registers.
+    own_mask = plan.run_brain_extraction and plan.brain_mask_method != _BRAINLES_MASK_METHOD
+    brainles_strips = plan.run_brain_extraction and not own_mask
 
     def _output_kwargs(role: str) -> dict[str, Path]:
-        if plan.run_brain_extraction:
+        if brainles_strips:
             return {"normalized_bet_output_path": plan.outputs[role]}
         return {"normalized_skull_output_path": plan.outputs[role]}
 
@@ -718,7 +824,7 @@ def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
         "n4_bias_correction": plan.run_n4,
         **_output_kwargs(plan.center_role),
     }
-    if plan.run_brain_extraction:
+    if brainles_strips:
         center_kwargs["bet_mask_output_path"] = plan.brain_mask_path
     center_modality = CenterModality(**center_kwargs)
 
@@ -734,7 +840,7 @@ def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
     ]
 
     brain_extractor = None
-    if plan.run_brain_extraction:
+    if brainles_strips:
         brain_extractor = _make_brain_extractor(plan)
         # INFO, once: this is the number that mattered on 2026-09-18 -- the
         # default (accurate + TTA) ran 2h10m on a 16GB Mac and was killed.
@@ -759,9 +865,13 @@ def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
 
     run_kwargs: dict[str, Path] = {"log_file": plan.log_file}
     for stage, save_dir in plan.intermediate_dirs.items():
+        if stage == "brain_extraction" and own_mask:
+            continue  # brainles has nothing to save for this stage
         run_kwargs[_SAVE_DIR_KWARG_BY_STAGE[stage]] = save_dir
     with ants_seed(plan.registration_seed):
         preprocessor.run(**run_kwargs)
+    if own_mask:
+        _apply_own_brain_mask(plan)
 
     expected_files = list(plan.outputs.values())
     if plan.run_brain_extraction:

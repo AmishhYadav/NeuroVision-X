@@ -85,6 +85,12 @@ preprocess:
   hd_bet_mode: fast # fast | accurate
   hd_bet_tta: false
 
+  # How the brain mask is made; the names are in src/neurovision/data/brain_mask.py.
+  # t1ce = HD-BET's own run on T1CE, one pass (about 4 minutes on the Mac's CPU). It removed part of
+  # the tumour with the skull in 24 of 90 real studies (note 85). Better masks are being compared
+  # under docs/research_docs/protocols/skull_strip_protocol.md.
+  brain_mask_method: t1ce
+
   # Seed passed to ANTs as random_seed. Rigid + mutual information samples
   # voxels randomly, so unseeded, the same study registered differently on
   # every run (re-run of 22 studies: WT Dice vs stored masks 0.74-0.98).
@@ -192,6 +198,14 @@ input_qc:
   # adults would refuse every child.
   brain_volume_min_ml: 600.0
   brain_volume_max_ml: 2600.0
+
+  # A brain mask that has lost part of the brain. The measure is the share of the registration
+  # atlas's inner brain (deeper than inner_brain_depth_mm below its surface) that the mask leaves
+  # out: every registered study fills that region. null = check off, until
+  # docs/research_docs/protocols/skull_strip_protocol.md has set the limit.
+  inner_brain_depth_mm: 10.0
+  inner_brain_missing_max: null
+  inner_brain_missing_action: refuse # refuse | caution
 
   # Fraction of in-brain-mask voxels that are nonzero. A skull-stripped
   # volume is nearly all nonzero inside the mask; a near-empty channel means

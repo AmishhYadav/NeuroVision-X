@@ -27,6 +27,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from neurovision.data.brain_mask import (  # noqa: E402
+    CANDIDATES,
+    METHOD_PASSES,
+    inner_brain,
+    inner_brain_missing,
+)
 from neurovision.uncertainty.volume_interval import (  # noqa: E402
     BandFit,
     RatioFit,
@@ -41,7 +47,7 @@ from neurovision.utils.logging import setup_logging  # noqa: E402
 logger = logging.getLogger(__name__)
 
 REGIONS = ("WT", "TC", "ET")
-PASS_COUNT = {"B1": 1, "B2": 1, "B3": 1, "B4": 2, "B5": 2, "B6": 4, "B7": 5}
+PASS_COUNT = {name: len(METHOD_PASSES[method]) for name, method in CANDIDATES.items()}
 TODAY = "B1"
 BITTEN = 0.10  # a study is "bitten" when more than this share of its tumour is outside the mask
 WITHIN = 0.02  # candidates this close to the lowest bitten share count as equally good
@@ -85,7 +91,7 @@ def mask_measures(
     out["extra"] = float((brain & ~near).sum() / size) if size else 0.0
     total = size + float(reference_brain.sum())
     out["brain_dice"] = 2.0 * float((brain & reference_brain).sum()) / total if total else 1.0
-    out["inner_missing"] = float((inner & ~brain).sum() / inner.sum())
+    out["inner_missing"] = inner_brain_missing(brain, inner)
     return out
 
 
@@ -215,9 +221,7 @@ def atlas_inner_brain() -> np.ndarray:
 
     with hydra.initialize_config_dir(version_base="1.3", config_dir=str(REPO_ROOT / "configs")):
         cfg = hydra.compose(config_name="config", overrides=["device=cpu"])
-    tissue = np.asarray(load_atlas(cfg.anatomy).tissue)
-    brain = ndimage.binary_fill_holes(tissue > 0)
-    return ndimage.distance_transform_edt(brain) > INNER_MM
+    return inner_brain(np.asarray(load_atlas(cfg.anatomy).tissue), INNER_MM)
 
 
 def _threshold_volumes(curves_npz: Path) -> dict[str, dict[str, tuple[float, float]]]:
