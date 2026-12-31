@@ -2,7 +2,8 @@
 
 For every case the page shows the same slice twice, with outline A on the left and outline B on the
 right. One of them comes from the tool, the other is the reference; which is which stands only in
-the key, a file that is written OUTSIDE the reader's folder.
+the key, a file that is written OUTSIDE the reader's folder. Before the outlines appear, the reader
+measures the two diameters of the enhancing tumour; the key holds those of both outlines.
 
     <out>/kit/index.html            the page
     <out>/kit/cases.js              list of cases (numbers only, no patient names)
@@ -32,6 +33,7 @@ from scipy.ndimage import gaussian_filter
 from skimage.measure import approximate_polygon, find_contours
 
 from neurovision.analysis.real_dicom_scoring import region_masks
+from neurovision.anatomy.diameters import measure_region
 from neurovision.utils.io import ensure_dir
 
 logger = logging.getLogger(__name__)
@@ -54,6 +56,22 @@ def load_axial(path: Path) -> np.ndarray:
     )
     volume = orientations.apply_orientation(np.asarray(image.dataobj), to_lps)
     return np.ascontiguousarray(volume.transpose(2, 1, 0))
+
+
+def axial_spacing(path: Path) -> tuple[float, float, float]:
+    """Voxel size in mm in the axis order of `load_axial`: slice, row, column.
+
+    Raises:
+        ValueError: The pixels are not square. The page measures lengths with one number per pixel.
+    """
+    affine = nib.load(path).affine
+    size = dict(zip(nib.aff2axcodes(affine), nib.affines.voxel_sizes(affine), strict=True))
+    slices, rows, columns = (
+        float(next(size[c] for c in pair if c in size)) for pair in ("SI", "PA", "LR")
+    )
+    if abs(rows - columns) > 1e-3:
+        raise ValueError(f"{path}: pixels of {rows} x {columns} mm are not square")
+    return slices, rows, columns
 
 
 def to_gray(volume: np.ndarray) -> np.ndarray:
@@ -131,6 +149,12 @@ def _write_js(path: Path, name: str, value: Any) -> None:
     path.write_text(f"{name} = {json.dumps(value, separators=(',', ':'))};\n")
 
 
+def diameters(mask: Path) -> tuple[float, float]:
+    """The two diameters of the enhancing tumour of a label volume in mm, 0 if there is none."""
+    found = measure_region(load_axial(mask).astype(np.uint8), "ET", axial_spacing(mask), 0).largest
+    return (0.0, 0.0) if found is None else (found.long_mm, found.perpendicular_mm)
+
+
 def write_case(folder: Path, images: Mapping[str, Path], a: Path, b: Path) -> dict[str, Any]:
     """Writes the pictures and outlines of one case and returns its line for `cases.js`."""
     ensure_dir(folder)
@@ -158,6 +182,7 @@ def write_case(folder: Path, images: Mapping[str, Path], a: Path, b: Path) -> di
         "id": folder.name,
         "slices": slices,
         "size": [width, height],
+        "mm": round(axial_spacing(images[SEQUENCES[0]])[1], 4),
         "start": int(area.argmax()),
     }
 
@@ -201,7 +226,10 @@ def build_kit(
         a, b = (tool, reference) if letter == "A" else (reference, tool)
         listed.append(write_case(kit / "cases" / number, images, a, b))
         extra = {k: v for k, v in row.items() if k not in ("images", "tool", "reference")}
-        key.append({"case": number, "tool_is": letter, **extra})
+        measured = {}
+        for who, mask in (("tool", tool), ("reference", reference)):
+            measured[f"{who}_long_mm"], measured[f"{who}_across_mm"] = diameters(mask)
+        key.append({"case": number, "tool_is": letter, **extra, **measured})
         logger.info("case %s of %d written", number, len(cases))
 
     table = pd.DataFrame(key)

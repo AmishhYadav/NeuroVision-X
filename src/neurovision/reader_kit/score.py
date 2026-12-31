@@ -1,11 +1,13 @@
 """Reads the answers of a reading session together with the key, and counts.
 
-Two questions (docs/research/reader_study_protocol_draft.md):
+Three questions (docs/research/reader_study_protocol_draft.md):
 
   1. Do readers accept the tool's outline as often as the reference? Accepted means "use it as it
      is" or "small corrections". The same reader judges both outlines of a patient, so the
      difference is taken patient by patient.
   2. Do the tool's own warnings fall on the outlines that readers reject?
+  3. How far are the tool's two diameters from the ones readers draw before they see an outline, and
+     how far are two readers from each other?
 """
 
 from __future__ import annotations
@@ -20,7 +22,9 @@ from scipy import stats
 
 from neurovision.analysis.risk_gate import clopper_pearson
 
-NEEDED: tuple[str, ...] = ("rating_A", "rating_B", "prefer", "computer")
+NEEDED: tuple[str, ...] = ("measured", "rating_A", "rating_B", "prefer", "computer")
+DIAMETERS: tuple[str, ...] = ("long_mm", "across_mm")
+PRODUCT_CUTOFF = 1.25  # the growth of the product that RANO calls progression
 PROBLEMS: tuple[str, ...] = ("missed", "healthy", "core")
 N_RATINGS = 4
 ACCEPTED = 2  # ratings 1 and 2
@@ -44,6 +48,7 @@ def read_answers(paths: Iterable[Path], key: pd.DataFrame) -> pd.DataFrame:
     if unknown := set(answers["case"]) - set(key["case"]):
         raise ValueError(f"cases that the key does not know: {sorted(unknown)}")
     allowed = {
+        "measured": ("lines", "none"),
         "rating_A": range(1, N_RATINGS + 1),
         "rating_B": range(1, N_RATINGS + 1),
         "prefer": ("A", "B", "same"),
@@ -53,6 +58,9 @@ def read_answers(paths: Iterable[Path], key: pd.DataFrame) -> pd.DataFrame:
         given = answers[column].dropna()
         if not given.isin(list(values)).all():
             raise ValueError(f"{column}: unexpected answer {sorted(set(given) - set(values))}")
+    drawn = answers[answers["measured"] == "lines"]
+    if not ((drawn["long_mm"] >= drawn["across_mm"]) & (drawn["across_mm"] > 0)).all():
+        raise ValueError("a measured case needs two diameters, the longer one first")
     return answers
 
 
@@ -64,7 +72,9 @@ def unblind(answers: pd.DataFrame, key: pd.DataFrame) -> pd.DataFrame:
     rows = answers.dropna(subset=list(NEEDED)).merge(key.drop(columns="kit"), on="case")
     tool_is_a = rows["tool_is"] == "A"
     out = rows[["reader", "case", *[c for c in key.columns if c not in ("kit", "case", "tool_is")]]]
-    out = out.assign(seconds=rows["seconds"])
+    out = out.assign(seconds=rows["seconds"], seconds_measure=rows["seconds_measure"])
+    drawn = rows["measured"] == "lines"
+    out = out.assign(**{f"reader_{d}": rows[d].where(drawn, 0.0) for d in DIAMETERS})
     for column in ("rating", *PROBLEMS):
         a, b = rows[f"{column}_A"].fillna(0).astype(int), rows[f"{column}_B"].fillna(0).astype(int)
         out = out.assign(
@@ -99,6 +109,38 @@ def weighted_kappa(a: np.ndarray, b: np.ndarray) -> float:
     return float("nan") if by_chance == 0 else 1.0 - float((distance * table).sum()) / by_chance
 
 
+def compare_diameters(first: np.ndarray, second: np.ndarray) -> dict[str, Any]:
+    """How far two measurements of the same tumours are apart.
+
+    Args:
+        first: `(n, 2)`, longest diameter and the one across it in mm; zeros if nothing enhances.
+        second: The same for the other reader, the tool or the reference.
+    """
+    first, second = np.asarray(first, dtype=float), np.asarray(second, dtype=float)
+    has_first, has_second = (first > 0).all(axis=1), (second > 0).all(axis=1)
+    both = has_first & has_second
+    out: dict[str, Any] = {
+        "cases": len(first),
+        "only_first": int((has_first & ~has_second).sum()),
+        "only_second": int((~has_first & has_second).sum()),
+        "both": int(both.sum()),
+    }
+    if not both.any():
+        return out
+    a, b = first[both], second[both]
+    ratio = a.prod(axis=1) / b.prod(axis=1)
+    off = (ratio > PRODUCT_CUTOFF + 1e-9) | (ratio < 1 / PRODUCT_CUTOFF - 1e-9)
+    return out | {
+        "median_apart_long_mm": float(np.median(np.abs(a[:, 0] - b[:, 0]))),
+        "median_apart_across_mm": float(np.median(np.abs(a[:, 1] - b[:, 1]))),
+        "product_off": _share(pd.Series(off)),
+    }
+
+
+def _diameters(rows: pd.DataFrame, who: str) -> np.ndarray:
+    return rows[[f"{who}_{d}" for d in DIAMETERS]].to_numpy(dtype=float)
+
+
 def _one_reader(rows: pd.DataFrame) -> dict[str, Any]:
     chosen = rows["prefers"].value_counts()
     for_tool, for_reference = int(chosen.get("tool", 0)), int(chosen.get("reference", 0))
@@ -106,6 +148,7 @@ def _one_reader(rows: pd.DataFrame) -> dict[str, Any]:
     summary: dict[str, Any] = {
         "cases": len(rows),
         "median_seconds": float(rows["seconds"].median()),
+        "median_seconds_to_measure": float(rows["seconds_measure"].median()),
         "accepted": {x: _share(rows[f"rating_{x}"] <= ACCEPTED) for x in ("tool", "reference")},
         "prefers": {"tool": for_tool, "reference": for_reference, "same": len(rows) - decided},
         "preference_p": (
@@ -114,6 +157,10 @@ def _one_reader(rows: pd.DataFrame) -> dict[str, Any]:
         "guess": {x: int((rows["guess"] == x).sum()) for x in ("right", "wrong", "unsure")},
         "problems": {
             p: {x: int(rows[f"{p}_{x}"].sum()) for x in ("tool", "reference")} for p in PROBLEMS
+        },
+        "diameters_against": {
+            x: compare_diameters(_diameters(rows, "reader"), _diameters(rows, x))
+            for x in ("tool", "reference")
         },
     }
     if "verdict" in rows:
@@ -154,6 +201,9 @@ def score(rows: pd.DataFrame, n_boot: int = 10_000, seed: int = 42) -> dict[str,
             if both.empty:
                 continue
             pair: dict[str, Any] = {"readers": [first, second], "cases": len(both)}
+            pair["diameters"] = compare_diameters(
+                *(both[[f"reader_{d}_{side}" for d in DIAMETERS]].to_numpy() for side in "xy")
+            )
             for x in ("tool", "reference"):
                 a, b = both[f"rating_{x}_x"], both[f"rating_{x}_y"]
                 pair[x] = {

@@ -56,12 +56,23 @@
   .viewers { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   figure { margin: 0; background: #000; border-radius: 8px; overflow: hidden; }
   /* As large as the window allows while the questions below stay in sight. */
-  .stack { position: relative; margin: 0 auto; max-width: 100%; height: min(64vh, 47vw); cursor: crosshair; touch-action: pan-x; }
+  .stack { position: relative; margin: 0 auto; max-width: 100%; height: min(64vh, 47vw); cursor: crosshair; touch-action: pan-x; user-select: none; }
   .stack canvas { display: block; width: 100%; height: 100%; }
   .stack .lines { position: absolute; inset: 0; pointer-events: none; }
   .side { position: absolute; top: 50%; color: var(--quiet); font-size: .9rem; pointer-events: none; }
   .side.r { left: .5rem; } .side.l { right: .5rem; }
   figcaption { background: var(--panel); padding: .5rem .9rem; font-weight: 600; }
+
+  /* While the reader measures there is one large picture without any outline. */
+  .measuring .viewers { grid-template-columns: 1fr; }
+  .measuring figure + figure, .measuring figcaption { display: none; }
+  .measuring .stack { height: min(66vh, 94vw); touch-action: none; }
+  .measuring nav .main { background: var(--panel); border-color: var(--line); color: var(--text); font-weight: 400; }
+  #measure { border-top: 1px solid var(--line); padding-top: .5rem; }
+  #measure h2 { margin: 0 0 .3rem; }
+  #measure .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+  #measure .row label { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+  #lengths { font-weight: 600; min-width: 25rem; }
 
   .sliders { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; margin: .75rem 0; }
   .sliders label { display: flex; align-items: center; gap: .6rem; color: var(--quiet); }
@@ -88,9 +99,10 @@
 <body>
 <section id="start">
   <h1 id="title"></h1>
-  <p>Every case shows the same scan twice, with two outlines of the same tumour, A and B. A computer program drew one of
-    them. The other is the reference of a public research collection, checked by experts. The page does not say which is
-    which. Please judge each outline as if a colleague had handed it to you.</p>
+  <p>Every case has two steps. First you see the scan alone and measure the enhancing tumour with two lines. Then you see
+    the same scan twice, with two outlines of the same tumour, A and B. A computer program drew one of them. The other is
+    the reference of a public research collection, checked by experts. The page does not say which is which. Please judge
+    each outline as if a colleague had handed it to you.</p>
   <h2>What is outlined</h2>
   <ul>
     <li><strong>Whole tumour:</strong> everything abnormal, oedema included.</li>
@@ -100,7 +112,7 @@
   <h2>How to move</h2>
   <p>Mouse wheel or arrow keys up and down: slices. Keys 1 to 4: sequences. Hold H: outlines away. Double click: zoom in and
     out at that point. The patient's right side is on the left.</p>
-  <p>There are <span id="how-many"></span> cases of two to three minutes each. Stop whenever you like: your answers stay on
+  <p>There are <span id="how-many"></span> cases of three to four minutes each. Stop whenever you like: your answers stay on
     this computer, and the order of the cases is random, so every case you read helps.</p>
   <form id="who">
     <label>Your reader code (you got it with this kit)
@@ -134,6 +146,18 @@
     <label>Contrast <input type="range" id="contrast" min="50" max="250" value="100"></label>
     <button type="button" id="reset">Reset view</button>
   </div>
+  <section id="measure">
+    <h2>First, measure the enhancing tumour</h2>
+    <p>Go to the slice where it is largest. Hold the mouse button and drag along its longest diameter, from outer edge to
+      outer edge, across a necrotic centre too. Then drag across it: the second line keeps the right angle by itself. To
+      correct, draw again. If there are several tumours, take the largest one.</p>
+    <div class="row">
+      <output id="lengths"></output>
+      <label><input type="checkbox" id="nothing">Nothing enhances</label>
+      <button type="button" class="main" id="reveal">Show the outlines</button>
+      <span class="quiet">After that the lines cannot be changed.</span>
+    </div>
+  </section>
   <form id="answers"></form>
   <nav>
     <button type="button" id="back">Back</button>
@@ -161,7 +185,8 @@ const REGIONS = { WT: "Whole tumour", TC: "Core", ET: "Enhancing" };
 const STYLE = { WT: ["--wt", []], TC: ["--tc", [14, 8]], ET: ["--et", [3, 7]] };
 const RATINGS = ["Use it as it is", "Small corrections", "Large corrections", "Start again from scratch"];
 const TICKS = { missed: "misses tumour", healthy: "includes healthy tissue", core: "core or enhancing part is wrong" };
-const NEEDED = ["rating_A", "rating_B", "prefer", "computer"];
+const NEEDED = ["measured", "rating_A", "rating_B", "prefer", "computer"];
+const MEASURED = ["long_mm", "across_mm", "measure_slice", "long_line", "across_line", "seconds_measure"];
 const ZOOM = 2.2;
 const SCALE = 4; // canvas pixels per image pixel
 
@@ -172,6 +197,7 @@ let answers = {}; // case number -> answers
 let opened = 0; // when the case on screen was opened
 const view = { sequence: kit.sequences[0], slice: 0, hidden: false, zoom: null, shown: { WT: true, TC: true, ET: true } };
 const pictures = new Map(); // "01/t1ce" -> Image
+let draft = { slice: 0, lines: [] }; // lines [x0, y0, x1, y1] in image pixels, until the outlines are shown
 
 /* ---- order of the cases: random, but always the same for one reader ---- */
 function shuffled(ids, code) {
@@ -205,6 +231,7 @@ function store() {
 }
 const complete = (id) => NEEDED.every((q) => answers[id]?.[q]);
 const doneCount = () => order.filter(complete).length;
+const measuring = () => !answers[order[at]]?.measured;
 function stopClock() {
   if (opened && answers[order[at]]) {
     answers[order[at]].seconds = Math.round((answers[order[at]].seconds ?? 0) + (Date.now() - opened) / 1000);
@@ -219,10 +246,10 @@ function cell(value) {
 }
 function table() {
   const ticks = ["A", "B"].flatMap((x) => Object.keys(TICKS).map((t) => `${t}_${x}`));
-  const columns = [...NEEDED, ...ticks, "seconds", "comment"];
+  const columns = [...NEEDED, ...MEASURED, ...ticks, "seconds", "comment"];
   const lines = [["kit", "reader", "years", "case", ...columns].join(",")];
   for (const id of [...order].sort()) {
-    if (!answers[id]) continue;
+    if (!answers[id]?.measured) continue;
     lines.push([kit.kit, reader.code, reader.years, id, ...columns.map((c) => answers[id][c])].map(cell).join(","));
   }
   return lines.join("\n") + "\n";
@@ -259,7 +286,7 @@ function draw() {
   const column = view.slice % kit.columns;
   const row = Math.floor(view.slice / kit.columns);
   const css = getComputedStyle(document.documentElement);
-  for (const letter of ["A", "B"]) {
+  for (const letter of measuring() ? ["A"] : ["A", "B"]) {
     const [below, above] = $(`#${letter}`).querySelectorAll("canvas");
     if (below.width !== w * SCALE || below.height !== h * SCALE) {
       for (const canvas of [below, above]) { canvas.width = w * SCALE; canvas.height = h * SCALE; }
@@ -281,6 +308,10 @@ function draw() {
     }
     const over = above.getContext("2d");
     place(over);
+    if (measuring()) {
+      if (draft.slice === view.slice) drawRuler(over, scale, css.getPropertyValue("--accent"));
+      continue;
+    }
     if (view.hidden) continue;
     for (const [region, [colour, dashes]] of Object.entries(STYLE)) {
       if (!view.shown[region]) continue;
@@ -298,6 +329,16 @@ function draw() {
     }
   }
 }
+function drawRuler(over, scale, colour) {
+  over.beginPath();
+  for (const [x0, y0, x1, y1] of draft.lines) { over.moveTo(x0, y0); over.lineTo(x1, y1); }
+  over.setLineDash([]);
+  for (const [style, width] of [["#000", 9], [colour, 4]]) { // a dark rim keeps the line visible on bright tumour
+    over.strokeStyle = style;
+    over.lineWidth = width / scale;
+    over.stroke();
+  }
+}
 function show(change) {
   Object.assign(view, change);
   const last = info(order[at]).slices - 1;
@@ -307,6 +348,68 @@ function show(change) {
   $("#slice-text").textContent = `${view.slice + 1} / ${last + 1}`;
   for (const input of document.querySelectorAll("#sequences input")) input.checked = input.value === view.sequence;
   draw();
+}
+
+/* ---- the two lines ---- */
+const span = ([x0, y0, x1, y1]) => Math.hypot(x1 - x0, y1 - y0);
+const millimetres = (line) => span(line) * info(order[at]).mm;
+function imagePoint(stack, event) { // where the pointer is, in image pixels
+  const box = stack.getBoundingClientRect();
+  const size = info(order[at]).size;
+  const zoom = view.zoom ? ZOOM : 1;
+  const [x, y] = [[event.clientX - box.left, box.width, view.zoom?.x], [event.clientY - box.top, box.height, view.zoom?.y]]
+    .map(([offset, length, fixed], i) => Math.min(Math.max(((offset / length) * size[i] + (fixed ?? 0) * (zoom - 1)) / zoom, 0), size[i]));
+  return { x, y };
+}
+function startLine(stack, event) {
+  if (!measuring() || event.button) return;
+  const before = draft;
+  const slice = view.slice;
+  const start = imagePoint(stack, event);
+  const first = before.slice === slice && before.lines.length === 1 ? before.lines[0] : null;
+  stack.setPointerCapture(event.pointerId);
+  stack.onpointermove = (moved) => {
+    let { x, y } = imagePoint(stack, moved);
+    if (first) { // only the part at right angles to the first line counts
+      const across = { x: (first[1] - first[3]) / span(first), y: (first[2] - first[0]) / span(first) };
+      const along = (x - start.x) * across.x + (y - start.y) * across.y;
+      [x, y] = [start.x + along * across.x, start.y + along * across.y];
+    }
+    const line = [start.x, start.y, x, y];
+    draft = span(line) < 1 ? before : { slice, lines: first ? [first, line] : [line] }; // a click draws nothing
+    if (draft.lines.length) $("#nothing").checked = false;
+    showLengths();
+    draw();
+  };
+  stack.onpointerup = stack.onpointercancel = () => { stack.onpointermove = null; };
+}
+function showLengths() {
+  const sizes = draft.lines.map(millimetres).sort((a, b) => b - a).map((mm) => `${mm.toFixed(1)} mm`);
+  $("#lengths").textContent = ["No line yet", `Longest diameter ${sizes[0]}, now the one across`, `Longest diameter ${sizes[0]}, across it ${sizes[1]}`][sizes.length];
+  $("#reveal").disabled = sizes.length < 2 && !$("#nothing").checked;
+}
+function showStep() {
+  const first = measuring();
+  $("#read").classList.toggle("measuring", first);
+  $("#measure").hidden = !first;
+  $("#answers").hidden = $("#regions").hidden = first;
+}
+function reveal() {
+  stopClock();
+  const saved = answers[order[at]];
+  saved.seconds_measure = saved.seconds;
+  saved.measured = $("#nothing").checked ? "none" : "lines";
+  if (saved.measured === "lines") {
+    const lines = [...draft.lines].sort((a, b) => span(b) - span(a));
+    [saved.long_mm, saved.across_mm] = lines.map((line) => millimetres(line).toFixed(1));
+    [saved.long_line, saved.across_line] = lines.map((line) => line.map((v) => v.toFixed(1)).join(" "));
+    saved.measure_slice = draft.slice + 1; // as the page shows it
+  }
+  store();
+  showStep();
+  status();
+  draw();
+  scrollTo(0, 0);
 }
 
 /* ---- the questions ---- */
@@ -354,8 +457,8 @@ function buildForms() {
 }
 function readForm() {
   const saved = answers[order[at]] ?? {};
-  const fresh = Object.fromEntries(new FormData($("#answers")));
-  answers[order[at]] = { ...fresh, seconds: saved.seconds ?? 0 };
+  const kept = Object.fromEntries(["measured", ...MEASURED, "seconds"].map((k) => [k, saved[k]]));
+  answers[order[at]] = { ...Object.fromEntries(new FormData($("#answers"))), ...kept };
   store();
   status();
 }
@@ -368,7 +471,7 @@ function fillForm() {
 }
 function status() {
   const missing = NEEDED.filter((q) => !answers[order[at]]?.[q]).length;
-  $("#open").textContent = missing ? `${missing} of ${NEEDED.length} questions open` : "All questions answered";
+  $("#open").textContent = measuring() ? "" : missing ? `${missing} of ${NEEDED.length - 1} questions open` : "All questions answered";
   $("#count").textContent = `${doneCount()} finished`;
 }
 
@@ -377,6 +480,9 @@ function open(index) {
   stopClock();
   at = index;
   const id = order[at];
+  answers[id] ??= { seconds: 0 };
+  draft = { slice: 0, lines: [] };
+  $("#nothing").checked = false;
   for (const key of pictures.keys()) if (![id, order[at + 1]].includes(key.split("/")[0])) pictures.delete(key);
   fetchCase(id);
   fetchCase(order[at + 1]);
@@ -387,7 +493,11 @@ function open(index) {
   $("#read").hidden = false;
   fillForm();
   status();
-  show({ slice: info(id).start, zoom: null, hidden: false, sequence: kit.sequences[0] });
+  showStep();
+  showLengths();
+  // The middle slice first: the reader finds the largest one without a hint from the outlines.
+  const slice = measuring() ? Math.floor(info(id).slices / 2) : info(id).start;
+  show({ slice, zoom: null, hidden: false, sequence: kit.sequences[0] });
   scrollTo(0, 0);
 }
 function finish() {
@@ -430,6 +540,12 @@ $("#back").onclick = () => open(at - 1);
 $("#next").onclick = () => (at === order.length - 1 ? finish() : open(at + 1));
 $("#again").onclick = () => open(0);
 $("#save").onclick = $("#save-end").onclick = download;
+$("#reveal").onclick = reveal;
+$("#nothing").onchange = () => {
+  draft = { slice: 0, lines: [] };
+  showLengths();
+  draw();
+};
 let turned = 0; // wheel movement not yet used up
 for (const letter of ["A", "B"]) {
   const stack = $(`#${letter}`);
@@ -440,12 +556,8 @@ for (const letter of ["A", "B"]) {
     turned -= steps * 30;
     if (steps) show({ slice: view.slice - steps });
   }, { passive: false });
-  stack.ondblclick = (event) => {
-    const box = stack.getBoundingClientRect();
-    const [w, h] = info(order[at]).size;
-    const point = { x: ((event.clientX - box.left) / box.width) * w, y: ((event.clientY - box.top) / box.height) * h };
-    show({ zoom: view.zoom ? null : point });
-  };
+  stack.ondblclick = (event) => show({ zoom: view.zoom ? null : imagePoint(stack, event) });
+  stack.onpointerdown = (event) => startLine(stack, event);
 }
 document.onkeydown = (event) => {
   if ($("#read").hidden || event.ctrlKey || event.metaKey || event.altKey) return;

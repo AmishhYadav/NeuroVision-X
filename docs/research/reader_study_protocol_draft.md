@@ -10,6 +10,8 @@ No doctor has judged an outline of NeuroVision-X so far. All our numbers say how
 whether a radiologist would use them. In this study radiologists look at `<52>` tumours on public scans. Each scan is shown twice, with two outlines
 called A and B. One is the program's, the other is the reference of the public collection. The page does not say which is which. The
 readers say how much each outline would have to be corrected, which one they prefer, and which one they think the computer drew.
+Before they see any outline they measure the enhancing tumour with two lines, as they would for a tumour board. This shows how far the
+program's own measurement is from a radiologist's, and how far two radiologists are from each other.
 
 ## Questions
 
@@ -19,6 +21,8 @@ readers say how much each outline would have to be corrected, which one they pre
    overlap with the reference below 0.7, which is our own idea of "unusable".
 3. Which outline do readers prefer, and can they tell which one the computer drew?
 4. How often do two readers agree with each other?
+5. How far are the program's two diameters (longest, and longest at right angles to it) from the ones the readers draw before they see an
+   outline? The yardstick is the difference between two readers.
 
 ## Cases
 
@@ -37,12 +41,16 @@ outline are shown, also those the program would have refused. `<Final number aft
 The page explains it: enhancing tumour and necrosis are core, solid tumour that does not enhance counts with the oedema. If a reader disagrees with this
 rule, note it and let them judge by the rule on the page all the same.
 
+**How to measure** (also on the page): on the slice where the enhancing tumour is largest, from outer edge to outer edge, across a necrotic centre too; if there
+are several tumours, the largest one. The program measures by the same rule (`docs/research_docs/protocols/two_diameters_protocol.md`).
+
 ## How blinding is kept
 
 - The letters are drawn at random, half of the cases have the program as A. The key is a separate file that stays with the author.
 - Both outlines get the same light rounding, because the reference was moved into the program's frame and has small steps at its border.
 - Cases carry numbers, not names, and every reader sees them in a different random order.
 - The last question of every case checks whether it worked.
+- The two lines are drawn first, on the scan alone, starting from the middle slice. Once the outlines are shown, the lines cannot be changed.
 
 ## What is counted
 
@@ -52,6 +60,7 @@ rule, note it and let them judge by the rule on the page all the same.
 | 2 | Of the program's rejected outlines, the share it had warned about; of its accepted ones, the share it had warned about | Described with exact intervals |
 | 3 | Preferences, exact sign test per reader; right and wrong guesses | Described |
 | 4 | Share of cases on the same side of "accepted"; weighted kappa on the four steps | Described |
+| 5 | Per reader against the program, against the reference outline and against the other reader: median difference of both diameters in mm, share of cases whose products differ by more than 25% (the growth RANO calls progression), cases where only one side sees enhancing tumour. Median time for the two lines | Described. "As close as a colleague" only if both median differences between program and reader are no larger than those between the two readers |
 
 **What 52 cases can show.** The answer depends on how often a reader accepts only one of the two outlines. Simulated with the same counting, for one reader and equally good
 outlines:
@@ -77,7 +86,7 @@ thresholds), the name of the kit (printed in `key.csv`, computed from its conten
 
 - Give the reader the folder `kit/` (about 6 MB per case, so roughly 300 MB) and a code such as R1. **Never `key.csv`.**
 - They open `index.html` in a browser. Nothing is installed and nothing is sent anywhere; the page works without internet.
-- Two to three minutes per case, two to two and a half hours in all. They can stop and go on later on the same computer, and send back the file from the button "Download my
+- About three to four minutes per case with the two lines, so roughly three hours in all. They can stop and go on later on the same computer, and send back the file from the button "Download my
   answers". A partly finished file is usable, because the order is random.
 - The licence CC BY 4.0 allows passing the images on if the source is named; the page names it. The authors of the collection removed the faces. Nobody
   should try to restore them.
@@ -93,6 +102,7 @@ the first case.
 - Accepting an outline is an opinion, not proof that it is right. Readers see axial slices of four sequences, not the patient.
 - One hospital, scans before treatment, and the same source as part of the training data. It says nothing about scans of another hospital.
 - Two outlines side by side may look better or worse than one alone.
-- It does not test whether the program saves time. That needs readers who correct outlines with a clock running.
+- It does not test whether the program saves time. That needs readers who correct outlines with a clock running. The page only records how long the two
+  lines take by hand.
 
 The result is published whichever way it falls.
