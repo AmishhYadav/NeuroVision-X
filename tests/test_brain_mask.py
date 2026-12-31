@@ -37,11 +37,17 @@ def test_methods_follow_the_protocol() -> None:
     }
     average = _box(shape, (0, 1), (0, 6), (0, 6))
     depth = {
-        name: int(bm.combine(method, parts, average).sum()) // 36
-        for name, method in bm.CANDIDATES.items()
+        name: int(bm.combine(c.method, parts, average).sum()) // 36
+        for name, c in bm.CANDIDATES.items()
     }
-    assert depth == {"B1": 2, "B2": 3, "B3": 4, "B4": 3, "B5": 4, "B6": 5, "B7": 1}
-    assert bm.CANDIDATES["B1"] == "t1ce"  # today's mask
+    first = {"B1": 2, "B2": 3, "B3": 4, "B4": 3, "B5": 4, "B6": 5, "B7": 1}
+    turned = {f"T{i}": first[f"B{i}"] for i in range(1, 7)}  # the same methods
+    assert depth == {**first, **turned, "B8": 1}
+    assert bm.CANDIDATES["B1"] == bm.Candidate("t1ce")  # today's mask
+    assert {n for n, c in bm.CANDIDATES.items() if c.to_template} == set(turned)
+    assert {n: c.n_passes for n, c in bm.CANDIDATES.items() if n in ("B1", "B6", "T6", "B8")} == {
+        "B1": 1, "B6": 4, "T6": 4, "B8": 40,
+    }  # fmt: skip
     with pytest.raises(ValueError, match="unknown brain mask method"):
         bm.combine("t9", parts, average)
 
@@ -67,9 +73,27 @@ def test_inner_brain_and_what_a_mask_leaves_out() -> None:
         bm.inner_brain_missing(mask[:5], inner)
 
 
-def _fake_hd_bet(monkeypatch: pytest.MonkeyPatch, volumes: dict[str, np.ndarray]) -> list[tuple]:
+class _Passes(list):
+    """The passes made, as (sequence, network), with what each one was given."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.shown: list[np.ndarray] = []
+        self.mirroring: list[bool] = []
+
+
+class _Named(np.ndarray):
+    """An array that keeps the name of its sequence through slicing."""
+
+    def __array_finalize__(self, source: object) -> None:
+        self.name = getattr(source, "name", "")
+
+
+def _fake_hd_bet(
+    monkeypatch: pytest.MonkeyPatch, volumes: dict[str, np.ndarray], front_to_back: bool = True
+) -> _Passes:
     """HD-BET whose "network k" calls brain what is above k; records every pass."""
-    passes: list[tuple[str, int]] = []
+    passes = _Passes()
     state = {"network": -1}
 
     class _Net:
@@ -83,10 +107,11 @@ def _fake_hd_bet(monkeypatch: pytest.MonkeyPatch, volumes: dict[str, np.ndarray]
 
         def apply(self, _: object) -> None: ...
 
-    def _predict(net: object, data: tuple[str, np.ndarray], *_: object) -> tuple:
-        sequence, volume = data
-        passes.append((sequence, state["network"]))
-        above = np.clip(volume - state["network"], 0, 1)
+    def _predict(net: object, data: _Named, mirroring: bool, *_: object) -> tuple:
+        passes.append((data.name, state["network"]))
+        passes.shown.append(np.asarray(data[0]))
+        passes.mirroring.append(mirroring)
+        above = np.clip(np.asarray(data[0]) - state["network"], 0, 1)
         return None, None, np.stack([1 - above, above]), None
 
     config = SimpleNamespace(
@@ -97,7 +122,11 @@ def _fake_hd_bet(monkeypatch: pytest.MonkeyPatch, volumes: dict[str, np.ndarray]
 
     def _load(path: str) -> tuple:
         volume = volumes[Path(path).stem]
-        return (Path(path).stem, volume.transpose(2, 1, 0)), {"size": volume.shape}
+        data = volume.transpose(2, 1, 0)[None].view(_Named)  # (channel, z, y, x)
+        data.name = Path(path).stem
+        step = 1.0 if front_to_back else -1.0
+        direction = (1.0, 0.0, 0.0, 0.0, step, 0.0, 0.0, 0.0, 1.0)
+        return data, {"size": volume.shape, "direction": direction}
 
     modules = {
         "brainles_hd_bet": {},
@@ -151,3 +180,25 @@ def test_five_networks_are_averaged(monkeypatch: pytest.MonkeyPatch) -> None:
     out = bm.brain_masks({"t1ce": Path("/x/t1ce.nii")}, ["t1ce_five_networks"])
     assert out["t1ce_five_networks"].tolist() == [[[False, True]]]
     assert passes == [("t1ce", k) for k in range(5)]
+
+
+@pytest.mark.parametrize("front_to_back", [True, False])
+def test_the_head_is_turned_for_the_network_and_the_mask_turned_back(
+    monkeypatch: pytest.MonkeyPatch, front_to_back: bool
+) -> None:
+    volume = np.zeros((2, 5, 3))
+    volume[:, 0] = 1.0  # brain only in the first row of the second axis
+    passes = _fake_hd_bet(monkeypatch, {"t1ce": volume}, front_to_back)
+    files = {"t1ce": Path("/x/t1ce.nii")}
+
+    as_stored = bm.brain_masks(files, ["t1ce"])["t1ce"]
+    turned = bm.brain_masks(files, ["t1ce"], to_template=True)["t1ce"]
+    np.testing.assert_array_equal(as_stored, volume > 0)
+    np.testing.assert_array_equal(turned, volume > 0)  # the answer is on the file's grid again
+    rows = [int(np.flatnonzero(shown.any(axis=(0, 2)))[0]) for shown in passes.shown]
+    # The network saw the front of the head at the far end, as in the template; a head stored that
+    # way already is not turned.
+    assert rows == ([0, 4] if front_to_back else [0, 0])
+    assert passes.mirroring == [False, False]
+    bm.brain_masks(files, ["t1ce"], mirroring=True)
+    assert passes.mirroring[-1] is True

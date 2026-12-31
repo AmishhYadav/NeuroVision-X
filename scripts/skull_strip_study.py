@@ -262,9 +262,34 @@ def load_masks(path: Path) -> dict[str, np.ndarray]:
         }
 
 
+def candidate_masks(
+    files: dict[str, Path], names: Sequence[str], device: str
+) -> dict[str, np.ndarray]:
+    """The masks of the named candidates; passes are shared where HD-BET is fed the same way."""
+    masks: dict[str, np.ndarray] = {}
+    settings = {(CANDIDATES[n].to_template, CANDIDATES[n].mirroring) for n in names}
+    for to_template, mirroring in sorted(settings):
+        group = [
+            n
+            for n in names
+            if (CANDIDATES[n].to_template, CANDIDATES[n].mirroring) == (to_template, mirroring)
+        ]
+        by_method = brain_masks(
+            files,
+            [CANDIDATES[n].method for n in group],
+            device,
+            to_template=to_template,
+            mirroring=mirroring,
+        )
+        masks |= {n: by_method[CANDIDATES[n].method] for n in group}
+    return {n: masks[n] for n in names}
+
+
 def stage_masks(args: argparse.Namespace) -> int:
-    """Runs every network pass for every registered study."""
+    """Runs the network passes of the chosen candidates for every registered study."""
     studies = sorted(p.parent for p in args.registered.glob(f"*/{_DONE}"))
+    index, total = (int(v) for v in args.shard.split("/"))
+    studies = studies[index::total]
     ensure_dir(args.out)
     for n, case_dir in enumerate(studies, start=1):
         path = args.out / f"{case_dir.name}.npz"
@@ -272,8 +297,7 @@ def stage_masks(args: argparse.Namespace) -> int:
             continue
         started = time.monotonic()
         files = {s: case_dir / f"{s}.nii.gz" for s in SEQUENCES}
-        by_method = brain_masks(files, list(CANDIDATES.values()), args.device)
-        masks = {name: by_method[method] for name, method in CANDIDATES.items()}
+        masks = candidate_masks(files, args.candidates, args.device)
         partial = path.with_name(f"{case_dir.name}.partial.npz")
         save_masks(partial, masks)
         partial.replace(path)
@@ -384,6 +408,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     mask.add_argument("--registered", type=Path, default=default_out)
     mask.add_argument("--out", type=Path, default=REPO_ROOT / "outputs/skull_strip/masks")
     mask.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
+    mask.add_argument(
+        "--candidates",
+        nargs="+",
+        choices=sorted(CANDIDATES),
+        default=[f"B{i}" for i in range(1, 8)],
+    )
+    mask.add_argument("--shard", default="0/1", help="index/total, to run several in parallel")
 
     check = sub.add_parser("bridge", help="GPU: B1 must equal HD-BET's own output")
     check.add_argument("--registered", type=Path, default=default_out)

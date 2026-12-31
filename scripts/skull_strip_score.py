@@ -29,7 +29,6 @@ if str(REPO_ROOT) not in sys.path:
 
 from neurovision.data.brain_mask import (  # noqa: E402
     CANDIDATES,
-    METHOD_PASSES,
     inner_brain,
     inner_brain_missing,
 )
@@ -47,7 +46,9 @@ from neurovision.utils.logging import setup_logging  # noqa: E402
 logger = logging.getLogger(__name__)
 
 REGIONS = ("WT", "TC", "ET")
-PASS_COUNT = {name: len(METHOD_PASSES[method]) for name, method in CANDIDATES.items()}
+PASS_COUNT = {name: candidate.n_passes for name, candidate in CANDIDATES.items()}
+FIRST = tuple(f"B{i}" for i in range(1, 8))  # the candidates of the protocol as first written
+NOT_ELIGIBLE = ("B8",)  # needs a graphics card: reported, never chosen (Amendment 1)
 TODAY = "B1"
 BITTEN = 0.10  # a study is "bitten" when more than this share of its tumour is outside the mask
 WITHIN = 0.02  # candidates this close to the lowest bitten share count as equally good
@@ -115,6 +116,32 @@ def choose(table: pd.DataFrame) -> dict[str, Any]:
     eligible = [n for n, r in rows.items() if r["bitten_share"] <= lowest + WITHIN + 1e-12]
     chosen = min(eligible, key=lambda n: (rows[n]["passes"], rows[n]["mean_extra"], n))
     return {"chosen": chosen, "eligible": sorted(eligible), "candidates": rows}
+
+
+def choose_amended(table: pd.DataFrame) -> dict[str, Any]:
+    """Amendment 1's rule on half A: near-lowest bitten share, then the best whole brain.
+
+    The first rule read the tumour only and took a mask that leaves out a quarter of the inner
+    brain, so the overlap with the benchmark brain now decides among the near-lowest.
+
+    Args:
+        table: Rows of half A only, with `candidate`, `lost_WT`, `brain_dice`.
+
+    Returns:
+        `chosen` and the numbers per candidate.
+    """
+    rows = {
+        str(name): {
+            "bitten_share": float((part["lost_WT"] > BITTEN).mean()),
+            "mean_brain_dice": float(part["brain_dice"].mean()),
+        }
+        for name, part in table.groupby("candidate")
+    }
+    able = {n: r for n, r in rows.items() if n not in NOT_ELIGIBLE}
+    lowest = min(r["bitten_share"] for r in able.values())
+    near = [n for n, r in able.items() if r["bitten_share"] <= lowest + WITHIN + 1e-12]
+    chosen = min(near, key=lambda n: (-able[n]["mean_brain_dice"], n))
+    return {"chosen": chosen, "eligible": sorted(near), "candidates": rows}
 
 
 def share(hits: np.ndarray) -> dict[str, Any]:
@@ -243,15 +270,23 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 
     inner = atlas_inner_brain()
     rows = []
-    for path in sorted(args.masks.glob("*.npz")):
-        case_dir = args.registered / path.stem
+    # The candidates may lie in several folders, one per run; every folder holds every study.
+    studies = sorted({p.stem for folder in args.masks for p in folder.glob("*.npz")})
+    for study in studies:
+        case_dir = args.registered / study
         label = np.asarray(nib.load(str(case_dir / "carried_label.nii.gz")).dataobj)
         brain = np.asarray(nib.load(str(case_dir / "carried_brain.nii.gz")).dataobj) > 0
         info = json.loads((case_dir / "info.json").read_text(encoding="utf-8"))
-        for name, mask in load_masks(path).items():
+        masks: dict[str, np.ndarray] = {}
+        for folder in args.masks:
+            found = load_masks(folder / f"{study}.npz")
+            if set(found) & set(masks):
+                raise ValueError(f"{study}: candidate(s) {sorted(set(found) & set(masks))} twice")
+            masks |= found
+        for name, mask in masks.items():
             rows.append(
                 {
-                    "case_id": path.stem,
+                    "case_id": study,
                     "candidate": name,
                     "carry_correlation": info["correlation"],
                     **mask_measures(mask, label, brain, inner),
@@ -260,9 +295,12 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     table = pd.DataFrame(rows)
     half_a, half_b = halves(table["case_id"].unique().tolist())
     table["half"] = np.where(table["case_id"].isin(set(half_a)), "A", "B")
-    choice = choose(table[table["half"] == "A"])
-    chosen = choice["chosen"]
-    logger.info("chosen on half A: %s", chosen)
+    on_a = table[table["half"] == "A"]
+    choice = choose(on_a[on_a["candidate"].isin(FIRST)])
+    amended = choose_amended(on_a)
+    logger.info(
+        "chosen on half A: %s; by the amended rule: %s", choice["chosen"], amended["chosen"]
+    )
 
     summary: dict[str, Any] = {
         "protocol": "docs/research_docs/protocols/skull_strip_protocol.md",
@@ -271,6 +309,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "half_a": half_a,
         "half_b": half_b,
         "choice": choice,
+        "choice_amendment_1": amended,
         "alarm": alarm(table, half_a),
         "confirmation": {},
     }
@@ -299,9 +338,12 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 ]
                 if len(part):
                     block[name]["volumes"] = summarise_volumes(part)
-        block["mcnemar_today_vs_chosen"] = paired(
-            (masks[TODAY] > BITTEN).to_numpy(), (masks[chosen] > BITTEN).to_numpy()
-        )
+        today = (masks[TODAY] > BITTEN).to_numpy()
+        for key, chosen in (
+            ("mcnemar_today_vs_chosen", choice["chosen"]),
+            ("mcnemar_today_vs_amended", amended["chosen"]),
+        ):
+            block[key] = paired(today, (masks[chosen] > BITTEN).to_numpy())
         summary["confirmation"][scope] = block
 
     ensure_dir(args.out)
@@ -317,7 +359,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     base = REPO_ROOT / "outputs" / "skull_strip"
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--registered", type=Path, default=base / "registered")
-    parser.add_argument("--masks", type=Path, default=base / "masks")
+    parser.add_argument("--masks", type=Path, nargs="+", default=[base / "masks"])
     parser.add_argument("--cases-root", type=Path, default=base / "scored")
     parser.add_argument(
         "--benchmark",

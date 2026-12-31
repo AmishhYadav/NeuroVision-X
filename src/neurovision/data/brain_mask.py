@@ -7,13 +7,16 @@ brain on others. This module holds the ways of building the mask that were compa
 docs/research_docs/protocols/skull_strip_protocol.md. The study script and the tool both call it,
 so the tool runs the code that was measured.
 
-HD-BET is used through its own functions, one pass at a time, with mirroring off as in the tool.
+HD-BET is used through its own functions, one pass at a time. Its authors ask for heads in the
+orientation of the MNI152 template (stored from back to front); the front end's volumes are stored
+from front to back and nobody had turned them, so both ways can be asked for here.
 `brainles_hd_bet` and `torch` are imported inside the functions that need them.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -31,8 +34,36 @@ METHOD_PASSES: dict[str, tuple[tuple[str, int], ...]] = {
     "all_sequences": tuple((s, 0) for s in SEQUENCES),
     "t1ce_five_networks": tuple(("t1ce", k) for k in range(5)),
 }
-# The names used in the protocol and in its result tables.
-CANDIDATES: dict[str, str] = {f"B{i}": m for i, m in enumerate(METHOD_PASSES, start=1)}
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """One way of making the mask that the study compares.
+
+    Attributes:
+        method: A key of `METHOD_PASSES`.
+        to_template: Turn the head to the orientation of the MNI152 template for the network.
+        mirroring: Average each network over the head and its seven mirror images, HD-BET's own
+            default; eight times the work.
+    """
+
+    method: str
+    to_template: bool = False
+    mirroring: bool = False
+
+    @property
+    def n_passes(self) -> int:
+        """How often a network looks at a head."""
+        return len(METHOD_PASSES[self.method]) * (8 if self.mirroring else 1)
+
+
+# The names used in the protocol and in its result tables: B1 to B7 as first written, T1 to T6 (the
+# first six, turned) and B8 (what brainles does by default) from its Amendment 1.
+CANDIDATES: dict[str, Candidate] = {
+    **{f"B{i}": Candidate(m) for i, m in enumerate(METHOD_PASSES, start=1)},
+    **{f"T{i}": Candidate(m, to_template=True) for i, m in enumerate([*METHOD_PASSES][:6], 1)},
+    "B8": Candidate("t1ce_five_networks", mirroring=True),
+}
 
 
 def clean_union(masks: Sequence[np.ndarray]) -> np.ndarray:
@@ -112,8 +143,22 @@ def _mask_on_file_grid(segmentation: np.ndarray, properties: dict[str, Any]) -> 
     return np.asarray(segmentation).transpose(2, 1, 0) > 0
 
 
+def _front_to_back(properties: Mapping[str, Any]) -> bool:
+    """Whether a volume's second axis runs from the front of the head to its back.
+
+    SimpleITK's direction matrix is row by row in LPS coordinates: entry 4 is the step along the
+    patient's front-to-back axis when the second index grows. The template runs the other way.
+    """
+    return float(properties["direction"][4]) > 0
+
+
 def brain_masks(
-    files: Mapping[str, Path], methods: Sequence[str], device: str = "cpu"
+    files: Mapping[str, Path],
+    methods: Sequence[str],
+    device: str = "cpu",
+    *,
+    to_template: bool = False,
+    mirroring: bool = False,
 ) -> dict[str, np.ndarray]:
     """Brain masks by one or more methods; a pass that several methods share runs once.
 
@@ -122,6 +167,8 @@ def brain_masks(
             sequences that the methods use are read.
         methods: Keys of `METHOD_PASSES`.
         device: "cpu" or "cuda".
+        to_template: See `Candidate`. A volume that is stored that way already is not turned.
+        mirroring: See `Candidate`.
 
     Returns:
         method -> boolean mask on the files' grid, NIfTI axis order.
@@ -150,10 +197,14 @@ def brain_masks(
         net.apply(SetNetworkToVal(False, False))
         for sequence in (s for s in SEQUENCES if (s, network) in wanted):
             data, properties = loaded[sequence]
+            turn = to_template and _front_to_back(properties)
             _, _, softmax, _ = predict_case_3D_net(
-                net, data, False, cf.val_num_repeats, cf.val_batch_size,
-                cf.net_input_must_be_divisible_by, cf.val_min_size, target, cf.da_mirror_axes,
+                net, data[:, :, ::-1] if turn else data, mirroring, cf.val_num_repeats,
+                cf.val_batch_size, cf.net_input_must_be_divisible_by, cf.val_min_size, target,
+                cf.da_mirror_axes,
             )  # fmt: skip
+            if turn:  # both arrays are (channel, z, y, x)
+                softmax = softmax[:, :, ::-1]
             masks[f"{sequence}_{network}"] = _mask_on_file_grid(np.argmax(softmax, 0), properties)
             if sequence == "t1ce":
                 total = softmax if total is None else total + softmax
