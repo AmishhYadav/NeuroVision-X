@@ -57,6 +57,20 @@ describe("thresholdRows", () => {
     expect(row.scaleMax).toBeGreaterThan(52);
   });
 
+  it("reads the strength of the brightness field against its limit", () => {
+    const [row] = thresholdRows(
+      verdict({
+        signal: "uneven_brightness",
+        decision: "proceed_with_caution",
+        detail: { value: 0.434, caution_above: 0.28 },
+      }),
+    );
+    expect(row.display).toBe("0.434");
+    expect(row.marks).toEqual([{ at: 0.28, label: "caution above 0.280" }]);
+    expect(row.scaleMax).toBeCloseTo(0.5425);
+    expect(row.decision).toBe("proceed_with_caution");
+  });
+
   it("returns nothing for a verdict with no known numeric shape", () => {
     expect(thresholdRows(verdict({ signal: "conformal_band", detail: {} }))).toEqual([]);
     expect(

@@ -19,6 +19,7 @@ import math
 import os
 import threading
 import zipfile
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -746,26 +747,26 @@ def _volume_infos_with_spacing(spacing: tuple[float, float, float]) -> dict[str,
     }
 
 
-@pytest.mark.parametrize(
-    ("spacing", "expected_decision", "expected_check"),
-    [
-        ((1.0, 1.0, 1.0), "proceed", None),
-        ((1.0, 1.0, 3.0), "proceed", None),  # ordinary anisotropy warning: unchanged
-        ((1.0, 1.0, 6.0), "proceed_with_caution", "spacing_range"),
-        ((0.4, 0.4, 3.0), "proceed_with_caution", "anisotropy"),  # refused before W6.3
-    ],
-)
-def test_run_clinical_job_thick_study_ends_with_caution(
+def _run_healthy_study(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    spacing: tuple[float, float, float],
-    expected_decision: str,
-    expected_check: str | None,
-) -> None:
-    """Real input QC and real gatekeeper; adult, untreated patient, good predicted Dice."""
+    spacing: tuple[float, float, float] = (1.0, 1.0, 1.0),
+    change: Callable[[Any], None] = lambda cfg: None,
+) -> tuple[clinical_jobs.ClinicalJob, Path]:
+    """An adult, untreated glioma with a good predicted Dice; real input QC and real gate.
+
+    Args:
+        tmp_path: The test's folder.
+        monkeypatch: The test's patcher.
+        spacing: Voxel size of the study before registration.
+        change: Changes the composed config in place before the job reads it.
+
+    Returns:
+        The finished job and its `job.json`.
+    """
     settings = _settings(tmp_path)
     # Both questions are answered: an unanswered one is a CAUTION of its own,
-    # which would hide whether the thick-slice rule fired.
+    # which would hide whether another rule fired.
     job = clinical_jobs.create_clinical_job(
         settings, _valid_study_zip(), prior_treatment="none", diagnosis="glioma"
     )
@@ -805,6 +806,7 @@ def test_run_clinical_job_thick_study_ends_with_caution(
             "caution_quantile": 0.1,
             "refuse_quantile": 0.02,
         }
+        change(cfg)
         return cfg
 
     monkeypatch.setattr(clinical_jobs, "_compose_clinical_cfg", _compose_with_thresholds)
@@ -813,9 +815,30 @@ def test_run_clinical_job_thick_study_ends_with_caution(
     monkeypatch.setattr(clinical_jobs, "_generate_report", lambda *args: None)
 
     result = clinical_jobs.run_clinical_job(settings, job.job_id)
-
     assert result.state == "done", result.error
     assert result.gatekeeper_decision is not None
+    return result, clinical_jobs.jobs.job_root(settings) / job.job_id / "job.json"
+
+
+@pytest.mark.parametrize(
+    ("spacing", "expected_decision", "expected_check"),
+    [
+        ((1.0, 1.0, 1.0), "proceed", None),
+        ((1.0, 1.0, 3.0), "proceed", None),  # ordinary anisotropy warning: unchanged
+        ((1.0, 1.0, 6.0), "proceed_with_caution", "spacing_range"),
+        ((0.4, 0.4, 3.0), "proceed_with_caution", "anisotropy"),  # refused before W6.3
+    ],
+)
+def test_run_clinical_job_thick_study_ends_with_caution(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    spacing: tuple[float, float, float],
+    expected_decision: str,
+    expected_check: str | None,
+) -> None:
+    """A thick study is cautioned, with the reason, and never refused for it."""
+    result, job_json = _run_healthy_study(tmp_path, monkeypatch, spacing)
+
     assert result.gatekeeper_decision["decision"] == expected_decision
     verdicts = {v["signal"]: v for v in result.gatekeeper_decision["verdicts"]}
     # input_qc is the only signal that may differ between these cases.
@@ -829,9 +852,43 @@ def test_run_clinical_job_thick_study_ends_with_caution(
         assert "thick" in verdicts["input_qc"]["message"]
     # The measured post-registration report is stored unaltered, and the reason is on disk.
     assert result.input_qc_post["verdict"] == "ok"
-    job_json = clinical_jobs.jobs.job_root(settings) / job.job_id / "job.json"
     stored = json.loads(job_json.read_text())["gatekeeper_decision"]
     assert stored == result.gatekeeper_decision
+
+
+@pytest.mark.parametrize(
+    ("strength", "decision", "words"),
+    [
+        (0.17, "proceed", "even enough"),
+        (0.43, "proceed_with_caution", "strength 0.43, limit 0.28"),
+        (None, "proceed_with_caution", "could not be measured"),  # the estimate failed
+    ],
+)
+def test_uneven_brightness_cautions_and_never_refuses(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    strength: float | None,
+    decision: str,
+    words: str,
+) -> None:
+    def _estimate(image: np.ndarray) -> SimpleNamespace:
+        assert image.ndim == 4  # all four sequences, not one
+        if strength is None:
+            raise RuntimeError("N4 failed")
+        return SimpleNamespace(scan_strength=strength)
+
+    def _switch_on(cfg: Any) -> None:
+        gate = cfg.clinical.gatekeeper
+        gate.enabled_signals = [*gate.enabled_signals, "uneven_brightness"]
+        gate.uneven_brightness.caution_above = 0.28
+
+    monkeypatch.setattr(clinical_jobs, "estimate_shading", _estimate)
+    result, _ = _run_healthy_study(tmp_path, monkeypatch, change=_switch_on)
+
+    assert result.gatekeeper_decision["decision"] == decision
+    verdicts = {v["signal"]: v for v in result.gatekeeper_decision["verdicts"]}
+    assert verdicts["uneven_brightness"]["decision"] == decision
+    assert words in verdicts["uneven_brightness"]["message"]
 
 
 # --- DICOM-SEG export (E6) wiring: _export_dicom_seg unit-level -------------

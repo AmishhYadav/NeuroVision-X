@@ -192,6 +192,7 @@ from neurovision.data.dicom_ingest import (
     read_series_headers,
 )
 from neurovision.data.preprocessing import preprocess_case
+from neurovision.data.shading import estimate_shading
 from neurovision.data.transforms import REGION_NAMES
 from neurovision.inference.gatekeeper import (
     DIAGNOSIS_ANSWERS,
@@ -1119,8 +1120,24 @@ def clinical_segmentation_settings(
 
 
 # ---------------------------------------------------------------------------
-# The two derived, label-free safety signals
+# The three derived, label-free safety signals
 # ---------------------------------------------------------------------------
+
+
+def _live_brightness_strength(image: np.ndarray) -> float | None:
+    """How unevenly bright the images are, or `None` if that cannot be estimated.
+
+    Takes about 5 seconds. The gate turns `None` into a caution, so a failure here never fails
+    the job and never passes unnoticed either.
+
+    Args:
+        image: The case's preprocessed `image.npy`, `(4, D, H, W)`.
+    """
+    try:
+        return estimate_shading(image).scan_strength
+    except Exception:  # noqa: BLE001 -- see the docstring
+        logger.exception("The brightness field could not be estimated")
+        return None
 
 
 def _live_predicted_dice(
@@ -2965,6 +2982,7 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
         # computed, or shown, for the second model.
         predicted_dice_map: dict[str, float] | None = None
         conformal_band_map: dict[str, float] | None = None
+        brightness_strength: float | None = None
         if not second_model:
             qc_checkpoint = Path(str(cfg.analysis.qc_validate.checkpoint))
             if not qc_checkpoint.is_absolute():
@@ -2976,6 +2994,8 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
 
             image = np.load(job_prep_dir / job.case_id / "image.npy").astype(np.float32)
             image_modality = image[int(cfg.analysis.qc.modality_index)]  # (D, H, W)
+            if "uneven_brightness" in cfg.clinical.gatekeeper.enabled_signals:
+                brightness_strength = _live_brightness_strength(image)
 
             regions = [str(r) for r in cfg.clinical.gatekeeper.regions]
 
@@ -3030,6 +3050,7 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
             predicted_dice=predicted_dice_map,
             conformal_band=conformal_band_map,
             ood_score=None,
+            brightness_strength=brightness_strength,
             patient_age_years=gate_age,
             # Never None: None means "never asked" and is only for replaying
             # saved research cases.

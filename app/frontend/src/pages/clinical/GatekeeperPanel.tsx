@@ -17,6 +17,7 @@ export const SIGNAL_LABEL: Record<string, string> = {
   predicted_dice: "Predicted Dice (QC estimate)",
   conformal_band: "Conformal band width",
   ood_score: "Out-of-distribution score",
+  uneven_brightness: "Even brightness",
   intended_use: "Intended use (adults only)",
   prior_treatment: "Earlier treatment",
   diagnosis: "Disease (gliomas only)",

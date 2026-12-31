@@ -397,6 +397,14 @@ gatekeeper:
   # A signal NOT in enabled_signals is absent by design and is reported as
   # such, never counted either way.
 
+  # Uneven brightness (a bias field) is the image fault that did the most harm, and the
+  # signals above hardly notice it (note 71). This signal is the strength of the field
+  # that N4 estimates (neurovision.data.shading); the limit is the value 98% of the clean
+  # validation scans stay below. It cautions and never refuses. Off, and without a limit,
+  # until docs/research_docs/protocols/shading_protocol.md has been read.
+  uneven_brightness:
+    caution_above: null
+
   # P1.3 intended use -- "adult glioma only" (Milestone 5, 2026-09-26).
   # Read from the DICOM study's PatientAge tag at ingest. A labelling rule,
   # not a quality measurement: it is reported as SCOPING, never as detection

@@ -5,8 +5,9 @@ reason this module exists at all: "errors multiply in a cascade -- five stages a
 each is 77% end-to-end -- so every stage emits a confidence and the pipeline has an
 explicit REFUSE state." This module IS that state, for a pipeline whose stages are (a)
 `input_qc` (E3/E4, this project's only label-free, always-on gate), (b) the QC model's
-own estimate of the mask's Dice (Phase C), (c) the conformal band width (Phase B), and
-(d) a case-level out-of-distribution score. Each is judged independently by its own
+own estimate of the mask's Dice (Phase C), (c) the conformal band width (Phase B),
+(d) a case-level out-of-distribution score, and (e) how unevenly bright the images are.
+Each is judged independently by its own
 `judge_*` function and then combined by `run_gatekeeper` -- the same "individually
 public, individually tested checks composed by one entry point" shape as
 `neurovision.inference.input_qc`, and for the same reason: a composite verdict that is
@@ -22,10 +23,11 @@ question, not an engineering one**, and it is answered in
 config, from the *measured* result of Gate C, never from the hope that they will work.
 This module enforces the mechanics of that decision -- an enabled signal that could not
 be measured is a REFUSE, never a silent pass -- but does not itself decide which
-signals are enabled. There are two documented exceptions, both about facts a study
+signals are enabled. There are three documented exceptions. Two are about facts a study
 may simply not come with: a missing patient age follows the configured
 `missing_age` policy (see `judge_intended_use`), and a question to the uploader that was
 never asked passes as "not asked" (see `judge_prior_treatment` and `judge_diagnosis`).
+The third is `judge_uneven_brightness`: it can never refuse, so unmeasured it cautions.
 
 **Label-free by construction.** `calibrate_thresholds` fits absolute cut points from
 QUANTILES of the calibration split's own signal distribution -- never from a
@@ -36,8 +38,9 @@ introspects every public callable's signature and enforces this structurally, th
 way `input_qc`'s label-free test does.
 
 **Direction is not configurable and lives one place per signal.** Predicted Dice is
-LOW-is-bad (a low estimated Dice is a bad mask); conformal band width and the OOD score
-are HIGH-is-bad (a wide band or a high unlikeness-to-calibration score is a bad case).
+LOW-is-bad (a low estimated Dice is a bad mask); conformal band width, the OOD score and
+the strength of the brightness field are HIGH-is-bad (a wide band, a high
+unlikeness-to-calibration score or a strongly shaded image is a bad case).
 Getting one backwards silently inverts the gate for that signal, so each direction is
 encoded in exactly one `judge_*` function, each with its own directional test.
 
@@ -64,7 +67,7 @@ from neurovision.inference.input_qc import InputQCReport, Severity
 
 logger = logging.getLogger(__name__)
 
-# The seven signals this gate knows how to judge, in the order `run_gatekeeper`
+# The eight signals this gate knows how to judge, in the order `run_gatekeeper`
 # judges and reports them (the frontend lists signals in this order, so it is
 # significant and never re-sorted). An unrecognised name in
 # `cfg.clinical.gatekeeper.enabled_signals` is simply never looked at, rather
@@ -73,13 +76,14 @@ logger = logging.getLogger(__name__)
 #
 # `intended_use`, `prior_treatment` and `diagnosis` come last, deliberately: they are
 # SCOPING rules ("is this study within what the tool was validated for"), not
-# quality measurements like the other four -- see `judge_intended_use`'s
+# quality measurements like the other five -- see `judge_intended_use`'s
 # docstring for why that distinction matters.
 SIGNAL_NAMES: tuple[str, ...] = (
     "input_qc",
     "predicted_dice",
     "conformal_band",
     "ood_score",
+    "uneven_brightness",
     "intended_use",
     "prior_treatment",
     "diagnosis",
@@ -203,6 +207,9 @@ class GateSignals:
             (Phase B), or `None` if unavailable. HIGH is bad.
         ood_score: A single case-level out-of-distribution score, higher meaning more
             unlike the calibration set, or `None` if unavailable. HIGH is bad.
+        brightness_strength: How unevenly bright the images are
+            (`neurovision.data.shading.Shading.scan_strength`), or `None` if it was not
+            measured. HIGH is bad.
         patient_age_years: The patient's age in years, from the DICOM `PatientAge`
             tag (`neurovision.data.dicom_ingest.IngestResult.patient_age_years`), or
             `None` if the study has no recorded age (e.g. stripped by
@@ -219,6 +226,7 @@ class GateSignals:
     predicted_dice: Mapping[str, float] | None = None
     conformal_band: Mapping[str, float] | None = None
     ood_score: float | None = None
+    brightness_strength: float | None = None
     patient_age_years: float | None = None
     prior_treatment: str | None = None
     diagnosis: str | None = None
@@ -796,6 +804,68 @@ def judge_ood_score(
     )
 
 
+def judge_uneven_brightness(
+    strength: float | None, caution_above: float, *, enabled: bool
+) -> SignalVerdict:
+    """Judge how unevenly bright the images are. HIGH is bad; the worst verdict is a caution.
+
+    Many shaded scans are still outlined well, so this signal never refuses. For the same
+    reason an enabled strength that could not be measured cautions, where the other numeric
+    signals refuse.
+
+    Args:
+        strength: Strength of the brightness field, or `None` if unmeasured.
+        caution_above: Limit, from clean validation scans
+            (`docs/research_docs/protocols/shading_protocol.md`).
+        enabled: Whether this signal is consulted.
+
+    Returns:
+        An `"uneven_brightness"` `SignalVerdict`.
+    """
+    signal = "uneven_brightness"
+    if not enabled:
+        return SignalVerdict(
+            signal=signal,
+            decision=Decision.PROCEED,
+            available=strength is not None,
+            enabled=False,
+            message=f"{signal} was not enabled; not consulted.",
+            detail={},
+        )
+    if _is_bad_number(strength):
+        return SignalVerdict(
+            signal=signal,
+            decision=Decision.PROCEED_WITH_CAUTION,
+            available=False,
+            enabled=True,
+            message=(
+                "Whether the brightness is even could not be measured. Look for shading across "
+                "the images before you trust the outline."
+            ),
+            detail={},
+        )
+    strength, caution_above = float(strength), float(caution_above)
+    numbers = f"(strength {strength:.2f}, limit {caution_above:.2f})"
+    if strength > caution_above:
+        decision = Decision.PROCEED_WITH_CAUTION
+        message = (
+            f"The brightness changes across the images more than in nearly all scans the tool was "
+            f"tested on {numbers}. On scans shaded like this the outline was often wrong without "
+            "any other warning. Compare it closely with the images."
+        )
+    else:
+        decision = Decision.PROCEED
+        message = f"The brightness is even enough {numbers}."
+    return SignalVerdict(
+        signal=signal,
+        decision=decision,
+        available=True,
+        enabled=True,
+        message=message,
+        detail={"value": strength, "caution_above": caution_above, "decision": decision.value},
+    )
+
+
 def judge_intended_use(
     age_years: float | None,
     *,
@@ -1140,6 +1210,16 @@ def run_gatekeeper(
     cb_thresholds = thresholds.conformal_band if thresholds is not None else None
     ood_thresholds = thresholds.ood_score if thresholds is not None else None
 
+    brightness_enabled = "uneven_brightness" in configured
+    brightness_cfg = getattr(gk_cfg, "uneven_brightness", None)
+    brightness_limit = None if brightness_cfg is None else brightness_cfg.caution_above
+    if brightness_enabled and brightness_limit is None:
+        raise ValueError(
+            "run_gatekeeper: 'uneven_brightness' is in enabled_signals but "
+            "cfg.clinical.gatekeeper.uneven_brightness.caution_above is not set -- a threshold "
+            "is never invented at inference time."
+        )
+
     intended_use_enabled = "intended_use" in configured
     intended_use_cfg = getattr(gk_cfg, "intended_use", None)
     if intended_use_cfg is None:
@@ -1208,6 +1288,11 @@ def run_gatekeeper(
             signals.ood_score,
             ood_thresholds,
             enabled="ood_score" in configured,
+        ),
+        judge_uneven_brightness(
+            signals.brightness_strength,
+            math.inf if brightness_limit is None else float(brightness_limit),
+            enabled=brightness_enabled,
         ),
         judge_intended_use(
             signals.patient_age_years,

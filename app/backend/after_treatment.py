@@ -49,7 +49,13 @@ _NO_RANGE_YET_REASON = "No volume range has been set for scans after treatment y
 
 # Signals measured or fitted for `neurovision` only, and the treatment question,
 # which this model is here to take.
-_NOT_FOR_THIS_MODEL = ("predicted_dice", "conformal_band", "ood_score", "prior_treatment")
+_NOT_FOR_THIS_MODEL = (
+    "predicted_dice",
+    "conformal_band",
+    "ood_score",
+    "uneven_brightness",
+    "prior_treatment",
+)
 
 
 def resolve_path(value: object) -> Path:

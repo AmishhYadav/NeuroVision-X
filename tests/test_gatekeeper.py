@@ -34,6 +34,7 @@ from neurovision.inference.gatekeeper import (
     judge_ood_score,
     judge_predicted_dice,
     judge_prior_treatment,
+    judge_uneven_brightness,
     load_thresholds,
     run_gatekeeper,
 )
@@ -307,6 +308,7 @@ def test_disabled_signal_is_reported_not_omitted() -> None:
         "predicted_dice",
         "conformal_band",
         "ood_score",
+        "uneven_brightness",
         "intended_use",
         "prior_treatment",
         "diagnosis",
@@ -655,7 +657,7 @@ def test_verdict_count_and_order_matches_signal_names() -> None:
     cfg = _make_cfg(enabled_signals=["input_qc"], regions=["WT"])
     decision = run_gatekeeper(cfg, GateSignals(input_qc=_report(Severity.OK)))
     assert tuple(v.signal for v in decision.verdicts) == gatekeeper.SIGNAL_NAMES
-    assert len(decision.verdicts) == len(gatekeeper.SIGNAL_NAMES) == 7
+    assert len(decision.verdicts) == len(gatekeeper.SIGNAL_NAMES) == 8
 
 
 # ---------------------------------------------------------------------------
@@ -909,6 +911,41 @@ def test_diagnosis_policies_and_bad_input() -> None:
         judge_diagnosis("glioma", if_other="proceed", if_unknown="caution", enabled=True)
     with pytest.raises(ValueError, match="answer"):
         judge_diagnosis("metastasis", if_other="refuse", if_unknown="caution", enabled=False)
+
+
+@pytest.mark.parametrize(
+    ("strength", "decision", "available"),
+    [
+        (0.28, Decision.PROCEED, True),  # at the limit
+        (0.281, Decision.PROCEED_WITH_CAUTION, True),
+        (99.0, Decision.PROCEED_WITH_CAUTION, True),  # never a refusal
+        (None, Decision.PROCEED_WITH_CAUTION, False),
+        (float("nan"), Decision.PROCEED_WITH_CAUTION, False),
+    ],
+)
+def test_uneven_brightness_judgement(
+    strength: float | None, decision: Decision, available: bool
+) -> None:
+    verdict = judge_uneven_brightness(strength, 0.28, enabled=True)
+    assert (verdict.signal, verdict.decision, verdict.available) == (
+        "uneven_brightness",
+        decision,
+        available,
+    )
+    off = judge_uneven_brightness(strength, 0.28, enabled=False)
+    assert off.decision is Decision.PROCEED and off.enabled is False
+
+
+def test_run_gatekeeper_never_invents_a_brightness_limit() -> None:
+    cfg = _make_cfg(enabled_signals=["input_qc", "uneven_brightness"], regions=["WT"])
+    signals = GateSignals(input_qc=_report(Severity.OK), brightness_strength=0.4)
+    with pytest.raises(ValueError, match="uneven_brightness"):
+        run_gatekeeper(cfg, signals)  # no block at all
+    cfg.clinical.gatekeeper.uneven_brightness = SimpleNamespace(caution_above=None)
+    with pytest.raises(ValueError, match="caution_above"):
+        run_gatekeeper(cfg, signals)
+    cfg.clinical.gatekeeper.uneven_brightness.caution_above = 0.28
+    assert run_gatekeeper(cfg, signals).decision is Decision.PROCEED_WITH_CAUTION
 
 
 def test_run_gatekeeper_asks_about_the_disease() -> None:

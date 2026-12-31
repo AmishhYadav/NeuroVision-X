@@ -50,9 +50,10 @@ export function fmt3(n: number): string {
 }
 
 /**
- * The numeric readouts inside one verdict. Only the two shapes the backend is
- * known to send are drawn as bars (`predicted_dice.per_region` and
- * `intended_use` age); anything else returns no rows and is shown as text.
+ * The numeric readouts inside one verdict. Only the three shapes the backend is
+ * known to send are drawn as bars (`predicted_dice.per_region`, the
+ * `uneven_brightness` strength and the `intended_use` age); anything else
+ * returns no rows and is shown as text.
  */
 export function thresholdRows(verdict: GatekeeperSignalVerdict): ThresholdRow[] {
   const { detail } = verdict;
@@ -79,6 +80,23 @@ export function thresholdRows(verdict: GatekeeperSignalVerdict): ThresholdRow[] 
       });
     }
     return rows;
+  }
+
+  if (verdict.signal === "uneven_brightness" && finite(detail.value) && finite(detail.caution_above)) {
+    const { value, caution_above: limit } = detail;
+    return [
+      {
+        id: "uneven_brightness",
+        label: "Unevenness of the brightness",
+        short: "brightness",
+        display: fmt3(value),
+        value,
+        scaleMax: Math.max(value, limit) * 1.25,
+        marks: [{ at: limit, label: `caution above ${fmt3(limit)}` }],
+        decision: verdict.decision,
+        summary: `${fmt3(value)}. Caution above ${fmt3(limit)}.`,
+      },
+    ];
   }
 
   if (verdict.signal === "intended_use" && finite(detail.age_years) && finite(detail.min_age_years)) {
