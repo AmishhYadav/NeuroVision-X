@@ -42,6 +42,10 @@ yet to compare a new cohort with; the log then says `NVX_BRIDGE: NONE`). If a ca
 `cavity.npy` (resection cavity, 0/1, scans after surgery), the row also says how many of its
 voxels the model calls tumour. A model with a fourth output predicts the cavity itself.
 
+Uneven brightness removed first (`shading_protocol.md`): with `shading_dir` set, every image is
+divided by the field that `scripts/shading_fields.py` saved for it before a model sees it. These
+are not the published clean runs, so a model may have `reference_metrics: null` here too.
+
 Machine-greppable log lines: `NVX_SHARD_DONE model kind level n s_per_case`,
 `NVX_BRIDGE: PASS|FAIL|NONE`, `NVX_BUDGET_EXHAUSTED`, `NVX_RUN_COMPLETE`.
 
@@ -53,6 +57,7 @@ Example:
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 import logging
 import shutil
@@ -78,8 +83,9 @@ from neurovision.analysis.gatekeeper_calibration import (
 )
 from neurovision.analysis.ood import extract_features
 from neurovision.analysis.qc_inference import CaseArrays, entropy_from_logits, pack_sample
-from neurovision.data.corruptions import KINDS, case_seed, corrupt_image
+from neurovision.data.corruptions import KINDS, brain_mask, case_seed, corrupt_image
 from neurovision.data.dataset import load_splits
+from neurovision.data.shading import load_shading, remove_shading
 from neurovision.data.transforms import REGION_NAMES
 from neurovision.inference.postprocess import postprocess_logits, regions_to_classes
 from neurovision.inference.sliding_window import sliding_window_predict
@@ -764,9 +770,21 @@ def _check_deadline(deadline: float | None) -> None:
 
 
 def _prepare_chunk(
-    chunk: Sequence[str], prep_dir: Path, shard: Shard, base_seed: int
+    chunk: Sequence[str],
+    *,
+    prep_dir: Path,
+    shard: Shard,
+    base_seed: int,
+    shading_dir: Path | None = None,
 ) -> tuple[dict[str, np.ndarray], dict[str, int]]:
     """Loads one chunk's clean images and corrupts them (CPU only, no model involved).
+
+    Args:
+        chunk: Case ids.
+        prep_dir: Preprocessed tree.
+        shard: The work unit.
+        base_seed: Base seed for `case_seed`.
+        shading_dir: If given, the brightness field saved for each image is divided out.
 
     Returns:
         `(images, seeds)`: `{case_id: (4, D, H, W) float32}` and `{case_id: seed}`.
@@ -778,6 +796,11 @@ def _prepare_chunk(
         # Level 0 is "none": corrupt_image returns the image unchanged.
         seeds[case_id] = case_seed(base_seed, case_id, shard.kind, shard.level_index)
         images[case_id] = corrupt_image(clean, shard.kind, shard.severity, seeds[case_id])
+        if shading_dir is not None:
+            field = shading_dir / shard.kind / f"level{shard.level_index}" / f"{case_id}.npz"
+            images[case_id] = remove_shading(
+                images[case_id], load_shading(field), brain_mask(clean)
+            )
     return images, seeds
 
 
@@ -834,6 +857,7 @@ def run_shard(
     gate: GateSignalComputer,
     base_seed: int,
     deadline: float | None,
+    shading_dir: Path | None = None,
 ) -> float | None:
     """Runs one shard, or skips it if it is already DONE.
 
@@ -847,6 +871,7 @@ def run_shard(
         gate: Gate-signal computer for this model.
         base_seed: Base seed for `case_seed`.
         deadline: `time.monotonic()` value after which to stop, or `None`.
+        shading_dir: See `_prepare_chunk`.
 
     Returns:
         Wall-clock seconds per case for the whole shard (total shard time / n_cases), or `None`
@@ -889,6 +914,13 @@ def run_shard(
     pipelined = bool(cfg.analysis.severity_ladder.get("pipeline_cpu", True))
     keep_masks = bool(cfg.analysis.severity_ladder.get("save_masks", False))
     masks_dir = partial_dir / "masks" if keep_masks else None
+    prepare = functools.partial(
+        _prepare_chunk,
+        prep_dir=prep_dir,
+        shard=shard,
+        base_seed=base_seed,
+        shading_dir=shading_dir,
+    )
     shard_start = time.monotonic()
 
     def collect(scored: list[Any], per_case_s: float) -> None:
@@ -913,7 +945,7 @@ def run_shard(
             for chunk in chunks:
                 _check_deadline(deadline)
                 start = time.monotonic()
-                images, seeds = _prepare_chunk(chunk, prep_dir, shard, base_seed)
+                images, seeds = prepare(chunk)
                 logits_by_case = backend.predict(images)
                 scored = score(chunk, logits_by_case, images, seeds)
                 collect(scored, (time.monotonic() - start) / len(chunk))
@@ -924,20 +956,14 @@ def run_shard(
             # are consumed strictly in chunk order, which is what keeps the output order (and
             # every random draw: seeds come from case_seed, not from thread timing) unchanged.
             pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="sl_cpu")
-            prep_next: Future[Any] | None = pool.submit(
-                _prepare_chunk, chunks[0], prep_dir, shard, base_seed
-            )
+            prep_next: Future[Any] | None = pool.submit(prepare, chunks[0])
             pending: tuple[Future[Any], float] | None = None  # (score future, stage seconds)
             stage_start = time.monotonic()
             for k, chunk in enumerate(chunks):
                 _check_deadline(deadline)
                 assert prep_next is not None
                 images, seeds = prep_next.result()
-                prep_next = (
-                    pool.submit(_prepare_chunk, chunks[k + 1], prep_dir, shard, base_seed)
-                    if k + 1 < len(chunks)
-                    else None
-                )
+                prep_next = pool.submit(prepare, chunks[k + 1]) if k + 1 < len(chunks) else None
                 logits_by_case = backend.predict(images)  # the only GPU work; main thread
                 score_fut = pool.submit(score, chunk, logits_by_case, images, seeds)
                 if pending is not None:  # chunk k-1 was being scored during this predict
@@ -987,6 +1013,7 @@ def run_shard(
         "base_seed": base_seed,
         "case_ids": list(case_ids),
         "s_per_case": s_per_case,
+        "brightness_repaired": shading_dir is not None,
     }
     if isinstance(backend, NnunetBackend):
         shard_meta["nnunet_disable_tta"] = backend.disable_tta  # key absent for in-house shards
@@ -1127,6 +1154,8 @@ def run_severity_ladder(cfg: DictConfig, repo_root: Path) -> dict[str, Any]:
     if unknown:
         raise ValueError(f"models_to_run names unconfigured model(s) {unknown}.")
     clean_only = bool(sl_cfg.get("clean_only", False))
+    shading_dir = sl_cfg.get("shading_dir")
+    shading_dir = None if shading_dir is None else _resolve(repo_root, shading_dir)
     if sl_cfg.get("window_overlap") is not None:
         fixed = [m for m in models if sl_cfg["models"][m].get("backend") == "nnunet"]
         if fixed or not clean_only:
@@ -1136,8 +1165,8 @@ def run_severity_ladder(cfg: DictConfig, repo_root: Path) -> dict[str, Any]:
             )
     for m in models:  # fail early, before any shard: a bridge needs its reference
         ref = sl_cfg["models"][m].get("reference_metrics")
-        if ref is None and clean_only:
-            continue  # a new cohort: there is no earlier run to compare with
+        if ref is None and (clean_only or shading_dir is not None):
+            continue  # a new cohort or repaired images: no earlier run to compare with
         if ref is None or not _resolve(repo_root, ref).is_file():
             raise FileNotFoundError(f"model {m!r}: reference_metrics {ref!r} not found.")
 
@@ -1167,7 +1196,7 @@ def run_severity_ladder(cfg: DictConfig, repo_root: Path) -> dict[str, Any]:
     for shard in shards:
         if shard.model in stopped:
             continue
-        if shard.kind != "none" and shard.model not in bridge:
+        if shard.kind != "none" and shard.model not in bridge and shading_dir is None:
             continue  # unreachable by plan order; guards a model whose level 0 never ran
         entry = sl_cfg["models"][shard.model]
         try:
@@ -1187,6 +1216,7 @@ def run_severity_ladder(cfg: DictConfig, repo_root: Path) -> dict[str, Any]:
                 gate=gates[shard.model],
                 base_seed=base_seed,
                 deadline=deadline,
+                shading_dir=shading_dir,
             )
         except BudgetExhausted:
             logger.warning(

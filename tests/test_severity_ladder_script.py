@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import json
 import logging
+import shutil
 import threading
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,7 @@ import torch
 import yaml
 from omegaconf import DictConfig, OmegaConf
 
+from neurovision.data.shading import Shading, load_shading, remove_shading, save_shading
 from neurovision.models.registry import build_model
 from neurovision.training.checkpoint import save_checkpoint
 from neurovision.uncertainty.conformal import EXTENDED_THRESHOLDS, load_curves_npz
@@ -875,6 +877,46 @@ def test_masks_are_kept_only_on_request_and_agree_with_the_table(
         assert (shown == 3).sum() == row["pred_voxels_ET"]
         assert np.isin(shown, [1, 3]).sum() == row["pred_voxels_TC"]
         assert (shown > 0).sum() == row["pred_voxels_WT"]
+
+
+def test_a_saved_brightness_field_is_divided_out_before_the_model_sees_the_image(
+    world: Path, tmp_path: Path
+) -> None:
+    # The same model must say the same about (a) images repaired on disk and (b) the untouched
+    # ones with the saved fields. Without the repair it says something else.
+    fields, repaired = tmp_path / "fields", tmp_path / "prep"
+    slope = np.linspace(-1.5, 1.5, 4)  # log field at voxels 0, 4, 8, 12 along the first axis
+    for case_id in CASES:
+        source = world / "prep" / case_id
+        image = np.load(source / "image.npy").astype(np.float32)
+        log_field = np.tile(slope[:, None, None], (4, 1, 4, 4)).astype(np.float32)
+        shading = Shading(log_field, image.shape[1:], (1.0,) * 4)
+        target = fields / "none" / "level0" / f"{case_id}.npz"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        save_shading(target, shading)
+        shutil.copytree(source, repaired / case_id)
+        np.save(repaired / case_id / "image.npy", remove_shading(image, load_shading(target)))
+    tables = {}
+    for name, changes in (
+        ("hook", {"shading_dir": str(fields)}),
+        ("disk", {"prep_dir": str(repaired), "clean_only": True}),
+        ("none", {"clean_only": True}),
+    ):
+        cfg = _make_cfg(world, out_dir=str(tmp_path / name), kinds={}, **changes)
+        cfg.analysis.severity_ladder.models.m1.reference_metrics = None
+        ladder.run_severity_ladder(cfg, world)
+        shard = tmp_path / name / "m1" / "none" / "level0"
+        tables[name] = pd.read_csv(shard / "per_case.csv").drop(columns="seconds")
+        meta = json.loads((shard / "shard_meta.json").read_text())
+        assert meta["brightness_repaired"] is (name == "hook")
+    pd.testing.assert_frame_equal(tables["hook"], tables["disk"])
+    assert not np.allclose(tables["hook"]["pred_voxels_WT"], tables["none"]["pred_voxels_WT"])
+    # A condition whose fields were not made must stop the run, never pass unrepaired.
+    cfg = _make_cfg(world, out_dir=str(tmp_path / "gap"), kinds={"bias": [0.5]})
+    cfg.analysis.severity_ladder.shading_dir = str(fields)
+    cfg.analysis.severity_ladder.models.m1.reference_metrics = None
+    with pytest.raises(FileNotFoundError, match="bias"):
+        ladder.run_severity_ladder(cfg, world)
 
 
 def test_the_raw_mask_keeps_the_pieces_that_the_shown_one_drops(tmp_path: Path) -> None:
