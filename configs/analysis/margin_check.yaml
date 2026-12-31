@@ -1,0 +1,27 @@
+# @package _global_
+# scripts/margin_check.py -- a new hospital with a few outlined cases: check the margin, or refit?
+# (EXPLORATORY). Protocol: docs/research_docs/protocols/margin_check_protocol.md (written before the
+# script). Models, curves, regions, empty-reference conventions, levels, hospitals, the paediatric
+# cell and the main regions are inherited from unlabelled_site.yaml.
+defaults:
+  - unlabelled_site
+  - _self_
+
+out_dir: outputs/margin_check
+overwrite: false        # an existing summary.json is not replaced unless this is true
+seed: 42                # which cases are outlined in each draw
+
+margin_check:
+  margin_factor: 0.5    # the margin: the BraTS threshold fitted at factor * alpha
+  ks: [3, 5, 10, 15, 20]              # numbers of outlined local cases
+  n_draws: 1000
+  n_bets: 21            # bet sizes from 0 to 1/alpha averaged in the alarm
+  alarm_at: 10.0        # e-value; false alarm probability at most 1/alarm_at
+  min_share: 0.90       # a way "works" if at least this share of draws has a threshold ...
+                        # ... and its mean held-out miss rate is at most alpha
+  published_margin: results/unlabelled_site/posthoc_margin.csv       # must be reproduced
+  refit_reference: results/recalibration_cost/splits_summary.csv     # the refit must agree
+  reference_min_draws: 900            # compare only where both sides have this many usable draws
+  reference_max_se: 4.0               # allowed difference in Monte Carlo standard errors
+  # The protocol's expectations.
+  expect: {k_label: 5, label_min_alarm: 0.90, max_false_alarm: 0.10, k_small: 20, small_max_alarm: 0.25}
