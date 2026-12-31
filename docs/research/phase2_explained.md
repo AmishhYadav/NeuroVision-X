@@ -160,9 +160,12 @@ take**, because it is your name and your account.
 Every number so far compares our outline with another outline. Nobody has asked the people who would use it. The reading kit does that, and you
 only need to find two radiologists.
 
-It is a folder. They open `index.html`, no installation, no internet. Each case shows the same scan twice, with outline A and outline B. One is ours, the
-other the reference, in random order. Four clicks per case: how much would you correct A, how much B, which one would you rather work with, which one did the computer draw?
-At the end they send you one small file.
+It is a folder. They open `index.html`, no installation, no internet. Each case starts with the bare scan: the doctor draws two lines through the tumour, the longest one and
+the one across it, as they do every day. Only then the page shows the same scan twice, with outline A and outline B. One is ours, the other the reference, in random order.
+Four clicks: how much would you correct A, how much B, which one would you rather work with, which one did the computer draw? At the end they send you one small file.
+
+**Why the lines come first.** Once a doctor has seen an outline, their own measurement is no longer their own. And with two doctors we also learn how far two people are apart,
+which is the fairest yardstick for the tool.
 
 **Why blinded.** If a doctor knows which one is the computer's, they judge the computer and not the outline. The last question checks whether they could tell.
 
@@ -199,6 +202,34 @@ tools. And a tumour that our skull removal cut away counts as missed. Our image 
 file, and a doctor will ask for it in other words. Writing it showed a gap: nobody had measured what the tool does with **another disease**. A hospital sees
 more metastases (daughters of a cancer elsewhere) than gliomas, and on a scan the two can look alike. That is now being measured on 200 patients from Yale
 (`other_disease_protocol.md`).
+
+## 13. A scan that is brighter on one side
+
+The receiving coils of a scanner do not hear every part of the head equally well, so one side of the picture can come out brighter. A person looks past it. A network reads
+brightness, and this fault did the most harm of the five we tried: at its strongest the tool handed over 71 bad outlines among 189 without a word, instead of 8.
+
+Three remedies are on trial, with the rule for choosing written first (`shading_protocol.md`):
+
+- **Notice it.** A standard program (N4) estimates the smooth pattern of brightness. If the pattern is strong, the tool can warn.
+- **Repair it.** Divide the picture by that pattern before the network sees it. The danger: clean pictures may get worse, because the network was trained without this step.
+- **Train for it.** A model we trained long ago saw such faults on purpose during training. We now ask whether it holds up better.
+
+- Code: `src/neurovision/data/shading.py`, `scripts/shading_fields.py`, `scripts/shading_effect.py`. Test: `.venv/bin/python -m pytest tests/test_shading.py tests/test_shading_effect.py`
+- Check by eye: in the tool's settings `uneven_brightness.caution_above` stays empty until the study is read.
+
+## 14. Two diameters
+
+Ask a radiologist how large a tumour is and the answer is two numbers, such as "43 by 31 mm": the longest line through it on one image, and the longest line across that one. The rules for judging
+treatment (RANO) are built on their product. Our tool prints a volume, and nobody can check a volume by eye. A line anybody can check with the ruler of their viewer.
+
+The module measures both lines on an outline. It looks at every slice, takes the two voxels that are farthest apart, then the widest stretch at right angles, and keeps the slice where the product is
+largest. A tumour counts as "measurable" when both lines reach 10 mm.
+
+Four questions, fixed before the first diameter was computed (`two_diameters_protocol.md`): do we and the reference agree on "measurable", how many millimetres are we off, can an honest range stand beside
+the pair, and which is steadier, the product or the volume?
+
+- Code: `src/neurovision/anatomy/diameters.py`, `scripts/two_diameters.py`. Test: `.venv/bin/python -m pytest tests/test_diameters.py tests/test_two_diameters.py`
+- Check by eye: open one of the test shapes in `tests/test_diameters.py`, a bar of 21 by 11 voxels, and measure it on paper.
 
 ## Words used above
 
