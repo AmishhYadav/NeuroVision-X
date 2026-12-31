@@ -217,6 +217,7 @@ from neurovision.reporting.clinical_block import (
     gate_part,
     no_range_reason,
     segmentation_object_part,
+    small_region_note,
     software_part,
     study_part,
     volume_intervals,
@@ -2145,7 +2146,14 @@ def _clinical_block(
     return build_clinical_block(
         study=study,
         gate=gate,
-        volumes=volumes_part(reported, intervals, reason, cavity_mm3),
+        volumes=volumes_part(
+            reported,
+            intervals,
+            reason,
+            cavity_mm3,
+            # The counts behind the note belong to the deployed model.
+            note=None if second_model else small_region_note(reported),
+        ),
         segmentation_object=segmentation_object_part(
             "not_written" if seg_export.path is None else "written",
             seg_export.reason,

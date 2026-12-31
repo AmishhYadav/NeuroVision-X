@@ -1,0 +1,26 @@
+# @package _global_
+# scripts/small_core.py -- is a very small core drawn by the model a real one? (EXPLORATORY,
+# post hoc). Reads tracked tables only.
+
+out_dir: outputs/small_core
+overwrite: false
+
+limit_cm3: 1.0            # the limit note 80 used
+regions: [TC, ET]
+
+# Per patient: drawn and reference voxels after the tool's own post-processing (note 80).
+per_case: results/model_choice/per_case.csv
+models: {neurovision: NV, nnunet_gatea: NN}      # model -> its name in the column `cand`
+
+# Untreated adults. Name in per_case / name in predicted_dice.
+cohorts:
+  brats_val: {cases: val, gate: val}
+  brats_test: {cases: test, gate: test}
+  ssa: {cases: ssa, gate: ssa}
+  lockbox_ssa35: {cases: lock_ssa, gate: lockbox_ssa35}
+  ucsf: {cases: ucsf, gate: lockbox_ucsf}
+
+# The deployed gate, for the deployed model.
+gate_model: neurovision
+predicted_dice: results/band_width_gate/per_case.csv
+gate_thresholds: results/gatekeeper/thresholds.json

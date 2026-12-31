@@ -17,7 +17,7 @@ its core. A "silent failure" is an unusable outline that the tool hands over wit
 | A4 | **Another disease:** metastasis, meningioma, lymphoma, abscess, or no tumour at all | **Not measured.** Metastases are next (`other_disease_protocol.md`) | Asks at upload, refuses on "no", warns on "not sure" | A wrong or careless answer. Hospitals see more metastases than gliomas, and before a biopsy "not sure" is the honest answer |
 | A5 | **Uneven brightness across the image** (strong bias field) | Silent failure rises from 4% to 38% at the strongest level, refusals only from 4% to 12% (note 71) | Nothing specific | A check of the brightness before the model runs would be worth building |
 | A6 | **Small tumours** | Core under 1 mL: half of it missed on average (5 patients before surgery; 60% in 16 after surgery) (note 87) | Nothing specific | The reader must search the scan for small lesions without the tool |
-| A7 | **A core where there is none.** It makes a slow tumour look like an aggressive one | In 24 of 71 patients whose reference has no core, 7 of them over 1 mL (note 80) | Nothing specific | The reader must confirm any core on the contrast image |
+| A7 | **A core where there is none.** It makes a slow tumour look like an aggressive one | In 24 of 71 patients whose reference has no core, 7 of them over 1 mL (note 80). A core of at most 1 mL was false in 17 of 35 adults, a larger one in 7 of 615 (note 92) | The gate cautions in most of these; the report and the page say how often so small a core was not there, and ask for a look at the contrast image | The reader must look. A false core over 1 mL gets no such note |
 
 ## B. The number misleads
 

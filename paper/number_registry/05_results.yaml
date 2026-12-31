@@ -5443,3 +5443,72 @@ numbers:
     region: WT
     alpha: 0.05
   column: volume_ratio_half
+- id: sc_n
+  text: 705 untreated adults
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.n
+- id: sc_f
+  text: reference in 17 of 35
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.small_false
+- id: sc_s
+  text: of 35
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.n_small
+- id: sc_lf
+  text: in 7 of 615
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.larger_false
+- id: sc_ln
+  text: of 615
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.n_larger
+- id: sc_sh
+  text: 49\% [31
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.small_false_share
+  scale: 100.0
+- id: sc_lo
+  text: '[31\%, 66'
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.small_false_ci_lo
+  scale: 100.0
+- id: sc_hi
+  text: 66\%]), all
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.small_false_ci_hi
+  scale: 100.0
+- id: sc_miss
+  text: none, 8 of 55
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.nothing_missed
+- id: sc_none
+  text: of 55 patients
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.n_nothing
+- id: sc_nn
+  text: 'sign: 36 of 53'
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.nnunet_gatea_TC.larger_false

@@ -21,7 +21,7 @@ import { formatPercent } from "../../lib/report";
 import { isFigure, regionTable, type RegionKey, type RegionTable } from "../../lib/reportLayout";
 import type { InterpretedFact, InterpretedSection } from "../../lib/reportInterpretation";
 import { COMPOSITION_STEP } from "../../lib/reportShots";
-import { CavityRow, ClinicalVolumeTable, FigureRange, RangeSentence } from "./ClinicalVolumeFacts";
+import { CavityRow, ClinicalVolumeTable, FigureRange, RangeSentence, VolumeNote } from "./ClinicalVolumeFacts";
 import { stepIdFor, useDirector } from "./directorContext";
 import { CountUp, GrowIn, tween, useReduce } from "./motion";
 
@@ -175,6 +175,7 @@ export function KeyFigures({ facts, volumes }: { facts: InterpretedFact[]; volum
   return (
     <>
       {figures}
+      <VolumeNote volumes={volumes} />
       <RangeSentence volumes={volumes} />
     </>
   );

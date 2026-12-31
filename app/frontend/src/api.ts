@@ -401,6 +401,8 @@ export interface ClinicalVolumes {
   no_range_reason: string | null;
   /** Resection cavity, never part of any tumour volume. Null when not measured (every ordinary study, older reports). */
   cavity_mm3: number | null;
+  /** What to check when a very small, or no, core or enhancing tumour was drawn. Null otherwise and in older reports. */
+  note: string | null;
 }
 
 export interface ClinicalSegmentationObject {

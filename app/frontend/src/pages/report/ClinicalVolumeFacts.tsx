@@ -28,6 +28,19 @@ export function RangeSentence({ volumes }: { volumes: ClinicalVolumes }) {
   );
 }
 
+/** What to check by eye when a very small, or no, core was drawn. Shown verbatim, nothing when there is none. */
+export function VolumeNote({ volumes }: { volumes: ClinicalVolumes }) {
+  if (!volumes.note) return null;
+  return (
+    <p
+      data-testid="report-volume-note"
+      className="mt-4 max-w-[60ch] border-l-2 border-gate-caution pl-3 text-sm leading-relaxed text-text-primary break-inside-avoid"
+    >
+      {volumes.note}
+    </p>
+  );
+}
+
 const HEAD = "py-2 pl-3 text-right align-bottom text-xs font-medium text-text-dim sm:pl-4";
 
 export function ClinicalVolumeTable({
@@ -89,6 +102,7 @@ export function ClinicalVolumeTable({
           })}
         </tbody>
       </table>
+      <VolumeNote volumes={volumes} />
       {range ? (
         <>
           <p className="mt-4 max-w-[60ch] text-sm leading-relaxed text-text-secondary">{range.statement}</p>

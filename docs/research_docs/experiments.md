@@ -4611,3 +4611,30 @@ evidence about the setup, and forgetting it means repeating it.
     changed label here. The sealed Warsaw cohort tests the margin (A5), not this check. Independent recount: 176 cells agree
     within Monte Carlo error. Claim C54.
 
+92. **A VERY SMALL TUMOUR CORE DRAWN BY THE MODEL IS OFTEN NOT THERE; A LARGER ONE ALMOST ALWAYS IS (EXPLORATORY, POST HOC)
+    (2026-12-31; note 91 is kept for the whole heads).** Asked while filling the risk file: note 80 showed that `neurovision` draws a core
+    in 24 of 71 UCSF patients who have none. What can a reader do with that? Saved tables only, no model ran; the numbers were
+    seen before the script was written. `scripts/small_core.py`, `results/small_core/`. The limit of 1 cm3 is note 80's.
+
+    **705 adults before treatment** (BraTS validation and test, SSA, its lockbox, UCSF), `neurovision` as the tool runs it:
+
+        drawn                 patients   none in the reference      Dice under 0.5
+        core, up to 1 cm3        35        17  (49% [31%, 66%])          24
+        core, more              615         7  (1.1%)                    32
+        no core                  55        47  (8 had one)
+        enhancing, up to 1       48        18  (38% [24%, 53%])          28
+        enhancing, more         585         2  (0.3%)                    17
+        no enhancing             72        62  (10 had some)
+
+    **It depends on who is scanned.** All 17 are from UCSF, the one cohort where many patients have no core (17 of 26 small cores there,
+    65% [44%, 83%]). In the other four nobody lacks a core, and none of their 9 small ones is false.
+
+    **The gate already objects, but not in useful words.** It cautioned or refused in 20 of the 24 false cores, saying only that the predicted
+    Dice is low. So no new signal was added. The report and the page now carry a note under the volumes when the core or the enhancing
+    part is missing or at most 1 cm3, with these counts, and ask the reader to check it on the scan after contrast.
+
+    **nnU-Net cannot be helped this way:** 36 of its 53 false cores are larger than 1 cm3. Another reason why it is not the tool's model.
+
+    **Limits.** Post hoc, on cohorts read before; one hospital supplies every false core; part of it may be label convention (note 80).
+    Claim C56.
+

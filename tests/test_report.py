@@ -1170,6 +1170,17 @@ def test_clinical_block_sits_between_not_claimed_and_burden() -> None:
     ]
 
 
+def test_the_note_about_a_small_core_is_printed_with_the_volumes() -> None:
+    block = _clinical()
+    assert "Please check" not in render_markdown(_build(clinical=block))
+    del block["volumes"]["note"]  # a report written before the note existed
+    assert "Please check" not in render_markdown(_build(clinical=block))
+    block["volumes"]["note"] = "The tumour core drawn here is very small."
+    text = render_markdown(_build(clinical=block))
+    assert "**Please check:** The tumour core drawn here is very small." in text
+    assert text.index("## Volumes") < text.index("Please check") < text.index("## Tumour Burden")
+
+
 def test_clinical_block_missing_a_part_raises() -> None:
     block = _clinical()
     del block["gate"]

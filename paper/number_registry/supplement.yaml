@@ -6179,3 +6179,33 @@ numbers:
     region: WT
     alpha: 0.05
   column: volume_ratio_half
+- id: sc_n
+  text: 705 untreated adults
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.n
+- id: sc_f
+  text: reference in 17 of 35
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.small_false
+- id: sc_s
+  text: of 35
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.n_small
+- id: sc_lf
+  text: in 7 of 615
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.larger_false
+- id: sc_ln
+  text: of 615
+  claim: C56
+  file: results/small_core/summary.json
+  decimals: 0
+  key: all_adults.neurovision_TC.n_larger

@@ -124,6 +124,8 @@ function volumes(v: unknown): ReportClinical["volumes"] {
     no_range_reason: reason,
     // Optional: absent from every report written before the second model.
     cavity_mm3: orNull(block.cavity_mm3, count),
+    // Optional: absent from reports written before 2026-12-31.
+    note: textOrNull(block.note),
   };
 }
 

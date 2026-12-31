@@ -32,6 +32,7 @@ function block() {
       },
       no_range_reason: null as string | null,
       cavity_mm3: null as number | null,
+      note: null as string | null,
     },
     segmentation_object: { status: "not_written", reason: "No source series.", native_volumes_mm3: null },
     software: {
@@ -71,6 +72,14 @@ describe("parseClinicalBlock", () => {
     const older: Partial<typeof b.volumes> = { ...b.volumes };
     delete older.cavity_mm3;
     expect(parseClinicalBlock({ ...b, volumes: older })?.volumes.cavity_mm3).toBeNull();
+  });
+
+  it("reads the note about a small core, and treats an older report as having none", () => {
+    const b = block();
+    expect(parseClinicalBlock({ ...b, volumes: { ...b.volumes, note: "Check it." } })?.volumes.note).toBe("Check it.");
+    const older: Partial<typeof b.volumes> = { ...b.volumes };
+    delete older.note;
+    expect(parseClinicalBlock({ ...b, volumes: older })?.volumes.note).toBeNull();
   });
 
   it("rejects the block when the cavity volume is malformed", () => {

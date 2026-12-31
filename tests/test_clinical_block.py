@@ -10,18 +10,22 @@ import numpy as np
 import pytest
 
 from neurovision.reporting.clinical_block import (
+    SMALL_REGION_CM3,
+    SMALL_REGION_COUNTS,
     VolumeIntervals,
     build_clinical_block,
     gate_part,
     no_range_reason,
     segmentation_object_part,
+    small_region_note,
     study_part,
     volume_intervals,
     volume_ranges,
     volumes_part,
 )
 
-_FITS_PATH = Path(__file__).resolve().parents[1] / "results/volume_interval/fits.json"
+_RESULTS = Path(__file__).resolve().parents[1] / "results"
+_FITS_PATH = _RESULTS / "volume_interval/fits.json"
 
 # One voxel is 1 cm3, so voxel counts read directly as cm3.
 _VOXEL_MM3 = 1000.0
@@ -241,6 +245,31 @@ def test_volumes_part_needs_exactly_one_of_range_and_reason(
 ) -> None:
     with pytest.raises(ValueError, match="either"):
         volumes_part(_VOLUMES, intervals, reason)
+
+
+@pytest.mark.parametrize(
+    ("core", "enhancing", "words"),
+    [
+        (0.0, 0.0, "drew no tumour core. In 8 of the 55 adults"),
+        (310.0, 0.0, "tumour core drawn here is very small. In 17 of the 35 adults"),
+        (1000.0, 900.0, "tumour core drawn here is very small"),  # exactly 1 cm3
+        (5000.0, 0.0, "drew no enhancing tumour. In 10 of the 72 adults"),
+        (5000.0, 1000.0, "enhancing tumour drawn here is very small. In 18 of the 48 adults"),
+        (5000.0, 1001.0, None),
+    ],
+)
+def test_small_region_note(core: float, enhancing: float, words: str | None) -> None:
+    note = small_region_note({"WT": 9000.0, "TC": core, "ET": enhancing})
+    assert note is None if words is None else words in note
+    assert volumes_part(_VOLUMES, None, "switched off", note=note)["note"] == note
+
+
+def test_small_region_counts_are_the_measured_ones() -> None:
+    measured = json.loads((_RESULTS / "small_core/summary.json").read_text())
+    assert measured["limit_cm3"] == SMALL_REGION_CM3
+    for region, counts in SMALL_REGION_COUNTS.items():
+        row = measured["all_adults"][f"neurovision_{region}"]
+        assert {key: row[key] for key in counts} == counts
 
 
 def test_segmentation_object_part_rejects_an_unknown_status() -> None:

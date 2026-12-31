@@ -33,6 +33,7 @@ __all__ = [
     "ADULTS_ONLY_REASON",
     "GLIOMA_ONLY_REASON",
     "ADULTS_AGE_UNKNOWN_REASON",
+    "small_region_note",
     "volumes_part",
     "segmentation_object_part",
     "software_part",
@@ -425,6 +426,48 @@ def no_range_reason(
     return None
 
 
+# How often the deployed model's core and enhancing tumour were wrong when it drew very little or
+# none: 705 adults before treatment, scripts/small_core.py (note 92). A test compares these counts
+# with results/small_core/summary.json.
+SMALL_REGION_CM3 = 1.0
+SMALL_REGION_COUNTS: dict[str, dict[str, int]] = {
+    "TC": {"n_small": 35, "small_false": 17, "n_nothing": 55, "nothing_missed": 8},
+    "ET": {"n_small": 48, "small_false": 18, "n_nothing": 72, "nothing_missed": 10},
+}
+_SMALL_REGION_WORDS = {"TC": "tumour core", "ET": "enhancing tumour"}
+
+
+def small_region_note(volumes_mm3: Mapping[str, float]) -> str | None:
+    """What experience says about a very small, or missing, core or enhancing tumour.
+
+    Only for the deployed model: the counts are its own.
+
+    Args:
+        volumes_mm3: region -> reported volume, mm3.
+
+    Returns:
+        One note, about the core if that is the small one, otherwise about the enhancing
+        tumour; `None` if both are larger.
+    """
+    for region, words in _SMALL_REGION_WORDS.items():
+        counts = SMALL_REGION_COUNTS[region]
+        cm3 = float(volumes_mm3[region]) / 1000.0
+        if cm3 == 0:
+            return (
+                f"The tool drew no {words}. In {counts['nothing_missed']} of the "
+                f"{counts['n_nothing']} adults in whom it drew none, experts had outlined some. "
+                "Look for it on the scan after contrast."
+            )
+        if cm3 <= SMALL_REGION_CM3:
+            return (
+                f"The {words} drawn here is very small. In {counts['small_false']} of the "
+                f"{counts['n_small']} adults in whom the tool drew at most "
+                f"{SMALL_REGION_CM3:g} cm³, experts had outlined none. "
+                "Check it on the scan after contrast."
+            )
+    return None
+
+
 def _share_in_words(level: float) -> str:
     """`0.9` -> "9 of 10"; `0.95` -> "95 of 100"."""
     tenths = level * 10
@@ -438,6 +481,7 @@ def volumes_part(
     intervals: VolumeIntervals | None,
     reason: str | None,
     cavity_mm3: float | None = None,
+    note: str | None = None,
 ) -> dict[str, object]:
     """The volumes, each with its range or with the reason there is none.
 
@@ -447,6 +491,7 @@ def volumes_part(
         reason: Why there is no range, or `None`.
         cavity_mm3: Volume of the resection cavity (not tumour), or `None` when
             the model that ran does not outline one.
+        note: `small_region_note`'s sentence, or `None`.
 
     Returns:
         The `volumes` part.
@@ -491,6 +536,7 @@ def volumes_part(
         "range": description,
         "no_range_reason": reason,
         "cavity_mm3": None if cavity_mm3 is None else float(cavity_mm3),
+        "note": note,
     }
 
 
