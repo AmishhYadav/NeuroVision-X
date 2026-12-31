@@ -52,9 +52,17 @@ time. The results are identical to the last bit.
 | One brain-extraction pass | about 4 minutes, swapping | 8 seconds, 3 GiB |
 | Segmentation of one study | about 12 GiB | 82 seconds, 1.9 GiB |
 | nnU-Net on this Mac | did not finish | 24 seconds, or 201 with mirroring |
+| Lining up the four sequences | 121 seconds, one after the other | 61 seconds, three at a time |
 
-- Code: `src/neurovision/inference/slab_conv.py` (about 100 lines, worth reading in full).
-- Test: `.venv/bin/python -m pytest tests/test_slab_conv.py`
+A whole study now takes about three minutes from upload to report.
+
+**Why three at a time and not three threads.** The registration program gives slightly different answers when it splits one job
+over several threads, because the order of the additions changes. So each job keeps one thread, and three jobs run beside each
+other. Every file is identical to the slow version, bit for bit.
+
+- Code: `src/neurovision/inference/slab_conv.py` (about 100 lines, worth reading in full),
+  `src/neurovision/data/parallel_registration.py`.
+- Test: `.venv/bin/python -m pytest tests/test_slab_conv.py tests/test_parallel_registration.py`
 
 ## 4. Scans after treatment
 
@@ -64,6 +72,12 @@ cavity), scar tissue that lights up like tumour, and swelling from radiotherapy.
 **What was done.** 594 scans of 203 treated patients (University of Missouri, public) were prepared; patients, not scans, were
 split into training, calibration and test, because two scans of one person look alike. Today's three models are scored on them,
 and one nnU-Net is trained on scans from before *and* after treatment, with a fourth output for the cavity.
+
+**What we found (note 87, C51).** All three models paint about half of the cavity as tumour core, because a hole filled with
+fluid looks like dead tumour and no training case had one. The miss-rate limit broke in 49 of 50 cells. One patient in three
+gets an unusable mask that the tool's own check lets through. Tumour remnants under 1 cm3 are mostly missed. So the tool now
+asks at upload whether the patient has been treated, and refuses if the answer is yes, until the new model has shown it is
+better.
 
 **One patient, one vote.** Some patients have six visits, some one. Averaging over visits would let a few people decide the
 result, so each patient's visits are averaged first.
@@ -92,7 +106,20 @@ The same table showed something we were not looking for. On adults from other ho
 is also how people fool themselves: we saw it *after* looking. So it goes into the sealed test below as a question asked in
 advance.
 
-## 7. The sealed hospital
+## 7. Three things a reader of scans would have missed first
+
+- **Left and right.** No image said which side is the patient's right. In radiology the patient's right is on the left of the
+  screen, as if you stood at the foot of the bed. Every slice now carries R/L, A/P (front/back) or H/F (head/foot).
+- **A tumour that disappeared.** Opening the 3D brain hid everything on one side of a fixed plane, the tumour included. On one
+  real study 3.5 of 81.7 mL would have been left to see. Each part now moves with its own half of the brain.
+- **Numbers a hospital can store.** The volumes used to exist only on our page. They now also leave as a DICOM measurement
+  report, the format a hospital's picture archive keeps beside the images. It says "research only" and "not checked by a person".
+
+- Code: `app/frontend/src/lib/slicing.ts`, `app/frontend/src/lib/twinGeometry.ts`, `src/neurovision/reporting/dicom_sr.py`.
+- Test: `cd app/frontend && npm test`; `.venv-clinical/bin/python -m pytest tests/test_dicom_sr.py`
+- Check by eye: open a study, compare the letters with "Dominant side" in the report.
+
+## 8. The sealed hospital
 
 One public cohort, from Warsaw, has not been looked at by any model or by us. Rules are written first, deposited publicly with a
 date, and then everything frozen is run on it once. Nothing may be changed afterwards. **The deposit is a step only you can
