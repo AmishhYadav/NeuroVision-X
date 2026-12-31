@@ -341,3 +341,155 @@ def test_measure_region_rejects_bad_input():
         measure_region(classes, "ET", ISO, slice_axis=3)
     with pytest.raises(ValueError, match="outside"):
         measure_region(np.full((4, 4, 4), 4, dtype=np.uint8), "ET", ISO)
+
+
+# --- Rule 2: the lines stay inside the lesion ------------------------------------------
+
+
+def inside_lesion(region, lesion=None, spacing=ISO):
+    result = lesion_diameters(region, region if lesion is None else lesion, spacing, 2, True)
+    assert len(result) == 1
+    return result[0]
+
+
+def brute_force_inside(plane, lesion_plane, spacing):
+    """The definition in plain loops: longest line inside, then the widest across it."""
+    closed = ndimage.binary_closing(np.pad(lesion_plane, 3), structure=np.ones((3, 3)))
+    allowed = closed[3:-3, 3:-3] | lesion_plane
+    rows, columns = plane.shape
+
+    def on_border(i, j):
+        around = [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]
+        return any(not (0 <= a < rows and 0 <= b < columns and plane[a, b]) for a, b in around)
+
+    def stays_inside(a, b):
+        steps = 2 * max(abs(b[0] - a[0]), abs(b[1] - a[1]))
+        for n in range(steps + 1):
+            t = n / steps if steps else 0.0
+            i = math.floor(a[0] + t * (b[0] - a[0]) + 0.5 + 1e-9)
+            j = math.floor(a[1] + t * (b[1] - a[1]) + 0.5 + 1e-9)
+            if not allowed[i, j]:
+                return False
+        return True
+
+    voxels = [(int(i), int(j)) for i, j in np.argwhere(plane) if on_border(i, j)]
+    width = (spacing[0] + spacing[1]) / 2
+    longest, ends = -1.0, None
+    for n, a in enumerate(voxels):
+        for b in voxels[n:]:
+            length = math.hypot((b[0] - a[0]) * spacing[0], (b[1] - a[1]) * spacing[1])
+            if length > longest + 1e-7 and stays_inside(a, b):
+                longest, ends = length, (a, b)
+    a, b = ends
+    if longest > 0:
+        along = ((b[0] - a[0]) * spacing[0] / longest, (b[1] - a[1]) * spacing[1] / longest)
+    else:
+        along = (1.0, 0.0)
+
+    def place(p):
+        x, y = (p[0] - a[0]) * spacing[0], (p[1] - a[1]) * spacing[1]
+        strip = math.floor((x * along[0] + y * along[1]) / width + 0.5 + 1e-9)
+        return strip, -x * along[1] + y * along[0]
+
+    widest = 0.0
+    for p in voxels:
+        for q in voxels:
+            (strip_p, v_p), (strip_q, v_q) = place(p), place(q)
+            crosses = v_p <= width / 2 + 1e-9 and v_q >= -width / 2 - 1e-9
+            wider = v_q - v_p > widest + 1e-7
+            if strip_p == strip_q and crosses and wider and stays_inside(p, q):
+                widest = v_q - v_p
+    return longest + width, widest + width
+
+
+def test_inside_rule_changes_nothing_on_a_solid_disc():
+    plane, _ = disc(10)
+    mask = np.repeat(plane[:, :, None], 6, axis=2)
+    ends_only, inside = one_lesion(mask), inside_lesion(mask)
+    assert inside.long_mm == pytest.approx(ends_only.long_mm)
+    assert inside.perpendicular_mm == pytest.approx(ends_only.perpendicular_mm)
+    assert inside.slice_index == ends_only.slice_index
+
+
+def test_inside_rule_does_not_cross_a_cavity():
+    filled, squared = disc(20, size=51)
+    ring = filled & (squared > 16**2)
+    mask = np.repeat(ring[:, :, None], 6, axis=2)
+
+    # Ends only: straight across the hole, 41 voxels either way.
+    assert one_lesion(mask).long_mm == pytest.approx(41.0)
+    assert one_lesion(mask).perpendicular_mm == pytest.approx(41.0)
+
+    # Inside: the longest line in the wall touches the hole, 2 * sqrt(20^2 - 16^2) = 24 long,
+    # plus one voxel. The line across it is as short as the wall is thick there, so a thin
+    # wall around a cavity does not count as measurable.
+    inside = inside_lesion(mask)
+    assert inside.long_mm == pytest.approx(25.0)
+    assert 4.0 <= inside.perpendicular_mm < 8.0
+    assert not is_measurable(inside, 1.0)
+
+
+def test_inside_rule_crosses_a_necrotic_centre():
+    filled, squared = disc(20, size=51)
+    classes = np.where(squared <= 16**2, 1, np.where(filled, 3, 0))
+    volume = np.repeat(classes[:, :, None], 6, axis=2)
+
+    inside = measure_region(volume, "ET", ISO, stay_inside=True)
+
+    assert inside.largest.long_mm == pytest.approx(41.0)
+    assert inside.largest.perpendicular_mm == pytest.approx(41.0)
+    # The same ring around something that is not tumour.
+    hollow = measure_region(np.where(volume == 1, 0, volume), "ET", ISO, stay_inside=True)
+    assert hollow.largest.long_mm < 30.0
+
+
+def test_inside_rule_bridges_a_gap_of_two_voxels_but_not_of_four():
+    def bar_with_gap(gap):
+        lesion = np.zeros((41, 21, 6), dtype=bool)
+        lesion[5:36, 5:16] = True
+        region = lesion.copy()
+        lesion[20 : 20 + gap, 5:16] = False
+        # The two halves stay one lesion through a bridge that no straight line can use.
+        lesion[5:36, 0, :] = lesion[5, :5, :] = lesion[35, :5, :] = True
+        return region & lesion, lesion
+
+    two = inside_lesion(*bar_with_gap(2))
+    four = inside_lesion(*bar_with_gap(4))
+
+    assert two.long_mm > 30.0
+    assert four.long_mm < 20.0
+
+
+def test_inside_rule_on_one_voxel():
+    mask = np.zeros((5, 5, 5), dtype=bool)
+    mask[2, 2, 2] = True
+    found = inside_lesion(mask, spacing=(0.5, 0.7, 3.0))
+    assert found.long_mm == pytest.approx(0.6)
+    assert found.perpendicular_mm == pytest.approx(0.6)
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_inside_rule_agrees_with_plain_loops(seed):
+    rng = np.random.default_rng(seed)
+    spacing = (0.6, 0.9, 1.0) if seed % 2 else ISO
+    smooth = ndimage.gaussian_filter(rng.normal(size=(26, 24)), 2.2)
+    lesion_plane = smooth > np.quantile(smooth, 0.6)
+    pieces, _ = ndimage.label(lesion_plane, structure=np.ones((3, 3)))
+    lesion_plane = pieces == np.argmax(np.bincount(pieces.ravel())[1:]) + 1
+    hole = ndimage.binary_erosion(lesion_plane, iterations=2) & (rng.random((26, 24)) < 0.7)
+    # Odd seeds: the hole is necrosis, part of the lesion. Even seeds: it is a cavity.
+    plane = lesion_plane & ~hole
+    lesion = lesion_plane if seed % 2 else plane
+
+    found = lesion_diameters(plane[:, :, None], lesion[:, :, None], spacing, 2, True)
+
+    label_of, _ = ndimage.label(lesion, structure=np.ones((3, 3)))
+    expected = [
+        brute_force_inside(plane & (label_of == n), label_of == n, spacing)
+        for n in np.unique(label_of[plane])
+    ]
+    assert len(found) == len(expected)
+    got = sorted((x.long_mm, x.perpendicular_mm) for x in found)
+    for (long_mm, across_mm), (long_expected, across_expected) in zip(got, sorted(expected)):
+        assert long_mm == pytest.approx(long_expected)
+        assert across_mm == pytest.approx(across_expected)

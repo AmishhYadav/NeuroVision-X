@@ -35,6 +35,7 @@ MIN_APART_MM = 4.0
 MAX_TARGETS = 3
 
 _TOLERANCE_MM = 1e-6
+_PAIRS_AT_ONCE = 4096  # how many lines are tested together, to bound the memory
 # Values that agree to this many decimals are a tie, so that floating point noise
 # never decides which pair, strip or slice wins.
 _DECIMALS = 9
@@ -137,11 +138,110 @@ def _slice_diameters(
     return distance + width, float(extent[best]) + width, long_ends, perpendicular_ends
 
 
+def _first_line_inside(start: np.ndarray, end: np.ndarray, allowed: np.ndarray) -> int:
+    """Finds the first line, in the order given, that never leaves `allowed`.
+
+    Each line is tested at every half voxel along its longer axis, at the nearest voxel.
+
+    Args:
+        start: First voxel of each line, `(n, 2)`, integer.
+        end: Second voxel of each line, `(n, 2)`, integer.
+        allowed: Boolean mask of the slice, `(rows, columns)`.
+
+    Returns:
+        The position of that line in `start` and `end`.
+    """
+
+    def nearest(points: np.ndarray) -> np.ndarray:
+        voxel = np.floor(points + 0.5 + 1e-9).astype(int)
+        return allowed[voxel[..., 0], voxel[..., 1]]
+
+    # The middle of a line is one of its test points. Most lines across a cavity fail there,
+    # so it is tested first, for all lines together.
+    order = np.flatnonzero(nearest((start + end) / 2.0))
+    for begin in range(0, order.size, _PAIRS_AT_ONCE):
+        chosen = order[begin : begin + _PAIRS_AT_ONCE]
+        first, step = start[chosen], end[chosen] - start[chosen]
+        half_steps = 2 * np.abs(step).max(axis=1)
+        # A short line reaches its end early and then repeats its last point.
+        share = np.arange(half_steps.max() + 1)[None, :] / np.maximum(half_steps, 1)[:, None]
+        points = first[:, None, :] + np.minimum(share, 1.0)[..., None] * step[:, None, :]
+        inside = nearest(points).all(axis=1)
+        if inside.any():
+            return int(chosen[np.argmax(inside)])
+    raise ValueError("_first_line_inside: no line stays inside, not even a single voxel.")
+
+
+def _slice_diameters_inside(
+    plane: np.ndarray, lesion_plane: np.ndarray, in_plane_mm: np.ndarray
+) -> tuple[float, float, np.ndarray, np.ndarray]:
+    """Like `_slice_diameters`, but neither line may leave the lesion, and the two cross.
+
+    Without this rule a line may cross what is not tumour, such as the empty cavity after
+    surgery. See rule 2 in `docs/research_docs/protocols/expert_ruler_protocol.md`.
+
+    Args:
+        plane: Boolean mask of the voxels to measure on one slice, `(rows, columns)`.
+        lesion_plane: Boolean mask of the whole lesion on that slice, holding `plane`.
+        in_plane_mm: The two in-plane spacings in mm, `(2,)`.
+
+    Returns:
+        As `_slice_diameters`.
+    """
+    # Closing fills gaps of one or two voxels. Padding keeps it from eating the array's edge.
+    closed = ndimage.binary_closing(np.pad(lesion_plane, 2), structure=np.ones((3, 3)))
+    allowed = closed[2:-2, 2:-2] | lesion_plane
+    border = plane & ~ndimage.binary_erosion(plane)  # erosion with the four direct neighbours
+    index = np.argwhere(border)  # (n, 2), in row-major order
+    points = index * in_plane_mm
+    width = float(in_plane_mm.mean())
+
+    # All pairs, longest first; pairs of equal length stay in reading order. The pair of a
+    # voxel with itself is included, so there is always one line that stays inside.
+    first, second = np.triu_indices(len(index))
+    squared = ((points[first] - points[second]) ** 2).sum(axis=-1).round(_DECIMALS)
+    order = np.argsort(-squared, kind="stable")
+    first, second = first[order], second[order]
+    best = _first_line_inside(index[first], index[second], allowed)
+    start, end = points[first[best]], points[second[best]]
+    distance = float(np.linalg.norm(end - start))
+    long_ends = index[[first[best], second[best]]]
+
+    along = (end - start) / distance if distance > 0 else np.array([1.0, 0.0])
+    across = np.array([-along[1], along[0]])
+    u = (points - start) @ along
+    v = ((points - start) @ across).round(_DECIMALS)
+    strip = np.floor(u / width + 0.5 + 1e-9).astype(int)
+
+    # Pairs of voxels in one strip, widest first; ties go to the lowest strip, then lowest v.
+    by_strip = np.lexsort((v, strip))
+    pieces = np.split(by_strip, np.flatnonzero(np.diff(strip[by_strip])) + 1)
+    pairs = [np.triu_indices(len(piece)) for piece in pieces]
+    low = np.concatenate([piece[i] for piece, (i, _) in zip(pieces, pairs)])
+    high = np.concatenate([piece[j] for piece, (_, j) in zip(pieces, pairs)])
+    # The second line crosses the first (which lies at v = 0), to within half a voxel. The
+    # first voxel of the long line, paired with itself, always does.
+    crosses = (v[low] <= width / 2) & (v[high] >= -width / 2)
+    low, high = low[crosses], high[crosses]
+    extent = (v[high] - v[low]).round(_DECIMALS)
+    order = np.argsort(-extent, kind="stable")
+    low, high, extent = low[order], high[order], extent[order]
+    best = _first_line_inside(index[low], index[high], allowed)
+
+    return (
+        distance + width,
+        float(extent[best]) + width,
+        long_ends,
+        index[[low[best], high[best]]],
+    )
+
+
 def lesion_diameters(
     region: np.ndarray,
     lesion: np.ndarray,
     spacing: Sequence[float],
     slice_axis: int = 2,
+    stay_inside: bool = False,
 ) -> list[LesionDiameters]:
     """Measures the two diameters of every lesion.
 
@@ -152,6 +252,9 @@ def lesion_diameters(
             lesion.
         spacing: Voxel spacing in mm, in array axis order.
         slice_axis: Array axis that steps from slice to slice.
+        stay_inside: Whether both lines must stay inside `lesion` on their slice, so that
+            they never cross a resection cavity, and must cross each other. Off: only the
+            ends count.
 
     Returns:
         One `LesionDiameters` per lesion, largest product first (ties: lower slice
@@ -185,15 +288,19 @@ def lesion_diameters(
     results = []
     # Each lesion is measured inside its own bounding box, for speed.
     for label, box in enumerate(ndimage.find_objects(labels), start=1):
-        voxels = region[box] & (labels[box] == label)
-        planes = np.moveaxis(voxels, slice_axis, 0)  # (slices, rows, columns)
+        whole = labels[box] == label
+        planes = np.moveaxis(region[box] & whole, slice_axis, 0)  # (slices, rows, columns)
+        whole_planes = np.moveaxis(whole, slice_axis, 0)
         filled = np.flatnonzero(planes.any(axis=(1, 2)))
         if filled.size == 0:
             continue  # no region voxel here, for example a core that does not enhance
 
         best_product = -1.0
         for k in filled:  # ascending, so a tie keeps the lowest slice
-            measured = _slice_diameters(planes[k], in_plane_mm)
+            if stay_inside:
+                measured = _slice_diameters_inside(planes[k], whole_planes[k], in_plane_mm)
+            else:
+                measured = _slice_diameters(planes[k], in_plane_mm)
             product = round(measured[0] * measured[1], _DECIMALS)
             if product > best_product:
                 best_product, best_k, best = product, int(k), measured
@@ -246,6 +353,7 @@ def measure_region(
     spacing: Sequence[float],
     slice_axis: int = 2,
     max_targets: int = MAX_TARGETS,
+    stay_inside: bool = False,
 ) -> RegionMeasure:
     """The RANO measurement of one region of a class map.
 
@@ -255,6 +363,8 @@ def measure_region(
         spacing: Voxel spacing in mm, in array axis order.
         slice_axis: Array axis that steps from slice to slice.
         max_targets: Largest number of measurable lesions added into the sum of products.
+        stay_inside: Whether the lines must stay inside the lesion and cross each other, see
+            `lesion_diameters`.
 
     Returns:
         A `RegionMeasure`.
@@ -272,7 +382,11 @@ def measure_region(
     # ring is broken: the core (which holds the necrosis) binds the pieces together.
     together = "WT" if region == "WT" else "TC"
     lesions = lesion_diameters(
-        region_mask(classes, region), region_mask(classes, together), spacing, slice_axis
+        region_mask(classes, region),
+        region_mask(classes, together),
+        spacing,
+        slice_axis,
+        stay_inside,
     )
     measurable = [x for x in lesions if is_measurable(x, float(spacing[slice_axis]))]
     # `lesions` is sorted by product, so the first entry of each list is its largest.

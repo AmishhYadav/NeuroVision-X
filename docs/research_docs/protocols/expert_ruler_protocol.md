@@ -32,9 +32,11 @@ piece of enhancing tumour. Slices are taken along the image axis closest to head
 
 - **Rule 1, ends only** (the rule of `two_diameters_protocol.md`): both ends of a line are enhancing voxels of the lesion.
   What lies between does not matter, so after surgery a line may cross the empty cavity.
-- **Rule 2, inside:** in addition, the whole line stays in the lesion (enhancing tumour or necrosis) on that slice. Gaps of one
-  voxel are filled first (one closing with a 3 x 3 square), and the line is tested every half voxel. RANO does not measure the
-  resection cavity, and this rule cannot cross it.
+- **Rule 2, inside:** in addition, the whole line stays in the lesion (enhancing tumour or necrosis) on that slice. Gaps of up to
+  two voxels are filled first (one closing with a 3 x 3 square), and the line is tested every half voxel. Its ends are taken from
+  the border voxels of the enhancing tumour. RANO does not measure the resection cavity, and this rule cannot cross one. The
+  second line must also cross the first, as a doctor draws it (to within half a voxel). (Added 16:49 IST the same day, before any
+  mask was opened: a synthetic ring had its two lines on two different sides of the cavity.)
 
 **Compared, per visit with a written pair and a mask on file:**
 
