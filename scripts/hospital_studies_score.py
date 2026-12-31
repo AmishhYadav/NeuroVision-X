@@ -28,11 +28,7 @@ for _path in (REPO_ROOT, REPO_ROOT / "scripts"):
         sys.path.insert(0, str(_path))
 
 from neurovision.data.brain_mask import CANDIDATES, SEQUENCES  # noqa: E402
-from neurovision.inference.gatekeeper import (  # noqa: E402
-    Decision,
-    Thresholds,
-    judge_predicted_dice,
-)
+from neurovision.inference.gatekeeper import Thresholds  # noqa: E402
 from neurovision.utils.io import ensure_dir, read_json, write_json  # noqa: E402
 from neurovision.utils.logging import setup_logging  # noqa: E402
 from skull_strip_score import (  # noqa: E402
@@ -41,7 +37,9 @@ from skull_strip_score import (  # noqa: E402
     TODAY,
     WITHIN,
     _threshold_volumes,
+    against_benchmark,
     atlas_inner_brain,
+    gate_reading,
     mask_measures,
     share,
     summarise_volumes,
@@ -52,7 +50,6 @@ from skull_strip_study import load_masks  # noqa: E402
 logger = logging.getLogger(__name__)
 
 SAME_DICE = 0.005  # two masks this close in brain overlap count as equal; fewer passes wins
-USABLE_DICE = 0.7  # a mask is usable if whole tumour and core both reach this (note 47)
 
 
 def sequence_row(info: Mapping[str, Any], absent: Sequence[str] = ()) -> dict[str, Any]:
@@ -129,54 +126,6 @@ def skull_limit(stripped_ml: Sequence[float], head_ml: Sequence[float]) -> dict[
         "smallest_head_ml": float(smallest),
         "limit_ml": round(math.sqrt(max(largest, 1.0) * smallest), 1),
     }
-
-
-def gate_reading(scored: pd.DataFrame, thresholds: Thresholds) -> dict[str, Any]:
-    """What the deployed gate (predicted Dice, frozen cuts) does with these studies.
-
-    Args:
-        scored: `per_case.csv` of one cohort (`predicted_dice_<R>`, `dice_<R>` for WT and TC).
-        thresholds: The gate's frozen cut points.
-
-    Returns:
-        Counts: `n`, `refused`, `caution`, `unusable`, `silent` (accepted but unusable) and
-        `usable_accepted`.
-    """
-    regions = ("WT", "TC")
-    decisions = [
-        judge_predicted_dice(
-            {r: getattr(row, f"predicted_dice_{r}") for r in regions},
-            thresholds.predicted_dice,
-            regions,
-            enabled=True,
-        ).decision
-        for row in scored.itertuples(index=False)
-    ]
-    refused = np.array([d == Decision.REFUSE for d in decisions])
-    usable = (scored[["dice_WT", "dice_TC"]].to_numpy(dtype=float) >= USABLE_DICE).all(axis=1)
-    return {
-        "n": len(scored),
-        "refused": int(refused.sum()),
-        "caution": sum(d == Decision.PROCEED_WITH_CAUTION for d in decisions),
-        "unusable": int((~usable).sum()),
-        "silent": int((~refused & ~usable).sum()),
-        "usable_accepted": int((~refused & usable).sum()),
-    }
-
-
-def against_benchmark(scored: pd.DataFrame, benchmark: pd.DataFrame) -> dict[str, float]:
-    """Mean and median Dice change of the same patients, DICOM route minus benchmark images."""
-    pairs = scored.merge(benchmark, on="case_id", suffixes=("", "_bench"), validate="1:1")
-    if len(pairs) != len(scored):
-        raise ValueError("the benchmark run does not hold every scored patient")
-    out: dict[str, float] = {}
-    for r in ("WT", "TC", "ET"):
-        change = pairs[f"dice_{r}"] - pairs[f"dice_{r}_bench"]
-        out[f"mean_change_{r}"] = float(change.mean())
-        out[f"median_change_{r}"] = float(change.median())
-        out[f"median_dice_{r}"] = float(pairs[f"dice_{r}"].median())
-        out[f"median_dice_benchmark_{r}"] = float(pairs[f"dice_{r}_bench"].median())
-    return out
 
 
 def read_split(root: Path) -> tuple[list[dict[str, Any]], pd.DataFrame]:

@@ -32,6 +32,11 @@ from neurovision.data.brain_mask import (  # noqa: E402
     inner_brain,
     inner_brain_missing,
 )
+from neurovision.inference.gatekeeper import (  # noqa: E402
+    Decision,
+    Thresholds,
+    judge_predicted_dice,
+)
 from neurovision.uncertainty.volume_interval import (  # noqa: E402
     BandFit,
     RatioFit,
@@ -40,7 +45,7 @@ from neurovision.uncertainty.volume_interval import (  # noqa: E402
     covered,
     ratio_interval,
 )
-from neurovision.utils.io import ensure_dir, write_json  # noqa: E402
+from neurovision.utils.io import ensure_dir, read_json, write_json  # noqa: E402
 from neurovision.utils.logging import setup_logging  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -58,6 +63,7 @@ WITHIN = 0.02  # candidates this close to the lowest bitten share count as equal
 WT_LOSS = 0.70  # volume below this share of the benchmark-route volume: "lost more than 30%"
 ET_LOSS = 0.35  # "lost more than 65%"
 MIN_VOLUME = 0.5  # cm3; ratios are read only where the benchmark route measured at least this
+USABLE_DICE = 0.7  # a mask is usable if whole tumour and core both reach this (note 47)
 INNER_MM = 10.0
 
 
@@ -243,6 +249,54 @@ def summarise_volumes(table: pd.DataFrame) -> dict[str, Any]:
     return out
 
 
+def gate_reading(scored: pd.DataFrame, thresholds: Thresholds) -> dict[str, Any]:
+    """What the deployed gate (predicted Dice, frozen cuts) does with these studies.
+
+    Args:
+        scored: `per_case.csv` of one cohort (`predicted_dice_<R>`, `dice_<R>` for WT and TC).
+        thresholds: The gate's frozen cut points.
+
+    Returns:
+        Counts: `n`, `refused`, `caution`, `unusable`, `silent` (accepted but unusable) and
+        `usable_accepted`.
+    """
+    regions = ("WT", "TC")
+    decisions = [
+        judge_predicted_dice(
+            {r: getattr(row, f"predicted_dice_{r}") for r in regions},
+            thresholds.predicted_dice,
+            regions,
+            enabled=True,
+        ).decision
+        for row in scored.itertuples(index=False)
+    ]
+    refused = np.array([d == Decision.REFUSE for d in decisions])
+    usable = (scored[["dice_WT", "dice_TC"]].to_numpy(dtype=float) >= USABLE_DICE).all(axis=1)
+    return {
+        "n": len(scored),
+        "refused": int(refused.sum()),
+        "caution": sum(d == Decision.PROCEED_WITH_CAUTION for d in decisions),
+        "unusable": int((~usable).sum()),
+        "silent": int((~refused & ~usable).sum()),
+        "usable_accepted": int((~refused & usable).sum()),
+    }
+
+
+def against_benchmark(scored: pd.DataFrame, benchmark: pd.DataFrame) -> dict[str, float]:
+    """Mean and median Dice change of the same patients, DICOM route minus benchmark images."""
+    pairs = scored.merge(benchmark, on="case_id", suffixes=("", "_bench"), validate="1:1")
+    if len(pairs) != len(scored):
+        raise ValueError("the benchmark run does not hold every scored patient")
+    out: dict[str, float] = {}
+    for r in ("WT", "TC", "ET"):
+        change = pairs[f"dice_{r}"] - pairs[f"dice_{r}_bench"]
+        out[f"mean_change_{r}"] = float(change.mean())
+        out[f"median_change_{r}"] = float(change.median())
+        out[f"median_dice_{r}"] = float(pairs[f"dice_{r}"].median())
+        out[f"median_dice_benchmark_{r}"] = float(pairs[f"dice_{r}_bench"].median())
+    return out
+
+
 def atlas_inner_brain() -> np.ndarray:
     """Atlas brain, more than 10 mm from its surface, on the BraTS grid."""
     import hydra
@@ -318,15 +372,22 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     }
     fits = json.loads(args.fits.read_text(encoding="utf-8"))["fits"]
     benchmark = pd.read_csv(args.benchmark)
-    volumes = []
+    benchmark_dice = pd.read_csv(args.benchmark_dice)
+    thresholds = Thresholds.from_dict(read_json(args.gate))
+    volumes, summary["through_the_model"] = [], {}
     for name in (*PASS_COUNT, OUTLINE):
         shard = args.cases_root / name / "neurovision" / "none" / "level0"
         if not (shard / "per_case.csv").is_file():
             logger.warning("%s was not run through the segmentation model", name)
             continue
         curves = _threshold_volumes(shard / "curves.npz")
-        part = volume_measures(pd.read_csv(shard / "per_case.csv"), benchmark, curves, fits)
+        scored = pd.read_csv(shard / "per_case.csv")
+        part = volume_measures(scored, benchmark, curves, fits)
         volumes.append(part.assign(candidate=name))
+        summary["through_the_model"][name] = {
+            "gate": gate_reading(scored, thresholds),
+            "against_benchmark": against_benchmark(scored, benchmark_dice),
+        }
     all_volumes = pd.concat(volumes) if volumes else pd.DataFrame()
     for scope, ids in (("half_b", half_b), ("all", half_a + half_b)):
         block: dict[str, Any] = {}
@@ -368,6 +429,14 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--benchmark",
         type=Path,
         default=REPO_ROOT / "results/volume_endpoint/neurovision_test/per_case_volumes.csv",
+    )
+    parser.add_argument(
+        "--benchmark-dice",
+        type=Path,
+        default=REPO_ROOT / "results/neurovision/eval_test/per_case_metrics.csv",
+    )
+    parser.add_argument(
+        "--gate", type=Path, default=REPO_ROOT / "results/gatekeeper/thresholds.json"
     )
     parser.add_argument(
         "--fits", type=Path, default=REPO_ROOT / "results/volume_interval/fits.json"
