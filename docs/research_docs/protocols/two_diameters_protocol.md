@@ -1,0 +1,118 @@
+# Two diameters a doctor can check with a ruler: protocol (EXPLORATORY)
+
+**Written:** 2026-12-31 (IST), before the script exists and before any diameter was computed. **Label:** exploratory,
+outside the confirmatory families (MasterPlan §B3 rule 4). Not deposited; the order rests on the public repository.
+
+**Why.** The tool prints a volume in cm3. Nobody can check that number by eye. The measurement in daily use is older and
+simpler: the two largest diameters at right angles on one slice. RANO 2.0 keeps it as the primary measurement and calls
+volume an option (Wen et al. 2023, doi:10.1200/JCO.23.01059). A line on a slice can be checked with the ruler of any
+viewer in seconds, so it is also the quickest check of the mask behind it.
+
+**What is not new.** Taking RANO diameters from an automatic mask: AutoRANO (Chang et al. 2019,
+doi:10.1093/neuonc/noz106), AutoRAPNO for children (Peng et al. 2022, doi:10.1093/neuonc/noab151), Nalepa et al. 2023
+(doi:10.1016/j.compbiomed.2023.106603), Suter et al. 2023 (doi:10.3389/fradi.2023.1211859), Siakallis and Bisdas 2026
+(doi:10.3390/cancers18203383). They report agreement with readers. What we did not find in a non-exhaustive search: an
+error range printed beside the diameters with a stated promise, read on populations the model has not seen, and the
+product set against the volume at RANO's own cut-offs on the same automatic masks.
+
+**Already seen when this was written.** All volumes, their ratios to the reference and their ranges (note 85), Dice, the
+false cores on UCSF-PDGM (note 80), small cores (note 92). **Not seen:** any diameter, of a model or of a reference.
+
+## The measure
+
+The same rule for the tool's mask (deployed post-processing, threshold 0.5) and for the reference outline.
+
+1. **Lesion:** a connected piece (26 neighbours) of the tumour core that contains enhancing tumour. A ring and its dark
+   centre are one lesion.
+2. **Long diameter** on an axial slice: the largest distance between two enhancing voxels of the lesion, plus one voxel.
+3. **Perpendicular diameter** on the same slice: the widest extent at right angles to it. Both ends are enhancing voxels
+   of the lesion and lie in one strip, one voxel wide, across the long diameter; plus one voxel. What lies between the
+   ends may be necrosis.
+4. The slice with the largest product counts for the lesion.
+5. **Measurable** (RANO 2.0): both diameters at least 10 mm on that slice, and the lesion seen on two slices 4 mm apart
+   (at least 5 slices of 1 mm).
+6. **The pair the tool prints** belongs to the lesion with the largest product. **Sum of products (SPD):** the up to three
+   measurable lesions with the largest products; 0 if none.
+
+Second, for information: the same for the whole tumour (lesion = a connected piece of the whole tumour), the measure RANO
+uses for gliomas that do not enhance.
+
+Two choices of ours. RANO 2.0 lets the reader take the plane with the largest extent; we take axial slices of the
+atlas-aligned image. RANO 2.0 does not say whether a necrotic centre counts; we include it, because the result would
+otherwise depend on where the ring is broken.
+
+## Questions
+
+1. **Measurable or not:** in how many patients do the model and the reference agree?
+2. **How far off** are the two diameters, in mm?
+3. **Can the pair carry a 90% range** that keeps its promise, and where does it break?
+4. **Product or volume:** with the same automatic mask, which of the two is more often off by more than the change RANO
+   calls progression?
+5. **When only the image changes** (thick slices, noise, uneven brightness): does the product move less or more than the
+   volume? This needs masks that were never saved. It is a second part with its own run and its own amendment.
+
+Three models (`neurovision`, baseline U-Net, nnU-Net); BraTS test 189, SSA 60, PED 99, BraTS-Africa lockbox 34,
+UCSF-PDGM 235; BraTS validation 187 for fitting. No new inference: the masks are replayed from saved outputs.
+
+## Ranges
+
+- **Patients:** those in whom the model draws a measurable lesion, because only then does the tool print a pair with a
+  range. This is a condition on the model's output alone, the same when fitting and when used. The reference pair is that
+  of the reference's largest lesion, 0 if there is none.
+- **Two scales:** in mm (error = reference minus model) and proportional (ln(d + 1 mm)). Two-sided, ranks as for method A
+  of `volume_interval_protocol.md`, levels 0.80, 0.90, 0.95; 0.90 is the main one. The lower limit is cut at 0. The scale
+  is chosen on validation alone (`neurovision`, both diameters of the enhancing tumour, 1,000 random halvings, seed 42):
+  the smaller mean of the median width in mm at 0.90, provided the mean coverage is at least 0.90 minus 2 Monte Carlo
+  standard errors.
+- **Fits:** F1 validation; F2 several sources with the target's own source left out, widest side; F3 all adult sources,
+  widest, the candidate for the tool. Sources and targets as in the volume protocol.
+- **Verdicts** by the published rule: VIOLATED if the lower limit of the Clopper-Pearson 95% interval of the miss share is
+  above 0.10, HOLDS if the upper limit is at or below it, otherwise INCONCLUSIVE.
+
+## Product or volume
+
+Patients with a measurable enhancing lesion in the reference. **Product off:** SPD of the model over SPD of the reference
+outside 1/1.25 to 1.25. **Volume off:** enhancing volume of the model over that of the reference outside 1/1.40 to 1.40.
+Both cut-offs describe the same even growth (1.25 to the power 1.5 is 1.40), so neither has an easier task. Exact McNemar
+test per cohort and model, uncorrected.
+
+## What goes into the tool
+
+- **The pair, its slice and the two lines on the picture:** if for `neurovision` the median error of both diameters is at
+  most 3 mm in each of the four adult cohorts. The tool measures on the scanner's own T1 with contrast, where the doctor
+  looks.
+- **A 90% range beside the pair:** only if F2 is VIOLATED in none of the four adult cohorts for either diameter
+  (`neurovision`). It would carry fit F3 and is switched on together with the volume ranges, not before.
+- Otherwise the pair stands without a range and the page says so.
+
+## Expected
+
+1. On BraTS test `neurovision` and the reference agree on "measurable" in at least 95% of patients.
+2. The median error of the long diameter is at most 2 mm on BraTS test and at most 4 mm in every other adult cohort
+   (`neurovision`).
+3. F1 is VIOLATED for at least one diameter in SSA and in PED, for every model.
+4. F2 is VIOLATED in fewer of the cells outside BraTS than F1.
+5. On BraTS test the product is off in more patients than the volume, for every model.
+
+A prediction that fails is reported as failed.
+
+## Checks before a result is read
+
+- The replayed masks give the published Dice within 0.001 and the volumes of `results/volume_endpoint/` exactly.
+- A second implementation that tries every pair of voxels, written without project code, agrees on at least 60 masks from
+  three cohorts.
+- Hand-made shapes with known answers (bar, square, disc, ring, two lesions) are in the unit tests.
+
+## What it can and cannot say
+
+The reference pair is measured on the expert's outline by the same rule, not with a doctor's ruler. For the difference
+between people: two neuroradiologists' estimates of the change of the product differed by more than 25% in 32% of 106
+tumours (Berntsen et al. 2020, doi:10.1007/s00701-019-04110-0), and two raters reached an intraclass correlation of 0.70
+in AutoRANO's own study. Whether doctors would draw the tool's lines is a question for the reading study, whose form
+therefore asks for both diameters. Every cohort is scanned before treatment; a surgical cavity, which RANO does not
+measure, is outside this protocol.
+
+## Outputs
+
+`outputs/diameters/`, mirrored to `results/diameters/` the same day: `per_case.csv`, `agreement.csv`, `coverage.csv`,
+`product_or_volume.csv`, `fits.json`, `summary.json`.
