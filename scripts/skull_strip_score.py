@@ -48,7 +48,10 @@ logger = logging.getLogger(__name__)
 REGIONS = ("WT", "TC", "ET")
 PASS_COUNT = {name: candidate.n_passes for name, candidate in CANDIDATES.items()}
 FIRST = tuple(f"B{i}" for i in range(1, 8))  # the candidates of the protocol as first written
-NOT_ELIGIBLE = ("B8",)  # needs a graphics card: reported, never chosen (Amendment 1)
+# Skull removal skipped, for images that arrive without a skull (hospital_studies_protocol.md).
+OUTLINE = "S0"
+# Reported, never chosen: B8 needs a graphics card, and on a whole head S0 would keep the skull.
+NOT_ELIGIBLE = ("B8", OUTLINE)
 TODAY = "B1"
 BITTEN = 0.10  # a study is "bitten" when more than this share of its tumour is outside the mask
 WITHIN = 0.02  # candidates this close to the lowest bitten share count as equally good
@@ -316,7 +319,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     fits = json.loads(args.fits.read_text(encoding="utf-8"))["fits"]
     benchmark = pd.read_csv(args.benchmark)
     volumes = []
-    for name in PASS_COUNT:
+    for name in (*PASS_COUNT, OUTLINE):
         shard = args.cases_root / name / "neurovision" / "none" / "level0"
         if not (shard / "per_case.csv").is_file():
             logger.warning("%s was not run through the segmentation model", name)

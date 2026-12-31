@@ -109,12 +109,13 @@ def test_amended_choice_keeps_the_brain_and_skips_what_needs_a_graphics_card() -
 
     table = pd.DataFrame(
         rows("B3", 0, 0.70) + rows("B6", 2, 0.90) + rows("T5", 1, 0.88) + rows("B8", 0, 0.99)
-        + rows("T1", 3, 0.95)
+        + rows("T1", 3, 0.95) + rows("S0", 0, 0.98)
     )  # fmt: skip
     out = score.choose_amended(table)
     # B3 bites least but loses brain; T1 has the best brain but bites 3 points more often.
     assert (out["chosen"], out["eligible"]) == ("B6", ["B3", "B6", "T5"])
     assert out["candidates"]["B8"]["mean_brain_dice"] == pytest.approx(0.99)  # reported
+    assert out["candidates"]["S0"]["mean_brain_dice"] == pytest.approx(0.98)  # no head can use it
 
 
 def test_candidates_that_feed_hd_bet_the_same_way_share_one_call(
