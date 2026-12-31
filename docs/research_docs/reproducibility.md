@@ -838,6 +838,7 @@ refuses a non-empty output folder unless `overwrite=true`, and is mirrored with 
 | Before/after treatment, Parts 1 to 3 | `.venv/bin/python scripts/after_treatment.py` | `outputs/after_treatment/scored/`, from the notebooks below |
 | Skull removed from scans that had none (note 88) | `.venv/bin/python scripts/skull_strip_score.py --masks outputs/skull_strip/masks outputs/skull_strip/masks_outline` | `outputs/skull_strip/{registered,masks,masks_outline,scored}`, from the notebooks below; `masks_outline` is each study's own non-zero region |
 | Two diameters (`two_diameters_protocol.md`) | `.venv/bin/python scripts/two_diameters.py` (stage `measure` about 40 minutes and resumable, stage `read` seconds) | the saved logits of §11 and the preprocessed cohorts; Part 2, `stage=images`, needs `outputs/diameters/scored/` from `build_diameters.py` |
+| An expert's own ruler (`expert_ruler_protocol.md`) | `.venv/bin/python scripts/expert_ruler.py stage=fetch`, then `stage=measure` (about four minutes), then `stage=read` (seconds) | public files of LUMIERE on Figshare (non-commercial use; masks and the expert's table stay in `outputs/expert_ruler/`, never in the repository; hashes in `docs/data_manifests/lumiere_masks_sha256.txt`) |
 | Uneven brightness (`shading_protocol.md`) | `.venv/bin/python scripts/shading_effect.py stage=val`, then `stage=test` | `outputs/shading/{fields,scored}`, from the lines and notebooks below |
 
 **Thresholds of the model trained with heavy augmentation** (question 5 of the uneven-brightness study), about 4 minutes from

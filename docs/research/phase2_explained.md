@@ -228,7 +228,14 @@ largest. A tumour counts as "measurable" when both lines reach 10 mm.
 Four questions, fixed before the first diameter was computed (`two_diameters_protocol.md`): do we and the reference agree on "measurable", how many millimetres are we off, can an honest range stand beside
 the pair, and which is steadier, the product or the volume?
 
-- Code: `src/neurovision/anatomy/diameters.py`, `scripts/two_diameters.py`. Test: `.venv/bin/python -m pytest tests/test_diameters.py tests/test_two_diameters.py`
+**What came out.** We and the reference agree on "measurable" in 96 to 100 of 100 adults. In half of the adults both lines are off by less than 2 mm, but one in ten is off by 3 to 16 mm. A range that
+keeps its promise in other hospitals is wide: 10 mm down and 14 mm up for the longer line. Product or volume: on one scan neither is better. So the tool will show the pair and the image it was drawn on.
+
+**But a doctor does not use our rule.** In Bern a neuroradiologist wrote down both lines for patients after surgery, and those numbers are public, together with masks from two published programs. Drawn
+on those masks, our lines were 5 and 8 mm away from the doctor's longer line. Two outlines can agree to a millimetre and the ruler still say something else. We also learned one rule from it: after
+surgery there is a hole where the tumour was, and a line that jumps across the hole is worse than one that stays in the tumour. For treated patients the tool will therefore keep its lines inside.
+
+- Code: `src/neurovision/anatomy/diameters.py`, `scripts/two_diameters.py`, `scripts/expert_ruler.py`. Test: `.venv/bin/python -m pytest tests/test_diameters.py tests/test_two_diameters.py tests/test_expert_ruler.py`
 - Check by eye: take the cross of 21 by 11 voxels in `tests/test_diameters.py`, draw it on squared paper and measure it with a ruler.
 
 ## Words used above
