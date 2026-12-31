@@ -3,8 +3,8 @@
 ## Why this script exists
 
 On the RSNA-MICCAI DICOM of 22 accepted BraTS test-split patients (whose skull had been removed
-before publication; found 2026-12-31), our clinical front end loses a median of about 0.23 WT Dice against BraTS ground truth,
-scored on the BraTS SRI24 grid. The question is whether that is a
+before publication; found 2026-12-31), our clinical front end loses a median of about 0.23 WT Dice
+against BraTS ground truth, scored on the BraTS SRI24 grid. The question is whether that is a
 coordinate/template convention bug or plain registration disagreement.
 Per accepted case this script measures two integer voxel translations:
 
