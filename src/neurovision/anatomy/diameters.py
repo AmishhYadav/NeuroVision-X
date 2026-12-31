@@ -23,16 +23,20 @@ __all__ = [
     "MAX_TARGETS",
     "MIN_APART_MM",
     "MIN_DIAMETER_MM",
+    "THICK_SLICE_RATIO",
     "LesionDiameters",
     "RegionMeasure",
+    "has_thick_slices",
     "is_measurable",
     "lesion_diameters",
     "measure_region",
+    "slice_axis_of",
 ]
 
 MIN_DIAMETER_MM = 10.0
 MIN_APART_MM = 4.0
 MAX_TARGETS = 3
+THICK_SLICE_RATIO = 2.0  # longest voxel edge / shortest, from which an image has thick slices
 
 _TOLERANCE_MM = 1e-6
 _PAIRS_AT_ONCE = 4096  # how many lines are tested together, to bound the memory
@@ -397,3 +401,30 @@ def measure_region(
         n_measurable=len(measurable),
         sum_of_products_mm2=float(sum(x.product_mm2 for x in measurable[:max_targets])),
     )
+
+
+def has_thick_slices(spacing: Sequence[float], thick_ratio: float = THICK_SLICE_RATIO) -> bool:
+    """Whether the longest voxel edge is at least `thick_ratio` times the shortest."""
+    return max(spacing) >= thick_ratio * min(spacing) - _TOLERANCE_MM
+
+
+def slice_axis_of(
+    affine: np.ndarray, spacing: Sequence[float], thick_ratio: float = THICK_SLICE_RATIO
+) -> int:
+    """The array axis that steps from slice to slice of the slices a reader looks at.
+
+    Args:
+        affine: `(4, 4)` matrix from voxel indices to world mm (z points to the head).
+        spacing: Voxel spacing in mm, in array axis order.
+        thick_ratio: From this ratio of the longest to the shortest voxel edge the image has
+            thick slices, which are measured as they were acquired.
+
+    Returns:
+        With thick slices the axis of the largest spacing, otherwise the axis closest to
+        head-foot.
+    """
+    if has_thick_slices(spacing, thick_ratio):
+        return int(np.argmax(spacing))
+    columns = np.asarray(affine, dtype=float)[:3, :3]
+    directions = columns / np.linalg.norm(columns, axis=0)  # one unit vector per array axis
+    return int(np.argmax(np.abs(directions[2])))

@@ -49,7 +49,11 @@ from scripts.after_treatment import _resolve  # noqa: E402
 from scripts.volume_endpoint import _atomic_csv  # noqa: E402
 from scripts.warsaw_apply import _plain  # noqa: E402
 
-from neurovision.anatomy.diameters import measure_region  # noqa: E402
+from neurovision.anatomy.diameters import (  # noqa: E402
+    has_thick_slices,
+    measure_region,
+    slice_axis_of,
+)
 from neurovision.utils.io import ensure_dir, write_json  # noqa: E402
 from neurovision.utils.logging import setup_logging  # noqa: E402
 from neurovision.utils.provenance import file_sha256, git_revision  # noqa: E402
@@ -347,30 +351,6 @@ def fetch(cfg: DictConfig) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _is_thick(spacing: Sequence[float], ratio: float) -> bool:
-    return max(spacing) >= ratio * min(spacing) - _TOLERANCE
-
-
-def slice_axis_of(affine: np.ndarray, spacing: Sequence[float], thick_ratio: float = 2.0) -> int:
-    """The array axis that steps from slice to slice of the slices a reader looks at.
-
-    Args:
-        affine: `(4, 4)` matrix from voxel indices to world mm (z points to the head).
-        spacing: Voxel spacing in mm, in array axis order.
-        thick_ratio: From this ratio of the longest to the shortest voxel edge the image has
-            thick slices, which are measured as they were acquired.
-
-    Returns:
-        With thick slices the axis of the largest spacing, otherwise the axis closest to
-        head-foot.
-    """
-    if _is_thick(spacing, thick_ratio):
-        return int(np.argmax(spacing))
-    columns = np.asarray(affine, dtype=float)[:3, :3]
-    directions = columns / np.linalg.norm(columns, axis=0)  # one unit vector per array axis
-    return int(np.argmax(np.abs(directions[2])))
-
-
 def classes_of(data: np.ndarray, labels: Mapping[int, int], path: Path) -> np.ndarray:
     """Translates a mask file's label codes into our class codes.
 
@@ -415,7 +395,7 @@ def measure_mask(path: Path, labels: Mapping[int, int], thick_ratio: float) -> l
             {
                 "rule": rule,
                 "slice_axis": axis,
-                "thick": _is_thick(spacing, thick_ratio),
+                "thick": has_thick_slices(spacing, thick_ratio),
                 "slice_mm": spacing[axis],
                 "in_plane_mm": float(np.mean(np.delete(spacing, axis))),
                 "et_voxels": int((classes == 3).sum()),
