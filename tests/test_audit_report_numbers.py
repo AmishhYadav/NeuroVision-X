@@ -46,6 +46,21 @@ def test_csv_exact_match(tmp_path):
     assert kinds("gain +0.0267 here", [make_entry()], tmp_path) == []
 
 
+def test_yaml_config_key_path(tmp_path):
+    """A limit quoted from a tracked config is checked like a result."""
+    (tmp_path / "c.yaml").write_text("input_qc:\n  thick_slice_max_mm: 6.6  # mm\n")
+    e = make_entry(
+        file="c.yaml",
+        column=None,
+        key="input_qc.thick_slice_max_mm",
+        where={},
+        text="6.6",
+        sign=False,
+        decimals=1,
+    )
+    assert ar.extract_value(e, tmp_path) == 6.6
+
+
 def test_json_key_path(tmp_path):
     (tmp_path / "r.json").write_text(json.dumps({"a": {"b": [1.0, 0.5]}}))
     e = make_entry(

@@ -5886,3 +5886,9 @@ numbers:
     metric: dice_ET
   column: improvement_hi
   sign: true
+- id: supp__tool_slice_limit
+  text: 6.6\,mm pass with a caution
+  claim: C25
+  file: configs/clinical/default.yaml
+  decimals: 1
+  key: input_qc.thick_slice_max_mm

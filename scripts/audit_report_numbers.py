@@ -18,7 +18,7 @@ Registry format::
         file: results/compare_family/gatea/family.csv   # CSV or JSON, relative to --root
         where: {cohort: test, metric: dice_ET}   # CSV: equality filters
         column: improvement                      # CSV: column to read
-        # JSON instead of where/column:  key: a.b.c  (integer parts index lists)
+        # JSON or YAML (config) instead of where/column:  key: a.b.c  (integers index lists)
         agg: null                   # optional: mean | median | sum | count
         scale: 1.0                  # multiplied in before formatting (100 for %)
         decimals: 4
@@ -150,13 +150,15 @@ def _cell_matches(cell: str, wanted: Any) -> bool:
         return False
 
 
-def _extract_json(entry: Entry, path: Path) -> float:
-    obj: Any = json.loads(path.read_text(encoding="utf-8"))
+def _extract_key(entry: Entry, path: Path) -> float:
+    # YAML is for a limit the paper quotes from a tracked config: if the config changes, this fails.
+    load = yaml.safe_load if path.suffix in (".yaml", ".yml") else json.loads
+    obj: Any = load(path.read_text(encoding="utf-8"))
     for part in str(entry.key).split("."):
         try:
             obj = obj[int(part)] if isinstance(obj, list) else obj[part]
         except (KeyError, IndexError, ValueError, TypeError):
-            raise SelectorError(f"JSON key path '{entry.key}' not found") from None
+            raise SelectorError(f"key path '{entry.key}' not found") from None
     try:
         return float(obj)
     except (TypeError, ValueError):
@@ -205,7 +207,7 @@ def extract_value(entry: Entry, root: Path) -> float:
     if not path.is_file():
         raise FileNotFoundError(str(path))
     if entry.key is not None:
-        return _extract_json(entry, path)
+        return _extract_key(entry, path)
     return _extract_csv(entry, path)
 
 
