@@ -37,8 +37,9 @@ each one breaks, and puts the result in the paper as the same question asked of 
 | P8 | Can a hospital's **unlabelled** scans repair the miss-rate limit? (added 2026-12-31) `[x]` no, note 89, C53; a margin of two does more and is now question A5 of the Warsaw protocol | saved curves and image statistics | CPU | no |
 | P9 | What should a new hospital do with a few **outlined** cases: check, or refit? (added 2026-12-31) `[x]` check; 10 cases expose a changed label (note 90, C54) | saved curves | CPU | no |
 | P10 | **A reading kit for radiologists** (added 2026-12-31): the tool's outline and the reference side by side, blinded, on public whole-head examinations; one offline page, key kept apart, scoring script | 52 UPenn-GBM test patients (CC BY 4.0) | CPU | **yes: two readers, the protocol, its deposit** |
-| P11 | **From a hospital's folder of examinations to the audit's answers, in two commands** (added 2026-12-31): runs the tool over the folder, a radiologist outlines on the aligned images, the second command answers the two questions of the audit draft and fills the onboarding kit. Specification: `hospital_audit_commands_spec.md` | public examinations as a rehearsal | CPU | a hospital, for the real audit |
-| P12 | **Another disease** (added 2026-12-31): what the tool does with brain metastases, which a hospital sees more often than gliomas; the fifth kind of change for the paper, and a question at upload. Protocol: `other_disease_protocol.md` | 200 untreated adults, Yale (CC BY 4.0), prepared like BraTS, same labels | about 1.5 GPU-h | no |
+| P11 | **From a hospital's folder of examinations to the audit's answers, in two commands** (added 2026-12-31): runs the tool over the folder, a radiologist outlines on the aligned images, the second command answers the two questions of the audit draft and fills the onboarding kit. Specification: `hospital_audit_commands_spec.md`. `[x]` tried on one real head, DICOM to report: 193 s | public examinations as a rehearsal | CPU | a hospital, for the real audit |
+| P12 | **Another disease** (added 2026-12-31): what the tool does with brain metastases, which a hospital sees more often than gliomas; the fifth kind of change for the paper, and a question at upload. Protocol: `other_disease_protocol.md`; analysis `scripts/other_disease.py`, committed before any model saw a scan; the question at upload is in the tool | 200 untreated adults, Yale (CC BY 4.0), prepared like BraTS, same labels | about 1.5 GPU-h | no |
+| P13 | **Uneven brightness: notice it and remove it** (added 2026-12-31): the image fault that did the most harm (silent failures 4% to 38%) and has a textbook remedy, N4, which nobody seems to have tested on a model that is already trained. Protocol: `shading_protocol.md` | BraTS validation and test, the four outside cohorts | about 4 GPU-h | no |
 | P7 | Paper, supplement, ledger, model card in step with each item | | | author facts, submission |
 
 ### P5, safety defects found on 2026-12-30 by reading the code (to be confirmed one by one before fixing)
@@ -88,14 +89,14 @@ the author can take) is in `path_to_practice.md`, written 2026-12-31 from the re
   with a long repetition time is no longer reported missing, a head is no longer warned about for having a skull before registration,
   and what the tool noticed while preparing the images (an age that differs, a missing skull) is shown on the page.
 
-## Where this stands, and how to continue (2026-12-31, 11:30 IST)
+## Where this stands, and how to continue (2026-12-31, 15:15 IST)
 
-Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 87, 89 and 90 and claims C47 to C51,
-C53 and C54 are in the ledger and in the paper. Note 88 and claim C52 are kept for the brain mask and the whole heads.
+Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 90 and claims C47 to C54 are in the
+ledger; all but note 88 are in the paper. Note 91 and claim C55 are kept for the whole heads.
 
-**Running on Kaggle, each stops by itself:** `neurovision-prepost-s2` (GPU, the last 56 of 250 epochs, about 3.4 h from 11:18 IST) and
-`neurovision-hospital-val-0` to `-4` (CPU, the 64 validation patients with their heads). GPU quota at 11:17: 14.7 of 30 h used, new week
-2027-01-02, 05:30 IST; own limit 28 h.
+**On Kaggle, each stops by itself:** `neurovision-prepost-eval` (GPU, the single scoring pass of the new model, from 14:49 IST),
+`neurovision-hospital-val-0` to `-4` (CPU, the 64 validation patients with their heads). Waiting for a CPU slot: `neurovision-mets-prep`, then
+`neurovision-shading-fields` (built in `outputs/kaggle_kernels/`). GPU quota at 14:45: 17.4 of 30 h used, new week 2027-01-02, 05:30 IST; own limit 28 h.
 
 Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is a pushed full commit:
 
@@ -104,17 +105,19 @@ Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is
    mask and sets `no_skull_max_ml`. Every patient with a missing sequence is looked up by hand; a sequence that the examination does not
    contain goes into `docs/data_manifests/upenn_absent_sequences.json`. Freeze, then `build_hospital.py test k 5 269abd94… amishyadav123`
    (the same commit as `val`, so both are read alike) once. End to end on the 52 test patients with the deployed model.
-2. **Note 88, claim C52:** the brain masks on stripped studies (`results/skull_strip/score/`), the stripped studies with the step skipped
-   (`outputs/skull_strip/scored/S0/`), the whole heads. Then `configs/clinical/default.yaml` (`brain_mask_method`,
-   `brain_mask_to_template`, `no_skull_max_ml`, perhaps `inner_brain_missing_max`) and `volume_interval.enabled` only if the ranges hold on
-   whole heads. In the paper: "The front end on DICOM studies" in both texts and the item "Not read yet" in `sections/appendix_a.tex`.
-3. **The new model.** When `prepost-s2` ends: read `prepost_session2_summary.json`, then `build_prepost_eval.py SHA amishyadav123 2`. Back the
-   checkpoint up to `outputs/nnunet_prepost/fold_all/checkpoint_final.pth`, add its line to `docs/data_manifests/checkpoints.sha256`,
-   put the hash in `tool_fits.checkpoint_sha256` (`configs/analysis/after_treatment.yaml`), run Parts 2 and 3. Only if it passes its
-   rule: `clinical.after_treatment.enabled: true`. The pages for scans after treatment are built and stay hidden until then.
-4. **Warsaw.** The one-pass analysis is written and rehearsed (`scripts/warsaw_apply.py`; 63 of 63 published numbers reproduced). Fill
+2. **Note 91, claim C55:** the whole heads. Then `configs/clinical/default.yaml` (`brain_mask_method`, `brain_mask_to_template`,
+   `no_skull_max_ml`, perhaps `inner_brain_missing_max`) and `volume_interval.enabled` only if the ranges hold on whole heads. In the paper, together
+   with note 88: "The front end on DICOM studies" in both texts and the item "Not read yet" in `sections/appendix_a.tex`.
+3. **The new model.** Trained; weights on the Mac, hashed, in the private dataset `neurovision-checkpoints-2`. When `prepost-eval` ends: pull
+   `scored/` to `outputs/after_treatment/scored/`, put the hash in `tool_fits.checkpoint_sha256` (`configs/analysis/after_treatment.yaml`), run
+   `scripts/after_treatment.py overwrite=true` for Parts 2 and 3. Only if it passes its rule: `clinical.after_treatment.enabled: true`.
+4. **Another disease (P12).** When `mets-prep` ends: read its summary (duplicates, left-out patients), pull `report/` to `outputs/other_disease/report`,
+   build and push `build_mets_score.py SHA amishyadav123`, pull to `outputs/other_disease/scored/`, run `scripts/other_disease.py` once.
+5. **Uneven brightness (P13).** When `shading-fields` ends: `build_shading.py val SHA amishyadav123`, read step 1, commit its choice, and only then
+   `build_shading.py test …`. Analysis: `scripts/shading_effect.py` (specification `shading_analysis_spec.md`).
+6. **Warsaw.** The one-pass analysis is written and rehearsed (`scripts/warsaw_apply.py`; 63 of 63 published numbers reproduced). Fill
    the two OPEN entries of `preregistrations/preregistration_warsaw.md`, set `prepost_passed_earlier_rule`, repeat the rehearsal with
    the new model, **the author deposits**, and only then `build_warsaw_prep.py` and `build_warsaw_score.py` with the DOI.
-5. Status page, GPU ledger outcomes, full test run, pull request to `main` (the merge is the author's).
+7. Status page, GPU ledger outcomes, full test run, pull request to `main` (the merge is the author's).
 
 For a hospital, later: `hospital_audit_protocol_draft.md` is a first draft for the author, a neuroradiologist and an ethics committee.
