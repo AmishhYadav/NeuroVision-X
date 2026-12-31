@@ -113,6 +113,23 @@ def test_ratings_kinds_order_and_wrong_counts(tmp_path: Path) -> None:
     assert "'pairs': 4" in str(error.value) and "'pairs': 3" in str(error.value)
 
 
+def test_a_visit_named_twice_is_left_out(tmp_path: Path) -> None:
+    path = tmp_path / "ratings.csv"
+    path.write_text(
+        _ratings_text(
+            [
+                ("Patient-001", "week-005", "Post-Op", "CRET"),  # two examinations in one week,
+                ("Patient-001", "week-005", "PD", "12mm x 13mm"),  # one image folder
+                ("Patient-001", "week-009", "PD", "14mm x 15mm"),
+            ]
+        ),
+        encoding="utf-8",
+    )
+    ratings = mod.load_ratings(path, _expected(2, 2, 0, 1))  # the file is still counted in full
+    assert ratings["kind"].tolist() == ["ambiguous", "ambiguous", "written"]
+    assert mod._names(ratings[ratings["kind"] == "ambiguous"]) == ["Patient-001/week-005"]
+
+
 def test_expert_largest_pair_and_sum_of_three() -> None:
     ratings = pd.DataFrame(
         {

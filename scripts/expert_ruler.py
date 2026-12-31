@@ -60,6 +60,7 @@ PROTOCOL = "docs/research_docs/protocols/expert_ruler_protocol.md"
 RULES = ("ends", "inside")  # the first one wins a tie
 GROUPS = ("all", "choice", "confirm")
 CLASSES = ("growth", "shrinkage", "neither")
+USED = ("written", "complete_response", "cret")  # the kinds of visit that are compared
 COLUMNS = (
     "patient",
     "visit",
@@ -115,6 +116,11 @@ def visit_order(visit: str) -> tuple[int, int]:
     return int(match[1]), int(match[2] or 0)
 
 
+def _names(visits: pd.DataFrame) -> list[str]:
+    """The distinct visits of a table as `patient/visit`, sorted."""
+    return sorted({f"{p}/{v}" for p, v in zip(visits["patient"], visits["visit"])})
+
+
 def load_ratings(path: Path, expected: Mapping[str, int]) -> pd.DataFrame:
     """Reads the ratings file.
 
@@ -125,10 +131,11 @@ def load_ratings(path: Path, expected: Mapping[str, int]) -> pd.DataFrame:
 
     Returns:
         One row per line of the file with `patient`, `visit`, `pairs` and `kind`
-        (`written`, `complete_response`, `cret` or `other`), in patient and visit order.
+        (`written`, `complete_response`, `cret`, `other`, or `ambiguous` for a visit name that
+        stands twice), in patient and visit order.
 
     Raises:
-        ValueError: Other counts than expected, a visit used twice, or a bad visit name.
+        ValueError: Other counts than expected, or a bad visit name.
     """
     table = pd.read_csv(path, encoding="utf-8-sig", dtype=str, keep_default_na=False)
     rows = []
@@ -158,12 +165,12 @@ def load_ratings(path: Path, expected: Mapping[str, int]) -> pd.DataFrame:
     wanted = {key: int(value) for key, value in expected.items()}
     if found != wanted:
         raise ValueError(f"{path}: expected {wanted}, found {found}")
-    used = ratings[ratings["kind"] != "other"]
-    twice = used[used.duplicated(["patient", "visit"])]
-    if len(twice):
-        raise ValueError(
-            f"{path}: visits used twice: {twice[['patient', 'visit']].values.tolist()}"
-        )
+    # Two examinations of one week share a name here, but the images have one folder for it.
+    # Nobody can tell which of the two the images show, so neither line is used.
+    twice = ratings.duplicated(["patient", "visit"], keep=False)
+    if twice.any():
+        logger.warning("left out, named twice: %s", _names(ratings[twice]))
+        ratings.loc[twice, "kind"] = "ambiguous"
 
     order = sorted(
         range(len(ratings)),
@@ -300,7 +307,7 @@ def fetch(cfg: DictConfig) -> None:
             raise ValueError(f"{cfg.ratings_url}: larger than a ratings file can be")
         _write_bytes(data, ratings_path)
     ratings = load_ratings(ratings_path, cfg.expected)
-    visits = ratings.loc[ratings["kind"] != "other", ["patient", "visit"]].values.tolist()
+    visits = ratings.loc[ratings["kind"].isin(USED), ["patient", "visit"]].values.tolist()
 
     masks_dir = _resolve(cfg.masks_dir)
     zip_bytes = int(cfg.zip_bytes)
@@ -794,7 +801,7 @@ def read(cfg: DictConfig) -> dict[str, Any]:
     seed, n_resamples = int(cfg.seed), int(cfg.n_resamples)
     choice_half, confirm_half = split_halves(ratings["patient"], seed)
     written = _expert_table(ratings, choice_half)
-    used = ratings[ratings["kind"] != "other"]
+    used = ratings[ratings["kind"].isin(USED)]
 
     hashes = {"ratings": file_sha256(ratings_path)}
     visits, errors, change, nothing = [], [], [], []
@@ -865,6 +872,7 @@ def read(cfg: DictConfig) -> dict[str, Any]:
                 "choice_half_patients": len(choice_half),
                 "confirm_half_patients": len(confirm_half),
             },
+            "visits_named_twice": _names(ratings[ratings["kind"] == "ambiguous"]),
             "visits_without_mask": no_mask,
         }
     )

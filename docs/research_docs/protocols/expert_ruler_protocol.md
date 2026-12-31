@@ -41,7 +41,9 @@ slices of 6 mm. No diameter had been computed.)
   second line must also cross the first, as a doctor draws it (to within half a voxel). (Added 16:49 IST the same day, before any
   mask was opened: a synthetic ring had its two lines on two different sides of the cavity.)
 
-**Compared, per visit with a written pair and a mask on file:**
+**Compared, per visit with a written pair and a mask on file.** Three visit names stand twice in the table, because two
+examinations fell into one week, while the images have one folder each. Which examination the images show cannot be told, so
+these names are left out. One of them carries written pairs (Patient-043, week-106). (Added 16:59 IST, before any mask was measured.)
 
 1. **The largest pair** by product, longer with longer, shorter with shorter. Error = mask minus expert, in mm. A mask without
    enhancing tumour counts as 0 and 0. Reported: median error, median absolute error, share within 5 mm.
