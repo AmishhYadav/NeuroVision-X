@@ -184,3 +184,25 @@ def test_volume_measures_by_hand() -> None:
     assert out["in_f3_TC"].tolist() == [True, False]
     summary = score.summarise_volumes(out.reset_index())
     assert summary["lost_over_30pct_WT"]["k"] == 1 and summary["lost_over_30pct_WT"]["n"] == 1
+
+
+def test_offset_check_by_hand() -> None:
+    ids = ["a", "b", "c", "d"]
+    bench = pd.DataFrame({"case_id": ids, **{f"dice_{r}": 0.9 for r in score.REGIONS}})
+    scored = pd.DataFrame({"case_id": ids, "dice_WT": [0.9, 0.8, 0.7, 0.6], "dice_TC": [0.9] * 4})
+    scored["dice_ET"] = [0.6, 0.7, 0.8, 0.9]
+    scored.loc[0, "dice_TC"] = 0.8
+    offsets = pd.DataFrame(
+        {
+            "case_id": ids[::-1],
+            "shift_mm": [8.0, 4.0, 2.0, 1.0],
+            "rotation_deg": [1.0, 2.0, 3.0, 9.0],
+        }
+    )
+    out = score.offset_check(scored, bench, offsets)
+    assert out["n"] == 4 and out["shift_mm"]["median"] == 3.0 and out["rotation_deg"]["max"] == 9.0
+    # Shift 1, 2, 4, 8 mm for a, b, c, d: the whole tumour gets worse with it, the ring better.
+    assert out["shift_mm"]["WT"]["rho"] == pytest.approx(-1.0)
+    assert out["shift_mm"]["ET"]["rho"] == pytest.approx(1.0)
+    assert out["shift_mm"]["WT"]["mean_change_near_half"] == pytest.approx(-0.05)
+    assert out["shift_mm"]["WT"]["mean_change_far_half"] == pytest.approx(-0.25)

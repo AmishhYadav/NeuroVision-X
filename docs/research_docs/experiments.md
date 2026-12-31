@@ -4466,6 +4466,57 @@ evidence about the setup, and forgetting it means repeating it.
     nnU-Net-like models. Predicted Dice comes from a model trained on `neurovision` only. In two visits 1 and
     5 reference voxels lie outside the image and cannot be scored. Claim C51.
 
+88. **THE "REAL DICOM" HAD NO SKULL, AND REMOVING IT A SECOND TIME CUTS THE TUMOUR (EXPLORATORY) (2026-12-31).** Protocol
+    `protocols/skull_strip_protocol.md` (three versions, see below) and the last question of `protocols/hospital_studies_protocol.md`,
+    scripts `scripts/skull_strip_study.py` and `scripts/skull_strip_score.py`, results `results/skull_strip/`. 90 BraTS test patients from
+    their RSNA-MICCAI DICOM, the same registered volumes for every mask, all of it through the deployed model.
+
+    **What the files are.** The challenge registered the scans, removed the skull and only then wrote them as DICOM, on the
+    original grid (Baid et al. 2021, arXiv 2107.02314, section 2.1.1). Outside the brain they hold a median 8 mL of signal and at
+    most 99 mL; a whole head from UPenn-GBM holds 1,548 to 2,613 mL. This project called them "real DICOM" from note 55 on and
+    did not notice until 2026-12-31. The tool, built for heads, ran its skull removal on bare brains.
+
+    **What that did.** A study is *bitten* if more than 10% of the reference whole tumour lies outside the brain mask.
+
+    | Brain mask | Bitten, half B | Bitten, all 90 | Whole tumour 30% too small, all | Mean Dice WT / TC / ET |
+    |---|---|---|---|---|
+    | B1, T1CE, one network: the tool until now | 18 of 45 | 41 | 24 | 0.827 / 0.813 / 0.744 |
+    | B2, T1 | 7 | 13 | 3 | 0.909 / 0.911 / 0.854 |
+    | B3, FLAIR | 5 | 5 | 1 | 0.918 / 0.911 / 0.856 |
+    | B4, B1 or B2 | 7 | 12 | 2 | 0.912 / 0.912 / 0.856 |
+    | B5, B1 or B3 | 1 | 1 | 1 | 0.923 / 0.915 / 0.861 |
+    | B6, any of the four sequences | 0 | 0 | 0 | 0.926 / 0.918 / 0.865 |
+    | B7, T1CE, five networks ("accurate") | 22 | 51 | 29 | 0.807 / 0.758 / 0.688 |
+    | S0, no second removal | 0 | 0 | 0 | 0.921 / 0.917 / 0.862 |
+
+    The same patients on the benchmark images: 0.939 / 0.935 / 0.904. Today's mask loses 0.112 / 0.123 / 0.160 on average, S0 0.018 / 0.018 /
+    0.042. **Not removing the skull twice is as good as the best of seven masks and costs nothing.** The network that HD-BET calls accurate
+    is the worst here (our reading, not tested: without a skull it takes the brain's edge for one).
+
+    **Did the tool notice?** No. With today's mask 24 masks were unusable (Dice of WT or TC under 0.7) and the gate let 21 of them through. With S0 6
+    are unusable and all 6 pass. The volume range (F3, 90%) held the reference whole tumour in 55 of 90 with today's mask, in 83 with S0.
+
+    **Position in the atlas.** The tool's registration ends a median 5.7 mm and 5.8 degrees away from the challenge's (at most 24.7 mm and
+    20.3 degrees). That costs nothing measurable: with S0 the further half loses no more than the nearer one (WT -0.018 against -0.019, TC -0.013 against
+    -0.024, ET -0.035 against -0.048), and no correlation points the harmful way (p at least 0.21 for the rotation).
+
+    **Expectations of the protocol.** Met: today's mask bites at least 20% (40% of half B); the union of four at most 5% (0%); with the
+    chosen mask fewer than 5% lose 30% (1 of 45). Partly: a two-pass union comes close (B5, 1 of 45), but the rule took a one-pass mask.
+    Failed: the alarm (inner brain left out) caught 3 of 18 bitten studies, not 80%. Of the hospital protocol: at most 2 of the 90 lose more than
+    30% without a second removal: met, none.
+
+    **How the plan changed on the way, in order.** (1) The first rule judged a mask by the tumour alone and chose FLAIR alone (B3), which leaves out a
+    median 26% of the inner brain. (2) Amendment 1 put the overlap with the brain into the rule (it would choose B6) and added turned volumes.
+    (3) An hour later the missing skull was found: Amendment 2 voids both choices, because a mask for heads must be chosen on heads
+    (note 91). The turned candidates and HD-BET's full setting were stopped unscored.
+
+    **What follows.** The tool now measures the signal outside the brain mask and can recognise a study that arrives without a skull.
+    Everything reported earlier for "clinical DICOM" (notes 55, 75, 85) is about stripped images stripped again. How the front end does on whole
+    heads is note 91.
+
+    **Limits.** BraTS patients; the reference is carried into the tool's frame by a rigid registration; HD-BET was not made for bare
+    brains, so nothing here speaks against it. Claim C52.
+
 89. **A HOSPITAL'S UNLABELLED SCANS DO NOT REPLACE OUTLINED ONES; ASKING FOR HALF THE LEVEL DOES MORE (EXPLORATORY)
     (2026-12-31; note 88 is kept for the brain-mask study, still running).** Protocol
     `protocols/unlabelled_site_protocol.md` (`5c0dc3d`, before the script), script `scripts/unlabelled_site.py` (`d582141`,

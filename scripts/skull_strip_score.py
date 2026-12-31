@@ -21,7 +21,7 @@ import nibabel as nib
 import numpy as np
 import pandas as pd
 from scipy import ndimage
-from scipy.stats import binomtest
+from scipy.stats import binomtest, spearmanr
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -297,6 +297,38 @@ def against_benchmark(scored: pd.DataFrame, benchmark: pd.DataFrame) -> dict[str
     return out
 
 
+def offset_check(
+    scored: pd.DataFrame, benchmark: pd.DataFrame, offsets: pd.DataFrame
+) -> dict[str, Any]:
+    """Does a study that lies further from the challenge's position in the atlas segment worse?
+
+    Args:
+        scored: `per_case.csv` of one candidate.
+        benchmark: The same patients' metrics on the benchmark images.
+        offsets: One row per study: `case_id`, `shift_mm`, `rotation_deg`.
+
+    Returns:
+        Per offset and region: Spearman correlation of the offset with the Dice change against the
+        benchmark, its p-value, and the mean change of the nearer and the further half.
+    """
+    pairs = scored.merge(benchmark, on="case_id", suffixes=("", "_bench"), validate="1:1")
+    pairs = pairs.merge(offsets, on="case_id", validate="1:1")
+    out: dict[str, Any] = {"n": len(pairs)}
+    for offset in ("shift_mm", "rotation_deg"):
+        out[offset] = {"median": float(pairs[offset].median()), "max": float(pairs[offset].max())}
+        far = pairs[offset] > pairs[offset].median()
+        for r in REGIONS:
+            change = pairs[f"dice_{r}"] - pairs[f"dice_{r}_bench"]
+            rho, p = spearmanr(pairs[offset], change)
+            out[offset][r] = {
+                "rho": float(rho),
+                "p": float(p),
+                "mean_change_near_half": float(change[~far].mean()),
+                "mean_change_far_half": float(change[far].mean()),
+            }
+    return out
+
+
 def atlas_inner_brain() -> np.ndarray:
     """Atlas brain, more than 10 mm from its surface, on the BraTS grid."""
     import hydra
@@ -374,6 +406,14 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     benchmark = pd.read_csv(args.benchmark)
     benchmark_dice = pd.read_csv(args.benchmark_dice)
     thresholds = Thresholds.from_dict(read_json(args.gate))
+    offsets = pd.DataFrame(
+        {
+            "case_id": info["case_id"],
+            "shift_mm": float(np.linalg.norm(info["translation_mm"])),
+            "rotation_deg": float(info["rotation_deg"]),
+        }
+        for info in (read_json(args.registered / s / "info.json") for s in studies)
+    )
     volumes, summary["through_the_model"] = [], {}
     for name in (*PASS_COUNT, OUTLINE):
         shard = args.cases_root / name / "neurovision" / "none" / "level0"
@@ -387,6 +427,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         summary["through_the_model"][name] = {
             "gate": gate_reading(scored, thresholds),
             "against_benchmark": against_benchmark(scored, benchmark_dice),
+            "offset": offset_check(scored, benchmark_dice, offsets),
         }
     all_volumes = pd.concat(volumes) if volumes else pd.DataFrame()
     for scope, ids in (("half_b", half_b), ("all", half_a + half_b)):
