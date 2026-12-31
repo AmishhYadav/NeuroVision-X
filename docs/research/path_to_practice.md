@@ -36,12 +36,13 @@ prospective, and must include how usable the tool is.
 | Scans after surgery | Refused today. A model for them is in training |
 | Fits the hospital's picture system | Writes DICOM segmentations. No link to a PACS, no user accounts, one study at a time |
 | Evidence in Indian patients | **None** |
-| Evidence with doctors | **None** |
+| Evidence with doctors | **None.** A reading kit is ready: one folder, no installation, two outlines side by side, blinded (`reader_study_protocol_draft.md`) |
 
 ## The way there
 
 | Stage | What happens | Size | Go on when |
 |---|---|---|---|
+| **0. A reading on public scans** | Two radiologists judge the program's outlines against the reference, without knowing which is which. No hospital data. Draft: `reader_study_protocol_draft.md` | 52 cases, about two hours per reader | They accept the program's outlines about as often as the reference; where they do not, we know why |
 | **1. Audit on past studies** | One hospital, anonymised past studies, ethics approval with consent waiver. A neuroradiologist first confirms that their idea of "tumour core" matches ours, then corrects masks. Run the onboarding kit | 100 consecutive adults | The volume range holds for whole tumour, and fewer than 1 in 10 studies fails without a warning |
 | **2. Silent run** | The tool processes every new study for about three months. Nobody treating the patient sees the result | 100 or more, consecutive | Same numbers as stage 1 on new patients; refusals and run time are acceptable |
 | **3. Use under supervision** | Radiologists read with and without the tool. Report by DECIDE-AI [3] | set by the study design | It saves time or finds change earlier, and errors are caught by the reader |
@@ -61,8 +62,8 @@ A draft protocol for stage 1, to be changed and signed by the people in charge: 
 
 ## Three steps only the author can take
 
-1. Find one neuroradiologist, through the college or the teacher, and show them the tool on `data/test_uploads`. Ask one
-   question first: "Is this what you would outline as tumour core?"
+1. Find one neuroradiologist, through the college or the teacher, and show them the tool. Ask one question first: "Is this what you
+   would outline as tumour core?" Then ask whether they and one colleague would do the reading of stage 0.
 2. Ask that hospital's ethics committee which form it uses for anonymised past images with a consent waiver.
 3. Agree who owns what: the college, the hospital and the author, before any data move.
 
