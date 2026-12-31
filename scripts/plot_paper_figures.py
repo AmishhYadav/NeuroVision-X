@@ -130,17 +130,19 @@ def plot_realised_vs_nominal(
     """
     alphas = sorted(df["alpha"].unique())
     labels = dict(model_labels or {})
+    height = 0.6 + 1.6 * len(regions)  # inches: rows of one size, plus the legend
     with plt.rc_context(paper_rc(8.0)):
         fig, axes = plt.subplots(
             len(regions),
             len(cohorts),
-            figsize=(7.0, 5.4),
+            figsize=(7.0, height),
             sharex=True,
             sharey="row",  # PED sits far above the others; keep each row comparable, never clip
             squeeze=False,
         )
         guarantees = ("crc", "rcps")
         n_slots = len(models) * len(guarantees)
+        any_infeasible = False
         for r, region in enumerate(regions):
             for c, cohort in enumerate(cohorts):
                 ax = axes[r][c]
@@ -186,6 +188,7 @@ def plot_realised_vs_nominal(
                                 zorder=3,
                             )
                 if infeasible_x:
+                    any_infeasible = True
                     ax.annotate(
                         "infeasible",
                         xy=(min(infeasible_x) - 0.0035, 0.02),
@@ -225,12 +228,21 @@ def plot_realised_vs_nominal(
             Line2D([], [], marker="o", color="0.2", ls="", ms=4, label="CRC (filled)"),
             Line2D([], [], marker="o", color="0.2", mfc="white", ls="", ms=4, label="RCPS (open)"),
             Line2D([], [], ls="--", color="0.3", label="bound (realised = $\\alpha$)"),
-            Line2D(
-                [], [], marker="x", color="0.2", ls="", ms=4, label="infeasible at this $\\alpha$"
-            ),
         ]
+        if any_infeasible:
+            handles.append(
+                Line2D(
+                    [],
+                    [],
+                    marker="x",
+                    color="0.2",
+                    ls="",
+                    ms=4,
+                    label="infeasible at this $\\alpha$",
+                )
+            )
         fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.01))
-        fig.tight_layout(rect=(0, 0.08, 1, 1))
+        fig.tight_layout(rect=(0, 0.432 / height, 1, 1))
     return fig
 
 

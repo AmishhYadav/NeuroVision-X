@@ -9,8 +9,8 @@ Across three models, three regions (ET included), three $\alpha$ and two guarant
 
 \begin{figure*}[t]
 	\centering
-	\includegraphics[width=0.67\textwidth]{figures/fig_realised_vs_nominal.pdf}
-	\caption{Realised mean miss rate at the frozen BraTS-validation threshold against the nominal $\alpha$, by region (rows) and cohort (columns). Filled markers: CRC; open: RCPS. Dashed line: $y=x$; points above it violate the nominal $\alpha$. Error bars: 95\% bootstrap intervals over cases (10{,}000 resamples). A cross at the bottom marks an $\alpha$ with no feasible threshold.}
+	\includegraphics[width=0.67\textwidth]{figures/fig_realised_vs_nominal_main.pdf}
+	\caption{Realised mean miss rate at the frozen BraTS-validation threshold against the nominal $\alpha$, by region (rows) and cohort (columns); ET is in supplementary Table~S-IV and the extended report. Filled markers: CRC; open: RCPS. Dashed line: $y=x$; points above it violate the nominal $\alpha$. Error bars: 95\% bootstrap intervals over cases (10{,}000 resamples).}
 	% source: results/conformal_v2/realised.csv; results/conformal_v2_nnunet/realised.csv
 	\label{fig:realised-vs-nominal}
 \end{figure*}
@@ -61,7 +61,7 @@ A miss rate says nothing about tumour drawn where there is none, so we asked whe
 
 \subsection{From a miss rate to a volume (exploratory)}
 \label{sec:res-volume}
-Clinicians read volumes, not miss rates. Conformal intervals for glioma volume, and their loss of coverage under shift, are published \cite{lambert2023triadnet,lambert2024robust,alijani2026quantifying}; we asked where such an interval breaks across our cohorts (supplementary Section S-IV). A 90\% interval built from the volumes at probabilities 0.9 and 0.1 reached its level in distribution for every model and region, and its upper end was typically 1.38 times its lower end for WT, 1.59 for TC and 1.76 for ET (dual encoder). Fitted on BraTS and read on the three adult outside cohorts it was \textsc{violated} in 7 of 27 cells, none of them WT; on PED in all nine. Fitted on several hospitals and read at one left out it was \textsc{violated} in 3 of 27, and only WT stayed narrow enough to use. The image alone can also fake a change. With patient and tumour unchanged, 7\,mm slices moved the measured ET volume past the 40\% increase that RANO 2.0 proposes for progression \cite{wen2023rano2} in 20\% of patients (dual encoder), and the strongest bias field in 24\% (nnU-Net).
+Clinicians read volumes, not miss rates, so we asked where a conformal interval on the volume \cite{lambert2023triadnet,lambert2024robust,alijani2026quantifying} breaks (supplementary Section S-IV). A 90\% interval built from the volumes at probabilities 0.9 and 0.1 reached its level in distribution for every model and region, and its upper end was typically 1.38 times its lower end for WT, 1.59 for TC and 1.76 for ET (dual encoder). Fitted on BraTS and read on the three adult outside cohorts it was \textsc{violated} in 7 of 27 cells, none of them WT; on PED in all nine. Fitted on several hospitals and read at one left out it was \textsc{violated} in 3 of 27, and only WT stayed narrow enough to use. The image alone can also fake a change. With patient and tumour unchanged, 7\,mm slices moved the measured ET volume past the 40\% increase that RANO 2.0 proposes for progression \cite{wen2023rano2} in 20\% of patients (dual encoder), and the strongest bias field in 24\% (nnU-Net).
 % claims: C48, C49; files: results/volume_interval/{coverage,resplits,two_images}.csv, summary.json
 
 \subsection{What a site needs}

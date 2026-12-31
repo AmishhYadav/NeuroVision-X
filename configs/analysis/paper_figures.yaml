@@ -24,6 +24,8 @@ out_dir: paper/figures
 dpi: 300
 
 realised_vs_nominal:
+  # The main text uses a version without the ET row (fig_realised_vs_nominal_main): add
+  # realised_vs_nominal.regions=[WT,TC] realised_vs_nominal.stem=fig_realised_vs_nominal_main
   stem: fig_realised_vs_nominal
   # Same schema in both files. conformal_v2 holds neurovision + baseline_unet3d;
   # conformal_v2_nnunet holds nnunet_gatea.
