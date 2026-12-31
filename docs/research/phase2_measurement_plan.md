@@ -56,6 +56,8 @@ each one breaks, and puts the result in the paper as the same question asked of 
   about half the waiting in that step.
 - **The opened 3D brain hid tumours.** The view cut the tumour with a plane fixed in the room, so one in the right half vanished.
   Each part now moves with its own half of the brain.
+- **Left and right are written on the images.** No slice and no 3D view carried orientation letters (R, L, A, P, H, F), which every
+  radiology screen has; a wrong side is one of the worst mistakes a viewer can invite. A test ties the letters to the stored geometry.
 
 ### Beyond this phase
 

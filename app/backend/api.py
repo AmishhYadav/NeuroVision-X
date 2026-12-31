@@ -775,6 +775,13 @@ def delete_clinical_job_route(job_id: str) -> dict[str, Any]:
     return {"job_id": job_id, "deleted": True}
 
 
+# Why a study that is not "done" has nothing to show. A refusal is final: "not yet" would be wrong.
+_NO_RESULT = {
+    "refused": "This study was refused, so it has no result to show.",
+    "failed": "This study stopped with an error, so it has no result to show.",
+}
+
+
 def _require_done_clinical_job(job_id: str) -> clinical_jobs.ClinicalJob:
     """Returns a known clinical job in state `"done"`, or raises the matching HTTP error.
 
@@ -787,10 +794,8 @@ def _require_done_clinical_job(job_id: str) -> clinical_jobs.ClinicalJob:
     if job is None:
         raise HTTPException(status_code=404, detail=f"unknown clinical job {job_id!r}")
     if job.state != "done":
-        raise HTTPException(
-            status_code=409,
-            detail=f"clinical job {job_id!r} is not done yet (state={job.state!r})",
-        )
+        unfinished = f"This study is not finished yet ({job.state})."
+        raise HTTPException(status_code=409, detail=_NO_RESULT.get(job.state, unfinished))
     return job
 
 

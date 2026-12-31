@@ -9,7 +9,7 @@
 // against a "test" that is really just the implementation restated.
 
 import { describe, expect, it } from "vitest";
-import { sliceIndexer } from "./slicing";
+import { EDGE_LETTERS, sliceIndexer } from "./slicing";
 import type { Plane } from "../api";
 
 // Deliberately asymmetric shape: D=2, H=3, W=4. If width/height were ever
@@ -240,4 +240,34 @@ describe("sliceIndexer - full slice coverage", () => {
     }
     expect(seen.size).toBe(D * H * W);
   });
+});
+
+describe("EDGE_LETTERS", () => {
+  // The patient's directions at the two ends of each stored axis (array orientation LPS, every volume this app shows).
+  const ENDS = { d: ["R", "L"], h: ["A", "P"], w: ["F", "H"] } as const;
+  const last = { d: D - 1, h: H - 1, w: W - 1 };
+  const decode = (flat: number) => ({ d: Math.floor(flat / (H * W)), h: Math.floor(flat / W) % H, w: flat % W });
+
+  // The letter for the end of the one axis that differs between two pixels, read at the first of them.
+  function letterAt(here: number, opposite: number): string {
+    const [a, b] = [decode(here), decode(opposite)];
+    const axis = (["d", "h", "w"] as const).find((k) => a[k] !== b[k])!;
+    expect([0, last[axis]]).toContain(a[axis]);
+    return ENDS[axis][a[axis] === 0 ? 0 : 1];
+  }
+
+  it.each(["axial", "coronal", "sagittal"] as const)(
+    "%s: each letter names the patient's side at that edge",
+    (plane) => {
+      const s = sliceIndexer(plane, SHAPE);
+      const [left, right] = [s.at(0, 0, 0), s.at(0, s.width - 1, 0)];
+      const [top, bottom] = [s.at(0, 0, 0), s.at(s.height - 1, 0, 0)];
+      expect(EDGE_LETTERS[plane]).toEqual({
+        left: letterAt(left, right),
+        right: letterAt(right, left),
+        top: letterAt(top, bottom),
+        bottom: letterAt(bottom, top),
+      });
+    },
+  );
 });

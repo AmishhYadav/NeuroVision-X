@@ -71,6 +71,7 @@ import type {
 } from "../workers/twinMesh.worker";
 import { Legend } from "./Legend";
 import { SHOT_MAX_DISTANCE, SHOT_MIN_DISTANCE, TwinShotRig } from "./TwinShotRig";
+import { SideLetter } from "./SideLetter";
 import { TwinMidline } from "./TwinMidline";
 
 export type ClassName = "necrotic" | "oedema" | "enhancing";
@@ -515,7 +516,7 @@ interface TwinModelProps {
   reducedMotion?: boolean;
   /** Set by the parent's OrbitControls (any drag, wheel or pinch); the turntable stays stopped once true. */
   userControlRef: RefObject<boolean>;
-  /** Brain bounding box, for sizing the mid-sagittal plane (directed mode only). */
+  /** Brain bounding box: places the side letters and sizes the mid-sagittal plane (directed mode only). */
   brainBounds?: Bounds | null;
   cavityGeometry?: Opaque<THREE.BufferGeometry> | null;
 }
@@ -871,6 +872,7 @@ function TwinModel({
         />
         {rightStructures.map(([index, geom]) => renderStructureMesh(index, geom))}
         {renderHalves("right")}
+        {brainBounds && <SideLetter side="right" bounds={brainBounds} />}
       </group>
       <group ref={leftRef}>
         <mesh
@@ -895,6 +897,7 @@ function TwinModel({
         />
         {leftStructures.map(([index, geom]) => renderStructureMesh(index, geom))}
         {renderHalves("left")}
+        {brainBounds && <SideLetter side="left" bounds={brainBounds} />}
       </group>
 
       {/* Tumour meshes render AFTER the atlas shells above (JSX/paint order),

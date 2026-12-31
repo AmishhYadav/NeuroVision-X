@@ -190,6 +190,7 @@ export function CaseWorkspace({ data, loading, keysEnabled }: CaseWorkspaceProps
         showUncertainty={showUncertainty}
         uncertaintyOpacity={UNCERTAINTY_OPACITY}
         focusable={mode !== "thumb"}
+        controlsBelow={mode === "tile" && plane === "axial"}
       />
     ),
     overlay: (mode) => (mode === "stage" || (mode === "tile" && plane === "axial") ? modalityChips : null),

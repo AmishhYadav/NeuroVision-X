@@ -566,8 +566,7 @@ def test_clinical_volume_on_refused_job_is_409_worded_neutrally(
     response = client.get(f"/api/clinical/jobs/{job.job_id}/volume/t1")
     assert response.status_code == 409
     detail = response.json()["detail"]
-    assert "not done yet" in detail
-    assert "state='refused'" in detail
+    assert "was refused" in detail and "yet" not in detail  # a refusal is final
     # Must not phrase the state itself as a problem -- only report it.
     assert "bug" not in detail.lower()
     assert "invalid" not in detail.lower()
@@ -582,8 +581,7 @@ def test_clinical_mask_on_refused_job_is_409_worded_neutrally(
     response = client.get(f"/api/clinical/jobs/{job.job_id}/mask/prediction")
     assert response.status_code == 409
     detail = response.json()["detail"]
-    assert "not done yet" in detail
-    assert "state='refused'" in detail
+    assert "was refused" in detail and "yet" not in detail  # a refusal is final
 
 
 def test_clinical_volume_and_mask_on_unknown_job_is_404(client: TestClient) -> None:

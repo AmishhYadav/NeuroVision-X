@@ -310,6 +310,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
         uncertaintyOpacity={heat.showHeat ? UNCERTAINTY_OPACITY : 0}
         cavityMask={opaque(drawnCavity)}
         focusable={mode !== "thumb"}
+        controlsBelow={mode === "tile" && plane === "axial"}
       />
     ),
     overlay: (mode) => (mode === "stage" || (mode === "tile" && plane === "axial") ? modalityChips : null),

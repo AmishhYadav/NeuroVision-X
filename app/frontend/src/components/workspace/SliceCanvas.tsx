@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import type { Plane } from "../../api";
 import type { Opaque } from "../../lib/opaque";
 import { renderSlice, type OverlayMode } from "../../lib/render";
+import { EDGE_LETTERS } from "../../lib/slicing";
 import { useReduce } from "./motionKit";
 
 interface SliceCanvasProps {
@@ -25,6 +26,26 @@ interface SliceCanvasProps {
   cavityMask?: Opaque<Uint8Array> | null;
   /** Whether the canvas can take keyboard focus (the stage and 3-up tiles: yes; filmstrip thumbnails: no). */
   focusable: boolean;
+  /** The host lays controls along the bottom of a narrow tile: the lower orientation letter then sits above them. */
+  controlsBelow?: boolean;
+}
+
+const EDGE_LETTER =
+  "pointer-events-none absolute rounded-sm bg-black/60 px-1 py-0.5 font-mono text-xs leading-none text-text-primary";
+
+/** Which way the patient faces, at the middle of each edge, as on any radiology screen. */
+function EdgeLetters({ plane, controlsBelow }: { plane: Plane; controlsBelow: boolean }) {
+  const { left, right, top, bottom } = EDGE_LETTERS[plane];
+  return (
+    <div aria-hidden="true" data-testid="edge-letters">
+      <span className={`${EDGE_LETTER} top-1/2 left-1 -translate-y-1/2`}>{left}</span>
+      <span className={`${EDGE_LETTER} top-1/2 right-1 -translate-y-1/2`}>{right}</span>
+      <span className={`${EDGE_LETTER} top-1 left-1/2 -translate-x-1/2`}>{top}</span>
+      <span className={`${EDGE_LETTER} ${controlsBelow ? "bottom-12" : "bottom-1"} left-1/2 -translate-x-1/2`}>
+        {bottom}
+      </span>
+    </div>
+  );
 }
 
 /**
@@ -54,6 +75,7 @@ export function SliceCanvas({
   uncertaintyOpacity,
   cavityMask = null,
   focusable,
+  controlsBelow = false,
 }: SliceCanvasProps) {
   const reduce = useReduce();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -145,6 +167,7 @@ export function SliceCanvas({
         aria-label={`${planeLabel} slice viewport`}
         className="block"
       />
+      {image && <EdgeLetters plane={plane} controlsBelow={controlsBelow} />}
       {!image && (
         <motion.div
           aria-hidden="true"

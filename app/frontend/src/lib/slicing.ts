@@ -75,3 +75,14 @@ export function sliceIndexer(plane: Plane, shape: [number, number, number]): Sli
       };
   }
 }
+
+/**
+ * Which way the patient faces at each edge of the image, in DICOM's letters:
+ * R and L are the patient's right and left, A and P front and back, H and F
+ * head and feet. Follows from ANATOMICAL AXES above.
+ */
+export const EDGE_LETTERS: Record<Plane, { left: string; right: string; top: string; bottom: string }> = {
+  axial: { left: "R", right: "L", top: "A", bottom: "P" },
+  coronal: { left: "R", right: "L", top: "H", bottom: "F" },
+  sagittal: { left: "A", right: "P", top: "H", bottom: "F" },
+};
