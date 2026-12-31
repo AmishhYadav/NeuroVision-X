@@ -290,6 +290,8 @@ def _document_comments(
         )
     else:
         comments.append(f"{description['statement']} {description['caveat']}")
+    if volumes.get("note"):  # absent in reports written before it existed
+        comments.append(volumes["note"])
     if any(row.key != _CAVITY and written_values(row)[0] == 0 for row in rows):
         comments.append(
             "A volume of 0 means that the model outlined nothing. It does not show that "

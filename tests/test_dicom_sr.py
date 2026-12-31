@@ -474,6 +474,13 @@ def test_a_zero_volume_is_not_read_as_no_tumour(tmp_path: Path) -> None:
     assert any("does not show that nothing is there" in text for text in _comments(document))
 
 
+def test_the_note_about_a_small_core_goes_with_the_volumes(tmp_path: Path) -> None:
+    block = _block()
+    block["volumes"]["note"] = "The core is very small (at most 1 cm³). Check it."
+    comments = _comments(_write(tmp_path, block))
+    assert "The core is very small (at most 1 cm3). Check it." in comments
+
+
 @pytest.mark.parametrize("problem", ["verdict", "description", "range", "sources"])
 def test_refusals_write_nothing(tmp_path: Path, problem: str) -> None:
     cfg, block, sources = _cfg(), _block(), _sources()
