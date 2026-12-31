@@ -3,6 +3,7 @@ import { ClinicalJobStatus } from "../ClinicalJobStatus";
 import { GatekeeperPanel } from "../GatekeeperPanel";
 import { InputQCPanel } from "../InputQCPanel";
 import { PipelineStepper } from "../PipelineStepper";
+import { StudyNotes } from "../StudyNotes";
 
 /**
  * Everything that explains how a job went, as the content of the "Pipeline &
@@ -16,6 +17,7 @@ export function PipelineDetails({ job }: { job: ClinicalJob }) {
     <>
       <ClinicalJobStatus job={job} />
       <PipelineStepper job={job} />
+      <StudyNotes notes={job.preprocess_warnings} />
       {job.gatekeeper_decision && <GatekeeperPanel job={job} />}
       {job.input_qc_pre && <InputQCPanel title="Input QC — before registration" report={job.input_qc_pre} />}
       {job.input_qc_post && <InputQCPanel title="Input QC — after registration" report={job.input_qc_post} />}

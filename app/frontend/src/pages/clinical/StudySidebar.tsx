@@ -6,6 +6,7 @@ import type { ReportPanelStatus } from "../../lib/reportStatus";
 import { formatPercent, formatVolumeMl } from "../../lib/report";
 import { CountUp, GrowIn, Rise } from "../../components/workspace/motionKit";
 import { AfterTreatmentNotice } from "./AfterTreatmentNotice";
+import { StudyNotes } from "./StudyNotes";
 import { CavityVolume, VolumesWithRange } from "./VolumesWithRange";
 
 interface StudySidebarProps {
@@ -173,6 +174,7 @@ export function StudySidebar(props: StudySidebarProps) {
           notice={treatmentNotice(report?.clinical?.gate.reasons, job.gatekeeper_decision?.verdicts)}
         />
       )}
+      <StudyNotes notes={job.preprocess_warnings} />
       <Section title="Tumour volume" delay={0}>
         {body(
           5,
