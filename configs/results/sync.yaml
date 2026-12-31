@@ -22,6 +22,9 @@ exclude_globs: ["real_dicom_validation/cases/*", "real_dicom_validation/jobs/*",
                 "hospital_studies/*/masks/*", "hospital_studies/*cases*",
                 # Brightness fields estimated from patient images; their strength tables are mirrored.
                 "shading/fields/*.npz",
+                # The expert's written measurements belong to the LUMIERE authors (non-commercial use):
+                # their table, and ours that repeats it. Both are rebuilt in seconds.
+                "expert_ruler/raw/*", "expert_ruler/visits.csv",
                 # Hydra run directories (outputs/<date>/<time>/): empty logs, not results.
                 "20??-??-??/*"]
 # Subtrees (relative to source_dir) mirrored even though an ancestor directory is in

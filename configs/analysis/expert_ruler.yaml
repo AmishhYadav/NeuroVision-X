@@ -1,0 +1,38 @@
+# @package _global_
+# scripts/expert_ruler.py -- our two diameters on published masks against the two diameters a
+# neuroradiologist wrote down (LUMIERE, EXPLORATORY).
+# Protocol: docs/research_docs/protocols/expert_ruler_protocol.md (written before the script).
+# Relative paths resolve against the repository root.
+
+stage: all                # fetch (network) | measure (slow, resumable) | read | all (measure, read)
+out_dir: outputs/expert_ruler
+overwrite: false          # measure starts again; read replaces an existing summary.json
+
+seed: 42                  # the two halves of the patients and the patient resamples
+n_resamples: 10000
+within_mm: 5.0            # largest error that counts as close
+thick_slice_ratio: 2.0    # longest voxel edge / shortest from which slices are measured as acquired
+
+# Stage fetch: only the needed members of one large zip, by HTTP range requests.
+zip_url: https://ndownloader.figshare.com/files/38249697
+zip_bytes: 32565467707
+ratings_url: https://ndownloader.figshare.com/files/38369741
+ratings_csv: outputs/expert_ruler/raw/ratings.csv
+masks_dir: outputs/expert_ruler/masks     # <program>/<patient>_<visit>.nii.gz
+manifest: docs/data_manifests/lumiere_masks_sha256.txt
+
+# What the ratings file must hold; anything else means another file or a parsing fault.
+expected: {visits_with_pairs: 151, pairs: 199, complete_response: 27, patients: 91}
+
+# member: the file inside Imaging/<patient>/<visit>/ of the zip (null: another script writes the
+# masks into masks_dir). labels: the file's code -> our class (0 background, 1 necrosis,
+# 2 oedema, 3 enhancing).
+programs:
+  hdglio:
+    member: HD-GLIO-AUTO-segmentation/native/segmentation_CT1_origspace.nii.gz
+    labels: {0: 0, 1: 2, 2: 3}
+  deepbratumia:
+    member: DeepBraTumIA-segmentation/native/segmentation/ct1_seg_mask.nii.gz
+    labels: {0: 0, 1: 3, 2: 1, 3: 2}
+
+choice_programs: [hdglio, deepbratumia]   # the rule for the lines is chosen on these
