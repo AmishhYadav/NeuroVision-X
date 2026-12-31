@@ -229,7 +229,7 @@ Four questions, fixed before the first diameter was computed (`two_diameters_pro
 the pair, and which is steadier, the product or the volume?
 
 - Code: `src/neurovision/anatomy/diameters.py`, `scripts/two_diameters.py`. Test: `.venv/bin/python -m pytest tests/test_diameters.py tests/test_two_diameters.py`
-- Check by eye: open one of the test shapes in `tests/test_diameters.py`, a bar of 21 by 11 voxels, and measure it on paper.
+- Check by eye: take the cross of 21 by 11 voxels in `tests/test_diameters.py`, draw it on squared paper and measure it with a ruler.
 
 ## Words used above
 
