@@ -6,9 +6,10 @@ pipeline, registration); the statistics live in `neurovision.analysis.real_dicom
 and the carried-reference maths in `neurovision.analysis.carried_reference`. The frozen P1.2
 driver `scripts/validate_real_dicom.py` is imported from, never edited.
 
-**NOT external validation.** Every study is a BraTS 2021 test-split patient re-run through its
-original DICOM. This measures what the clinical front end costs and whether the thick-slice
-refusal was right, nothing about other cohorts.
+**NOT external validation.** Every study is a BraTS 2021 test-split patient, re-run from the DICOM
+of the RSNA-MICCAI challenge (whose skull had been removed; found 2026-12-31). This measures what
+the clinical front end costs and whether the thick-slice refusal was right, nothing about other
+cohorts.
 
 ## What a run does, per study (90 studies, one at a time)
 

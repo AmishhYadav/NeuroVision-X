@@ -32,7 +32,8 @@ not find the answer in one place, and one of the strongest results stood only in
    C54, protocol before script): ten cases expose a changed label in at least 99% of draws; used to refit they give
    a working threshold in 23 of 60 cells. The paper also says what a few cases cannot do: confirm.
 4. **The front end is measured, its brain mask is not.** The volume work found tumour cut away before the model sees it. →
-   **Open** until the brain-mask study is read (note 88).
+   **Open** until note 88. Following it up showed why: the DICOM studies had no skull, so the tool had stripped bare
+   brains. The paper says so now; 116 examinations with the whole head are being measured.
 
 ## Minor points
 

@@ -62,8 +62,8 @@ be written stays with `docs/research_docs/claims_and_evidence.md`.
 6. Case-level failure detection: learned QC, entropy, ensemble pairwise Dice and an input-statistics
    score compared by AUROC and risk–coverage, in and out of distribution; a gate with a stated
    risk target and what happens to that target under shift.
-7. The front-end cost on original DICOM, with registration disagreement separated from
-   segmentation loss.
+7. The front-end cost on the RSNA-MICCAI DICOM (found 2026-12-31: these came without a skull, so whole heads from
+   UPenn-GBM were added), with registration disagreement separated from segmentation loss.
 8. Appendix: the architecture study (C1–C3, C29) as a worked example of a gain that did not
    survive a strong baseline.
 

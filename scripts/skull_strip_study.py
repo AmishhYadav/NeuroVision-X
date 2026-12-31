@@ -1,8 +1,10 @@
-"""Which brain mask keeps the tumour? Compares ways of skull-stripping on real DICOM studies.
+"""Which brain mask keeps the tumour? Compares ways of skull-stripping on DICOM studies.
 
-Why: the clinical tool cut part of the tumour away together with the skull in about a quarter of 90
-real studies, because it ran one HD-BET network on one sequence. This script gives every candidate
-the same registered volumes and measures how much of the reference tumour each brain mask loses.
+Why: the clinical tool cut part of the tumour away in about a quarter of 90 RSNA-MICCAI studies.
+Those studies had no skull any more, which was found only after this script had run (Amendment 2 of
+the protocol); whole heads are measured by scripts/hospital_studies.py. This script gives every
+candidate the same registered volumes and measures how much of the reference tumour each brain mask
+loses.
 
 Protocol: docs/research_docs/protocols/skull_strip_protocol.md (binding; candidates, choice rule
 and measures are fixed there).
