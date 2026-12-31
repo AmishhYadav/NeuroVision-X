@@ -25,7 +25,8 @@ BRATS = only((p.parent.parent for p in near("BraTS2021_00724/label.npy", 9)), "b
 OUT = Path("/kaggle/working/mets")
 r = subprocess.run([sys.executable, str(REPO / "scripts/prepare_brain_mets.py"),
     "--copies", *map(str, copies), "--reference-prep", str(BRATS),
-    "--prep-out", str(OUT / "preprocessed"), "--report-dir", str(OUT / "report")], env=ENV, cwd=REPO)
+    "--prep-out", str(OUT / "preprocessed"), "--report-dir", str(OUT / "report")],
+    env=ENV, cwd=REPO)
 assert r.returncode == 0
 shutil.copyfile(OUT / "report/splits.yaml", OUT / "splits.yaml")
 print((OUT / "report/summary.json").read_text()[:4000])
@@ -39,7 +40,8 @@ mets = sorted(p.parent.name for p in (OUT / "preprocessed").glob("*/label.npy"))
 splits = {"train": sorted(p.parent.name for p in BRATS.glob("*/label.npy")),
           "val": mets[::2], "test": mets[1::2]}
 for name, cases in splits.items():
-    for case in cases: (FARM / case).symlink_to((BRATS if name == "train" else OUT / "preprocessed") / case)
+    root = BRATS if name == "train" else OUT / "preprocessed"
+    for case in cases: (FARM / case).symlink_to(root / case)
     print(name, len(cases))
 assert len(splits["train"]) == 1251
 OmegaConf.save(OmegaConf.create(splits), "/tmp/farm_splits.yaml")
