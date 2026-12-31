@@ -144,3 +144,26 @@ All five expectations met. Tool rule met: median errors of 0.6 to 1.7 mm in the 
 in none of them for `neurovision`, so its range (fit F3, scale mm) may be printed once the volume ranges are switched on. Product and
 volume: no difference that survives a correction for 15 tests. Note 94 and claim C58 in `../experiments.md` and `../claims_and_evidence.md`.
 Part 2 is open.
+
+## Amendment 2: may a line leave the tumour?
+
+Written 2026-12-31, 17:34 IST, after Part 1 was read, after note 95 (treated patients), and after one untreated study was drawn with both
+rules. Nothing else has been measured with Rule 2 before treatment.
+
+**Why.** Part 1 looks only at the ends of a line. On the first real study drawn on its own images, the line across ended on a thin
+speck below the tumour: a separate piece on that slice, joined to the tumour only on other slices. A doctor would reject that line at a
+glance. Rule 2 of `expert_ruler_protocol.md` (the whole line stays in the lesion, the lines cross) cannot do that, and it came closer to
+an expert after surgery. One rule for all patients would also be simpler to explain.
+
+**What is done.** The measuring and reading stages run again with Rule 2 for model and reference: six cohorts, three models, same
+seeds, own folder (`outputs/diameters_inside/`). New is one count: in how many patients does a line of Rule 1 leave the tumour core on
+its slice (whole tumour for WT), tested as Rule 2 tests it, in the model's mask and in the reference.
+
+**Rule for the tool.** Rule 2 is drawn for every patient if, with it, the median errors of both diameters are at most 3 mm in
+each of the four adult cohorts, the limit of Part 1. Its range (fit F3 on Rule 2's own errors) is printed under the condition of Part 1.
+Otherwise untreated patients keep Rule 1. The errors of the two rules are reported side by side but do not decide: both are taken
+against our own outline, which cannot say which line a doctor would draw. Part 2 (other images) is measured with the rule the tool uses.
+
+**Expected.** (8) The limit is met. (9) On BraTS test a line of Rule 1 leaves the tumour core in at least one patient of five, in the
+reference as in the model. (10) In every adult cohort the median errors under the two rules differ by less than 0.5 mm.
+
