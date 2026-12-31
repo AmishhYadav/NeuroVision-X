@@ -58,7 +58,7 @@ with columns `study,age_years`, for exports whose age was removed), `--limit N` 
    - `clinical_jobs.create_clinical_job(settings, path, entered_age_years=..., prior_treatment=...)`, then
      `clinical_jobs.run_clinical_job(settings, job.job_id)`, which is synchronous and never raises for a job-level outcome;
    - `<out>/studies/<number>.json` gets the record (below), written to a temporary name and renamed, so a killed run never leaves half a record;
-   - `<out>/for_reader/<number>/{t1,t1ce,t2,flair}.nii.gz`: the four registered volumes with the skull, for jobs that have them. The radiologist outlines on these: all four are aligned, and
+   - `<out>/for_reader/<number>/{t1,t1ce,t2,flair}.nii.gz`: the four registered volumes with the skull, for studies that got a mask (an outline of any other could not be compared). The radiologist outlines on these: all four are aligned, and
      tumour that the tool's brain mask would cut away is still visible;
    - unless `--keep-dicom`: delete the job's own copies `raw_dicom/`, `ingest/`, `clinical_prep/_brainles_tmp/` and `clinical_prep/intermediate/` (after the copy
      for the reader). Never touch the `--studies` folder.
