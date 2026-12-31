@@ -1,6 +1,8 @@
 import { CONFORMAL_BAND, GRADCAM, PREDICTIVE_ENTROPY_SINGLE_PASS, type ConformalMeta } from "../api";
+import { CAVITY_LABEL } from "../lib/afterTreatment";
 import { ENTROPY_ONE_CHANNEL } from "../lib/colors";
 import type { OverlayMode } from "../lib/render";
+import { CavitySwatch } from "./CavitySwatch";
 
 interface LegendProps {
   overlayMode: OverlayMode;
@@ -10,6 +12,13 @@ interface LegendProps {
   uncertaintyKind: string | null;
   /** Conformal operating point for the band overlay; decides what the 128 swatch means. */
   conformal?: ConformalMeta | null;
+  /** A resection cavity is being drawn (only a study from the model for scans after treatment). */
+  cavity?: boolean;
+  /**
+   * Overrides the entropy buffer's "single pass" sub-label, which is not true of the model for scans after
+   * treatment (it averages over mirrored copies).
+   */
+  entropyNote?: string;
 }
 
 /** Labels for the two conformal-band swatches, by which side the fitted threshold sits on. */
@@ -38,7 +47,15 @@ function Swatch({ color, label }: { color: string; label: string }) {
   );
 }
 
-export function Legend({ overlayMode, showUncertainty, hasLabel, uncertaintyKind, conformal }: LegendProps) {
+export function Legend({
+  overlayMode,
+  showUncertainty,
+  hasLabel,
+  uncertaintyKind,
+  conformal,
+  cavity = false,
+  entropyNote,
+}: LegendProps) {
   const labels = bandLabels(conformal?.side);
   const opLine = operatingPointLine(conformal);
   return (
@@ -50,6 +67,12 @@ export function Legend({ overlayMode, showUncertainty, hasLabel, uncertaintyKind
           <Swatch color="#56B4E9" label="Necrotic core" />
           <Swatch color="#009E73" label="Oedema" />
           <Swatch color="#D55E00" label="Enhancing tumour" />
+          {cavity && (
+            <div className="flex items-center gap-2">
+              <CavitySwatch />
+              <span className="text-xs text-text-secondary">{CAVITY_LABEL}</span>
+            </div>
+          )}
           {overlayMode === "prediction" && hasLabel && (
             <div className="mt-1 flex items-center gap-2">
               <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-white" aria-hidden="true" />
@@ -139,7 +162,7 @@ export function Legend({ overlayMode, showUncertainty, hasLabel, uncertaintyKind
                 uncertainty when it isn't. */}
             <div className="text-center text-xs text-text-dim">
               {uncertaintyKind === PREDICTIVE_ENTROPY_SINGLE_PASS
-                ? "single pass · aleatoric + epistemic combined"
+                ? (entropyNote ?? "single pass · aleatoric + epistemic combined")
                 : uncertaintyKind === GRADCAM
                   ? "Seg-Grad-CAM · evidence for this region's prediction"
                   : `unknown source (${uncertaintyKind ?? "no header"})`}

@@ -2,6 +2,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { AtlasStructureRow } from "../../api";
+import { CAVITY_LABEL } from "../../lib/afterTreatment";
 import { MAX_ATLAS_STRUCTURES } from "../../lib/atlasSelection";
 import { tween, useReduce } from "./motionKit";
 
@@ -20,6 +21,8 @@ interface DisplayPopoverProps {
   /** Indices that came from the report: shown, labelled, and not removable here. */
   fromReport?: Set<number>;
   onToggleStructure?: (index: number, checked: boolean) => void;
+  /** The resection cavity layer's switch; only given for a study that has a cavity to draw. */
+  cavity?: { shown: boolean; onChange: (shown: boolean) => void };
   /** Test id of the trigger button. */
   testId?: string;
   /** Icon-only trigger on a phone (the word stays for screen readers). Default: the word always shows. */
@@ -41,6 +44,7 @@ export function DisplayPopover(props: DisplayPopoverProps) {
     shown,
     fromReport,
     onToggleStructure,
+    cavity,
     testId,
     compact = false,
   } = props;
@@ -111,6 +115,18 @@ export function DisplayPopover(props: DisplayPopoverProps) {
               className="mt-2 w-full accent-brand-primary"
               aria-label="Overlay opacity"
             />
+
+            {cavity && (
+              <label className="mt-3 flex min-h-8 items-center gap-2 text-[13px] text-text-secondary pointer-coarse:min-h-touch">
+                <input
+                  type="checkbox"
+                  checked={cavity.shown}
+                  onChange={(e) => cavity.onChange(e.target.checked)}
+                  className="accent-brand-primary"
+                />
+                {CAVITY_LABEL}
+              </label>
+            )}
 
             {twinOn && atlasTable && shown && fromReport && onToggleStructure && (
               <div className="mt-4 border-t border-surface-seam pt-3">

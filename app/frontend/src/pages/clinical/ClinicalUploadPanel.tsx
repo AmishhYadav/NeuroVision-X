@@ -10,6 +10,11 @@ import type { StudyUpload } from "../../lib/priorTreatment";
 
 interface ClinicalUploadPanelProps {
   onJobCreated: (jobId: string, upload: StudyUpload) => void;
+  /** Whether this patient was treated before the scan; null until answered. */
+  answer: PriorTreatment | null;
+  onAnswer: (answer: PriorTreatment | null) => void;
+  /** True when the server has a model for scans after treatment and the answer is "Yes". */
+  secondModelAvailable: boolean;
 }
 
 /**
@@ -27,11 +32,15 @@ interface ClinicalUploadPanelProps {
  * transform/opacity/clip-path only, and reduced motion drops the lift and the
  * draw (the colour change still shows the drag).
  */
-export function ClinicalUploadPanel({ onJobCreated }: ClinicalUploadPanelProps) {
+export function ClinicalUploadPanel({
+  onJobCreated,
+  answer,
+  onAnswer,
+  secondModelAvailable,
+}: ClinicalUploadPanelProps) {
   const reduce = useReduce();
   const [file, setFile] = useState<File | null>(null);
   const [age, setAge] = useState("");
-  const [answer, setAnswer] = useState<PriorTreatment | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { submitting, error, setError, submit } = useStudyUpload(onJobCreated);
@@ -40,7 +49,7 @@ export function ClinicalUploadPanel({ onJobCreated }: ClinicalUploadPanelProps) 
   function choose(next: File | null) {
     setFile(next);
     setAge("");
-    setAnswer(null);
+    onAnswer(null);
     setError(null);
   }
 
@@ -113,13 +122,14 @@ export function ClinicalUploadPanel({ onJobCreated }: ClinicalUploadPanelProps) 
                   file={file}
                   age={age}
                   answer={answer}
+                  secondModelAvailable={secondModelAvailable}
                   submitting={submitting}
                   onAge={(next) => {
                     setAge(next);
                     setError(null);
                   }}
                   onAnswer={(next) => {
-                    setAnswer(next);
+                    onAnswer(next);
                     setError(null);
                   }}
                   onSubmit={(upload) => void submit(upload)}

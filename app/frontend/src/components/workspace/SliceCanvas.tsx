@@ -21,6 +21,8 @@ interface SliceCanvasProps {
   overlayOpacity: number;
   showUncertainty: boolean;
   uncertaintyOpacity: number;
+  /** Resection cavity to outline and hatch; only a study from the model for scans after treatment has one. */
+  cavityMask?: Opaque<Uint8Array> | null;
   /** Whether the canvas can take keyboard focus (the stage and 3-up tiles: yes; filmstrip thumbnails: no). */
   focusable: boolean;
 }
@@ -50,6 +52,7 @@ export function SliceCanvas({
   overlayOpacity,
   showUncertainty,
   uncertaintyOpacity,
+  cavityMask = null,
   focusable,
 }: SliceCanvasProps) {
   const reduce = useReduce();
@@ -100,6 +103,7 @@ export function SliceCanvas({
       showTruthOutline,
       showUncertainty,
       uncertaintyOpacity,
+      cavityMask: cavityMask?.value ?? null,
     });
     if (!offscreenRef.current) offscreenRef.current = document.createElement("canvas");
     const off = offscreenRef.current;
@@ -120,6 +124,7 @@ export function SliceCanvas({
     overlayOpacity,
     showUncertainty,
     uncertaintyOpacity,
+    cavityMask,
   ]);
 
   // Redraw (no recompute) whenever the box resizes - which includes the end of

@@ -116,7 +116,13 @@ function volumes(v: unknown): ReportClinical["volumes"] {
       range_mm3: range === null ? null : orNull(entry.range_mm3, limits),
     };
   };
-  return { regions: { WT: region("WT"), TC: region("TC"), ET: region("ET") }, range, no_range_reason: reason };
+  return {
+    regions: { WT: region("WT"), TC: region("TC"), ET: region("ET") },
+    range,
+    no_range_reason: reason,
+    // Optional: absent from every report written before the second model.
+    cavity_mm3: orNull(block.cavity_mm3, count),
+  };
 }
 
 function segmentation(v: unknown): ReportClinical["segmentation_object"] {

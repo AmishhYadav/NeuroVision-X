@@ -28,6 +28,8 @@ export interface HealthResponse {
   has_metrics: boolean;
   report_dir: string;
   has_reports: boolean;
+  /** Whether a second model for scans after treatment is switched on. Absent on an older backend = false. */
+  after_treatment_available?: boolean;
 }
 
 export interface CaseSummary {
@@ -395,6 +397,8 @@ export interface ClinicalVolumes {
   regions: Record<RegionKey, ClinicalRegionVolume>;
   range: ClinicalVolumeRange | null;
   no_range_reason: string | null;
+  /** Resection cavity, never part of any tumour volume. Null when not measured (every ordinary study, older reports). */
+  cavity_mm3: number | null;
 }
 
 export interface ClinicalSegmentationObject {
@@ -837,6 +841,8 @@ export interface ClinicalJob {
   training_overlap?: TrainingOverlap | null;
   created_at: number;
   updated_at: number;
+  /** Which model segments this study: "neurovision", or the one for scans after treatment. Absent on old jobs. */
+  segmentation_model?: string;
 }
 
 /**
@@ -1198,6 +1204,20 @@ export function getClinicalJobGradcam(
 }
 
 /**
+ * The resection cavity of a study segmented by the model for scans after
+ * treatment: a `{0,1}` volume in the same form as `/mask/prediction`. All zeros
+ * means the model found none; null (404) means this study has no cavity output.
+ * Only request it for such a study.
+ */
+export function getClinicalJobCavity(
+  jobId: string,
+  fallbackShape: [number, number, number],
+  signal?: AbortSignal,
+): Promise<UncertaintyBuffer | null> {
+  return getOptionalKindedBinary(`/clinical/jobs/${encodeURIComponent(jobId)}/mask/cavity`, fallbackShape, signal);
+}
+
+/**
  * This clinical job's atlas structure-index volume, cropped to its own bbox
  * - same "optional, kinded binary" contract as `getClinicalJobGradcam` (null
  * on 404 - no saved case meta for this job; an `ApiError`, including 409 for
@@ -1215,7 +1235,7 @@ export function getClinicalJobAtlas(
 
 /**
  * Downloads a `"done"` clinical job's full export bundle (T6.3's
- * `report.json` / `report.md` / `dicom-seg.dcm` / `job.json` / `snapshots/`
+ * `report.json` / `report.md` / `dicom-seg.dcm` / `dicom-sr.dcm` / `job.json` / `snapshots/`
  * zip). `snapshots` is uploaded as `multipart/form-data`, one part per entry
  * under the repeated field name `"snapshots"` - the same field name the
  * server's `export_clinical_job` reads, and the same "let `FormData` set its

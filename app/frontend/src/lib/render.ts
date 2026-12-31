@@ -5,8 +5,9 @@
 // Layer order (bottom to top):
 //   1. greyscale modality
 //   2. class/disagreement overlay
-//   3. ground-truth whole-tumour outline (prediction mode only)
-//   4. predictive-entropy heat blend
+//   3. predictive-entropy heat blend
+//   4. ground-truth whole-tumour outline (prediction mode only)
+//   5. resection cavity (only where no tumour is drawn)
 
 import type { Plane } from "../api";
 import { sliceIndexer } from "./slicing";
@@ -31,6 +32,8 @@ export interface RenderParams {
   showTruthOutline: boolean;
   showUncertainty: boolean;
   uncertaintyOpacity: number;
+  /** (D,H,W) {0,1} resection cavity, only for a study from the model for scans after treatment. */
+  cavityMask?: Uint8Array | null;
 }
 
 /** Render one slice into a freshly allocated ImageData at the slice's native resolution. */
@@ -48,6 +51,7 @@ export function renderSlice(params: RenderParams): ImageData {
     showTruthOutline,
     showUncertainty,
     uncertaintyOpacity,
+    cavityMask,
   } = params;
 
   const indexer = sliceIndexer(plane, shape);
@@ -113,6 +117,8 @@ export function renderSlice(params: RenderParams): ImageData {
     drawTruthOutline(pixels, indexer, labelMask, sliceIndex, width, height);
   }
 
+  if (cavityMask) drawCavity(pixels, indexer, cavityMask, predictionMask, sliceIndex, width, height);
+
   return out;
 }
 
@@ -141,6 +147,49 @@ function drawTruthOutline(
         pixels[pixelOffset + 2] = 255;
         pixels[pixelOffset + 3] = 255;
       }
+    }
+  }
+}
+
+// The cavity is not tumour, so it takes no tumour or heat colour: a light
+// outline with a sparse diagonal hatch. Shape, not hue, tells it apart, and the
+// alternating light and dark lines show on both dark and bright MRI.
+const CAVITY_OUTLINE = 236;
+const CAVITY_HATCH_PERIOD = 4;
+const CAVITY_HATCH_LIGHT = 0.55;
+const CAVITY_HATCH_DARK = 0.4;
+
+function drawCavity(
+  pixels: Uint8ClampedArray,
+  indexer: ReturnType<typeof sliceIndexer>,
+  cavityMask: Uint8Array,
+  predictionMask: Uint8Array | null,
+  sliceIndex: number,
+  width: number,
+  height: number,
+): void {
+  const inside = (row: number, col: number) =>
+    row >= 0 && row < height && col >= 0 && col < width && cavityMask[indexer.at(row, col, sliceIndex)] > 0;
+
+  for (let row = 0; row < height; row++) {
+    for (let col = 0; col < width; col++) {
+      if (!inside(row, col)) continue;
+      // Tumour stays on top, whatever its opacity.
+      if (predictionMask && predictionMask[indexer.at(row, col, sliceIndex)] > 0) continue;
+
+      const edge = !inside(row - 1, col) || !inside(row + 1, col) || !inside(row, col - 1) || !inside(row, col + 1);
+      const phase = (row + col) % CAVITY_HATCH_PERIOD;
+      let target = CAVITY_OUTLINE;
+      let alpha = 1;
+      if (!edge) {
+        if (phase === 0) alpha = CAVITY_HATCH_LIGHT;
+        else if (phase === CAVITY_HATCH_PERIOD / 2) {
+          target = 0;
+          alpha = CAVITY_HATCH_DARK;
+        } else continue;
+      }
+      const offset = (row * width + col) * 4;
+      for (let c = 0; c < 3; c++) pixels[offset + c] = pixels[offset + c] * (1 - alpha) + target * alpha;
     }
   }
 }

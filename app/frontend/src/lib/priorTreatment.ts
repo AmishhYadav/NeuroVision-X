@@ -12,9 +12,11 @@ export const PRIOR_TREATMENT_OPTIONS: { value: PriorTreatment; label: string }[]
 ];
 
 /** What the answer will mean for the result; null when there is nothing to warn about. */
-export function priorTreatmentNote(answer: PriorTreatment | null): string | null {
+export function priorTreatmentNote(answer: PriorTreatment | null, secondModelAvailable = false): string | null {
   if (answer === "yes")
-    return "The model has only learned scans from before treatment, so the tool will refuse this scan.";
+    return secondModelAvailable
+      ? "A separate model for scans after treatment will be used, so the result can be at best a caution."
+      : "The model has only learned scans from before treatment, so the tool will refuse this scan.";
   if (answer === "unknown") return "The result can be at best a caution.";
   return null;
 }

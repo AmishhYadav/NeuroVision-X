@@ -45,8 +45,6 @@ export interface TwinShot {
   classOpacity?: Partial<Record<ClassName, number>>;
   /** That class glows (emissive up); the others are unchanged. */
   emphasisClass?: ClassName | null;
-  /** Hemispheres slid apart (the existing feature). */
-  separated?: boolean;
   /** Atlas shells to show (a subset of atlas.selection); null/absent = all meshed shells. */
   visibleStructures?: number[] | null;
   /** Emphasised shell; overrides the `highlightedStructure` prop while directed. */

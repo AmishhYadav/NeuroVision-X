@@ -1,6 +1,6 @@
 import { Check, Hand, X } from "lucide-react";
 import { motion } from "motion/react";
-import { PIPELINE_STEPS, type StepStatus } from "../../../lib/pipelineSteps";
+import { pipelineStepsFor, type StepStatus } from "../../../lib/pipelineSteps";
 import { EASE_OUT, tween, useReduce } from "../../../components/workspace/motionKit";
 
 // A refusal is a correct outcome, so its step reads "declined", not "error".
@@ -24,6 +24,8 @@ const NODE_CLASS: Record<StepStatus | "preview", string> = {
 interface PipelineTrackProps {
   /** One status per step. Omit for the "what happens next" preview on the upload page. */
   statuses?: StepStatus[];
+  /** The job's `segmentation_model`; decides the wording of two step details. */
+  model?: string;
 }
 
 /**
@@ -37,16 +39,17 @@ interface PipelineTrackProps {
  * pulsing ring, future steps are dim. All motion is transform/opacity and is
  * dropped under reduced motion; nothing is hidden until an animation ends.
  */
-export function PipelineTrack({ statuses }: PipelineTrackProps) {
+export function PipelineTrack({ statuses, model }: PipelineTrackProps) {
   const reduce = useReduce();
   const preview = !statuses;
-  const last = PIPELINE_STEPS.length - 1;
+  const steps = pipelineStepsFor(model);
+  const last = steps.length - 1;
 
   return (
     <div className="@container relative">
       {preview && !reduce && <TravellingLight />}
       <ol aria-label="Pipeline" className="flex flex-col @4xl:grid @4xl:grid-cols-8">
-        {PIPELINE_STEPS.map((step, i) => {
+        {steps.map((step, i) => {
           const status: StepStatus = statuses?.[i] ?? "pending";
           const filled = status === "done";
           return (

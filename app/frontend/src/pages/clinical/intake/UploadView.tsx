@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { ClinicalUploadPanel } from "../ClinicalUploadPanel";
 import { PreviousStudies } from "../PreviousStudies";
 import { SeriesMatrix } from "../SeriesMatrix";
 import { Entrance } from "../../../components/workspace/motionKit";
 import { GateGuide } from "./GateGuide";
 import { PipelineTrack } from "./PipelineTrack";
+import { useSecondModelAvailable } from "../../../hooks/useSecondModelAvailable";
+import { SECOND_MODEL } from "../../../lib/afterTreatment";
+import type { PriorTreatment } from "../../../api";
 import type { StudyUpload } from "../../../lib/priorTreatment";
 
 /**
@@ -20,6 +24,10 @@ export function UploadView({
   onCreated: (jobId: string, upload: StudyUpload) => void;
   onOpen: (jobId: string) => void;
 }) {
+  // Held here because the preview of the steps depends on it too.
+  const [answer, setAnswer] = useState<PriorTreatment | null>(null);
+  const secondModelAvailable = useSecondModelAvailable(answer === "yes");
+
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-8 sm:px-6 sm:py-12">
       <div className="grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -32,7 +40,12 @@ export function UploadView({
             </p>
           </Entrance>
           <Entrance order={1}>
-            <ClinicalUploadPanel onJobCreated={onCreated} />
+            <ClinicalUploadPanel
+              onJobCreated={onCreated}
+              answer={answer}
+              onAnswer={setAnswer}
+              secondModelAvailable={secondModelAvailable}
+            />
           </Entrance>
         </div>
 
@@ -48,7 +61,7 @@ export function UploadView({
             What happens next
           </h2>
           <p className="mb-6 text-sm text-text-dim">Eight fixed steps, from upload to report.</p>
-          <PipelineTrack />
+          <PipelineTrack model={secondModelAvailable ? SECOND_MODEL : undefined} />
         </section>
       </Entrance>
 

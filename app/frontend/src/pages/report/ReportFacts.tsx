@@ -21,7 +21,7 @@ import { formatPercent } from "../../lib/report";
 import { isFigure, regionTable, type RegionKey, type RegionTable } from "../../lib/reportLayout";
 import type { InterpretedFact, InterpretedSection } from "../../lib/reportInterpretation";
 import { COMPOSITION_STEP } from "../../lib/reportShots";
-import { ClinicalVolumeTable, FigureRange, RangeSentence } from "./ClinicalVolumeFacts";
+import { CavityRow, ClinicalVolumeTable, FigureRange, RangeSentence } from "./ClinicalVolumeFacts";
 import { stepIdFor, useDirector } from "./directorContext";
 import { CountUp, GrowIn, tween, useReduce } from "./motion";
 
@@ -196,6 +196,7 @@ function ClinicalSizeFacts({ facts, volumes }: { facts: InterpretedFact[]; volum
         rowAttrs={(name) => stepAttrs(stepIdFor(chapters, "size", name))}
       />
       <FactLedger facts={facts.filter((f) => !isRegion(f))} sectionId="size" />
+      <CavityRow volumes={volumes} />
     </div>
   );
 }

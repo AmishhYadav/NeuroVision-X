@@ -14,6 +14,7 @@ interface UploadReadyProps {
   file: File;
   age: string;
   answer: PriorTreatment | null;
+  secondModelAvailable: boolean;
   submitting: boolean;
   onAge: (age: string) => void;
   onAnswer: (answer: PriorTreatment) => void;
@@ -35,9 +36,9 @@ function formatBytes(n: number): string {
  * is ever sent that nobody gave.
  */
 export function UploadReady(props: UploadReadyProps) {
-  const { file, age, answer, submitting, onAge, onAnswer, onSubmit, onBrowse } = props;
+  const { file, age, answer, secondModelAvailable, submitting, onAge, onAnswer, onSubmit, onBrowse } = props;
   const upload = toStudyUpload(file, age, answer);
-  const note = priorTreatmentNote(answer);
+  const note = priorTreatmentNote(answer, secondModelAvailable);
   const start = () => {
     if (upload) onSubmit(upload);
   };

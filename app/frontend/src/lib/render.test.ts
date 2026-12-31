@@ -363,3 +363,41 @@ describe("renderSlice - null safety", () => {
     expect(px(out, 0, 0)).toEqual([99, 99, 99, 255]);
   });
 });
+
+describe("renderSlice - resection cavity", () => {
+  // 8x8x8, axial slice 0. The cavity is the 5x5 block of rows and columns 1..5.
+  const shape: [number, number, number] = [8, 8, 8];
+  const at = (row: number, col: number) => sliceIndexer(PLANE, shape).at(row, col, SLICE);
+  const cavity = new Uint8Array(512);
+  for (let row = 1; row <= 5; row++) for (let col = 1; col <= 5; col++) cavity[at(row, col)] = 1;
+  const params = (overrides: Partial<RenderParams>) =>
+    baseParams({ shape, image: new Uint8Array(512).fill(100), ...overrides });
+
+  it("changes nothing without a cavity mask, or with an empty one", () => {
+    const plain = renderSlice(params({}));
+    expect(renderSlice(params({ cavityMask: null })).data).toEqual(plain.data);
+    expect(renderSlice(params({ cavityMask: new Uint8Array(512) })).data).toEqual(plain.data);
+  });
+
+  it("outlines the edge, hatches the inside with light and dark lines, and stays grey", () => {
+    const out = renderSlice(params({ cavityMask: cavity }));
+    expect(px(out, 1, 1)).toEqual([236, 236, 236, 255]); // corner
+    expect(px(out, 3, 5)).toEqual([236, 236, 236, 255]); // right edge
+    expect(px(out, 2, 2)).toEqual([175, 175, 175, 255]); // (2+2)%4 = 0: 100*0.45 + 236*0.55
+    expect(px(out, 2, 4)).toEqual([60, 60, 60, 255]); // (2+4)%4 = 2: 100*0.6
+    expect(px(out, 2, 3)).toEqual([100, 100, 100, 255]); // between the lines
+    expect(px(out, 6, 6)).toEqual([100, 100, 100, 255]); // outside
+  });
+
+  it("never draws over tumour, even at zero mask opacity", () => {
+    const predictionMask = new Uint8Array(512);
+    predictionMask[at(1, 1)] = 3;
+    predictionMask[at(2, 2)] = 2;
+    for (const overlayOpacity of [0, 0.5]) {
+      const tumourOnly = renderSlice(params({ predictionMask, overlayOpacity }));
+      const both = renderSlice(params({ predictionMask, overlayOpacity, cavityMask: cavity }));
+      expect(px(both, 1, 1)).toEqual(px(tumourOnly, 1, 1));
+      expect(px(both, 2, 2)).toEqual(px(tumourOnly, 2, 2));
+    }
+  });
+});

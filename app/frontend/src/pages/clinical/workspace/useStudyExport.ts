@@ -4,7 +4,7 @@ import { triggerBlobDownload } from "../../../lib/download";
 import { captureCanvas, findTwinCanvas, snapshotFilename } from "../../../lib/twinSnapshot";
 
 /**
- * Downloads a job's export bundle (report.json, report.md, dicom-seg.dcm,
+ * Downloads a job's export bundle (report.json, report.md, dicom-seg.dcm, dicom-sr.dcm,
  * job.json and, when possible, one twin snapshot).
  *
  * A failed snapshot must never block the rest of the bundle - the report and

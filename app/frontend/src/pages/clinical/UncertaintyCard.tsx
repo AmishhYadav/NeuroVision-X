@@ -17,6 +17,8 @@ export interface UncertaintyCardProps {
   gradcam: GradcamStats | null;
   /** Millimetres cubed per voxel from the job geometry; null when geometry is not loaded (volumes then show voxels). */
   voxelMm3: number | null;
+  /** Overrides the entropy card's "single pass" subtitle (see Legend's `entropyNote`). */
+  entropyNote?: string;
 }
 
 function Row({ swatch, label, value }: { swatch?: string; label: string; value: string }) {
@@ -78,13 +80,14 @@ function Histogram({ counts }: { counts: number[] }) {
 }
 
 /** Statistics for whichever lens is active. Renders nothing for an unknown kind. */
-export function UncertaintyCard({ kind, region, entropy, band, gradcam, voxelMm3, conformal }: UncertaintyCardProps) {
+export function UncertaintyCard(props: UncertaintyCardProps) {
+  const { kind, region, entropy, band, gradcam, voxelMm3, conformal, entropyNote } = props;
   if (kind === PREDICTIVE_ENTROPY_SINGLE_PASS && entropy) {
     const above = entropy.fracAbove(0.5);
     return (
       <Shell
         title="Predictive entropy"
-        subtitle="single pass · aleatoric + epistemic combined"
+        subtitle={entropyNote ?? "single pass · aleatoric + epistemic combined"}
         footer="Normalised to [0, 1]. A localisation aid, not a probability of error."
       >
         <Row swatch="bg-data-necrotic" label="Necrotic core" value={dec2(entropy.necrotic.mean)} />

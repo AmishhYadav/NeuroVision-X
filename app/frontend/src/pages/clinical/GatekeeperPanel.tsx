@@ -1,4 +1,5 @@
 import type { ClinicalJob, GatekeeperSignalVerdict } from "../../api";
+import { NOT_AVAILABLE_MESSAGE } from "../../lib/afterTreatment";
 import { thresholdRows } from "./intake/signals";
 import { ThresholdBar } from "./intake/ThresholdBar";
 
@@ -37,11 +38,15 @@ function VerdictRow({ verdict }: { verdict: GatekeeperSignalVerdict }) {
   // informational, not an error, a missing value, or a step towards refusal,
   // so it gets its own label suffix and muted styling below rather than
   // sharing any treatment that could read as a problem with this case.
-  const label = verdict.enabled ? baseLabel : `${baseLabel} (not used for refusal)`;
+  // A signal this model does not have is not "computed but unused": it was never judged, and says so.
+  const absent = verdict.message === NOT_AVAILABLE_MESSAGE;
+  const label = verdict.enabled || absent ? baseLabel : `${baseLabel} (not used for refusal)`;
   // Only flat (non-object) detail entries are worth a one-line readout here;
   // anything nested stays available in the raw JSON below rather than being
   // recursively flattened into a summary that was never meant to hold it.
-  const detailEntries = Object.entries(verdict.detail).filter(([, v]) => typeof v !== "object" || v === null);
+  const detailEntries = absent
+    ? []
+    : Object.entries(verdict.detail).filter(([, v]) => typeof v !== "object" || v === null);
   // A value against its threshold, drawn as a bar, only for a signal the gate
   // actually consulted and could measure.
   const bars = verdict.enabled && verdict.available ? thresholdRows(verdict) : [];
@@ -52,7 +57,9 @@ function VerdictRow({ verdict }: { verdict: GatekeeperSignalVerdict }) {
         <span className={`text-xs ${verdict.enabled ? "text-text-primary" : "text-text-dim"}`}>{label}</span>
         <span className="eyebrow">
           {!verdict.enabled
-            ? "informational"
+            ? absent
+              ? "not available"
+              : "informational"
             : // A missing answer (age, earlier treatment) arrives unavailable yet still cautions: say so.
               !verdict.available && verdict.decision === "proceed"
               ? "unavailable"

@@ -30,6 +30,7 @@ function block() {
         caveat: "Caveat.",
       },
       no_range_reason: null as string | null,
+      cavity_mm3: null as number | null,
     },
     segmentation_object: { status: "not_written", reason: "No source series.", native_volumes_mm3: null },
     software: {
@@ -60,6 +61,22 @@ const report = (extra: object) => ({
 describe("parseClinicalBlock", () => {
   it("reads a block with ranges", () => {
     expect(parseClinicalBlock(block())).toEqual(block());
+  });
+
+  it("reads the cavity volume, and treats a report without one as not measured", () => {
+    const b = block();
+    const measured = parseClinicalBlock({ ...b, volumes: { ...b.volumes, cavity_mm3: 5210 } });
+    expect(measured?.volumes.cavity_mm3).toBe(5210);
+    const older: Partial<typeof b.volumes> = { ...b.volumes };
+    delete older.cavity_mm3;
+    expect(parseClinicalBlock({ ...b, volumes: older })?.volumes.cavity_mm3).toBeNull();
+  });
+
+  it("rejects the block when the cavity volume is malformed", () => {
+    for (const cavity_mm3 of [-1, "12", Number.NaN]) {
+      const b = block();
+      expect(parseClinicalBlock({ ...b, volumes: { ...b.volumes, cavity_mm3 } })).toBeNull();
+    }
   });
 
   it("reads a block without a range and drops stray range ends", () => {

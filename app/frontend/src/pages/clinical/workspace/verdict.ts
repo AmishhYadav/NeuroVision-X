@@ -14,7 +14,7 @@ export interface VerdictCopy {
  * two outcomes that produce a mask are described. The wording mirrors the
  * "How the gate decides" key on the upload page.
  */
-export function verdictCopy(decision: GateDecisionValue | null): VerdictCopy | null {
+export function verdictCopy(decision: GateDecisionValue | null, standingNoticeOnly = false): VerdictCopy | null {
   if (decision === "proceed") {
     return {
       label: "PROCEED",
@@ -25,8 +25,10 @@ export function verdictCopy(decision: GateDecisionValue | null): VerdictCopy | n
   if (decision === "proceed_with_caution") {
     return {
       label: "PROCEED WITH CAUTION",
-      sentence:
-        "A check is borderline, so the mask is shown with a warning. Read what the report does not claim before relying on it.",
+      // A scan after treatment is a caution with no check borderline: saying one is would be false.
+      sentence: standingNoticeOnly
+        ? "A scan after treatment is at best a caution. Read the notice in the summary before relying on the mask."
+        : "A check is borderline, so the mask is shown with a warning. Read what the report does not claim before relying on it.",
       tone: "caution",
     };
   }

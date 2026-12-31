@@ -4,6 +4,7 @@ import { CompareControl } from "./CompareControl";
 import { verdictCopy } from "./verdict";
 import { VerdictPill } from "./VerdictPill";
 import type { ClinicalJob, GateDecisionValue } from "../../../api";
+import { isSecondModel, onlyStandingNotice } from "../../../lib/afterTreatment";
 import { canDeleteStudy } from "../../../lib/deleteStudy";
 import { DeleteConfirm } from "../DeleteConfirm";
 import { StudyName } from "../StudyName";
@@ -40,7 +41,8 @@ export function StudyHeader(props: StudyHeaderProps) {
     props;
   const { exportNoteId } = props;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const verdict = verdictCopy(decision);
+  const standingOnly = isSecondModel(job.segmentation_model) && onlyStandingNotice(job.gatekeeper_decision?.verdicts);
+  const verdict = verdictCopy(decision, standingOnly);
 
   return (
     // The header is sticky: with the confirmation open on a short screen it scrolls itself, so no button is stranded.

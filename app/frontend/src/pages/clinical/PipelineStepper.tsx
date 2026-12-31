@@ -12,7 +12,7 @@ export function PipelineStepper({ job }: { job: ClinicalJob | null }) {
     <section className="border-t border-surface-seam pt-5" aria-label="Pipeline steps">
       <h2 className="font-heading text-base font-semibold">Pipeline</h2>
       <p className="mb-4 text-xs text-text-dim">Fixed order, from upload to report.</p>
-      <PipelineTrack statuses={job ? stepStatuses(job) : undefined} />
+      <PipelineTrack statuses={job ? stepStatuses(job) : undefined} model={job?.segmentation_model} />
     </section>
   );
 }

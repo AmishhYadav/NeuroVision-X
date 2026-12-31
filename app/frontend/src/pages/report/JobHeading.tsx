@@ -5,6 +5,7 @@
 // if it cannot be, the heading stays generic.
 import { useEffect, useState } from "react";
 import { getClinicalJob, type ClinicalJob, type ReportClinical } from "../../api";
+import { isSecondModel, modelName } from "../../lib/afterTreatment";
 import { formatAge, treatmentWords } from "../../lib/clinicalFormat";
 import { NO_PATIENT_ID, NO_SCAN_DATE } from "../../lib/studyName";
 import { StudyName } from "../clinical/StudyName";
@@ -29,7 +30,7 @@ function VerdictReasons({ gate }: { gate: ReportClinical["gate"] }) {
   );
 }
 
-function StudyFacts({ study }: { study: ReportClinical["study"] }) {
+function StudyFacts({ study, model }: { study: ReportClinical["study"]; model: string | null }) {
   return (
     <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
       <div>
@@ -40,6 +41,13 @@ function StudyFacts({ study }: { study: ReportClinical["study"] }) {
         <dt className="eyebrow">Earlier surgery or radiotherapy</dt>
         <dd className="mt-1 text-sm text-text-primary">{treatmentWords(study.prior_treatment)}</dd>
       </div>
+      {/* Only for the second model: the notice itself is among the verdict's reasons above. */}
+      {model !== null && isSecondModel(model) && (
+        <div>
+          <dt className="eyebrow">Model used</dt>
+          <dd className="mt-1 text-sm text-text-primary">{modelName(model)}, for scans after treatment</dd>
+        </div>
+      )}
     </dl>
   );
 }
@@ -81,7 +89,7 @@ export function JobHeading({ jobId, clinical }: { jobId: string; clinical?: Repo
       {clinical && (
         <>
           <VerdictReasons gate={clinical.gate} />
-          <StudyFacts study={clinical.study} />
+          <StudyFacts study={clinical.study} model={clinical.software.model} />
         </>
       )}
     </>

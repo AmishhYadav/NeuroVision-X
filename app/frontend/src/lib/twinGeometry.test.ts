@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extentCenter, meshVoxelField, normalToScene, voxelToScene } from "./twinGeometry";
+import { extentCenter, meshVoxelField, normalToScene, voxelToScene, splitIndexAtMidline } from "./twinGeometry";
 
 // Builds a w-fastest (D,H,W) field (flat index d*H*W + h*W + w, matching
 // every real volume buffer in this codebase - see slicing.ts) containing a
@@ -239,5 +239,25 @@ describe("winding preserved through voxelToScene", () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(0);
+  });
+});
+
+describe("splitIndexAtMidline", () => {
+  // One triangle right of the patient's midline (X < 0), one left of it, one across it with a mean X of +1.
+  const positions = [-3, 0, 0, -2, 1, 0, -1, 0, 1, 1, 0, 0, 2, 1, 0, 3, 0, 1];
+  const index = [0, 1, 2, 3, 4, 5, 2, 3, 5];
+
+  it("puts every triangle in exactly one half, by its mean X", () => {
+    const { right, left } = splitIndexAtMidline(positions, index);
+    expect([...right]).toEqual([0, 1, 2]);
+    expect([...left]).toEqual([3, 4, 5, 2, 3, 5]);
+  });
+
+  it("keeps a tumour lying on one side whole, whichever side it is", () => {
+    const mirrored = positions.map((v, i) => (i % 3 === 0 ? -v : v));
+    const onRight = splitIndexAtMidline(positions, [0, 1, 2]);
+    const onLeft = splitIndexAtMidline(mirrored, [0, 1, 2]);
+    expect([onRight.right.length, onRight.left.length]).toEqual([3, 0]);
+    expect([onLeft.right.length, onLeft.left.length]).toEqual([0, 3]);
   });
 });

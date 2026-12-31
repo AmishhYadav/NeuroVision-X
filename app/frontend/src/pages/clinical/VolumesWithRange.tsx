@@ -1,7 +1,9 @@
 // The three volumes of a clinical report, each with how far it can be trusted:
 // its volume range, or the server's sentence on why there is none.
 import type { ClinicalVolumes } from "../../api";
+import { CavitySwatch } from "../../components/CavitySwatch";
 import { CountUp, GrowIn } from "../../components/workspace/motionKit";
+import { CAVITY_LABEL, NO_CAVITY_SENTENCE, type CavityState } from "../../lib/afterTreatment";
 import { CLINICAL_REGIONS, formatMl, formatVolumeRange, mlDecimals, trackGeometry } from "../../lib/clinicalFormat";
 
 const percent = (fraction: number) => `${fraction * 100}%`;
@@ -71,6 +73,24 @@ export function VolumesWithRange({ volumes }: { volumes: ClinicalVolumes }) {
         </>
       ) : (
         <p className="mt-4 text-xs leading-relaxed text-text-secondary">{reason}</p>
+      )}
+    </div>
+  );
+}
+
+/** The resection cavity, after everything about the tumour and behind its own rule: it is never added to it. */
+export function CavityVolume({ cavity }: { cavity: CavityState }) {
+  if (!cavity) return null;
+  return (
+    <div data-testid="clinical-cavity" className="mt-4 border-t border-dashed border-text-dim/50 pt-3">
+      {cavity.kind === "volume" ? (
+        <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-text-secondary">
+          <CavitySwatch />
+          {CAVITY_LABEL}
+          <span className="ml-auto font-mono text-base text-text-primary">{formatMl(cavity.mm3)}</span>
+        </p>
+      ) : (
+        <p className="text-[13px] text-text-secondary">{NO_CAVITY_SENTENCE}</p>
       )}
     </div>
   );

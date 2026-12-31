@@ -1,11 +1,14 @@
 import type { VisitChange } from "../../../api";
 import { comparisonSentence } from "../../../lib/visitChange";
+import { CavitySection } from "./CavitySection";
 import { ChangeTable } from "./ChangeTable";
 import { ScanSummary } from "./ScanSummary";
+import { useCavityComparison } from "./useCavityComparison";
 
 /** The loaded comparison, in reading order: who and when, the two scans, what to watch, the numbers. */
 export function ComparisonView({ change }: { change: VisitChange }) {
   const { earlier, later, error, cautions } = change;
+  const cavity = useCavityComparison(change);
   return (
     <>
       <p className="eyebrow">Comparison of two scans</p>
@@ -47,6 +50,8 @@ export function ComparisonView({ change }: { change: VisitChange }) {
           <p className="text-xs text-text-dim">{change.scale_note}</p>
         </div>
       </section>
+
+      {cavity && <CavitySection comparison={cavity} />}
     </>
   );
 }

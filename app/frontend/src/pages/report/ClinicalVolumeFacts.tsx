@@ -2,6 +2,7 @@
 // about size, and the note under each key figure at the top. Every volume says
 // how far it can be trusted, or why no range is given.
 import type { ClinicalVolumes, RegionKey } from "../../api";
+import { CAVITY_LABEL, NO_CAVITY_SENTENCE, cavityState } from "../../lib/afterTreatment";
 import { CLINICAL_REGIONS, formatMl, formatVolumeRange } from "../../lib/clinicalFormat";
 
 /** Under a key figure: that region's volume range, if it has one. */
@@ -97,5 +98,26 @@ export function ClinicalVolumeTable({
         <p className="mt-4 max-w-[60ch] text-sm leading-relaxed text-text-secondary">{reason}</p>
       )}
     </div>
+  );
+}
+
+/** After every tumour row and behind its own rule, so nobody adds it to the tumour. Nothing when not measured. */
+export function CavityRow({ volumes }: { volumes: ClinicalVolumes }) {
+  const cavity = cavityState(volumes.cavity_mm3, null);
+  if (!cavity) return null;
+  return (
+    <p
+      data-testid="report-cavity"
+      className="flex flex-wrap justify-between gap-x-4 border-t border-dashed border-text-dim/50 pt-3 text-sm break-inside-avoid"
+    >
+      {cavity.kind === "volume" ? (
+        <>
+          <span className="text-text-secondary">{CAVITY_LABEL}</span>
+          <span className="font-mono tabular whitespace-nowrap text-text-primary">{formatMl(cavity.mm3)}</span>
+        </>
+      ) : (
+        <span className="text-text-secondary">{NO_CAVITY_SENTENCE}</span>
+      )}
+    </p>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PIPELINE_STEPS, queueHeadline, stepIndexForStage, stepStatuses } from "./pipelineSteps";
+import { PIPELINE_STEPS, pipelineStepsFor, queueHeadline, stepIndexForStage, stepStatuses } from "./pipelineSteps";
 
 describe("stepIndexForStage", () => {
   it("maps every backend stage string to its step", () => {
@@ -94,5 +94,20 @@ describe("queueHeadline", () => {
   it("claims no position when the server sends none", () => {
     expect(queueHeadline(null)).toBe("Waiting to start");
     expect(queueHeadline(undefined)).toBe("Waiting to start");
+  });
+});
+
+describe("pipelineStepsFor", () => {
+  it("leaves an ordinary study's steps exactly as they are", () => {
+    expect(pipelineStepsFor(undefined)).toBe(PIPELINE_STEPS);
+    expect(pipelineStepsFor("neurovision")).toBe(PIPELINE_STEPS);
+  });
+  it("names the second model and drops Grad-CAM, keeping keys, labels and stages", () => {
+    const steps = pipelineStepsFor("nnunet_prepost");
+    const detail = (key: string) => steps.find((s) => s.key === key)?.detail;
+    expect(detail("segment")).toBe("nnU-Net · ET / TC / WT · resection cavity");
+    expect(detail("outputs")).toBe("DICOM-SEG · report");
+    expect(steps.map((s) => [s.key, s.label, s.stages])).toEqual(PIPELINE_STEPS.map((s) => [s.key, s.label, s.stages]));
+    expect(steps.map((s) => s.detail).join(" ")).not.toMatch(/Dual-encoder|Grad-CAM/);
   });
 });

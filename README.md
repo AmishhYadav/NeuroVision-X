@@ -28,7 +28,7 @@ data were seen.
 | Can the tool give a volume with an honest range? | For whole tumour in adults yes; for tumour core and enhancing tumour not at a new hospital (*exploratory*) | C48 |
 | What about scans after surgery? | The limit breaks in 49 of 50 settings. The models call almost half of the surgical cavity tumour core and miss small remnants (*exploratory*). The tool therefore asks, and refuses treated patients | C51 |
 | Does the gate catch bad masks? | Too few. The pipeline returns a usable mask for 85% / 78% / 24% of studies (BraTS / African adults / children) and lets an unusable one through in 4% / 18% / 50% | C20, C21 |
-| What happens on original hospital files? | 39% of 90 studies were refused for thick slices, most of them usable where that could be checked. The skull-removal step cut tumour away in 24 of 90; better ways are being measured | C25, C49 |
+| What happens on original hospital files? | 39% of 90 studies were refused for thick slices, most of them usable where that could be checked, so slices up to 6.6 mm now pass with a caution. The skull-removal step cut tumour away in 24 of 90; better ways are being measured | C25, C49 |
 
 **No claim to a better network is made.** The deployed model beats a plain U-Net on enhancing tumour by +0.0267 Dice (+0.0165 on
 the 184 patients who have any), but the two did not share a training loss, and nnU-Net beats both:
@@ -61,7 +61,7 @@ works through these steps in a few minutes:
 3. **Draws** whole tumour, tumour core and enhancing tumour.
 4. **Judges its own mask** with a model that predicts its accuracy: proceed, caution or refuse. A refusal is a result, not an error.
 5. **Shows** the slices, a 3D view with anatomy, volumes, a report that names its limits, and two examinations side by side.
-6. **Exports** the mask as a DICOM segmentation and the report as a file or a printout.
+6. **Exports** the mask as a DICOM segmentation, the volumes as a DICOM measurement report, and the report as a file or a printout.
 
 `/app` browses the already computed test cases. Details: [`app/README.md`](app/README.md). What it would take to use this with
 patients: [`path_to_practice.md`](docs/research/path_to_practice.md).

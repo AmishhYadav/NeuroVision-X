@@ -1,3 +1,4 @@
+import { isSecondModel } from "../../../lib/afterTreatment";
 import { PIPELINE_STEPS } from "../../../lib/pipelineSteps";
 
 /**
@@ -16,6 +17,17 @@ export const STEP_EXPLAINER: Record<string, string> = {
   gate: "Judging whether the result is safe to show: proceed, proceed with caution, or refuse.",
   outputs: "Preparing the Grad-CAM map, the DICOM-SEG file and the report.",
 };
+
+const SECOND_MODEL_EXPLAINER: Record<string, string> = {
+  segment: "Running the model for scans after treatment: tumour regions (ET, TC and WT) and any resection cavity.",
+  gate: "Running the checks that apply to this model. The result is at best a caution, and can be refused.",
+  outputs: "Preparing the DICOM-SEG file and the report.",
+};
+
+/** `STEP_EXPLAINER` for this job's model. */
+export function stepExplainer(key: string, model: string | undefined): string {
+  return (isSecondModel(model) ? SECOND_MODEL_EXPLAINER[key] : undefined) ?? STEP_EXPLAINER[key];
+}
 
 /** The display label for the step a stage string belongs to, or null if it maps to none. */
 export function stepLabelForIndex(index: number): string | null {

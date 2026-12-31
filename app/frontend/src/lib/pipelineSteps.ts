@@ -7,6 +7,7 @@
  * exactly. A refused or failed job keeps the stage that stopped it.
  */
 import type { ClinicalJobState } from "../api";
+import { isSecondModel } from "./afterTreatment";
 
 export type StepStatus = "pending" | "active" | "done" | "refused" | "failed";
 
@@ -38,6 +39,19 @@ export const PIPELINE_STEPS: PipelineStep[] = [
     stages: ["explaining", "exporting_dicom_seg", "generating_report"],
   },
 ];
+
+// The two steps whose detail is not true for the second model: it is a different
+// network, it also outlines the cavity, and there is no Grad-CAM for it.
+const SECOND_MODEL_DETAIL: Record<string, string> = {
+  segment: "nnU-Net · ET / TC / WT · resection cavity",
+  outputs: "DICOM-SEG · report",
+};
+
+/** The steps as they are true for this job's model. Same keys, labels and stages for both. */
+export function pipelineStepsFor(model: string | undefined): PipelineStep[] {
+  if (!isSecondModel(model)) return PIPELINE_STEPS;
+  return PIPELINE_STEPS.map((s) => (s.key in SECOND_MODEL_DETAIL ? { ...s, detail: SECOND_MODEL_DETAIL[s.key] } : s));
+}
 
 /** Index into PIPELINE_STEPS for a stage string; -1 for queued, done or unknown. */
 export function stepIndexForStage(stage: string): number {

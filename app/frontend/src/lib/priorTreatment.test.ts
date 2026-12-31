@@ -19,6 +19,15 @@ describe("prior treatment question", () => {
     expect(priorTreatmentNote("unknown")).toBe("The result can be at best a caution.");
   });
 
+  it("says which model is used for Yes, only when the server has the second one", () => {
+    expect(priorTreatmentNote("yes", true)).toBe(
+      "A separate model for scans after treatment will be used, so the result can be at best a caution.",
+    );
+    expect(priorTreatmentNote("yes", false)).toBe(priorTreatmentNote("yes"));
+    expect(priorTreatmentNote("unknown", true)).toBe(priorTreatmentNote("unknown"));
+    expect(priorTreatmentNote("none", true)).toBeNull();
+  });
+
   it("builds nothing to send until the question is answered", () => {
     expect(toStudyUpload(file, "57", null)).toBeNull();
     expect(toStudyUpload(file, "57", "yes")).toEqual({ file, age: "57", priorTreatment: "yes" });

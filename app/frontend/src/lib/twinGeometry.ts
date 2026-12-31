@@ -181,3 +181,22 @@ export function normalToScene(normals: Float32Array): Float32Array {
   }
   return out;
 }
+
+/**
+ * Cuts a scene-space mesh at the mid-sagittal plane (X = 0): the triangles of
+ * the patient's right half (X < 0) and of the left half, by each triangle's
+ * mean X, the rule the worker uses for the brain itself. Every triangle is in
+ * exactly one half, so a tumour lying on one side stays whole.
+ */
+export function splitIndexAtMidline(
+  positions: ArrayLike<number>,
+  index: ArrayLike<number>,
+): { right: Uint32Array; left: Uint32Array } {
+  const right: number[] = [];
+  const left: number[] = [];
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [index[i], index[i + 1], index[i + 2]];
+    (positions[a * 3] + positions[b * 3] + positions[c * 3] < 0 ? right : left).push(a, b, c);
+  }
+  return { right: Uint32Array.from(right), left: Uint32Array.from(left) };
+}

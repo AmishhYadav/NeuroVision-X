@@ -16,6 +16,7 @@ import { TwinPlaceholder } from "../../components/workspace/TwinPlaceholder";
 import { SliceRibbon } from "../../components/SliceRibbon";
 import { useClinicalJobVolumes } from "../../hooks/useClinicalJobVolumes";
 import { useClinicalReport } from "../../hooks/useClinicalReport";
+import { isSecondModel, NOT_AVAILABLE_MESSAGE } from "../../lib/afterTreatment";
 import { selectStructures, structureIndexForName, structureRow } from "../../lib/atlasSelection";
 import { MODALITY_ORDER } from "../../lib/modalities";
 import { navigateTo } from "../../lib/navigate";
@@ -74,6 +75,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
   const {
     volumes,
     predictionMask,
+    cavity,
     uncertainty,
     conformalBand,
     gradcam,
@@ -83,7 +85,9 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
     loading,
     error,
     warnings,
-  } = useClinicalJobVolumes(jobId, true);
+  } = useClinicalJobVolumes(jobId, true, job.segmentation_model);
+  // A study from the model for scans after treatment: a cavity layer, no miss bound, no explanation map.
+  const secondModel = isSecondModel(job.segmentation_model);
   // Only mounted for a `"done"` job, so fetching the report is always safe.
   const reportState = useClinicalReport(jobId, true);
 
@@ -94,6 +98,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
   const [sliceIndices, setSliceIndices] = useState<Record<Plane, number>>(ZERO_PLANES);
   const [overlayOpacity, setOverlayOpacity] = useState(0.55);
   const [lens, setLens] = useState<Lens>("anatomy");
+  const [cavityShown, setCavityShown] = useState(true);
   const [wantedRegion, setWantedRegion] = useState<Region>("WT");
   const [tab, setTab] = useState<InspectorTabId>("summary");
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -142,6 +147,10 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
 
   const maskData = predictionMask?.data ?? null;
   const maskShape = predictionMask?.shape ?? null;
+  // An all-zero mask is "no cavity found": no layer, no switch, no legend entry.
+  const cavityData = useMemo(() => (cavity && cavity.data.some((v) => v !== 0) ? cavity.data : null), [cavity]);
+  const drawnCavity = cavityShown ? cavityData : null;
+  const entropyNote = secondModel ? "one model, no sampling · aleatoric + epistemic combined" : undefined;
   const heat = useStudyHeat({
     lens,
     wantedRegion,
@@ -299,6 +308,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
         overlayOpacity={overlayOpacity}
         showUncertainty={heat.showHeat}
         uncertaintyOpacity={heat.showHeat ? UNCERTAINTY_OPACITY : 0}
+        cavityMask={opaque(drawnCavity)}
         focusable={mode !== "thumb"}
       />
     ),
@@ -327,6 +337,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
             loadingSlot={<TwinPlaceholder />}
             activeLayer={heat.activeLayer}
             atlas={twinAtlas}
+            cavity={opaque(drawnCavity)}
             highlightedStructure={highlightedStructure}
             onStructureSelect={setHighlightedStructure}
             structureDetail={(index) => reportRowForStructure(reportState.report, atlasTable, index)}
@@ -361,11 +372,18 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
           conformal={heat.heatBuffer?.conformal ?? null}
           gradcam={heat.gradcam}
           voxelMm3={voxelMm3}
+          entropyNote={entropyNote}
         />
       ) : (
         <p className="text-[13px] leading-relaxed text-text-secondary">
-          Anatomy shows the model's mask in class colours with nothing on top. Choose Uncertainty, Miss bound or
-          Explanation above to see how much to trust it.
+          {secondModel
+            ? "Anatomy shows the model's mask in class colours. Choose Uncertainty above to see where the model was least sure."
+            : "Anatomy shows the model's mask in class colours with nothing on top. Choose Uncertainty, Miss bound or Explanation above to see how much to trust it."}
+        </p>
+      )}
+      {secondModel && (
+        <p className="text-[13px] leading-relaxed text-text-secondary">
+          Miss bound and Explanation: {NOT_AVAILABLE_MESSAGE}
         </p>
       )}
       <Legend
@@ -374,6 +392,8 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
         hasLabel={false}
         uncertaintyKind={heat.heatBuffer?.kind ?? null}
         conformal={heat.heatBuffer?.conformal ?? null}
+        cavity={drawnCavity !== null}
+        entropyNote={entropyNote}
       />
     </div>
   );
@@ -417,6 +437,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
             onRegion={setWantedRegion}
             availability={heat.availability}
             conformal={heat.heatBuffer?.conformal ?? null}
+            model={job.segmentation_model}
             trailing={
               <>
                 <button
@@ -437,6 +458,7 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
                   testId="clinical-atlas-structures-toggle"
                   overlayOpacity={overlayOpacity}
                   onOpacity={setOverlayOpacity}
+                  cavity={cavityData ? { shown: cavityShown, onChange: setCavityShown } : undefined}
                   atlasTable={atlasTable}
                   twinOn={twinMounted}
                   shown={atlasSelection}
@@ -500,6 +522,8 @@ export function ClinicalStudyViewer({ job, onBack, details }: ClinicalStudyViewe
             panels={{
               summary: (
                 <StudySidebar
+                  job={job}
+                  cavityMask={opaque(cavity?.data)}
                   report={reportState.report}
                   reportStatus={reportState.status}
                   onHoverStructure={(name) =>

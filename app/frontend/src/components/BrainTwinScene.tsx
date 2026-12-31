@@ -36,8 +36,10 @@ import type { AtlasStructureRow, ConformalMeta } from "../api";
 import { hexToRgb } from "../lib/colors";
 import { scalarsToColors, type VertexLayerKind } from "../lib/vertexColors";
 import { structureRow } from "../lib/atlasSelection";
+import { meshCavity } from "../lib/cavityMesh";
 import { Opaque, opaque } from "../lib/opaque";
 import { structureColor } from "../lib/structureColors";
+import { splitIndexAtMidline } from "../lib/twinGeometry";
 import {
   applyStructure,
   applyTumour,
@@ -96,6 +98,18 @@ function toGeometry(buf: MeshBuf): THREE.BufferGeometry {
   geom.setAttribute("normal", new THREE.BufferAttribute(buf.normal, 3));
   geom.setIndex(new THREE.BufferAttribute(buf.index, 1));
   return geom;
+}
+
+/** The patient's side: right is scene X < 0 (twinGeometry.ts). */
+type Side = "right" | "left";
+
+/** A mesh cut at the midline. Each half has GPU buffers of its own, so it can be freed alone; null for an empty half. */
+function splitGeometry(geom: THREE.BufferGeometry): Record<Side, THREE.BufferGeometry | null> {
+  const position = geom.getAttribute("position").array as Float32Array;
+  const normal = geom.getAttribute("normal").array as Float32Array;
+  const { right, left } = splitIndexAtMidline(position, geom.getIndex()!.array);
+  const half = (index: Uint32Array) => (index.length > 0 ? toGeometry({ position, normal, index }) : null);
+  return { right: half(right), left: half(left) };
 }
 
 function rgbToThreeColor(hex: string): THREE.Color {
@@ -503,9 +517,12 @@ interface TwinModelProps {
   userControlRef: RefObject<boolean>;
   /** Brain bounding box, for sizing the mid-sagittal plane (directed mode only). */
   brainBounds?: Bounds | null;
+  cavityGeometry?: Opaque<THREE.BufferGeometry> | null;
 }
 
 const HEMISPHERE_GAP = 0.55;
+// A cool light grey, far from every tumour class and heat ramp colour.
+const CAVITY_COLOR = 0xc9ced6;
 // Selection highlight when a class is vertex-painted: white rather than the
 // class hue, so the glow reads as "selected" without fighting the layer's
 // own colour ramp (which the class hue would, since it's what painting
@@ -526,6 +543,7 @@ function TwinModel({
   reducedMotion = false,
   userControlRef,
   brainBounds = null,
+  cavityGeometry = null,
 }: TwinModelProps) {
   const geometries = geometriesHandle.value;
   const colorsByClass = colorsHandle?.value ?? null;
@@ -635,15 +653,27 @@ function TwinModel({
     };
   }, [directed, registry, appearance, shellBackMaterial, shellFrontMaterial]);
 
-  // Clipping plane at the mid-sagittal plane (scene X = 0): when the brain
-  // is separated, this clips the tumour meshes so the cross-section of all
-  // three classes is visible through the gap. The plane normal points +X,
-  // removing the +X half of each tumour mesh, which exposes the interior
-  // from the patient-left side of the gap (the camera's natural viewing angle
-  // when orbiting a separated brain). When not separated, no clipping is applied.
-  const tumorClipPlanes = useMemo(() => [new THREE.Plane(new THREE.Vector3(1, 0, 0), 0)], []);
-
   const tumorClasses = Object.keys(geometries.tumor) as ClassName[];
+
+  // Apart, the tumour and the cavity are cut at the midline and each part moves
+  // with its own hemisphere, as the atlas shells do: nothing disappears, and a
+  // tumour that crosses the midline opens to show its layers.
+  const cavity = cavityGeometry?.value ?? null;
+  const halves = useMemo(() => {
+    if (!separated) return null;
+    const tumor: Partial<Record<ClassName, ReturnType<typeof splitGeometry>>> = {};
+    for (const [cls, geom] of Object.entries(geometries.tumor)) tumor[cls as ClassName] = splitGeometry(geom);
+    return { tumor, cavity: cavity && splitGeometry(cavity) };
+  }, [separated, geometries, cavity]);
+  useEffect(() => {
+    if (!halves) return;
+    return () => {
+      for (const pair of [...Object.values(halves.tumor), halves.cavity]) {
+        pair?.right?.dispose();
+        pair?.left?.dispose();
+      }
+    };
+  }, [halves]);
 
   // Which hemisphere group each structure shell belongs to, so it slides
   // apart WITH that hemisphere when the brain is separated (same rule the
@@ -654,7 +684,7 @@ function TwinModel({
   // computeBoundingBox() rather than on every frame - a structure shell's
   // geometry never moves once meshed, only the group it sits in does.
   const structureSides = useMemo(() => {
-    const sides = new Map<number, "right" | "left">();
+    const sides = new Map<number, Side>();
     if (!structureGeometries) return sides;
     for (const [index, geom] of structureGeometries) {
       geom.computeBoundingBox();
@@ -727,16 +757,88 @@ function TwinModel({
   // active layer.
   useEffect(() => {
     for (const cls of Object.keys(geometries.tumor) as ClassName[]) {
-      const geom = geometries.tumor[cls];
-      if (!geom) continue;
       const colors = colorsByClass?.[cls];
-      if (colors) {
-        geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-      } else if (geom.hasAttribute("color")) {
-        geom.deleteAttribute("color");
+      for (const geom of [geometries.tumor[cls], halves?.tumor[cls]?.right, halves?.tumor[cls]?.left]) {
+        if (!geom) continue;
+        if (colors) {
+          geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        } else if (geom.hasAttribute("color")) {
+          geom.deleteAttribute("color");
+        }
       }
     }
-  }, [geometries, colorsByClass]);
+  }, [geometries, colorsByClass, halves]);
+
+  // One tumour class: its whole surface, or (apart) the part on one side.
+  const renderTumour = (cls: ClassName, geometry: THREE.BufferGeometry, part: Side | "whole") => {
+    const painted = Boolean(colorsByClass?.[cls]);
+    return (
+      <mesh
+        // `painted` in the key remounts the material when painting toggles:
+        // `vertexColors` changes the compiled shader (USE_COLOR), so an
+        // existing MeshStandardMaterial cannot be mutated in place.
+        key={`${cls}-${painted}-${part}`}
+        geometry={geometry}
+        ref={(mesh) => {
+          if (!mesh) return;
+          registry.tumour.set(cls, mesh);
+          if (directed) applyTumour(registry, appearance, cls);
+          return () => {
+            if (registry.tumour.get(cls) === mesh) registry.tumour.delete(cls);
+          };
+        }}
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation();
+          onSelect(selected === cls ? null : cls);
+        }}
+      >
+        <meshStandardMaterial
+          vertexColors={painted}
+          color={painted ? 0xffffff : rgbToThreeColor(CLASS_HEX[cls])}
+          roughness={0.35}
+          metalness={0.05}
+          emissive={painted ? PAINTED_EMISSIVE : rgbToThreeColor(CLASS_HEX[cls])}
+          emissiveIntensity={selected === cls ? 0.35 : 0.08}
+          // A half is open at the midline, so its inside shows too.
+          side={part === "whole" ? THREE.FrontSide : THREE.DoubleSide}
+        />
+      </mesh>
+    );
+  };
+
+  // The resection cavity is not tumour: matte, translucent, neutral. It goes in
+  // the OPAQUE pass with its own blending, drawn first and without writing
+  // depth, so every tumour surface paints over it wherever they overlap on
+  // screen - the tumour is always on top, even from behind the cavity.
+  const renderCavity = (geometry: THREE.BufferGeometry, part: Side | "whole") => (
+    <mesh key={`cavity-${part}`} geometry={geometry} renderOrder={-1}>
+      <meshStandardMaterial
+        color={CAVITY_COLOR}
+        roughness={1}
+        metalness={0}
+        opacity={0.45}
+        depthWrite={false}
+        side={part === "whole" ? THREE.FrontSide : THREE.DoubleSide}
+        blending={THREE.CustomBlending}
+        blendSrc={THREE.SrcAlphaFactor}
+        blendDst={THREE.OneMinusSrcAlphaFactor}
+        blendSrcAlpha={THREE.OneFactor}
+        blendDstAlpha={THREE.OneMinusSrcAlphaFactor}
+      />
+    </mesh>
+  );
+
+  // Inside the hemisphere groups, so these parts slide with their side.
+  const renderHalves = (side: Side) =>
+    halves && (
+      <>
+        {halves.cavity?.[side] && renderCavity(halves.cavity[side], side)}
+        {tumorClasses.map((cls) => {
+          const part = halves.tumor[cls]?.[side];
+          return part && renderTumour(cls, part, side);
+        })}
+      </>
+    );
 
   return (
     <group
@@ -768,6 +870,7 @@ function TwinModel({
           }}
         />
         {rightStructures.map(([index, geom]) => renderStructureMesh(index, geom))}
+        {renderHalves("right")}
       </group>
       <group ref={leftRef}>
         <mesh
@@ -791,49 +894,21 @@ function TwinModel({
           }}
         />
         {leftStructures.map(([index, geom]) => renderStructureMesh(index, geom))}
+        {renderHalves("left")}
       </group>
 
       {/* Tumour meshes render AFTER the atlas shells above (JSX/paint order),
           so a tumour surface is never hidden behind a translucent structure
           shell occupying the same space. */}
-      {tumorClasses.map((cls) => {
-        const painted = Boolean(colorsByClass?.[cls]);
-        return (
-          <mesh
-            // `painted` and `separated` in the key force React to remount
-            // the material when painting or clipping toggles, rather than
-            // mutating an existing THREE.MeshStandardMaterial in place -
-            // `vertexColors` changes the compiled shader (USE_COLOR) and
-            // `clippingPlanes` is not reactive, so both need a fresh
-            // material via remount.
-            key={`${cls}-${painted}-${separated}`}
-            geometry={geometries.tumor[cls]}
-            ref={(mesh) => {
-              if (!mesh) return;
-              registry.tumour.set(cls, mesh);
-              if (directed) applyTumour(registry, appearance, cls);
-              return () => {
-                if (registry.tumour.get(cls) === mesh) registry.tumour.delete(cls);
-              };
-            }}
-            onClick={(e: ThreeEvent<MouseEvent>) => {
-              e.stopPropagation();
-              onSelect(selected === cls ? null : cls);
-            }}
-          >
-            <meshStandardMaterial
-              vertexColors={painted}
-              color={painted ? 0xffffff : rgbToThreeColor(CLASS_HEX[cls])}
-              roughness={0.35}
-              metalness={0.05}
-              emissive={painted ? PAINTED_EMISSIVE : rgbToThreeColor(CLASS_HEX[cls])}
-              emissiveIntensity={selected === cls ? 0.35 : 0.08}
-              side={separated ? THREE.DoubleSide : THREE.FrontSide}
-              clippingPlanes={separated ? tumorClipPlanes : []}
-            />
-          </mesh>
-        );
-      })}
+      {!halves && (
+        <>
+          {cavity && renderCavity(cavity, "whole")}
+          {tumorClasses.map((cls) => {
+            const geometry = geometries.tumor[cls];
+            return geometry && renderTumour(cls, geometry, "whole");
+          })}
+        </>
+      )}
 
       {directed && brainBounds && <TwinMidline bounds={brainBounds} registry={registry} state={appearance} />}
     </group>
@@ -864,15 +939,15 @@ const DEFAULT_TARGET = new THREE.Vector3(0, 0, 0);
 const MIN_FOCUS_RADIUS = 0.15;
 
 /**
- * A geometry's bounding box as plain numbers, shifted along X by `dx`.
+ * A geometry's bounding box as plain numbers.
  * three caches the box on the geometry after the first computeBoundingBox, so
  * this is computed once per geometry, not once per call.
  */
-function boundsOf(geom: THREE.BufferGeometry, dx = 0): Bounds | null {
+function boundsOf(geom: THREE.BufferGeometry): Bounds | null {
   if (!geom.boundingBox) geom.computeBoundingBox();
   const b = geom.boundingBox;
   if (!b || b.isEmpty()) return null;
-  return { min: [b.min.x + dx, b.min.y, b.min.z], max: [b.max.x + dx, b.max.y, b.max.z] };
+  return { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] };
 }
 
 export interface BrainTwinSceneProps {
@@ -885,6 +960,11 @@ export interface BrainTwinSceneProps {
   activeLayer?: TwinActiveLayer | null;
   /** Atlas structure shells to draw. `volume` is the uint8 structure-index volume in the same (D,H,W) layout as input.tumorMask; `selection` the indices to mesh (already capped by selectStructures); `table` the structure metadata. */
   atlas?: TwinAtlasInput | null;
+  /**
+   * (D,H,W) {0,1} resection cavity in the same layout as input.tumorMask, drawn as a matte neutral shell
+   * that the tumour always paints over. Absent or null = no layer.
+   */
+  cavity?: Opaque<Uint8Array> | null;
   /** Structure index to emphasise (hover/click from the report table), or null. Controlled by the parent. */
   highlightedStructure?: number | null;
   /** Fired when the user clicks a shell (index) or clicks empty space (null). */
@@ -922,6 +1002,7 @@ export function BrainTwinScene({
   badgeTone = "neutral",
   activeLayer = null,
   atlas = null,
+  cavity = null,
   highlightedStructure = null,
   onStructureSelect,
   structureDetail,
@@ -935,15 +1016,22 @@ export function BrainTwinScene({
     activeLayer,
     atlas,
   );
+  // Meshed against the same frame as the brain; the caseId check keeps a previous case's frame out of it.
+  const cavityGeometry = useMemo(() => {
+    if (!cavity || !input || !result || result.caseId !== input.caseId) return null;
+    const mesh = meshCavity(cavity.value, input.shape, result.frame);
+    return mesh ? toGeometry(mesh) : null;
+  }, [cavity, input, result]);
+  useEffect(() => () => cavityGeometry?.dispose(), [cavityGeometry]);
   const [separatedState, setSeparated] = useState(false);
   const [selected, setSelected] = useState<ClassName | null>(null);
   const controlsRef = useRef<import("three-stdlib").OrbitControls | null>(null);
 
-  // Directed mode: the shot, not the user's clicks, decides whether the
-  // hemispheres are apart and which shell is emphasised.
+  // Directed mode: the shot, not the user's clicks, decides what is emphasised,
+  // and the hemispheres stay together.
   const directed = shot !== null;
   const showChrome = chrome === "full";
-  const separated = shot ? Boolean(shot.separated) : separatedState;
+  const separated = !directed && separatedState;
   const activeHighlight = shot ? (shot.highlightStructure ?? null) : highlightedStructure;
   const reducedMotion = usePrefersReducedMotion();
   // Set by OrbitControls' onStart when the user grabs the camera; the shot rig
@@ -996,32 +1084,26 @@ export function BrainTwinScene({
       const b = geom ? boundsOf(geom) : null;
       if (b) tumour[cls] = b;
     }
-    // A shell lives inside a hemisphere group that slides sideways when the
-    // brain is separated (the patient-right X < 0 group moves -GAP, the other +GAP), so its
-    // world position is its mesh position plus that slide. Same side rule as
-    // TwinModel's structureSides.
     const structures = new Map<number, Bounds>();
     for (const [index, geom] of structureGeometries ?? []) {
-      const local = boundsOf(geom);
-      if (!local) continue;
-      const side = (local.min[0] + local.max[0]) / 2 < 0 ? -1 : 1;
-      const shifted = boundsOf(geom, separated ? side * HEMISPHERE_GAP : 0);
-      if (shifted) structures.set(index, shifted);
+      const b = boundsOf(geom);
+      if (b) structures.set(index, b);
     }
     const bounds = resolveFocusBounds(shot.focus, { brain: brainBounds, tumour, structures });
     return bounds ? boundsCenterRadius(bounds, MIN_FOCUS_RADIUS) : null;
     // `shot.focus` is read through its stable key (focusId): a parent that
     // builds a fresh focus object every render must not look like a new focus.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geometries, structureGeometries, brainBounds, focusId, separated]);
+  }, [geometries, structureGeometries, brainBounds, focusId]);
 
   const dollyTarget = useMemo(() => {
-    if (selected && result?.tumorCentroidScene) {
+    // Apart, the tumour has left its centroid and both halves must stay in view.
+    if (selected && !separated && result?.tumorCentroidScene) {
       const [x, y, z] = result.tumorCentroidScene;
       return new THREE.Vector3(x, y, z);
     }
     return DEFAULT_TARGET;
-  }, [selected, result]);
+  }, [selected, separated, result]);
 
   // scalarsToColors throws on an unrecognised kind (by design - see
   // vertexColors.ts), so this only ever runs it against a real,
@@ -1062,7 +1144,7 @@ export function BrainTwinScene({
         // black (both the E2E harness's pixel assertions and T6's export
         // snapshot read the canvas this way). Costs one extra buffer copy
         // per frame, which is acceptable at this scene's size.
-        gl={{ preserveDrawingBuffer: true, localClippingEnabled: true }}
+        gl={{ preserveDrawingBuffer: true }}
       >
         <ambientLight intensity={0.55} />
         <directionalLight position={[2, 3, 4]} intensity={1.1} />
@@ -1086,6 +1168,7 @@ export function BrainTwinScene({
                 reducedMotion={reducedMotion}
                 userControlRef={userControlRef}
                 brainBounds={brainBounds}
+                cavityGeometry={opaque(cavityGeometry)}
               />
               {shot && focusFrame ? (
                 <TwinShotRig

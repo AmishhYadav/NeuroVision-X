@@ -4,6 +4,7 @@ import {
   ATLAS_STRUCTURE_INDEX,
   getAtlasStructures,
   getClinicalJobAtlas,
+  getClinicalJobCavity,
   getClinicalJobConformalBand,
   getClinicalJobGeometry,
   getClinicalJobGradcam,
@@ -17,6 +18,7 @@ import {
   type UncertaintyBuffer,
   type VolumeBuffer,
 } from "../api";
+import { isSecondModel } from "../lib/afterTreatment";
 import { settleSupplementary } from "../lib/supplementaryFetch";
 
 const MODALITIES: Modality[] = ["t1", "t1ce", "t2", "flair"];
@@ -36,6 +38,8 @@ const FALLBACK_SHAPE: [number, number, number] = [1, 1, 1];
 export interface ClinicalJobVolumesState {
   volumes: Partial<Record<Modality, VolumeBuffer>>;
   predictionMask: VolumeBuffer | null;
+  /** `{0,1}` resection cavity; only ever fetched for a study from the second model, null otherwise. */
+  cavity: UncertaintyBuffer | null;
   uncertainty: UncertaintyBuffer | null;
   conformalBand: Partial<Record<"WT" | "TC", UncertaintyBuffer | null>>;
   gradcam: Partial<Record<"WT" | "TC", UncertaintyBuffer | null>>;
@@ -81,6 +85,7 @@ export interface ClinicalJobVolumesState {
 const EMPTY_STATE: ClinicalJobVolumesState = {
   volumes: {},
   predictionMask: null,
+  cavity: null,
   uncertainty: null,
   conformalBand: {},
   gradcam: {},
@@ -133,11 +138,20 @@ const EMPTY_STATE: ClinicalJobVolumesState = {
  * of the above are fetched unconditionally on load; which one (if any) is
  * actually displayed is a UI-only decision made by the caller.
  *
+ * A study segmented by the model for scans after treatment has no conformal
+ * band and no Grad-CAM, so neither is requested (both would answer 404); it has
+ * a resection cavity instead, which no other study has.
+ *
  * Only fetches while `ready` is true (the caller passes
  * `job?.state === "done"`) - fetching against a job that is still running,
  * or was refused, would just 409.
  */
-export function useClinicalJobVolumes(jobId: string | null, ready: boolean): ClinicalJobVolumesState {
+export function useClinicalJobVolumes(
+  jobId: string | null,
+  ready: boolean,
+  segmentationModel?: string,
+): ClinicalJobVolumesState {
+  const secondModel = isSecondModel(segmentationModel);
   const [state, setState] = useState<ClinicalJobVolumesState>(EMPTY_STATE);
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -186,7 +200,9 @@ export function useClinicalJobVolumes(jobId: string | null, ready: boolean): Cli
           setState((prev) => ({ ...prev, uncertainty: result }));
         });
 
-        const conformalBandPromises = REGIONS.map(async (region) => {
+        const neurovisionRegions = secondModel ? [] : REGIONS;
+
+        const conformalBandPromises = neurovisionRegions.map(async (region) => {
           const result = await settleSupplementary(
             `Conformal band (${region})`,
             getClinicalJobConformalBand(jobId, region, FALLBACK_SHAPE, signal),
@@ -199,7 +215,7 @@ export function useClinicalJobVolumes(jobId: string | null, ready: boolean): Cli
           }));
         });
 
-        const gradcamPromises = REGIONS.map(async (region) => {
+        const gradcamPromises = neurovisionRegions.map(async (region) => {
           const result = await settleSupplementary(
             `Grad-CAM (${region})`,
             getClinicalJobGradcam(jobId, region, FALLBACK_SHAPE, signal),
@@ -211,6 +227,15 @@ export function useClinicalJobVolumes(jobId: string | null, ready: boolean): Cli
             gradcam: { ...prev.gradcam, [region]: result },
           }));
         });
+
+        const cavityPromise = secondModel
+          ? settleSupplementary("Resection cavity", getClinicalJobCavity(jobId, FALLBACK_SHAPE, signal), warnings).then(
+              (cavity) => {
+                if (signal.aborted) return;
+                setState((prev) => ({ ...prev, cavity }));
+              },
+            )
+          : null;
 
         // The atlas structure-index volume - what structure (by index)
         // occupies each voxel, for the twin's per-structure shells (T3.4).
@@ -261,6 +286,7 @@ export function useClinicalJobVolumes(jobId: string | null, ready: boolean): Cli
           atlasPromise,
           atlasTablePromise,
           geometryPromise,
+          cavityPromise,
         ]);
 
         if (!signal.aborted) {
@@ -281,7 +307,7 @@ export function useClinicalJobVolumes(jobId: string | null, ready: boolean): Cli
     return () => {
       controller.abort();
     };
-  }, [jobId, ready]);
+  }, [jobId, ready, secondModel]);
 
   return state;
 }

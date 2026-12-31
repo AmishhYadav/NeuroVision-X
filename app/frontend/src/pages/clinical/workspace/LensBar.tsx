@@ -2,11 +2,11 @@ import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 import type { ConformalMeta } from "../../../api";
 import {
-  LENSES,
   REGION_LABEL,
   lensCopy,
   lensDisabledReason,
   lensHasRegions,
+  lensesFor,
   regionAvailable,
   type Lens,
   type LensAvailability,
@@ -23,6 +23,8 @@ interface LensBarProps {
   availability: LensAvailability;
   /** Operating point of the active band buffer, for the error-bound wording. */
   conformal: ConformalMeta | null;
+  /** The job's `segmentation_model`; decides which lenses exist and how they are described. */
+  model?: string;
   /** Right-aligned controls (layout toggle, Display). */
   trailing: ReactNode;
 }
@@ -37,9 +39,9 @@ const REGIONS: Region[] = ["WT", "TC"];
  * lens changes. The explainer's box keeps a fixed height so the stage below
  * does not jump as the text changes.
  */
-export function LensBar({ lens, onLens, region, onRegion, availability, conformal, trailing }: LensBarProps) {
+export function LensBar({ lens, onLens, region, onRegion, availability, conformal, model, trailing }: LensBarProps) {
   const reduce = useReduce();
-  const copy = lensCopy(lens, conformal);
+  const copy = lensCopy(lens, conformal, model);
   const showRegions = lensHasRegions(lens);
 
   return (
@@ -50,7 +52,7 @@ export function LensBar({ lens, onLens, region, onRegion, availability, conforma
           layoutId="lens-pill"
           value={lens}
           onChange={onLens}
-          options={LENSES.map((l) => {
+          options={lensesFor(model).map((l) => {
             const reason = lensDisabledReason(l.value, availability);
             return {
               value: l.value,

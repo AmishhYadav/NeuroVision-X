@@ -9,6 +9,7 @@
 // so buffer selection and the twin's layer logic are untouched.
 
 import type { ConformalMeta } from "../../../api";
+import { isSecondModel } from "../../../lib/afterTreatment";
 
 export type Lens = "anatomy" | "uncertainty" | "bound" | "explain";
 export type Region = "WT" | "TC";
@@ -21,6 +22,14 @@ export const LENSES: { value: Lens; label: string }[] = [
   { value: "bound", label: "Miss bound" },
   { value: "explain", label: "Explanation" },
 ];
+
+/**
+ * The lenses that exist for this job's model. The model for scans after treatment has no miss bound and no
+ * explanation map, so those two are left out rather than greyed with a reason that would be wrong.
+ */
+export function lensesFor(model: string | undefined): typeof LENSES {
+  return isSecondModel(model) ? LENSES.filter((l) => l.value === "anatomy" || l.value === "uncertainty") : LENSES;
+}
 
 export const REGION_LABEL: Record<Region, string> = { WT: "Whole tumour", TC: "Tumour core" };
 
@@ -92,7 +101,17 @@ export interface LensCopy {
  * and always says "averaged over scans like the training data": it is an
  * average-case, in-distribution bound, never a per-patient guarantee.
  */
-export function lensCopy(lens: Lens, conformal: ConformalMeta | null): LensCopy {
+export function lensCopy(lens: Lens, conformal: ConformalMeta | null, model?: string): LensCopy {
+  if (isSecondModel(model)) {
+    // Neither "a single pass" (this model averages over mirrored copies) nor "nothing drawn on top" (the cavity is).
+    if (lens === "uncertainty")
+      return { ...lensCopy("uncertainty", null), lead: "Brighter voxels are where the model was least sure." };
+    if (lens === "anatomy")
+      return {
+        ...lensCopy("anatomy", null),
+        lead: "The model's predicted tumour in class colours. Any resection cavity is drawn in neutral grey.",
+      };
+  }
   if (lens === "uncertainty") {
     return {
       lead: "Brighter voxels are where the model was least sure, measured from a single pass.",

@@ -1,4 +1,5 @@
 import type { ClinicalJob, GatekeeperSignalVerdict } from "../../../api";
+import { NOT_AVAILABLE_MESSAGE } from "../../../lib/afterTreatment";
 import { SIGNAL_LABEL } from "../GatekeeperPanel";
 import { Rise } from "../../../components/workspace/motionKit";
 import { groupVerdicts, thresholdRows } from "./signals";
@@ -25,6 +26,9 @@ function labelOf(v: GatekeeperSignalVerdict): string {
 export function SignalList({ job }: { job: ClinicalJob }) {
   const verdicts = job.gatekeeper_decision?.verdicts ?? [];
   const { used, unavailable, informational } = groupVerdicts(verdicts);
+  // Signals this model does not have are named apart from ones that were computed and left out.
+  const absent = informational.filter((v) => v.message === NOT_AVAILABLE_MESSAGE);
+  const unused = informational.filter((v) => v.message !== NOT_AVAILABLE_MESSAGE);
   if (verdicts.length === 0) return null;
 
   return (
@@ -61,10 +65,15 @@ export function SignalList({ job }: { job: ClinicalJob }) {
       {(unavailable.length > 0 || informational.length > 0) && (
         <p className="mt-1 border-t border-surface-seam pt-3 text-xs leading-relaxed text-text-dim">
           {unavailable.length > 0 && <>Not available for this study: {unavailable.map(labelOf).join(", ")}. </>}
-          {informational.length > 0 && (
+          {absent.length > 0 && (
+            <>
+              {NOT_AVAILABLE_MESSAGE} {absent.map(labelOf).join(", ")}.{" "}
+            </>
+          )}
+          {unused.length > 0 && (
             // Backend wording is "not enabled; not consulted". A disabled signal may never have
             // been computed (ood_score arrives with available:false), so do not claim "measured".
-            <>Not consulted for this decision: {informational.map(labelOf).join(", ")}.</>
+            <>Not consulted for this decision: {unused.map(labelOf).join(", ")}.</>
           )}
         </p>
       )}

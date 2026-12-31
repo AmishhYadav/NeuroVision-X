@@ -8,7 +8,7 @@ import { IntakeNav } from "./IntakeNav";
 import { LiveProgress } from "./LiveProgress";
 import { PipelineTrack } from "./PipelineTrack";
 import { ScanGlyph } from "./ScanGlyph";
-import { STEP_EXPLAINER } from "./stepCopy";
+import { stepExplainer } from "./stepCopy";
 import { VerdictTag } from "./VerdictTag";
 
 interface ProcessingViewProps {
@@ -35,7 +35,7 @@ export function ProcessingView({ job, pollError, onBack }: ProcessingViewProps) 
   const explainer = queued
     ? "The study is uploaded. Studies run one at a time, in the order they arrive."
     : step
-      ? STEP_EXPLAINER[step.key]
+      ? stepExplainer(step.key, job.segmentation_model)
       : null;
   const position = step ? `Step ${index + 1} of ${PIPELINE_STEPS.length}` : null;
 
@@ -71,7 +71,7 @@ export function ProcessingView({ job, pollError, onBack }: ProcessingViewProps) 
       </Entrance>
 
       <Entrance order={2} className="border-t border-surface-seam pt-8">
-        <PipelineTrack statuses={stepStatuses(job)} />
+        <PipelineTrack statuses={stepStatuses(job)} model={job.segmentation_model} />
       </Entrance>
 
       <Entrance order={3} className="grid gap-10 border-t border-surface-seam pt-8 lg:grid-cols-2">

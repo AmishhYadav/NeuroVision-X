@@ -88,7 +88,7 @@ export function FailedView({ job, onBack, onOpenDetails, onRetry, retrying, retr
       </Entrance>
 
       <Entrance order={2} className="border-t border-surface-seam pt-8">
-        <PipelineTrack statuses={stepStatuses(job)} />
+        <PipelineTrack statuses={stepStatuses(job)} model={job.segmentation_model} />
       </Entrance>
     </div>
   );

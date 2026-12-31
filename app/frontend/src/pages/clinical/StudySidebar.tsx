@@ -1,11 +1,17 @@
 import { humanStructureName } from "../../lib/reportInterpretation";
-import type { BurdenBlock, ReportResponse } from "../../api";
+import type { BurdenBlock, ClinicalJob, ReportResponse } from "../../api";
+import { cavityState, isSecondModel, treatmentNotice } from "../../lib/afterTreatment";
+import type { Opaque } from "../../lib/opaque";
 import type { ReportPanelStatus } from "../../lib/reportStatus";
 import { formatPercent, formatVolumeMl } from "../../lib/report";
 import { CountUp, GrowIn, Rise } from "../../components/workspace/motionKit";
-import { VolumesWithRange } from "./VolumesWithRange";
+import { AfterTreatmentNotice } from "./AfterTreatmentNotice";
+import { CavityVolume, VolumesWithRange } from "./VolumesWithRange";
 
 interface StudySidebarProps {
+  job: ClinicalJob;
+  /** The cavity volume of a study from the model for scans after treatment, once it has arrived. */
+  cavityMask: Opaque<Uint8Array> | null;
   report: ReportResponse | null;
   reportStatus: ReportPanelStatus;
   /** Hover / focus / press on an atlas row lights that structure in the twin; null clears it. */
@@ -98,7 +104,10 @@ function VolumeRow({
  * never a guess. Volumes in the report are mm^3; shown as mL. The gate verdict
  * and the export / report actions live in the study header now.
  */
-export function StudySidebar({ report, reportStatus, onHoverStructure, highlightedStructureName }: StudySidebarProps) {
+export function StudySidebar(props: StudySidebarProps) {
+  const { job, cavityMask, report, reportStatus, onHoverStructure, highlightedStructureName } = props;
+  const secondModel = isSecondModel(job.segmentation_model);
+  const cavity = secondModel ? cavityState(report?.clinical?.volumes.cavity_mm3, cavityMask?.value ?? null) : null;
   const loading = reportStatus === "loading" && !report;
   const unavailable = !report && !loading;
   const unavailableText =
@@ -158,6 +167,12 @@ export function StudySidebar({ report, reportStatus, onHoverStructure, highlight
 
   return (
     <div>
+      {secondModel && job.segmentation_model && (
+        <AfterTreatmentNotice
+          model={job.segmentation_model}
+          notice={treatmentNotice(report?.clinical?.gate.reasons, job.gatekeeper_decision?.verdicts)}
+        />
+      )}
       <Section title="Tumour volume" delay={0}>
         {body(
           5,
@@ -177,6 +192,7 @@ export function StudySidebar({ report, reportStatus, onHoverStructure, highlight
                 />
                 <VolumeRow swatch="bg-data-oedema" label="Oedema" mm3={num(volumes, "vol_ED_mm3")} fraction={fracEd} />
               </div>
+              <CavityVolume cavity={cavity} />
             </>
           ) : (
             <>
