@@ -1,6 +1,6 @@
 # Uneven brightness: can the tool notice it and remove it? (EXPLORATORY)
 
-**Written:** 2026-12-31, 12:35 IST, before any model saw a repaired image and before the scripts below exist.
+**Written:** 2026-12-31, 12:29 IST, before any model saw a repaired image and before the scripts below exist.
 **Label:** exploratory, not deposited; the order rests on the public repository.
 
 **Why.** Of five image faults, uneven brightness did the most harm (note 71, C36). At its strongest level the miss-rate limit broke in 12 of 12 cells, and silent failures rose
