@@ -37,7 +37,8 @@ from tests.test_app_clinical_jobs import (
     _patch_frame_helpers,
     _valid_study_zip,
 )
-from tests.test_dicom_seg import _written_seg
+from tests.test_dicom_seg import _make_source_datasets, _written_seg
+from tests.test_dicom_sr import _walk
 
 SHAPE = (12, 12, 12)
 WEIGHTS = b"after-treatment weights"
@@ -793,3 +794,49 @@ def test_written_object_carries_the_given_algorithm_family(tmp_path: Path) -> No
     seg = _written_seg(tmp_path, algorithm_family="nnU-Net segmentation model")
     algorithm = seg.SegmentSequence[0].SegmentationAlgorithmIdentificationSequence[0]
     assert algorithm.AlgorithmFamilyCodeSequence[0].CodeMeaning == "nnU-Net segmentation model"
+
+
+# --- the DICOM SR, from a real report to a real file ------------------------------
+
+
+@pytest.mark.parametrize("prior_treatment", ["none", "yes"])
+def test_the_written_sr_carries_the_numbers_of_the_written_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prior_treatment: str
+) -> None:
+    """Both models, nothing faked between the report on disk and the SR file."""
+    pytest.importorskip("highdicom")
+    import pydicom
+
+    _switch_on(monkeypatch, tmp_path)
+    _wire_pipeline(monkeypatch)
+    if prior_treatment == "yes":
+        _fake_nnunet(monkeypatch)
+    else:
+        _fake_neurovision(monkeypatch)
+        checkpoint = tmp_path / "clinical_checkpoint.pt"
+        checkpoint.write_bytes(b"segment_case is faked")
+        monkeypatch.setenv("NVX_CLINICAL_CHECKPOINT", str(checkpoint))
+    sources = _make_source_datasets(n_slices=2)
+    monkeypatch.setattr(
+        clinical_jobs,
+        "_export_dicom_seg",
+        lambda *args: clinical_jobs.SegExport(None, "not in this test", None, tuple(sources)),
+    )
+
+    job = _run(prior_treatment)
+
+    assert (job.state, job.error) == ("done", None)
+    volumes = _report(job)["clinical"]["volumes"]
+    document = pydicom.dcmread(str(_job_dir(job) / "dicom_sr" / f"{job.case_id}.dcm"))
+    measured = [
+        float(item.MeasuredValueSequence[0].NumericValue)
+        for item in _walk(document)
+        if item.ValueType == "NUM" and item.ConceptNameCodeSequence[0].CodeValue == "118565006"
+    ]
+    expected = [volumes["regions"][region]["mm3"] / 1000 for region in ("WT", "TC", "ET")]
+    if prior_treatment == "yes":
+        expected.append(volumes["cavity_mm3"] / 1000)
+    assert measured == pytest.approx(expected, abs=0.001)
+    assert max(measured) > 0
+    comments = " ".join(item.TextValue for item in _walk(document) if item.ValueType == "TEXT")
+    assert (NOTICE_START in comments) == (prior_treatment == "yes")

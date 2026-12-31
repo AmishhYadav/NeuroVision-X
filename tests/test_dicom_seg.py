@@ -686,3 +686,22 @@ def test_write_dicom_seg_refuses_to_write_for_a_refused_study(tmp_path: Path) ->
     with pytest.raises(ValueError, match="refuse"):
         _written_seg(tmp_path, verdict="refuse")
     assert not (tmp_path / "seg.dcm").exists()
+
+
+def test_standard_codes_mean_what_the_segments_say() -> None:
+    """Each segment's codes are DICOM's own for lesions, and none of them is a diagnosis."""
+    pytest.importorskip("pydicom")
+    from pydicom.sr._concepts_dict import concepts
+
+    listed = {
+        value: (meaning, contexts)
+        for entries in concepts["SCT"].values()
+        for value, (meaning, contexts) in entries.items()
+        if 7159 in contexts  # "Lesion Segmentation Type"
+    }
+    for definition in SEGMENT_DEFINITIONS:
+        value, scheme, meaning = definition.type_code
+        assert scheme == "SCT"
+        if meaning != "Edema":  # in the wider list of tissue types only
+            assert listed[value][0] == meaning
+        assert "primary" not in meaning.lower() and "malignant" not in meaning.lower()

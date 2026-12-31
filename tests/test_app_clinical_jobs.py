@@ -22,6 +22,7 @@ import zipfile
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import nibabel as nib
 import numpy as np
@@ -3385,3 +3386,207 @@ def test_rehydrate_deletes_leftover_uploads_only(tmp_path: Path) -> None:
 
     assert not leftover.exists()
     assert all(path.exists() for path in kept)
+
+
+# --- DICOM SR (the report's volumes) ------------------------------------------
+
+
+def _write_fake_report(job_dir: Path, case_id: str) -> Path:
+    path = job_dir / "report" / f"{case_id}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"clinical": {"marker": case_id}}))
+    return path
+
+
+def _record_sr_writes(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """Replaces the SR writer; returns its call log."""
+    calls: list[dict[str, Any]] = []
+
+    def _write(cfg, clinical_block, source_datasets, out_path, seg_path=None):
+        calls.append(
+            {
+                "block": clinical_block,
+                "datasets": list(source_datasets),
+                "out_path": out_path,
+                "seg_path": seg_path,
+            }
+        )
+        return out_path
+
+    monkeypatch.setattr("neurovision.reporting.dicom_sr.write_measurement_report", _write)
+    return calls
+
+
+def _call_export_sr(
+    fixture: dict[str, object], cfg: object, report_path: Path | None, seg_export: object
+) -> Path | None:
+    return clinical_jobs._export_dicom_sr(
+        fixture["job"],
+        report_path,
+        fixture["preprocess_result"],
+        fixture["ingest_result"],
+        fixture["job_dir"],
+        cfg,
+        seg_export,
+    )
+
+
+def _sr_cfg(enabled: bool = True) -> SimpleNamespace:
+    return SimpleNamespace(clinical=SimpleNamespace(dicom_sr=SimpleNamespace(enabled=enabled)))
+
+
+def test_export_dicom_sr_takes_the_reports_block_and_the_headers_already_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture = _build_export_dicom_seg_fixture(tmp_path)
+    job, job_dir = fixture["job"], fixture["job_dir"]
+    calls = _record_sr_writes(monkeypatch)
+    collected: list[str] = []
+    monkeypatch.setattr(
+        clinical_jobs, "_collect_source_datasets", lambda *a: collected.append("x") or []
+    )
+    seg_path = job_dir / "dicom_seg" / "s.dcm"
+    seg_export = clinical_jobs.SegExport(seg_path, None, None, ("header",))
+
+    written = _call_export_sr(
+        fixture, _sr_cfg(), _write_fake_report(job_dir, job.case_id), seg_export
+    )
+
+    assert written == job_dir / "dicom_sr" / f"{job.case_id}.dcm"
+    assert calls == [
+        {
+            "block": {"marker": job.case_id},
+            "datasets": ["header"],
+            "out_path": written,
+            "seg_path": seg_path,
+        }
+    ]
+    assert collected == []
+    assert "header" not in repr(seg_export)  # headers hold patient data
+
+
+def test_export_dicom_sr_reads_the_headers_itself_if_the_segmentation_did_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture = _build_export_dicom_seg_fixture(tmp_path)
+    job, job_dir = fixture["job"], fixture["job_dir"]
+    calls = _record_sr_writes(monkeypatch)
+    asked: list[str] = []
+    monkeypatch.setattr(
+        clinical_jobs,
+        "_collect_source_datasets",
+        lambda raw_dir, uid: asked.append(uid) or ["collected"],
+    )
+    seg_export = clinical_jobs.SegExport(None, "it failed", None)
+
+    _call_export_sr(fixture, _sr_cfg(), _write_fake_report(job_dir, job.case_id), seg_export)
+
+    assert asked == [fixture["series_uid"]]
+    assert calls[0]["datasets"] == ["collected"] and calls[0]["seg_path"] is None
+
+
+@pytest.mark.parametrize(
+    ("case", "reason"),
+    [
+        ("off", "switched off"),
+        ("no_block", "switched off"),
+        ("no_report", "no report"),
+        ("no_files", "no source series"),
+        ("no_plan", "no source series"),
+    ],
+)
+def test_export_dicom_sr_says_why_it_writes_nothing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    case: str,
+    reason: str,
+) -> None:
+    fixture = _build_export_dicom_seg_fixture(tmp_path)
+    job, job_dir = fixture["job"], fixture["job_dir"]
+    calls = _record_sr_writes(monkeypatch)
+    monkeypatch.setattr(clinical_jobs, "_collect_source_datasets", lambda *a: [])
+    cfg = _sr_cfg(enabled=case != "off")
+    if case == "no_block":
+        cfg = SimpleNamespace(clinical=SimpleNamespace())
+    report = None if case == "no_report" else _write_fake_report(job_dir, job.case_id)
+    if case == "no_plan":
+        fixture["preprocess_result"] = SimpleNamespace(plan=None)
+
+    with caplog.at_level(logging.INFO, logger=clinical_jobs.logger.name):
+        written = _call_export_sr(fixture, cfg, report, None)
+
+    assert written is None and calls == []
+    assert any(reason in r.message and r.levelno == logging.INFO for r in caplog.records)
+
+
+def test_run_clinical_job_writes_the_sr_after_the_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    _wire_dicom_seg_chain(monkeypatch, tmp_path)
+    job_dir = clinical_jobs.jobs.job_root(settings) / job.job_id
+    monkeypatch.setattr("neurovision.reporting.dicom_seg.write_dicom_seg", lambda *a, **kw: None)
+    monkeypatch.setattr(
+        clinical_jobs,
+        "_generate_report",
+        lambda *args: _write_fake_report(job_dir, job.case_id),
+    )
+    calls = _record_sr_writes(monkeypatch)
+
+    result = clinical_jobs.run_clinical_job(settings, job.job_id)
+
+    assert result.state == "done" and result.stage == "done"
+    assert [c["out_path"] for c in calls] == [job_dir / "dicom_sr" / f"{job.case_id}.dcm"]
+    assert calls[0]["datasets"] == ["dataset_a"]
+
+
+def test_run_clinical_job_failing_sr_never_fails_the_job_or_logs_its_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    settings = _settings(tmp_path)
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    _wire_dicom_seg_chain(monkeypatch, tmp_path)
+    job_dir = clinical_jobs.jobs.job_root(settings) / job.job_id
+    monkeypatch.setattr("neurovision.reporting.dicom_seg.write_dicom_seg", lambda *a, **kw: None)
+    monkeypatch.setattr(
+        clinical_jobs,
+        "_generate_report",
+        lambda *args: _write_fake_report(job_dir, job.case_id),
+    )
+
+    # Put together here, so the name is in the message and not in the source line logged.
+    message = "bad value " + "^".join(("Doe", "Jane"))
+
+    def _fail(*args, **kwargs):
+        raise RuntimeError(message)
+
+    monkeypatch.setattr("neurovision.reporting.dicom_sr.write_measurement_report", _fail)
+
+    result = clinical_jobs.run_clinical_job(settings, job.job_id)
+
+    assert result.state == "done" and result.error is None
+    errors = [r for r in caplog.records if "DICOM SR could not be written" in r.getMessage()]
+    assert len(errors) == 1 and errors[0].levelno == logging.ERROR
+    assert "RuntimeError" in errors[0].getMessage()
+    assert "Doe" not in caplog.text
+
+
+def test_run_clinical_job_refused_writes_no_sr(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    _wire_dicom_seg_chain(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        clinical_jobs,
+        "run_gatekeeper",
+        lambda cfg, signals: GateDecision(decision=Decision.REFUSE, verdicts=()),
+    )
+    calls = _record_sr_writes(monkeypatch)
+
+    result = clinical_jobs.run_clinical_job(settings, job.job_id)
+
+    assert result.state == "refused" and calls == []
+    assert not (clinical_jobs.jobs.job_root(settings) / job.job_id / "dicom_sr").exists()

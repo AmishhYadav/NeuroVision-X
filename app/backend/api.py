@@ -1126,6 +1126,30 @@ def get_clinical_job_dicom_seg(job_id: str) -> FileResponse:
     )
 
 
+def _clinical_dicom_sr_path(settings: Settings, job: clinical_jobs.ClinicalJob) -> Path:
+    """Where `clinical_jobs._export_dicom_sr` writes this job's DICOM Structured Report."""
+    return jobs.job_root(settings) / job.job_id / "dicom_sr" / f"{job.case_id}.dcm"
+
+
+@router.get("/clinical/jobs/{job_id}/dicom-sr")
+def get_clinical_job_dicom_sr(job_id: str) -> FileResponse:
+    """Returns the clinical job's volumes as a DICOM Structured Report (`.dcm` download).
+
+    404 if the job is unknown or has no such file (no report, no source series,
+    switched off, the writer failed, or the job predates this feature), 409 if
+    it is not done yet.
+    """
+    job = _require_done_clinical_job(job_id)
+    path = _clinical_dicom_sr_path(get_settings(), job)
+    if not path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail=f"clinical job {job_id!r} has no DICOM measurement report (DICOM SR)",
+        )
+    # The segmentation's download has the same name, so this one says which it is.
+    return FileResponse(path=path, media_type="application/dicom", filename=f"sr-{path.name}")
+
+
 def _clinical_report_path(settings: Settings, job: clinical_jobs.ClinicalJob) -> Path:
     """Where `clinical_jobs._generate_report` would have cached this job's structured report.
 
@@ -1353,7 +1377,7 @@ def _without_local_paths(job_json: bytes) -> bytes:
 async def export_clinical_job(
     job_id: str, snapshots: list[UploadFile] = File(default=[])
 ) -> Response:
-    """Bundles a clinical job's report, DICOM-SEG object and viewer snapshots into one ZIP.
+    """Bundles a clinical job's report, DICOM objects and viewer snapshots into one ZIP.
 
     The whole archive is built in an in-memory `io.BytesIO` and returned as
     this single response's body -- nothing is written under the job
@@ -1376,6 +1400,8 @@ async def export_clinical_job(
           failed, otherwise -- a missing SEG object (export refused or
           failed for this case) must not block the rest of the bundle;
           `MANIFEST.txt` records the omission instead.
+        - `dicom-sr.dcm`: the DICOM Structured Report with the volumes, under
+          the same rule as the segmentation.
         - `job.json`: the bytes of `clinical_jobs._job_json_path` if that
           file survived on disk, else a fresh `json.dumps` of the exact dict
           `GET /clinical/jobs/{job_id}` returns -- so the bundle always
@@ -1391,9 +1417,9 @@ async def export_clinical_job(
         - `MANIFEST.txt`: a first line naming the job, case and generation
           time, a second saying whether the bundle contains patient
           identifiers (yes if the job has a patient ID, study number or scan
-          date, or the DICOM segmentation is included), then one
+          date, or a DICOM file is included), then one
           `_manifest_line` per entry above (or an `ABSENT`
-          line for a missing DICOM-SEG) -- so a reader of the zip, offline,
+          line for a missing DICOM file) -- so a reader of the zip, offline,
           with no access to the live job, can tell which artifacts were
           present and verify every byte against its recorded sha256.
 
@@ -1418,6 +1444,8 @@ async def export_clinical_job(
 
     dicom_seg_path = _clinical_dicom_seg_path(settings, job)
     dicom_seg_bytes = dicom_seg_path.read_bytes() if dicom_seg_path.is_file() else None
+    dicom_sr_path = _clinical_dicom_sr_path(settings, job)
+    dicom_sr_bytes = dicom_sr_path.read_bytes() if dicom_sr_path.is_file() else None
 
     job_json_path = clinical_jobs._job_json_path(settings, job_id)
     if job_json_path.is_file():
@@ -1452,13 +1480,14 @@ async def export_clinical_job(
     ]
     # The report names the patient, the examination and the scanner's own series titles, and a
     # title can hold a name. Only a study without any of these counts as free of identifiers.
-    identified = (
-        bool(job.patient_id or job.study_uid or job.study_date) or dicom_seg_bytes is not None
-    )
+    dicom_files = {"dicom-seg.dcm": dicom_seg_bytes, "dicom-sr.dcm": dicom_sr_bytes}
+    present = [name for name, content in dicom_files.items() if content is not None]
+    identified = bool(job.patient_id or job.study_uid or job.study_date) or bool(present)
     manifest_lines.append(f"Contains patient identifiers: {'yes' if identified else 'no'}")
-    if dicom_seg_bytes is not None:
+    if present:
         manifest_lines.append(
-            "The DICOM segmentation (dicom-seg.dcm) carries the patient tags of the source study."
+            f"Each DICOM file here ({', '.join(present)}) carries the patient tags of the source "
+            "study."
         )
 
     buf = io.BytesIO()
@@ -1474,6 +1503,12 @@ async def export_clinical_job(
             manifest_lines.append(_manifest_line("dicom-seg.dcm", dicom_seg_bytes))
         else:
             manifest_lines.append("dicom-seg.dcm  ABSENT (no cached DICOM-SEG for this job)")
+
+        if dicom_sr_bytes is not None:
+            archive.writestr("dicom-sr.dcm", dicom_sr_bytes)
+            manifest_lines.append(_manifest_line("dicom-sr.dcm", dicom_sr_bytes))
+        else:
+            manifest_lines.append("dicom-sr.dcm  ABSENT (no cached DICOM SR for this job)")
 
         archive.writestr("job.json", job_json_bytes)
         manifest_lines.append(_manifest_line("job.json", job_json_bytes))

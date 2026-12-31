@@ -69,6 +69,11 @@ takes), logged at ERROR with a full traceback -- distinguishable from, never
 conflated with, a genuine refusal, and still never `"failed"`: this remains a
 supplementary artifact.
 
+After the structured report is written, `_export_dicom_sr` writes its volumes
+as a DICOM Structured Report (`neurovision.reporting.dicom_sr`), with the same
+failure isolation: it takes every number from the report's `clinical` block,
+so no report means no DICOM SR.
+
 **`"refused"` is a distinct, successful terminal state, never `"failed"`.**
 A `state="refused"` job means one of the label-free gates (E3's input QC, or
 E5's gatekeeper) looked at this exact study and correctly said "no" for a
@@ -158,11 +163,12 @@ import queue
 import shutil
 import threading
 import time
+import traceback
 import uuid
 import zipfile
 import zlib
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import IO, Any, Literal, get_args
@@ -1536,11 +1542,15 @@ class SegExport:
             no file path or job detail.
         native_volumes_mm3: WT/TC/ET volumes of the mask in the scanner's own
             geometry, or `None` if the mask was never resampled there.
+        source_datasets: The source series' headers, if they were read, so the
+            measurement report need not read the study again. They hold patient
+            data, hence left out of `repr`.
     """
 
     path: Path | None
     reason: str | None
     native_volumes_mm3: dict[str, float] | None
+    source_datasets: tuple[Any, ...] = field(default=(), repr=False, compare=False)
 
 
 def _native_volumes_mm3(native_class_map: np.ndarray, affine: np.ndarray) -> dict[str, float]:
@@ -1565,10 +1575,9 @@ def _native_volumes_mm3(native_class_map: np.ndarray, affine: np.ndarray) -> dic
 
 def _software_version_text() -> str | None:
     """The revision as written into the DICOM object, or `None` if unknown."""
-    revision, modified = _code_state()
-    if revision is None:
-        return None
-    return revision[:12] + ("-modified" if modified else "")
+    from neurovision.reporting.dicom_seg import revision_text
+
+    return revision_text(*_code_state())
 
 
 def _validate_dicom_seg_cfg(cfg: Any) -> None:
@@ -1740,7 +1749,11 @@ def _export_dicom_seg(
     """
     from neurovision.data.clinical_resample import resample_mask_to_source
     from neurovision.reporting.dicom_frames import mask_to_dicom_frames, sort_datasets_along_normal
-    from neurovision.reporting.dicom_seg import read_source_geometry, write_dicom_seg
+    from neurovision.reporting.dicom_seg import (
+        model_name_for,
+        read_source_geometry,
+        write_dicom_seg,
+    )
 
     center_role = preprocess_result.plan.center_role
 
@@ -1807,6 +1820,7 @@ def _export_dicom_seg(
             "The scanner saved this series as one multi-frame file, which the segmentation "
             "export does not support yet.",
             native_volumes,
+            tuple(source_datasets),
         )
 
     sorted_datasets = sort_datasets_along_normal(source_datasets)
@@ -1826,7 +1840,10 @@ def _export_dicom_seg(
             "_export_dicom_seg: mask_to_dicom_frames refused for job %s: %s", job.job_id, exc
         )
         return SegExport(
-            None, "The mask and the scanner images are not on the same grid.", native_volumes
+            None,
+            "The mask and the scanner images are not on the same grid.",
+            native_volumes,
+            tuple(sorted_datasets),
         )
 
     # --- 5. NOW split the sampled, DICOM-frame-ordered class map into the
@@ -1839,7 +1856,9 @@ def _export_dicom_seg(
     naming: dict[str, str] = {}
     if job.segmentation_model != _CLINICAL_EXPERIMENT:
         cfg = copy.deepcopy(cfg)
-        cfg.clinical.dicom_seg.manufacturer_model_name = "NeuroVision-X nnU-Net segmentation"
+        cfg.clinical.dicom_seg.manufacturer_model_name = model_name_for(
+            cfg.clinical.dicom_seg, job.segmentation_model
+        )
         naming["algorithm_family"] = "nnU-Net segmentation model"
 
     out_path = job_dir / "dicom_seg" / f"{job.case_id}.dcm"
@@ -1864,10 +1883,10 @@ def _export_dicom_seg(
             if np.any(regions)
             else "No tumour was outlined, so there is nothing to export."
         )
-        return SegExport(None, reason, native_volumes)
+        return SegExport(None, reason, native_volumes, tuple(sorted_datasets))
 
     logger.info("_export_dicom_seg: wrote DICOM-SEG for job %s to %s", job.job_id, out_path)
-    return SegExport(out_path, None, native_volumes)
+    return SegExport(out_path, None, native_volumes, tuple(sorted_datasets))
 
 
 # ---------------------------------------------------------------------------
@@ -2441,6 +2460,85 @@ def _generate_report(
 
 
 # ---------------------------------------------------------------------------
+# _export_dicom_sr: the report's volumes, as a DICOM Structured Report.
+# ---------------------------------------------------------------------------
+
+
+def _export_dicom_sr(
+    job: ClinicalJob,
+    report_path: Path | None,
+    preprocess_result: PreprocessResult,
+    ingest_result: IngestResult,
+    job_dir: Path,
+    cfg: Any,
+    seg_export: SegExport | None,
+) -> Path | None:
+    """Writes `<job_dir>/dicom_sr/<case_id>.dcm` from the written report, if it can.
+
+    The report's `clinical` block is the only source of the numbers, so the two
+    cannot disagree. Supplementary, like the segmentation: nothing raises, and
+    the job ends "done" with or without the file.
+
+    Args:
+        job: The job, past the gatekeeper.
+        report_path: The written report, or `None` if there is none.
+        preprocess_result: Its plan names the series the segmentation refers to.
+        ingest_result: Says which series got that role.
+        job_dir: The job's folder.
+        cfg: The composed config; reads `cfg.clinical.dicom_sr` and `dicom_seg`.
+        seg_export: What became of the segmentation; its headers are reused.
+
+    Returns:
+        The written file, or `None` (the reason is logged).
+    """
+    try:
+        sr_cfg = getattr(cfg.clinical, "dicom_sr", None)
+        if sr_cfg is None or not bool(sr_cfg.enabled):
+            logger.info("Job %s: no DICOM SR, it is switched off in the config.", job.job_id)
+            return None
+        if report_path is None:
+            logger.info(
+                "Job %s: no DICOM SR, there is no report to take the numbers from.", job.job_id
+            )
+            return None
+
+        datasets: Sequence[Any] = () if seg_export is None else seg_export.source_datasets
+        if not datasets:
+            center_role = getattr(preprocess_result.plan, "center_role", None)
+            # A role of None would match any series that was given none.
+            series_uid = (
+                None if center_role is None else _series_uid_for_role(ingest_result, center_role)
+            )
+            if series_uid is not None:
+                datasets = _collect_source_datasets(job_dir / "raw_dicom", series_uid)
+        if not datasets:
+            logger.info("Job %s: no DICOM SR, no source series was found.", job.job_id)
+            return None
+
+        from neurovision.reporting.dicom_sr import write_measurement_report
+
+        report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+        written = write_measurement_report(
+            cfg,
+            report["clinical"],
+            datasets,
+            job_dir / "dicom_sr" / f"{job.case_id}.dcm",
+            seg_path=None if seg_export is None else seg_export.path,
+        )
+        logger.info("Job %s: wrote the DICOM SR.", job.job_id)
+        return written
+    except Exception as exc:  # noqa: BLE001 - the measurement report must never fail the job
+        # Type and code lines only: the message can quote patient fields or paths.
+        logger.error(
+            "Job %s: the DICOM SR could not be written (%s).\n%s",
+            job.job_id,
+            type(exc).__name__,
+            "".join(traceback.format_tb(exc.__traceback__)),
+        )
+        return None
+
+
+# ---------------------------------------------------------------------------
 # Thick-slice caution: the one pre-registration finding the gatekeeper must see
 # ---------------------------------------------------------------------------
 
@@ -2986,6 +3084,7 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
         # layer that keeps a report-generation failure from turning an
         # otherwise-good job into "failed".
         _update_clinical_job(settings, job, stage="generating_report", progress=0.98)
+        report_path: Path | None = None
         try:
             report_path = _generate_report(job, clinical_settings, job_dir, cfg, seg_export)
             logger.info(
@@ -2999,6 +3098,11 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
                 job_id,
                 exc_info=True,
             )
+
+        # --- DICOM SR (supplementary). After the report, whose numbers it carries.
+        _export_dicom_sr(
+            job, report_path, preprocess_result, ingest_result, job_dir, cfg, seg_export
+        )
 
         _update_clinical_job(settings, job, state="done", stage="done", progress=1.0)
         return job

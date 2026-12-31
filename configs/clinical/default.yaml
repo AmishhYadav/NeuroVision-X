@@ -286,6 +286,17 @@ dicom_seg:
   # study, not of any trained model.
   out_dir: outputs/clinical_dicom_seg
 
+dicom_sr:
+  # The report's volumes as a DICOM Structured Report (TID 1500), written beside the segmentation
+  # in each job's folder. Device names and the disclaimer are the ones under dicom_seg.
+  enabled: true
+  # SeriesDescription, at most 64 characters (checked, never truncated).
+  series_description: "NeuroVision-X volumes - RESEARCH ONLY, not diagnostic"
+  # What follows "CAUTION - " when the gate cautioned.
+  series_description_after_caution: "NeuroVision-X volumes - RESEARCH ONLY, not diagnostic"
+  # After the segmentation's 9001, so the two sort together behind the source series.
+  series_number: 9002
+
 volume_interval:
   # A range printed beside each reported volume.
   # Off until the brain-mask fix has been measured on real DICOM: until then the front end can lose

@@ -79,6 +79,10 @@ __all__ = [
     "segment_masks",
     "read_source_geometry",
     "series_description_for",
+    "model_name_for",
+    "revision_text",
+    "PRIMARY_MODEL",
+    "SECOND_MODEL_NAME",
     "write_dicom_seg",
 ]
 
@@ -154,7 +158,9 @@ SEGMENT_DEFINITIONS: tuple[SegmentDefinition, ...] = (
         number=3,
         label="Enhancing tumour",
         category_code=("49755003", "SCT", "Morphologically Abnormal Structure"),
-        type_code=("86049000", "SCT", "Neoplasm, Primary"),
+        # Not "Neoplasm, Primary": that is a diagnosis. (Until 2026-12-31 this was 86049000, which
+        # DICOM's dictionary reads as "Malignant neoplasm, primary".)
+        type_code=("108369006", "SCT", "Neoplasm"),
     ),
 )
 
@@ -192,6 +198,43 @@ def series_description_for(dicom_seg_cfg: Any, verdict: str | None = None) -> st
         return str(dicom_seg_cfg.series_description)
     rest = getattr(dicom_seg_cfg, "series_description_after_caution", None)
     return _CAUTION_PREFIX + str(rest or dicom_seg_cfg.series_description)
+
+
+# The configured model name is the primary model's. A mask of any other model (the after-treatment
+# nnU-Net) is named as that, in every DICOM object this project writes.
+PRIMARY_MODEL = "neurovision"
+SECOND_MODEL_NAME = "NeuroVision-X nnU-Net segmentation"
+
+
+def model_name_for(dicom_seg_cfg: Any, model: str) -> str:
+    """The ManufacturerModelName for the model that drew the mask.
+
+    Args:
+        dicom_seg_cfg: `cfg.clinical.dicom_seg`.
+        model: The model's experiment name, e.g. `"neurovision"`.
+
+    Returns:
+        The configured `manufacturer_model_name` for `"neurovision"`, otherwise
+        `SECOND_MODEL_NAME`.
+    """
+    if model == PRIMARY_MODEL:
+        return str(dicom_seg_cfg.manufacturer_model_name)
+    return SECOND_MODEL_NAME
+
+
+def revision_text(revision: str | None, modified: bool | None) -> str | None:
+    """The code revision as written into a DICOM object, or `None` if unknown.
+
+    Args:
+        revision: Git SHA of the code.
+        modified: Whether the code differed from that commit.
+
+    Returns:
+        E.g. `"0123456789ab-modified"`.
+    """
+    if revision is None:
+        return None
+    return revision[:12] + ("-modified" if modified else "")
 
 
 @dataclass(frozen=True)
@@ -466,7 +509,7 @@ def _with_expected_fields(source_datasets: Sequence[Any]) -> list[Any]:
         frame = generate_uid(entropy_srcs=[str(first.SeriesInstanceUID), "frame of reference"])
         for ds in completed:
             ds.FrameOfReferenceUID = frame
-    logger.info("write_dicom_seg: the source files lack %s; filled in", ", ".join(absent))
+    logger.info("DICOM export: the source files lack %s; filled in", ", ".join(absent))
     return completed
 
 

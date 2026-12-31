@@ -885,6 +885,55 @@ def test_clinical_job_dicom_seg_unknown_job_is_404(client: TestClient) -> None:
     assert response.status_code == 404
 
 
+# --- GET /api/clinical/jobs/{job_id}/dicom-sr --------------------------------
+
+
+def _write_clinical_dicom_sr(
+    settings: config.Settings, job: clinical_jobs.ClinicalJob, content: bytes = b"fake sr bytes"
+) -> Path:
+    """A placeholder at `<job_dir>/dicom_sr/<case_id>.dcm`, where the job writes the SR."""
+    path = jobs.job_root(settings) / job.job_id / "dicom_sr" / f"{job.case_id}.dcm"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+    return path
+
+
+def test_clinical_job_dicom_sr_cached_is_200_binary_download(
+    client: TestClient, backend: Path
+) -> None:
+    settings = config.get_settings()
+    job = _fabricate_done_clinical_job(settings)
+    _write_clinical_dicom_sr(settings, job)
+
+    response = client.get(f"/api/clinical/jobs/{job.job_id}/dicom-sr")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/dicom"
+    assert f'filename="sr-{job.case_id}.dcm"' in response.headers["content-disposition"]
+    assert response.content == b"fake sr bytes"
+
+
+def test_clinical_job_dicom_sr_absent_is_404_without_a_path(
+    client: TestClient, backend: Path
+) -> None:
+    settings = config.get_settings()
+    job = _fabricate_done_clinical_job(settings)
+    _write_clinical_dicom_seg(settings, job)  # the segmentation is not the measurement report
+
+    response = client.get(f"/api/clinical/jobs/{job.job_id}/dicom-sr")
+
+    assert response.status_code == 404
+    assert "no DICOM measurement report" in response.json()["detail"]
+    assert str(backend) not in response.text
+
+
+def test_clinical_job_dicom_sr_on_queued_or_unknown_job(client: TestClient) -> None:
+    created = _upload(client, _valid_study_zip()).json()
+
+    assert client.get(f"/api/clinical/jobs/{created['job_id']}/dicom-sr").status_code == 409
+    assert client.get("/api/clinical/jobs/no-such-job/dicom-sr").status_code == 404
+
+
 def _write_clinical_report(
     settings: config.Settings,
     job: clinical_jobs.ClinicalJob,
@@ -1710,3 +1759,43 @@ def test_compare_two_patients_is_409_without_naming_them(client: TestClient) -> 
     assert response.status_code == 409
     assert "different patient IDs" in response.json()["detail"]
     assert "P-2" not in response.json()["detail"]
+
+
+# --- the export zip and the DICOM SR ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("seg", "sr", "named"),
+    [
+        (b"seg", b"sr", "(dicom-seg.dcm, dicom-sr.dcm)"),
+        (None, b"sr", "(dicom-sr.dcm)"),
+        (b"seg", None, "(dicom-seg.dcm)"),
+        (None, None, None),
+    ],
+)
+def test_export_bundle_and_manifest_cover_both_dicom_files(
+    client: TestClient, backend: Path, seg: bytes | None, sr: bytes | None, named: str | None
+) -> None:
+    settings = config.get_settings()
+    job = _fabricate_done_clinical_job(settings)
+    _write_clinical_report(settings, job, _full_clinical_report(job.case_id))
+    if seg is not None:
+        _write_clinical_dicom_seg(settings, job, seg)
+    if sr is not None:
+        _write_clinical_dicom_sr(settings, job, sr)
+
+    archive = zipfile.ZipFile(io.BytesIO(_export(client, job.job_id).content))
+    manifest = archive.read("MANIFEST.txt").decode("utf-8")
+    lines = manifest.splitlines()
+
+    if sr is None:
+        assert "dicom-sr.dcm" not in archive.namelist()
+        assert "dicom-sr.dcm  ABSENT" in manifest
+    else:
+        assert archive.read("dicom-sr.dcm") == sr
+        assert f"dicom-sr.dcm  {len(sr)} bytes  sha256={hashlib.sha256(sr).hexdigest()}" in lines
+    # The fabricated job has no patient ID, study number or date: only the DICOM files identify.
+    assert lines[1] == f"Contains patient identifiers: {'yes' if named else 'no'}"
+    notes = [line for line in lines if "carries the patient tags of the source study" in line]
+    assert len(notes) == (named is not None)
+    assert named is None or named in notes[0]
