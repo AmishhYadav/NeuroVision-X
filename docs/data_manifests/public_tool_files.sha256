@@ -7,3 +7,4 @@
 57bf67a58c9e925b13d5b9ae6d6bb648deaf759f6d0af2ccad67651d7a2a93db  3.model  HD-BET network 3, https://zenodo.org/records/2540695
 567689e4dff87debe357b30e4414c412485207657d1e99c33bf0bf587d28bf32  4.model  HD-BET network 4, https://zenodo.org/records/2540695
 50ceb5c1f1b727bf578110bea92d80ed801cf6d3207e08b619db548a27023b1b  brats_sri24.nii  SRI24 atlas of BrainLesion preprocessing, https://zenodo.org/records/15236131 version 2.0.0
+411d00a3bad7dbce3dcd133b7b41e1c4da80476c8bc98256b0b756a98d05f100  brats_sri24_skullstripped.nii  the same atlas without its skull, https://zenodo.org/records/15236131 version 2.0.0
