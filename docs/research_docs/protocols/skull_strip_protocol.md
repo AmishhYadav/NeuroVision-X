@@ -91,3 +91,27 @@ mask is itself automatic with manual correction. The studies come from one colle
 **Noted on 2026-12-31, 01:12 IST, before any candidate mask had been scored:** one pass no longer costs four minutes on the
 author's Mac but 8 seconds, because the network's 3D convolutions are now computed in slabs (bit-identical output). The
 rule for the choice stays as written above, although its reason, saving passes, has become weak.
+
+## Amendment 1 (2026-12-31, 10:05 IST, after the seven candidates had been scored)
+
+**Read before this was written:** every number of the seven candidates on both halves, and the turned T1CE, T1 and FLAIR masks of three
+studies (00651, 00063, 00724).
+
+**A fault in how the tool uses HD-BET.** Its authors require images in the orientation of the MNI152 template. Our registered volumes,
+like those of the toolkit the tool is built on, run from front to back, the template from back to front, and nothing turns them.
+In the three studies looked at, turning them changed one from 62% of the tumour lost to 5% and left two as bad as before.
+
+**A fault in the rule above.** It judged a mask by the tumour only. FLAIR alone won it, but leaves out a median 26% of the inner
+brain. A brain mask has to keep the brain as well.
+
+**Added candidates**, on the same 90 studies and the same halves:
+
+- **T1 to T6:** B1 to B6 with the volumes turned to the template's orientation and the mask turned back.
+- **B8:** T1CE with all five networks and mirroring along all axes, HD-BET's own recommended setting. Mirroring averages over both
+  orientations, so turning makes no difference to it. It needs a GPU.
+
+**Rule for the tool, replacing the first one:** on half A, among all candidates whose share of bitten studies is within 2 points of the
+lowest, the highest mean overlap (Dice) with the carried benchmark brain. B8 is reported but not eligible, because the tool must run
+without a graphics card. Half B is no longer unseen for B1 to B7; for T1 to T6 it is, except for the three studies.
+
+The result of the first rule is reported as it came out.
