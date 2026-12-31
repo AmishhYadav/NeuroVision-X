@@ -81,28 +81,34 @@ the author can take) is in `path_to_practice.md`, written 2026-12-31 from the re
 - The after-treatment model does worse than a plain warning would. Then the tool refuses such scans and says why.
 - The interval is too wide to use. Then the tool prints it anyway: a wide honest range is the finding.
 - Warsaw contradicts the earlier cohorts. It is reported as it falls; nothing is retuned.
+- **Whole heads** (found 2026-12-31): the 90 "real" DICOM studies had no skull. The tool learned to recognise such studies, an ordinary T2
+  with a long repetition time is no longer reported missing, a head is no longer warned about for having a skull before registration,
+  and what the tool noticed while preparing the images (an age that differs, a missing skull) is shown on the page.
 
-## Where this stands, and how to continue (2026-12-31, 06:30 IST)
+## Where this stands, and how to continue (2026-12-31, 11:30 IST)
 
-Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 87 and 89 and claims C47 to C51 and
-C53 are in the ledger and in the paper. Note 88 and claim C52 are kept for the brain mask.
+Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 87, 89 and 90 and claims C47 to C51,
+C53 and C54 are in the ledger and in the paper. Note 88 and claim C52 are kept for the brain mask and the whole heads.
 
-**Running on Kaggle, each stops by itself:** `neurovision-skull-strip` (GPU, seven brain masks on 90 real studies) and
-`neurovision-prepost-s1` (GPU, training). Quota at 05:09: 6.9 of 30 GPU-hours used, new week 2027-01-02, 05:30 IST.
+**Running on Kaggle, each stops by itself:** `neurovision-prepost-s2` (GPU, the last 56 of 250 epochs, about 3.4 h from 11:18 IST) and
+`neurovision-hospital-val-0` to `-4` (CPU, the 64 validation patients with their heads). GPU quota at 11:17: 14.7 of 30 h used, new week
+2027-01-02, 05:30 IST; own limit 28 h.
 
-Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is a pushed full commit (`2657e6c` or later):
+Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is a pushed full commit:
 
-1. **Brain mask.** The registrations are done (90 studies, files in `outputs/skull_strip/registered/`). When `skull-strip` is
-   complete: pull `masks/*.npz` into `outputs/skull_strip/masks/` and `scored/` into `outputs/skull_strip/scored/`, run
-   `scripts/skull_strip_score.py`. Note 88, claim C52. Then set `brain_mask_method` and `inner_brain_missing_max` in
-   `configs/clinical/default.yaml`; switch `volume_interval` on only if the ranges hold on real DICOM. In the paper: "Real DICOM" in
-   both texts, and the item "Not read yet" in `paper/sections/appendix_a.tex`.
-2. **The new model.** When `prepost-s1` ends (about 11:20 IST): read `prepost_session1_summary.json`, then
-   `build_prepost_session.py 2 SHA amishyadav123 <end epoch> <hours>`, then `build_prepost_eval.py SHA amishyadav123 2`. Back the
+1. **Hospital studies** (`protocols/hospital_studies_protocol.md`, binding). When the five `val` kernels are complete: pull `registered/`
+   and `masks/` into `outputs/hospital_studies/val/`, run `scripts/hospital_studies_score.py`, look at the pictures. It chooses the brain
+   mask and sets `no_skull_max_ml`. Every patient with a missing sequence is looked up by hand; a sequence that the examination does not
+   contain goes into `docs/data_manifests/upenn_absent_sequences.json`. Freeze, then `build_hospital.py test k 5 269abd94… amishyadav123`
+   (the same commit as `val`, so both are read alike) once. End to end on the 52 test patients with the deployed model.
+2. **Note 88, claim C52:** the brain masks on stripped studies (`results/skull_strip/score/`), the stripped studies with the step skipped
+   (`outputs/skull_strip/scored/S0/`), the whole heads. Then `configs/clinical/default.yaml` (`brain_mask_method`,
+   `brain_mask_to_template`, `no_skull_max_ml`, perhaps `inner_brain_missing_max`) and `volume_interval.enabled` only if the ranges hold on
+   whole heads. In the paper: "The front end on DICOM studies" in both texts and the item "Not read yet" in `sections/appendix_a.tex`.
+3. **The new model.** When `prepost-s2` ends: read `prepost_session2_summary.json`, then `build_prepost_eval.py SHA amishyadav123 2`. Back the
    checkpoint up to `outputs/nnunet_prepost/fold_all/checkpoint_final.pth`, add its line to `docs/data_manifests/checkpoints.sha256`,
    put the hash in `tool_fits.checkpoint_sha256` (`configs/analysis/after_treatment.yaml`), run Parts 2 and 3. Only if it passes its
-   rule: `clinical.after_treatment.enabled: true`.
-3. **Tool:** the pages for scans after treatment are built and stay hidden until step 2 passes. Everything else of P5 is in use.
+   rule: `clinical.after_treatment.enabled: true`. The pages for scans after treatment are built and stay hidden until then.
 4. **Warsaw.** The one-pass analysis is written and rehearsed (`scripts/warsaw_apply.py`; 63 of 63 published numbers reproduced). Fill
    the two OPEN entries of `preregistrations/preregistration_warsaw.md`, set `prepost_passed_earlier_rule`, repeat the rehearsal with
    the new model, **the author deposits**, and only then `build_warsaw_prep.py` and `build_warsaw_score.py` with the DOI.
