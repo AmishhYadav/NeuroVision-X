@@ -32,7 +32,6 @@ def load_shading(path) -> Shading                     # log_field back as float3
 2. `sitk.Shrink` of image and mask by 4 in every direction, `sitk.N4BiasFieldCorrectionImageFilter` with `SetMaximumNumberOfIterations([50, 50, 50, 50])`, `SetConvergenceThreshold(0.001)`,
    one thread on the filter itself (`SetNumberOfThreads(1)`), so that a repeat gives the same numbers. Everything else at its default.
 3. `GetLogBiasFieldAsImage(full-resolution image)`, minus its mean over the brain. Strength = its SD over the brain. Kept: `field[::4, ::4, ::4]`.
-4. A channel with fewer than 1,000 usable voxels at every 4th voxel... see "Edge cases".
 
 SimpleITK is imported inside the function that needs it (the package must import without it). Mind the axis order: `GetImageFromArray` reads arrays as (z, y, x). As the same convention
 is used in both directions, the field must come back in the array's own order; a test must show it.
