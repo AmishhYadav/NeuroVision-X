@@ -269,6 +269,25 @@ export function humanStructureName(atlasName: string): string {
  */
 const FRAGMENT_DOMINANCE_THRESHOLD = 0.95;
 
+/** Words for the coarse regions of `knowledge/aal_lobes.yaml` that are not lobes. */
+const PLACE_WORDS: Record<string, string> = {
+  insula: "insula",
+  limbic: "limbic region",
+  deep: "deep grey matter",
+  ventricle: "ventricle",
+  callosum: "corpus callosum",
+  brainstem: "brainstem",
+  cerebellum: "cerebellum",
+  vermis: "cerebellar vermis",
+};
+
+/** "the right frontal lobe", "the left deep grey matter", "the brainstem, at the midline". */
+export function placePhrase(lobe: string, side: string | null): string {
+  const words = PLACE_WORDS[lobe] ?? `${lobe} lobe`;
+  if (side === "midline") return `the ${words}, at the midline`;
+  return side ? `the ${side} ${words}` : `the ${words}`;
+}
+
 function buildOverview(report: ReportResponse): InterpretedSection {
   const { volumes, fractions, laterality, multifocality } = report.burden;
 
@@ -297,11 +316,11 @@ function buildOverview(report: ReportResponse): InterpretedSection {
   if (epicentre) {
     const lobe = str(epicentre, "epicentre_lobe");
     const eside = str(epicentre, "epicentre_side");
-    if (lobe && eside) epicentrePhrase = `the ${eside} ${lobe}`;
+    if (lobe && eside) epicentrePhrase = placePhrase(lobe, eside);
   }
   if (!epicentrePhrase) {
     const first = report.anatomy.structures[0];
-    if (first?.lobe) epicentrePhrase = `the ${first.lobe}`;
+    if (first?.lobe) epicentrePhrase = placePhrase(first.lobe, null);
   }
 
   // Same three-way branch, and the same threshold, that buildConnectivity

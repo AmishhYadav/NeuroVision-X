@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ReportResponse } from "../api";
-import { humanStructureName, interpretReport, volumeComparison } from "./reportInterpretation";
+import { humanStructureName, interpretReport, placePhrase, volumeComparison } from "./reportInterpretation";
 
 function makeReport(overrides: Partial<ReportResponse> = {}): ReportResponse {
   const base: ReportResponse = {
@@ -255,6 +255,15 @@ describe("interpretReport - overview", () => {
       },
     };
   }
+
+  it.each([
+    ["frontal", "left", "the left frontal lobe"],
+    ["deep", "right", "the right deep grey matter"],
+    ["brainstem", "midline", "the brainstem, at the midline"],
+    ["temporal", null, "the temporal lobe"],
+  ])("names the place %s, %s", (lobe, side, words) => {
+    expect(placePhrase(lobe, side)).toBe(words);
+  });
 
   it("builds the at-a-glance headline from volume, tissue, side, epicentre and connectivity", () => {
     const result = interpretReport(makeReport());
