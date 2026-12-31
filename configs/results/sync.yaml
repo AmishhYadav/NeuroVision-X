@@ -9,7 +9,7 @@ allowed_extensions: [.csv, .tsv, .json, .yaml, .yml, .txt, .md, .npz, .log, .png
 # source_dir equals one of these (exact component match, never substring --
 # "eval_test" must not match "test", and "logits" must not match "logits_summary.csv").
 exclude_dir_names: [logits, predictions, probabilities, uncertainty, checkpoints, hydra, .hydra,
-                    kaggle_kernels, clinical_jobs, demo_jobs, demo_cache, wandb, wandb_offline,
+                    kaggle_kernels, kaggle_datasets, clinical_jobs, demo_jobs, demo_cache, wandb, wandb_offline,
                     cache, _extract, __pycache__, node_modules,
                     masks, labels]  # outlines of patients: never in the public repository
 # Glob patterns (fnmatch, matched against the POSIX relative path from source_dir).

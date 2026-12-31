@@ -1,0 +1,35 @@
+{
+    "channel_names": {
+        "0": "T1",
+        "1": "T1ce",
+        "2": "T2",
+        "3": "Flair"
+    },
+    "labels": {
+        "background": 0,
+        "whole tumor": [
+            1,
+            2,
+            3
+        ],
+        "tumor core": [
+            2,
+            3
+        ],
+        "enhancing tumor": [
+            3
+        ],
+        "resection cavity": [
+            4
+        ]
+    },
+    "numTraining": 1589,
+    "file_ending": ".nii.gz",
+    "regions_class_order": [
+        1,
+        2,
+        3,
+        4
+    ],
+    "name": "Dataset902_NeuroVisionXPrePost"
+}
