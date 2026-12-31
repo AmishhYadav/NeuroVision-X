@@ -243,8 +243,8 @@ def test_day_groups_and_false_cores() -> None:
 
 def test_predictions_are_null_without_answers() -> None:
     out = mod.predictions({})
-    assert [p["n"] for p in out] == list(range(1, 8))
-    assert [p["held"] for p in out] == [None] * 7
+    assert [p["n"] for p in out] == list(range(1, 9))
+    assert [p["held"] for p in out] == [None] * 8
 
 
 def test_predictions_read_the_answers() -> None:
@@ -253,8 +253,37 @@ def test_predictions_read_the_answers() -> None:
     b3["WT"] = {"width_factor": 1.2, "combined_width_factor": 1.5, "verdict": "VIOLATED"}
     answers = {"A1": cells, "B1": {"ET": {"diff_mean": 0.05}}, "B3": b3}
     held = [p["held"] for p in mod.predictions(answers)]
-    # "more than 0.05" is strict, and a violated WT change range breaks prediction 7.
-    assert held == [True, None, None, None, False, None, False]
+    # "more than 0.05" is strict, and a violated WT change range breaks prediction 8.
+    assert held == [True, None, None, None, None, False, None, False]
+    for answer, expected in (("CARRIES OVER", True), ("NOT DECIDED", False), ("FAILS", False)):
+        assert mod.predictions({"A5": {"answer": answer}})[4]["held"] is expected
+
+
+def test_margin_reads_a_threshold_at_twice_its_level() -> None:
+    def cell(alpha, mean, lo, hi, region="WT", guarantee="crc"):
+        names = ("model", "region", "alpha", "guarantee", "miss_mean", "miss_ci_lo", "miss_ci_hi")
+        return dict(zip(names, ("m", region, alpha, guarantee, mean, lo, hi), strict=True))
+
+    rows = [
+        cell(0.05, 0.09, 0.06, 0.12),  # above its own level, below twice it: interval too wide
+        cell(0.10, 0.15, 0.12, 0.18, region="TC"),  # inside twice its level
+        cell(0.10, 0.90, 0.80, 0.95, guarantee="rcps"),  # not read
+        cell(0.20, 0.90, 0.80, 0.95),  # not one of the levels
+        cell(0.10, 0.90, 0.80, 0.95, region="ET"),  # not a main region
+    ]
+    cells = mod.margin_cells(pd.DataFrame(rows), [0.05, 0.10], 2.0)
+    assert cells["promised"].tolist() == [0.1, 0.2]
+    assert cells["verdict"].tolist() == ["INCONCLUSIVE", "HOLDS"]
+    assert mod.margin_answer(cells) == "CARRIES OVER"
+
+    above = pd.DataFrame([rows[1], cell(0.05, 0.11, 0.08, 0.14)])
+    assert mod.margin_answer(mod.margin_cells(above, [0.05, 0.10], 2.0)) == "NOT DECIDED"
+    broken = pd.DataFrame([rows[1], cell(0.05, 0.14, 0.11, 0.17)])
+    assert mod.margin_answer(mod.margin_cells(broken, [0.05, 0.10], 2.0)) == "FAILS"
+    nan = float("nan")
+    absent = mod.margin_cells(pd.DataFrame([rows[1], cell(0.05, nan, nan, nan)]), [0.05, 0.1], 2.0)
+    assert absent["verdict"].tolist() == ["HOLDS", "infeasible"]
+    assert mod.margin_answer(absent) == "NOT DECIDED"
 
 
 # --- a tiny cohort ---------------------------------------------------------------------------
@@ -428,7 +457,9 @@ def test_whole_sealed_run_on_a_tiny_cohort(tmp_path: Path) -> None:
     assert answers["B3"]["WT"]["coverage_mean"] == 1.0
     assert answers["B3"]["WT"]["n_pairs"] == 2
     held = [p["held"] for p in summary["predictions"]]
-    assert held == [True, False, False, True, True, True, True]
+    # A5: TC misses 20% at every threshold, more than twice 0.05, so the margin fails.
+    assert answers["A5"]["answer"] == "FAILS" and len(answers["A5"]["cells"]) == 12
+    assert held == [True, False, False, True, False, True, True, True]
 
     per_case = pd.read_csv(out / "per_case.csv").set_index("case_id")
     assert list(per_case.index) == BEFORE  # neither the left-out nor the duplicate
@@ -671,7 +702,7 @@ def test_whole_rehearsal_on_a_tiny_cohort(tmp_path: Path) -> None:
     out = tmp_path / "out"
     assert summary["not_answered"] == ["A4:nnunet_prepost", "B1", "B2", "B3"]
     assert summary["answers"]["A4"]["decision"] == "VETO"
-    assert [p["held"] for p in summary["predictions"]][4:] == [None, None, None]
+    assert [p["held"] for p in summary["predictions"]][5:] == [None, None, None]
     assert summary["registration_id"] is None and summary["counts"]["before"]["n_patients"] == 3
 
     check = pd.read_csv(out / "rehearsal_check.csv")
@@ -708,6 +739,6 @@ def test_a_rehearsal_without_a_model_skips_its_questions(tmp_path: Path) -> None
     cfg = _rehearsal(tmp_path)
     cfg.parts.before.folders["neurovision"] = str(tmp_path / "nowhere")
     summary = mod.run(cfg)
-    assert summary["not_answered"] == ["A1", "A2", "A3", "A4", "B1", "B2", "B3"]
-    assert [p["held"] for p in summary["predictions"]] == [None] * 7
+    assert summary["not_answered"] == ["A1", "A5", "A2", "A3", "A4", "B1", "B2", "B3"]
+    assert [p["held"] for p in summary["predictions"]] == [None] * 8
     assert not (tmp_path / "out" / "per_case.csv").exists()

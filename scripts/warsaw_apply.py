@@ -1,7 +1,7 @@
-"""The one-pass analysis of the sealed Warsaw cohort: seven pre-registered questions.
+"""The one-pass analysis of the sealed Warsaw cohort: eight pre-registered questions.
 
 Reads the tables that one GPU scoring pass wrote (per_case.csv and curves.npz per part and model)
-and answers A1-A4 (scans before surgery) and B1-B3 (scans after surgery). No inference, no images.
+and answers A1-A5 (scans before surgery) and B1-B3 (scans after surgery). No inference, no images.
 Written before any model saw the cohort; every guard below exists so that it can run only once, on
 exactly the examinations named in advance.
 
@@ -81,6 +81,7 @@ _PREDICTIONS = (
     "A2: whole tumour HOLDS; no cell is VIOLATED.",
     "A3: E replaces D.",
     "A4: VETO qualifies.",
+    "A5: the margin of two carries over.",
     "B1: the new model is better in ET, by more than 0.05.",
     "B2: at least one of the three cells is VIOLATED.",
     "B3: the range on the change is narrower than the two single ranges combined, and is not "
@@ -352,6 +353,39 @@ def mark_deciding(table: pd.DataFrame, alpha: float) -> pd.DataFrame:
         & table["region"].isin(["WT", "TC"])
     )
     return table.assign(decides=decides)
+
+
+def margin_cells(bound: pd.DataFrame, levels: Sequence[float], factor: float) -> pd.DataFrame:
+    """A5: thresholds fitted for one level, judged at `factor` times that level.
+
+    Args:
+        bound: Output of `bound_table`.
+        levels: The levels the thresholds were fitted for.
+        factor: The margin.
+
+    Returns:
+        The CRC cells of WT and TC at those levels, with `promised` and their verdict there.
+    """
+    at_level = np.isclose(bound["alpha"].to_numpy()[:, None], np.asarray(levels)[None, :]).any(
+        axis=1
+    )
+    cells = bound[(bound["guarantee"] == "crc") & bound["region"].isin(["WT", "TC"]) & at_level]
+    cells = cells.reindex(
+        columns=["model", "region", "alpha", "miss_mean", "miss_ci_lo", "miss_ci_hi"]
+    ).assign(promised=(factor * cells["alpha"]).round(9))
+    readings = [
+        "infeasible" if np.isnan(c.miss_mean) else verdict(c.miss_ci_lo, c.miss_ci_hi, c.promised)
+        for c in cells.itertuples()
+    ]
+    return cells.assign(verdict=readings).reset_index(drop=True)
+
+
+def margin_answer(cells: pd.DataFrame) -> str:
+    """FAILS if one cell is VIOLATED, CARRIES OVER if no mean is above its promise."""
+    if (cells["verdict"] == "VIOLATED").any():
+        return "FAILS"
+    # A NaN (no threshold exists) compares False, so an infeasible cell never carries over.
+    return "CARRIES OVER" if (cells["miss_mean"] <= cells["promised"]).all() else "NOT DECIDED"
 
 
 # ---------------------------------------------------------------------------
@@ -839,7 +873,7 @@ def case_table(table: pd.DataFrame, regions: Sequence[str], extra: pd.DataFrame)
 
 
 def predictions(answers: Mapping[str, Any]) -> list[dict]:
-    """The seven predictions of the protocol; `held` is None where there is no answer."""
+    """The eight predictions of the protocol; `held` is None where there is no answer."""
     held: list[bool | None] = [None] * len(_PREDICTIONS)
     if "A1" in answers:
         cells = answers["A1"]
@@ -854,13 +888,15 @@ def predictions(answers: Mapping[str, Any]) -> list[dict]:
         held[2] = bool(answers["A3"]["replace"])
     if "A4" in answers and VETO in answers["A4"]["candidates"]:
         held[3] = bool(answers["A4"]["candidates"][VETO]["qualifies"])
+    if "A5" in answers:
+        held[4] = answers["A5"]["answer"] == "CARRIES OVER"
     if "B1" in answers:
-        held[4] = bool(answers["B1"]["ET"]["diff_mean"] > 0.05)
+        held[5] = bool(answers["B1"]["ET"]["diff_mean"] > 0.05)
     if "B2" in answers:
-        held[5] = any(r["verdict"] == "VIOLATED" for r in answers["B2"].values())
+        held[6] = any(r["verdict"] == "VIOLATED" for r in answers["B2"].values())
     if "B3" in answers:
         b3 = answers["B3"]
-        held[6] = (
+        held[7] = (
             all(r["width_factor"] < r["combined_width_factor"] for r in b3.values())
             and b3["WT"]["verdict"] != "VIOLATED"
         )
@@ -982,15 +1018,20 @@ def run(cfg: DictConfig) -> dict[str, Any]:
     answers: dict[str, Any] = {}
     not_answered: list[str] = []
 
-    # A1 needs all three published models.
+    # A1 and A5 need all three published models.
     bound = None
     if before.keys() >= set(PUBLISHED):
         bound = mark_deciding(bound_table(before, cfg), float(cfg.deciding_alpha))
         tables["a1_bound"] = bound
         keys = ["model", "region", "miss_mean", "miss_ci_lo", "miss_ci_hi", "verdict"]
         answers["A1"] = bound[bound["decides"]].reindex(columns=keys).to_dict("records")
+        margin = margin_cells(
+            bound, [float(v) for v in cfg.margin_levels], float(cfg.margin_factor)
+        )
+        tables["a5_margin"] = margin
+        answers["A5"] = {"answer": margin_answer(margin), "cells": margin.to_dict("records")}
     else:
-        not_answered.append("A1")
+        not_answered += ["A1", "A5"]
 
     # A2 and A3 read neurovision before surgery.
     ranges = flags = None

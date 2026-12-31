@@ -81,6 +81,12 @@ Dice is 1 when reference and mask are both empty and 0 when one is. An unusable 
   a 95% paired interval above 0. `nnunet_prepost` must also have passed the rule of `model_choice_protocol.md` on the four earlier
   cohorts (the answer is written into the configuration before the deposit). If both qualify, the higher mean wins; within 0.002, the one that runs fewer networks. After a change, every threshold,
   cut and range is refitted on BraTS validation before the tool shows it.
+- **A5. Is a margin of two enough?** On the hospitals already read, thresholds fitted for one level kept the miss rate below
+  twice that level in 41 of 42 cells outside paediatric core, and none of the 42 was VIOLATED at twice the level (note 89; found
+  by looking, so it proves nothing yet). Here the thresholds frozen for alpha 0.05 and 0.10 are judged at 0.10 and 0.20: CRC, WT
+  and TC, three published models, twelve cells, read as in A1. The margin **FAILS** if one cell is VIOLATED, **CARRIES OVER** if all
+  twelve mean miss rates are at or below twice the level, and is NOT DECIDED otherwise. If it carries over, a site without
+  outlined cases is advised to fit at half the level it wants to promise; if it fails, that advice is withdrawn.
 
 ### After surgery (160 examinations, 92 patients; a patient's examinations are averaged first)
 
@@ -107,9 +113,10 @@ Each question has its own rule and no correction runs across questions. All answ
 2. A2: whole tumour HOLDS; no cell is VIOLATED.
 3. A3: E replaces D.
 4. A4: VETO qualifies.
-5. B1: the new model is better in ET, by more than 0.05.
-6. B2: at least one of the three cells is VIOLATED.
-7. B3: the range on the change is narrower than the two single ranges combined, and is not VIOLATED in WT.
+5. A5: the margin of two carries over.
+6. B1: the new model is better in ET, by more than 0.05.
+7. B2: at least one of the three cells is VIOLATED.
+8. B3: the range on the change is narrower than the two single ranges combined, and is not VIOLATED in WT.
 
 ## What this cohort can show
 
@@ -117,6 +124,9 @@ Each question has its own rule and no correction runs across questions. All answ
   (TC) or 0.12 (WT) and more would read VIOLATED.
 - A2: at most 7 misses of 152 read HOLDS, 24 or more VIOLATED; in between the answer is "not decided".
 - A3: with one patient in five unusable, about 30, a rise in catches from 45% to 75% is found in most repetitions.
+- A5: in 4,000 simulated cohorts of this size drawn from the three adult hospitals already read, it carried over in 68% and was
+  not decided in 32%; drawn from the worst of them (largest factor 2.16), 20%, 75%, and 5% FAILS. Only a much larger factor is
+  likely to read FAILS: a tumour-core miss rate of 0.15 at the level 0.05 does so about 60% of the time in one cell.
 - B1: with an SD of 0.20 for a patient's paired difference, a difference of 0.06 is found with 80% power.
 - B3: 36 patients. Only a gross failure will read VIOLATED.
 

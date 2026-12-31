@@ -31,6 +31,11 @@ conformal_fits:
   baseline_unet3d: results/conformal_v2/fits.csv
   nnunet_gatea: results/conformal_v2_nnunet/fits.csv
 
+# A5: is a margin of two enough? The thresholds for these levels, judged at margin_factor times them
+# (guarantee crc, regions WT and TC, three published models: twelve cells).
+margin_levels: [0.05, 0.10]
+margin_factor: 2.0
+
 # A2 and B2/B3: the volume ranges.
 level: 0.9                # promised coverage; A2 allows 1 - level = 0.10 misses
 described_levels: [0.8, 0.95]   # A2 also at these, without deciding anything
