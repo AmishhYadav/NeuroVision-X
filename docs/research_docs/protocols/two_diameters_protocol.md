@@ -31,8 +31,10 @@ The same rule for the tool's mask (deployed post-processing, threshold 0.5) and 
 4. The slice with the largest product counts for the lesion.
 5. **Measurable** (RANO 2.0): both diameters at least 10 mm on that slice, and the lesion seen on two slices 4 mm apart
    (at least 5 slices of 1 mm).
-6. **The pair the tool prints** belongs to the lesion with the largest product. **Sum of products (SPD):** the up to three
-   measurable lesions with the largest products; 0 if none.
+6. **The pair the tool prints** belongs to the measurable lesion with the largest product; if none is measurable, to the
+   lesion with the largest product. (Changed 16:12 IST the same day, before the script existed: a long thin lesion could
+   otherwise hide a measurable one.) **Sum of products (SPD):** the up to three measurable lesions with the largest
+   products; 0 if none.
 
 Second, for information: the same for the whole tumour (lesion = a connected piece of the whole tumour), the measure RANO
 uses for gliomas that do not enhance.
