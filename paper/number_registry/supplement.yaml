@@ -633,33 +633,6 @@ numbers:
   file: results/real_dicom_v2/e2.json
   decimals: 0
   key: carried.n
-- id: appendix_a__x_e3_n_atlas
-  text: $n=90$
-  claim: C25
-  file: results/real_dicom_v2/e3_table.csv
-  decimals: 0
-  where:
-    row: p_accepted_and_usable
-    column: atlas
-  column: n
-- id: appendix_a__x_e3_n_carried
-  text: $n=72$
-  claim: C25
-  file: results/real_dicom_v2/e3_table.csv
-  decimals: 0
-  where:
-    row: p_accepted_and_usable
-    column: carried
-  column: n
-- id: appendix_a__x_e3_n_over
-  text: $n=57$
-  claim: C25
-  file: results/real_dicom_v2/e3_table.csv
-  decimals: 0
-  where:
-    row: p_accepted_and_usable
-    column: overridden
-  column: n
 - id: tables_tab_composition__comp_ssa_median_ncr_share
   text: 0.05 & 0.66 & 0.23 & 0.34 & 0\% \\
   claim: C14
@@ -778,39 +751,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_neurovision_WT_test_two_sided_floor
-  text: 0.066 [0.058, 0.074]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: test
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_neurovision_WT_test_floor_lo
-  text: 0.058, 0.074]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: test
-    region: WT
-    variant: all
-  column: floor_lo
-- id: ts_neurovision_WT_test_floor_hi
-  text: 0.074]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: test
-    region: WT
-    variant: all
-  column: floor_hi
 - id: ts_neurovision_WT_ssa_miss_point
   text: 0.088 / 0.095 I
   claim: C46
@@ -837,39 +777,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_neurovision_WT_ssa_two_sided_floor
-  text: 0.092 [0.072, 0.119]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ssa
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_neurovision_WT_ssa_floor_lo
-  text: 0.072, 0.119]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ssa
-    region: WT
-    variant: all
-  column: floor_lo
-- id: ts_neurovision_WT_ssa_floor_hi
-  text: 0.119]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ssa
-    region: WT
-    variant: all
-  column: floor_hi
 - id: ts_neurovision_WT_ped_miss_point
   text: 0.125 / 0.140 V
   claim: C46
@@ -896,39 +803,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_neurovision_WT_ped_two_sided_floor
-  text: 0.132 [0.111, 0.157]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ped
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_neurovision_WT_ped_floor_lo
-  text: 0.111, 0.157]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ped
-    region: WT
-    variant: all
-  column: floor_lo
-- id: ts_neurovision_WT_ped_floor_hi
-  text: 0.157]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ped
-    region: WT
-    variant: all
-  column: floor_hi
 - id: ts_neurovision_WT_lockbox_ssa35_miss_point
   text: 0.121 / 0.048 I
   claim: C46
@@ -955,39 +829,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_neurovision_WT_lockbox_ssa35_two_sided_floor
-  text: 0.090 [0.064, 0.120]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: lockbox_ssa35
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_neurovision_WT_lockbox_ssa35_floor_lo
-  text: 0.064, 0.120]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: lockbox_ssa35
-    region: WT
-    variant: all
-  column: floor_lo
-- id: ts_neurovision_WT_lockbox_ssa35_floor_hi
-  text: 0.120]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: lockbox_ssa35
-    region: WT
-    variant: all
-  column: floor_hi
 - id: ts_neurovision_WT_lockbox_ucsf_miss_point
   text: 0.077 / 0.073 H
   claim: C46
@@ -1014,28 +855,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_neurovision_WT_lockbox_ucsf_two_sided_floor
-  text: 0.075 [0.066, 0.085]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: lockbox_ucsf
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_neurovision_WT_lockbox_ucsf_floor_lo
-  text: 0.066, 0.085]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: lockbox_ucsf
-    region: WT
-    variant: all
-  column: floor_lo
 - id: ts_neurovision_WT_lockbox_ucsf_floor_hi
   text: 0.085]
   claim: C46
@@ -1073,39 +892,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_baseline_unet3d_WT_test_two_sided_floor
-  text: 0.070 [0.061, 0.080]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: test
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_baseline_unet3d_WT_test_floor_lo
-  text: 0.061, 0.080]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: test
-    region: WT
-    variant: all
-  column: floor_lo
-- id: ts_baseline_unet3d_WT_test_floor_hi
-  text: 0.080]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: test
-    region: WT
-    variant: all
-  column: floor_hi
 - id: ts_baseline_unet3d_WT_ssa_miss_point
   text: 0.083 / 0.096 I
   claim: C46
@@ -1132,28 +918,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_baseline_unet3d_WT_ssa_two_sided_floor
-  text: 0.090 [0.071, 0.116]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: ssa
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_baseline_unet3d_WT_ssa_floor_lo
-  text: 0.071, 0.116]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: ssa
-    region: WT
-    variant: all
-  column: floor_lo
 - id: ts_baseline_unet3d_WT_ssa_floor_hi
   text: 0.116]
   claim: C46
@@ -1191,39 +955,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_baseline_unet3d_WT_ped_two_sided_floor
-  text: 0.121 [0.103, 0.144]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: ped
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_baseline_unet3d_WT_ped_floor_lo
-  text: 0.103, 0.144]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: ped
-    region: WT
-    variant: all
-  column: floor_lo
-- id: ts_baseline_unet3d_WT_ped_floor_hi
-  text: 0.144]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: ped
-    region: WT
-    variant: all
-  column: floor_hi
 - id: ts_baseline_unet3d_WT_lockbox_ssa35_miss_point
   text: 0.082 / 0.059 H
   claim: C46
@@ -1250,28 +981,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_baseline_unet3d_WT_lockbox_ssa35_two_sided_floor
-  text: 0.072 [0.060, 0.085]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: lockbox_ssa35
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_baseline_unet3d_WT_lockbox_ssa35_floor_lo
-  text: 0.060, 0.085]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: lockbox_ssa35
-    region: WT
-    variant: all
-  column: floor_lo
 - id: ts_baseline_unet3d_WT_lockbox_ssa35_floor_hi
   text: 0.085]
   claim: C46
@@ -1309,28 +1018,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_baseline_unet3d_WT_lockbox_ucsf_two_sided_floor
-  text: 0.078 [0.068, 0.092]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: lockbox_ucsf
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_baseline_unet3d_WT_lockbox_ucsf_floor_lo
-  text: 0.068, 0.092]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: lockbox_ucsf
-    region: WT
-    variant: all
-  column: floor_lo
 - id: ts_baseline_unet3d_WT_lockbox_ucsf_floor_hi
   text: 0.092]
   claim: C46
@@ -1368,39 +1055,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_nnunet_gatea_WT_test_two_sided_floor
-  text: 0.056 [0.049, 0.063]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: test
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_nnunet_gatea_WT_test_floor_lo
-  text: 0.049, 0.063]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: test
-    region: WT
-    variant: all
-  column: floor_lo
-- id: ts_nnunet_gatea_WT_test_floor_hi
-  text: 0.063]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: test
-    region: WT
-    variant: all
-  column: floor_hi
 - id: ts_nnunet_gatea_WT_ssa_miss_point
   text: 0.097 / 0.044 I
   claim: C46
@@ -1427,28 +1081,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_nnunet_gatea_WT_ssa_two_sided_floor
-  text: 0.072 [0.056, 0.098]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ssa
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_nnunet_gatea_WT_ssa_floor_lo
-  text: 0.056, 0.098]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ssa
-    region: WT
-    variant: all
-  column: floor_lo
 - id: ts_nnunet_gatea_WT_ssa_floor_hi
   text: 0.098]
   claim: C46
@@ -1486,39 +1118,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_nnunet_gatea_WT_ped_two_sided_floor
-  text: 0.104 [0.091, 0.118]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ped
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_nnunet_gatea_WT_ped_floor_lo
-  text: 0.091, 0.118]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ped
-    region: WT
-    variant: all
-  column: floor_lo
-- id: ts_nnunet_gatea_WT_ped_floor_hi
-  text: 0.118]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ped
-    region: WT
-    variant: all
-  column: floor_hi
 - id: ts_nnunet_gatea_WT_lockbox_ssa35_miss_point
   text: 0.097 / 0.032 I
   claim: C46
@@ -1545,39 +1144,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_nnunet_gatea_WT_lockbox_ssa35_two_sided_floor
-  text: 0.066 [0.055, 0.076]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ssa35
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_nnunet_gatea_WT_lockbox_ssa35_floor_lo
-  text: 0.055, 0.076]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ssa35
-    region: WT
-    variant: all
-  column: floor_lo
-- id: ts_nnunet_gatea_WT_lockbox_ssa35_floor_hi
-  text: 0.076]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ssa35
-    region: WT
-    variant: all
-  column: floor_hi
 - id: ts_nnunet_gatea_WT_lockbox_ucsf_miss_point
   text: 0.059 / 0.071 H
   claim: C46
@@ -1604,39 +1170,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_nnunet_gatea_WT_lockbox_ucsf_two_sided_floor
-  text: 0.064 [0.056, 0.074]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ucsf
-    region: WT
-    variant: all
-  column: two_sided_floor
-- id: ts_nnunet_gatea_WT_lockbox_ucsf_floor_lo
-  text: 0.056, 0.074]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ucsf
-    region: WT
-    variant: all
-  column: floor_lo
-- id: ts_nnunet_gatea_WT_lockbox_ucsf_floor_hi
-  text: 0.074]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ucsf
-    region: WT
-    variant: all
-  column: floor_hi
 - id: ts_neurovision_TC_test_miss_point
   text: 0.086 / 0.065 I
   claim: C46
@@ -1663,39 +1196,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_neurovision_TC_test_two_sided_floor
-  text: 0.076 [0.062, 0.094]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: test
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_neurovision_TC_test_floor_lo
-  text: 0.062, 0.094]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: test
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_neurovision_TC_test_floor_hi
-  text: 0.094]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: test
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_neurovision_TC_ssa_miss_point
   text: 0.162 / 0.183 V
   claim: C46
@@ -1722,39 +1222,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_neurovision_TC_ssa_two_sided_floor
-  text: 0.174 [0.132, 0.232]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ssa
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_neurovision_TC_ssa_floor_lo
-  text: 0.132, 0.232]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ssa
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_neurovision_TC_ssa_floor_hi
-  text: 0.232]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ssa
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_neurovision_TC_ped_miss_point
   text: 0.646 / 0.067 V
   claim: C46
@@ -1781,39 +1248,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_neurovision_TC_ped_two_sided_floor
-  text: 0.356 [0.305, 0.428]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ped
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_neurovision_TC_ped_floor_lo
-  text: 0.305, 0.428]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ped
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_neurovision_TC_ped_floor_hi
-  text: 0.428]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: ped
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_neurovision_TC_lockbox_ssa35_miss_point
   text: 0.184 / 0.078 V
   claim: C46
@@ -1840,28 +1274,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_neurovision_TC_lockbox_ssa35_two_sided_floor
-  text: 0.131 [0.092, 0.178]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: lockbox_ssa35
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_neurovision_TC_lockbox_ssa35_floor_lo
-  text: 0.092, 0.178]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: lockbox_ssa35
-    region: TC
-    variant: all
-  column: floor_lo
 - id: ts_neurovision_TC_lockbox_ssa35_floor_hi
   text: 0.178]
   claim: C46
@@ -1899,39 +1311,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_neurovision_TC_lockbox_ucsf_two_sided_floor
-  text: 0.154 [0.125, 0.186]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: lockbox_ucsf
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_neurovision_TC_lockbox_ucsf_floor_lo
-  text: 0.125, 0.186]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: lockbox_ucsf
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_neurovision_TC_lockbox_ucsf_floor_hi
-  text: 0.186]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: neurovision
-    cohort: lockbox_ucsf
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_baseline_unet3d_TC_test_miss_point
   text: 0.088 / 0.079 I
   claim: C46
@@ -1958,39 +1337,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_baseline_unet3d_TC_test_two_sided_floor
-  text: 0.084 [0.070, 0.102]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: test
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_baseline_unet3d_TC_test_floor_lo
-  text: 0.070, 0.102]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: test
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_baseline_unet3d_TC_test_floor_hi
-  text: 0.102]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: test
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_baseline_unet3d_TC_ssa_miss_point
   text: 0.169 / 0.185 V
   claim: C46
@@ -2017,39 +1363,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_baseline_unet3d_TC_ssa_two_sided_floor
-  text: 0.179 [0.136, 0.238]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: ssa
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_baseline_unet3d_TC_ssa_floor_lo
-  text: 0.136, 0.238]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: ssa
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_baseline_unet3d_TC_ssa_floor_hi
-  text: 0.238]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: ssa
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_baseline_unet3d_TC_ped_miss_point
   text: 0.615 / 0.048 V
   claim: C46
@@ -2076,28 +1389,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_baseline_unet3d_TC_ped_two_sided_floor
-  text: 0.268 [0.239, 0.314]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: ped
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_baseline_unet3d_TC_ped_floor_lo
-  text: 0.239, 0.314]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: ped
-    region: TC
-    variant: all
-  column: floor_lo
 - id: ts_baseline_unet3d_TC_ped_floor_hi
   text: 0.314]
   claim: C46
@@ -2135,39 +1426,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_baseline_unet3d_TC_lockbox_ssa35_two_sided_floor
-  text: 0.131 [0.096, 0.171]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: lockbox_ssa35
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_baseline_unet3d_TC_lockbox_ssa35_floor_lo
-  text: 0.096, 0.171]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: lockbox_ssa35
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_baseline_unet3d_TC_lockbox_ssa35_floor_hi
-  text: 0.171]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: lockbox_ssa35
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_baseline_unet3d_TC_lockbox_ucsf_miss_point
   text: 0.119 / 0.346 V
   claim: C46
@@ -2194,39 +1452,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_baseline_unet3d_TC_lockbox_ucsf_two_sided_floor
-  text: 0.267 [0.221, 0.301]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: lockbox_ucsf
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_baseline_unet3d_TC_lockbox_ucsf_floor_lo
-  text: 0.221, 0.301]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: lockbox_ucsf
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_baseline_unet3d_TC_lockbox_ucsf_floor_hi
-  text: 0.301]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: baseline_unet3d
-    cohort: lockbox_ucsf
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_nnunet_gatea_TC_test_miss_point
   text: 0.078 / 0.057 H
   claim: C46
@@ -2253,39 +1478,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_nnunet_gatea_TC_test_two_sided_floor
-  text: 0.068 [0.055, 0.084]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: test
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_nnunet_gatea_TC_test_floor_lo
-  text: 0.055, 0.084]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: test
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_nnunet_gatea_TC_test_floor_hi
-  text: 0.084]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: test
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_nnunet_gatea_TC_ssa_miss_point
   text: 0.153 / 0.150 V
   claim: C46
@@ -2312,39 +1504,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_nnunet_gatea_TC_ssa_two_sided_floor
-  text: 0.152 [0.113, 0.205]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ssa
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_nnunet_gatea_TC_ssa_floor_lo
-  text: 0.113, 0.205]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ssa
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_nnunet_gatea_TC_ssa_floor_hi
-  text: 0.205]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ssa
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_nnunet_gatea_TC_ped_miss_point
   text: 0.607 / 0.038 V
   claim: C46
@@ -2371,39 +1530,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_nnunet_gatea_TC_ped_two_sided_floor
-  text: 0.486 [0.421, 0.555]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ped
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_nnunet_gatea_TC_ped_floor_lo
-  text: 0.421, 0.555]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ped
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_nnunet_gatea_TC_ped_floor_hi
-  text: 0.555]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: ped
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_nnunet_gatea_TC_lockbox_ssa35_miss_point
   text: 0.168 / 0.067 V
   claim: C46
@@ -2430,39 +1556,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_nnunet_gatea_TC_lockbox_ssa35_two_sided_floor
-  text: 0.121 [0.076, 0.181]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ssa35
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_nnunet_gatea_TC_lockbox_ssa35_floor_lo
-  text: 0.076, 0.181]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ssa35
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_nnunet_gatea_TC_lockbox_ssa35_floor_hi
-  text: 0.181]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ssa35
-    region: TC
-    variant: all
-  column: floor_hi
 - id: ts_nnunet_gatea_TC_lockbox_ucsf_miss_point
   text: 0.094 / 0.304 V
   claim: C46
@@ -2489,39 +1582,6 @@ numbers:
     guarantee: crc
     variant: all
   column: over_point
-- id: ts_nnunet_gatea_TC_lockbox_ucsf_two_sided_floor
-  text: 0.239 [0.197, 0.280]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ucsf
-    region: TC
-    variant: all
-  column: two_sided_floor
-- id: ts_nnunet_gatea_TC_lockbox_ucsf_floor_lo
-  text: 0.197, 0.280]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ucsf
-    region: TC
-    variant: all
-  column: floor_lo
-- id: ts_nnunet_gatea_TC_lockbox_ucsf_floor_hi
-  text: 0.280]
-  claim: C46
-  file: results/conformal_two_sided/floor.csv
-  decimals: 3
-  where:
-    model: nnunet_gatea
-    cohort: lockbox_ucsf
-    region: TC
-    variant: all
-  column: floor_hi
 - id: det_T-Dice_test_ENT
   text: 0.906 & 0.917 & 0.957 & 0.935 & 0.565$^{-}$ \\
   claim: C35
@@ -4783,33 +3843,6 @@ numbers:
     cohort: test_nv_minus_nnunet
     metric: dice_ET
   column: ci_lo
-- id: dicom_atlas
-  text: 0.23 when scored
-  claim: C25
-  file: results/real_dicom_v2/e3_table.csv
-  decimals: 2
-  where:
-    row: p_accepted_and_usable
-    column: atlas
-  column: value
-- id: dicom_carried
-  text: 0.40 against
-  claim: C25
-  file: results/real_dicom_v2/e3_table.csv
-  decimals: 2
-  where:
-    row: p_accepted_and_usable
-    column: carried
-  column: value
-- id: dicom_over
-  text: 0.79 with
-  claim: C25
-  file: results/real_dicom_v2/e3_table.csv
-  decimals: 2
-  where:
-    row: p_accepted_and_usable
-    column: overridden
-  column: value
 - id: s_ped_net
   text: 0.366 [
   claim: C47
@@ -5257,7 +4290,7 @@ numbers:
     rule: deployed
   column: n_usable_refused
 - id: s_gate_dep_test
-  text: '0.047 [0.021'
+  text: 0.047 [0.021
   claim: C37
   file: results/risk_gate/deployed.csv
   decimals: 3
@@ -5287,7 +4320,7 @@ numbers:
     cohort: test
   column: cp_hi
 - id: s_gate_dep_ssa
-  text: '0.190 [0.099'
+  text: 0.190 [0.099
   claim: C37
   file: results/risk_gate/deployed.csv
   decimals: 3
@@ -5317,7 +4350,7 @@ numbers:
     cohort: ssa
   column: cp_hi
 - id: s_gate_dep_ped
-  text: '0.671 [0.551'
+  text: 0.671 [0.551
   claim: C37
   file: results/risk_gate/deployed.csv
   decimals: 3
@@ -5347,7 +4380,7 @@ numbers:
     cohort: ped
   column: cp_hi
 - id: s_gate_ent_test
-  text: '0.055 [0.027'
+  text: 0.055 [0.027
   claim: C37
   file: results/risk_gate/cells.csv
   decimals: 3
@@ -5377,7 +4410,7 @@ numbers:
     cohort: test
   column: cp_hi
 - id: s_gate_ent_ssa
-  text: '0.113 [0.043'
+  text: 0.113 [0.043
   claim: C37
   file: results/risk_gate/cells.csv
   decimals: 3
@@ -5407,7 +4440,7 @@ numbers:
     cohort: ssa
   column: cp_hi
 - id: s_gate_ent_ped
-  text: '0.688 [0.574'
+  text: 0.688 [0.574
   claim: C37
   file: results/risk_gate/cells.csv
   decimals: 3
@@ -5437,7 +4470,7 @@ numbers:
     cohort: ped
   column: cp_hi
 - id: s_gate_ens_test
-  text: '0.049 [0.022'
+  text: 0.049 [0.022
   claim: C37
   file: results/risk_gate/cells.csv
   decimals: 3
@@ -5467,7 +4500,7 @@ numbers:
     cohort: test
   column: cp_hi
 - id: s_gate_ens_ssa
-  text: '0.161 [0.076'
+  text: 0.161 [0.076
   claim: C37
   file: results/risk_gate/cells.csv
   decimals: 3
@@ -5497,7 +4530,7 @@ numbers:
     cohort: ssa
   column: cp_hi
 - id: s_gate_ens_ped
-  text: '0.630 [0.509'
+  text: 0.630 [0.509
   claim: C37
   file: results/risk_gate/cells.csv
   decimals: 3
@@ -5527,7 +4560,7 @@ numbers:
     cohort: ped
   column: cp_hi
 - id: s_at_n
-  text: 'to 237 follow-up'
+  text: to 237 follow-up
   claim: C51
   file: results/after_treatment/accuracy.csv
   decimals: 0
@@ -5537,7 +4570,7 @@ numbers:
     region: WT
   column: n_visits
 - id: s_at_p
-  text: 'of 80 patients (MU'
+  text: of 80 patients (MU
   claim: C51
   file: results/after_treatment/accuracy.csv
   decimals: 0
@@ -5547,7 +4580,7 @@ numbers:
     region: WT
   column: n_patients
 - id: s_at_wt_lo
-  text: '0.79 to 0.83 for WT'
+  text: 0.79 to 0.83 for WT
   claim: C51
   file: results/after_treatment/accuracy.csv
   decimals: 2
@@ -5557,7 +4590,7 @@ numbers:
     region: WT
   column: dice_mean
 - id: s_at_wt_hi
-  text: 'to 0.83 for WT'
+  text: to 0.83 for WT
   claim: C51
   file: results/after_treatment/accuracy.csv
   decimals: 2
@@ -5567,7 +4600,7 @@ numbers:
     region: WT
   column: dice_mean
 - id: s_at_tc_lo
-  text: '0.65 to 0.67 for TC'
+  text: 0.65 to 0.67 for TC
   claim: C51
   file: results/after_treatment/accuracy.csv
   decimals: 2
@@ -5577,7 +4610,7 @@ numbers:
     region: TC
   column: dice_mean
 - id: s_at_tc_hi
-  text: 'to 0.67 for TC'
+  text: to 0.67 for TC
   claim: C51
   file: results/after_treatment/accuracy.csv
   decimals: 2
@@ -5587,7 +4620,7 @@ numbers:
     region: TC
   column: dice_mean
 - id: s_at_et_lo
-  text: '0.73 to 0.76 for ET'
+  text: 0.73 to 0.76 for ET
   claim: C51
   file: results/after_treatment/accuracy.csv
   decimals: 2
@@ -5597,7 +4630,7 @@ numbers:
     region: ET
   column: dice_mean
 - id: s_at_et_hi
-  text: 'to 0.76 for ET'
+  text: to 0.76 for ET
   claim: C51
   file: results/after_treatment/accuracy.csv
   decimals: 2
@@ -5607,7 +4640,7 @@ numbers:
     region: ET
   column: dice_mean
 - id: s_at_cav_tc_lo
-  text: 'called 45\% to 48\%'
+  text: called 45\% to 48\%
   claim: C51
   file: results/after_treatment/cavity.csv
   decimals: 0
@@ -5616,7 +4649,7 @@ numbers:
   column: TC_mean
   scale: 100.0
 - id: s_at_cav_tc_hi
-  text: 'to 48\% of the resection'
+  text: to 48\% of the resection
   claim: C51
   file: results/after_treatment/cavity.csv
   decimals: 0
@@ -5625,7 +4658,7 @@ numbers:
   column: TC_mean
   scale: 100.0
 - id: s_at_cav_wt_lo
-  text: 'and 60\% to 63\%'
+  text: and 60\% to 63\%
   claim: C51
   file: results/after_treatment/cavity.csv
   decimals: 0
@@ -5634,7 +4667,7 @@ numbers:
   column: WT_mean
   scale: 100.0
 - id: s_at_cav_wt_hi
-  text: 'to 63\% of it'
+  text: to 63\% of it
   claim: C51
   file: results/after_treatment/cavity.csv
   decimals: 0
@@ -5643,7 +4676,7 @@ numbers:
   column: WT_mean
   scale: 100.0
 - id: s_at_bad
-  text: 'masks 47\% were'
+  text: masks 47\% were
   claim: C51
   file: results/after_treatment/gate.csv
   decimals: 0
@@ -5652,7 +4685,7 @@ numbers:
   column: unusable_mean
   scale: 100.0
 - id: s_at_ref
-  text: 'refused 18\% [11'
+  text: refused 18\% [11
   claim: C51
   file: results/after_treatment/gate.csv
   decimals: 0
@@ -5670,7 +4703,7 @@ numbers:
   column: refused_ci_lo
   scale: 100.0
 - id: s_at_ref_hi
-  text: '25\%] of scans'
+  text: 25\%] of scans
   claim: C51
   file: results/after_treatment/gate.csv
   decimals: 0
@@ -5679,7 +4712,7 @@ numbers:
   column: refused_ci_hi
   scale: 100.0
 - id: s_at_sil
-  text: 'let 33\% [25'
+  text: let 33\% [25
   claim: C51
   file: results/after_treatment/gate.csv
   decimals: 0
@@ -5697,7 +4730,7 @@ numbers:
   column: silent_failure_ci_lo
   scale: 100.0
 - id: s_at_sil_hi
-  text: '41\%] through'
+  text: 41\%] through
   claim: C51
   file: results/after_treatment/gate.csv
   decimals: 0
@@ -5706,7 +4739,7 @@ numbers:
   column: silent_failure_ci_hi
   scale: 100.0
 - id: s_at_viol
-  text: 'in 49 of'
+  text: in 49 of
   claim: C51
   file: results/after_treatment/bound.csv
   decimals: 0
@@ -5715,7 +4748,7 @@ numbers:
   column: alpha
   agg: count
 - id: s_at_size_big
-  text: '0.073, as on BraTS test'
+  text: 0.073, as on BraTS test
   claim: C51
   file: results/after_treatment/by_size.csv
   decimals: 3
@@ -5726,7 +4759,7 @@ numbers:
     from_cm3: 20.0
   column: miss_mean
 - id: s_at_size_big_brats
-  text: '0.076), but of cores'
+  text: 0.076), but of cores
   claim: C51
   file: results/after_treatment/by_size.csv
   decimals: 3
@@ -5737,7 +4770,7 @@ numbers:
     from_cm3: 20.0
   column: miss_mean
 - id: s_at_size_mid
-  text: '0.34 [0.26, 0.44] against'
+  text: 0.34 [0.26, 0.44] against
   claim: C51
   file: results/after_treatment/by_size.csv
   decimals: 2
@@ -5748,7 +4781,7 @@ numbers:
     from_cm3: 1.0
   column: miss_mean
 - id: s_at_size_mid_lo
-  text: '0.26, 0.44] against'
+  text: 0.26, 0.44] against
   claim: C51
   file: results/after_treatment/by_size.csv
   decimals: 2
@@ -5759,7 +4792,7 @@ numbers:
     from_cm3: 1.0
   column: miss_ci_lo
 - id: s_at_size_mid_hi
-  text: '0.44] against 0.16'
+  text: 0.44] against 0.16
   claim: C51
   file: results/after_treatment/by_size.csv
   decimals: 2
@@ -5770,7 +4803,7 @@ numbers:
     from_cm3: 1.0
   column: miss_ci_hi
 - id: s_at_size_mid_brats
-  text: '0.16. Of enhancing'
+  text: 0.16. Of enhancing
   claim: C51
   file: results/after_treatment/by_size.csv
   decimals: 2
@@ -5781,7 +4814,7 @@ numbers:
     from_cm3: 1.0
   column: miss_mean
 - id: s_at_size_small
-  text: '0.63 [0.45, 0.80], and'
+  text: 0.63 [0.45, 0.80], and
   claim: C51
   file: results/after_treatment/by_size.csv
   decimals: 2
@@ -5792,7 +4825,7 @@ numbers:
     from_cm3: 0.0
   column: miss_mean
 - id: s_at_size_small_lo
-  text: '0.45, 0.80], and'
+  text: 0.45, 0.80], and
   claim: C51
   file: results/after_treatment/by_size.csv
   decimals: 2
@@ -5803,7 +4836,7 @@ numbers:
     from_cm3: 0.0
   column: miss_ci_lo
 - id: s_at_size_small_hi
-  text: '0.80], and in'
+  text: 0.80], and in
   claim: C51
   file: results/after_treatment/by_size.csv
   decimals: 2
@@ -5814,7 +4847,7 @@ numbers:
     from_cm3: 0.0
   column: miss_ci_hi
 - id: s_at_size_none
-  text: '49\% of them it found'
+  text: 49\% of them it found
   claim: C51
   file: results/after_treatment/by_size.csv
   decimals: 0
@@ -6028,35 +5061,35 @@ numbers:
     alpha: 0.2
   column: mean_miss_rate
 - id: s_mc_a3
-  text: 'was 48\%, 80'
+  text: was 48\%, 80
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: alarms.0.label_changed.min
   scale: 100.0
 - id: s_mc_a5
-  text: '80\%, 99'
+  text: 80\%, 99
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: alarms.1.label_changed.min
   scale: 100.0
 - id: s_mc_a10
-  text: '99\% and 100'
+  text: 99\% and 100
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: alarms.2.label_changed.min
   scale: 100.0
 - id: s_mc_a15
-  text: 'and 100\% for $k=3$'
+  text: and 100\% for $k=3$
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: alarms.3.label_changed.min
   scale: 100.0
 - id: s_mc_small
-  text: 'at most 1.23 times'
+  text: at most 1.23 times
   claim: C54
   file: results/margin_check/alarms.csv
   decimals: 2
@@ -6069,26 +5102,26 @@ numbers:
   column: margin_miss_rate_all
   scale: 20.0
 - id: s_mc_small_alarm
-  text: 'at most 1\% of draws'
+  text: at most 1\% of draws
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: alarms.0.small_failure.max
   scale: 100.0
 - id: s_mc_both
-  text: 'worked in 38 cells'
+  text: worked in 38 cells
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: ways.4.check_vs_refit.n_both
 - id: s_mc_dice
-  text: 'Dice in 29.'
+  text: Dice in 29.
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: ways.4.check_vs_refit.n_check_higher_dice
 - id: s_at_ratio_lo
-  text: 'from 1.54 to 3.10'
+  text: from 1.54 to 3.10
   claim: C51
   file: results/after_treatment/bound.csv
   decimals: 2
@@ -6100,7 +5133,7 @@ numbers:
   column: miss_mean
   scale: 5.0
 - id: s_at_ratio_hi
-  text: 'to 3.10 times the promise'
+  text: to 3.10 times the promise
   claim: C51
   file: results/after_treatment/bound.csv
   decimals: 2
@@ -6112,7 +5145,7 @@ numbers:
   column: miss_mean
   scale: 20.0
 - id: s_at_half_lo
-  text: 'to 0.98 to 2.12'
+  text: to 0.98 to 2.12
   claim: C51
   file: results/after_treatment/margin.csv
   decimals: 2
@@ -6123,7 +5156,7 @@ numbers:
   column: miss_mean
   scale: 5.0
 - id: s_at_half_hi
-  text: 'to 2.12 times, which'
+  text: to 2.12 times, which
   claim: C51
   file: results/after_treatment/margin.csv
   decimals: 2
@@ -6134,7 +5167,7 @@ numbers:
   column: miss_mean
   scale: 20.0
 - id: s_at_half_n
-  text: 'repaired 2 of 18'
+  text: repaired 2 of 18
   claim: C51
   file: results/after_treatment/margin.csv
   decimals: 0
