@@ -51,3 +51,7 @@ cost"), and what labelling those cases costs a site in annotator time.
 
 One numbered note; a table in `results/recalibration_cost/`; the recipe paragraph gains a cost
 sentence. C24 is amended with the v2/RCPS numbers if they differ.
+
+## Results
+
+In `../experiments.md`: note 74, claim C39.

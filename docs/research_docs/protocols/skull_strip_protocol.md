@@ -124,3 +124,7 @@ details and evidence in `hospital_studies_protocol.md`). Every candidate above w
 - The results stand as measured, but they answer another question: what happens when a study that is already stripped is stripped again.
 - The choice of a mask for the tool (both rules) is void. It is made on whole heads, under `hospital_studies_protocol.md`.
 - The turned candidates T1 to T6 were stopped after 13 of 90 studies and B8 before any study was saved. None of their masks has been scored.
+
+## Results
+
+In `../experiments.md`: note 88, claim C52. The mask for the tool is chosen under `hospital_studies_protocol.md`.

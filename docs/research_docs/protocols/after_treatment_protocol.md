@@ -123,3 +123,7 @@ and the two GPU sessions are still waiting in Kaggle's queue. The text above lef
     (note 89) on these scans, for the three models of today and CRC, at the levels 0.05, 0.10 and 0.20. Known at this point:
     the published thresholds miss 1.54 to 3.10 times the promise in WT and TC here (below 2 in 8 of the 18 cells), and 1.48 to
     2.03 times in ET. Expected: halving repairs a cell only where that ratio is below about 2, so fewer than half of the 18.
+
+## Results
+
+In `../experiments.md`: Part 1: note 87, claim C51. The threshold at half the level: notes 87 and 89. Parts 2 and 3: open until the new model is scored.

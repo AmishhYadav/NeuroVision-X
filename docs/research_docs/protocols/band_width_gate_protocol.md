@@ -51,3 +51,7 @@ A prediction that fails is reported as failed.
 
 `outputs/band_width_gate/` mirrored to `results/band_width_gate/`: `per_case.csv`, `auroc.csv`, `family.csv`, `gate.csv`,
 `summary.json`.
+
+## Results
+
+In `../experiments.md`: note 86, claim C50.

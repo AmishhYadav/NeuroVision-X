@@ -99,3 +99,7 @@ study once E2 has succeeded.
 `summary.csv` (one row per cohort × bar), `taxonomy.csv`, `coverage_curve.csv`,
 `stage_reliability.csv`, and `error_budget_config.yaml`. Then note 47 in `docs/research_docs/experiments.md`
 and the Phase G table in the master plan.
+
+## Results
+
+In `../experiments.md`: note 47 (`neurovision`), note 68 (nnU-Net); claims C20, C33.
