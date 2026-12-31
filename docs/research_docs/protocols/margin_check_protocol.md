@@ -43,12 +43,13 @@ Per cell, k and way: share of draws with a threshold; mean held-out miss rate ov
 median Dice and volume ratio. A way **works** in a cell if at least 90% of draws have a threshold and the mean miss rate is at most
 alpha (the rule of note 74). Per cell and k also the share of draws with an alarm.
 
-Cells are grouped by the margin's full-cohort miss rate: **label changed** (PED TC, 9 cells), **holds** (at most alpha), **small
-failure** (above alpha, not PED TC).
+Cells are grouped by the margin's full-cohort miss rate: **label changed** (PED TC), **holds** (at most alpha), **small failure** (above
+alpha, not PED TC). Counts and expectations use WT and TC; ET is listed only. Where no margin exists, because a model misses more than
+alpha / 2 at its lowest threshold, there is nothing to check: such a cell is marked and left out of every count, for all three ways.
 
 ## Expected
 
-1. With 5 outlined cases the alarm sounds in at least 90% of draws in all 9 PED TC cells.
+1. With 5 outlined cases the alarm sounds in at least 90% of draws in every PED TC cell that has a margin.
 2. Where the margin holds, it sounds in at most 10% of draws, at every k (the theory says so).
 3. Small failures stay unseen: fewer than 25% alarms with 20 cases.
 4. The check works in at least as many WT and TC cells outside PED TC as the margin alone, at every k.
