@@ -9,7 +9,7 @@ theory offers a repair that needs no outline: count each calibration case by how
 conformal risk control, Angelopoulos et al. 2024; Tibshirani et al. 2019). The paper lists this as not tried. For volume intervals it
 has been tried and helped in part (Lambert et al. 2024); for a miss-rate limit on a segmentation we found no test.
 
-**Already seen.** Every published frozen cell (33 of them VIOLATED on whole tumour and tumour core), the labelled repair (note 73), and
+**Already seen.** Every published frozen cell (33 of them VIOLATED on whole tumour and tumour core), the labelled repair (note 74), and
 that an image-statistics score separates some cohorts from BraTS (note 56). **Not seen:** any likelihood ratio, any weighted threshold.
 
 ## Method
