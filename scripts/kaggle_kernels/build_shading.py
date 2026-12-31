@@ -7,7 +7,8 @@ Protocol: docs/research_docs/protocols/shading_protocol.md.
   the repair. The unrepaired scans are first compared with the saved clean run, so that a changed
   Kaggle image cannot pass unnoticed.
 - `test` (GPU): step 2, repaired images only; the numbers without repair are the published ones.
-  Build it only after step 1 has been read and its choice written down.
+  Those of the four other cohorts were made on the Mac, so ten unrepaired scans of each are
+  compared with them first. Build it only after step 1 has been read and its choice written down.
 
 usage: python scripts/kaggle_kernels/build_shading.py {fields,val,test} GIT_SHA OWNER
 """
@@ -38,6 +39,12 @@ COHORTS = {  # name: (variable of FIND, splits file)
     "ped": ("PED", "splits_ped"),
     "lockbox_ssa35": ("LOCKBOX", "splits_lockbox_ssa35"),
     "ucsf": ("UCSF", "splits_lockbox_ucsf"),
+}
+PUBLISHED = {  # per-case Dice of the deployed model, without repair
+    "ssa": "results/eval_ssa_neurovision/per_case_metrics.csv",
+    "ped": "results/eval_ped_neurovision/per_case_metrics.csv",
+    "lockbox_ssa35": "results/lockbox_ssa35/eval_neurovision/per_case_metrics.csv",
+    "ucsf": "results/lockbox_ucsf/eval_neurovision/per_case_metrics.csv",
 }
 SOURCES = {
     "dataset_sources": [
@@ -117,19 +124,23 @@ else:
             f"+{LADDER}skip_model_kinds.{model}={OTHERS}",
         ]
 
+    def reference(path: str) -> str:
+        """Setting that compares the unrepaired scans with an earlier run of the same model."""
+        return f"{LADDER}models.neurovision.reference_metrics={path}"
+
     if stage == "val":
         level4 = shaded("neurovision", "[1,2,3]")
-        reference = (
-            f"{LADDER}models.neurovision.reference_metrics="
-            "results/neurovision/eval_val/per_case_metrics.csv"
-        )
+        saved = reference("results/neurovision/eval_val/per_case_metrics.csv")
         jobs = [
             job("val_as_is", "brats", "val", "neurovision", None, bridge=True,
-                extra=[*level4, reference]),
+                extra=[*level4, saved]),
             job("val_repaired", "brats", "val", "neurovision", "val", extra=level4),
         ]  # fmt: skip
     else:
         jobs = [
+            *(job(f"{name}_bridge", name, "test", "neurovision", None, bridge=True,
+                  extra=[f"{LADDER}case_limit=10", reference(path)])
+              for name, path in PUBLISHED.items()),
             job("test_repaired", "brats", "test", "neurovision", "test",
                 extra=shaded("neurovision", "[1]")),
             *(job(f"{name}_repaired", name, "test", "neurovision", name)

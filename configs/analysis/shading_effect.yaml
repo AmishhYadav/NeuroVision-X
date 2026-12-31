@@ -1,0 +1,53 @@
+# @package _global_
+# scripts/shading_effect.py -- does noticing and removing uneven brightness help? (EXPLORATORY)
+# Protocol: docs/research_docs/protocols/shading_protocol.md (binding).
+# Input: the tables of scripts/severity_ladder.py (with and without shading_dir) and of
+# scripts/shading_fields.py. No inference here.
+# The protocol's limits (0.98 quantile, 0.005, 35, 0.01, 80%) are fixed in the script.
+
+stage: val                # val: make the one choice; test: read with it
+out_dir: outputs/shading/analysis
+overwrite: false
+
+seed: 42
+n_boot: 10000
+regions: [WT, TC, ET]
+
+# <scored_root>/<run>/<model>/<kind>/level<k>/{per_case.csv, curves.npz, shard_meta.json}
+# runs: val_as_is, val_repaired, test_repaired, <cohort>_repaired for every key of `cohorts`
+scored_root: outputs/shading/scored
+# <fields_root>/<val|test|cohort>/strength.csv
+fields_root: outputs/shading/fields
+
+# BraTS test without repair: <folder>/<kind>/level<k>/, the same layout.
+published_test:
+  neurovision: results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision
+  nnunet_gatea: results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea
+
+# The other cohorts without repair: Dice per case, and predicted Dice from one common table.
+cohorts:
+  ssa:
+    metrics: results/eval_ssa_neurovision/per_case_metrics.csv
+    gate_cohort: ssa                  # its name in the column `cohort` of predicted_dice
+  ped:
+    metrics: results/eval_ped_neurovision/per_case_metrics.csv
+    gate_cohort: ped
+  lockbox_ssa35:
+    metrics: results/lockbox_ssa35/eval_neurovision/per_case_metrics.csv
+    gate_cohort: lockbox_ssa35
+  ucsf:
+    metrics: results/lockbox_ucsf/eval_neurovision/per_case_metrics.csv
+    gate_cohort: lockbox_ucsf
+predicted_dice: results/band_width_gate/per_case.csv
+
+# The published miss rates that option `nothing` must give again.
+published_bound: results/severity_ladder_analysis/descriptive.csv
+
+# Frozen conformal thresholds.
+alphas: [0.05, 0.10, 0.20]
+empty: {WT: exclude, TC: exclude, ET: zero}      # how an empty reference counts in a miss rate
+conformal_fits:
+  neurovision: results/conformal_v2/fits.csv
+  nnunet_gatea: results/conformal_v2_nnunet/fits.csv
+
+gate_thresholds: results/gatekeeper/thresholds.json

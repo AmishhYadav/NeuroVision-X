@@ -89,7 +89,7 @@ the author can take) is in `path_to_practice.md`, written 2026-12-31 from the re
   with a long repetition time is no longer reported missing, a head is no longer warned about for having a skull before registration,
   and what the tool noticed while preparing the images (an age that differs, a missing skull) is shown on the page.
 
-## Where this stands, and how to continue (2026-12-31, 15:15 IST)
+## Where this stands, and how to continue (2026-12-31, 15:11 IST)
 
 Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 90 and claims C47 to C54 are in the
 ledger; all but note 88 are in the paper. Note 91 and claim C55 are kept for the whole heads.
