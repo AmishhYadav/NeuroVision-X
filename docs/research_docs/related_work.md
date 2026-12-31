@@ -471,6 +471,12 @@ above did not do. Sources read: arXiv HTML/PDF text of 2208.02814, 2101.02703, 2
 | 57 | `02_related_work.tex`, `05_results.tex` (`lambert2023triadnet`, added 2026-12-31): conformal intervals for glioma volume hold in distribution | arXiv 2307.15638 full text, DOI 10.1007/978-3-031-44336-7_4: BraTS 2021, 400 test cases, 90% target met for all three tissues; shift left to future work | supported |
 | 58 | same (`lambert2024robust`): they under-cover when the mix of tumour types changes, and weighting repairs part | arXiv 2407.19938 full text, DOI 10.1007/978-3-031-72117-5_59: 80 to 81% at a 90% target after the glioblastoma/meningioma mix was changed; 86 to 89% with latent-feature weights | supported |
 | 59 | same (`alijani2026quantifying`): a class-wise weighted variant | arXiv 2610.09392 full text (preprint): BraTS 2020, 73 test cases, one split; 90.4% in each class | supported |
+| 60 | `02_related_work.tex` (`pacheco2023brain`, added 2026-12-31): brain-extraction tools on whole heads; HD-BET close to the challenge's masks, the worst tool far below | arXiv 2212.07497 full text, sections 4.1, 4.5, 5.2, Table 1: raw images of TCGA-GBM and TCGA-LGG, 76 test images; Dice = mean of three regions per image, then median: manual 0.831, HD-BET 0.826, HD-BET fast (one network, as in our tool) 0.818, FreeSurfer 0.696 (3D model) | supported |
+| 61 | same (`chakrabarty2023endtoend`, added 2026-12-31): whole way from DICOM, mean WT Dice 0.894 on 155 studies, reference refined from the pipeline's own masks | abstract on PubMed (PMID 39263425), DOI 10.1117/12.2647656; full text not read | supported by the abstract |
+| 62 | `bakas2022upenngbm` (added 2026-12-31): UPenn-GBM, 630 patients, one hospital, routine clinical scans | PubMed (PMID 35906241), full text PMC9338035: DICOM with the skull, face removed in scan space | supported |
+
+Searches of 2026-12-31 for a study of brain extraction on images already stripped, and of the RSNA-MICCAI DICOM as not raw: none found (three
+web searches; a gap in our search, not proof that none exists).
 
 **Holm 1979, second attempt (2026-12-01).** OpenAlex biblio for W2121044470: volume 6, first page 65, last page 70,
 **issue null**. Crossref has no record in journal 0303-6898 for 1979 (0 results), and the JSTOR stable page
