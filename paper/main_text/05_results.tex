@@ -83,7 +83,7 @@ The deployed refusal gate missed most unusable masks. On SSA it refused 2 of 60 
 % claims: C21, C37, C20, C33; files: results/error_budget/summary.csv, results/risk_gate/{cells,deployed}.csv, results/error_budget_nnunet/summary.csv
 
 
-\subsection{The front end on real DICOM}
+\subsection{The front end on DICOM studies}
 \label{sec:res-dicom}
 The deployed pipeline completed 52 studies, refused 35 (39\%) at input quality control for thick slices and refused 3 at the gate. For E1, carry QC left 37 of the 55 studies with a mask. The median paired WT Dice difference, carried reference minus research path, was $-0.034$ [$-0.056$, $-0.025$]; the interval straddled the $-0.05$ margin, so E1 was \textsc{inconclusive}. For E2, 18 of the remaining 20 thick-slice refusals were usable against the carried reference (0.90, Clopper--Pearson 95\% [0.68, 0.99]), so the registered verdict was \textsc{refuses usable studies}; counting the 15 studies that could not be scored as unusable gives $18/35=0.51$ [0.34, 0.69], \textsc{inconclusive}. Registration was unseeded in this run, so each figure is one draw (supplementary Section S-IV).
 % claims: C25, C40; files: results/real_dicom_v2/{e1.json,e2.json,e3_table.csv,per_case.csv}

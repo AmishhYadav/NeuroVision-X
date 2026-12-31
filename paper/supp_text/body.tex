@@ -75,7 +75,7 @@ Conformal risk control, version 1 & 08-23 & Z, after run & C & Before the code, 
 nnU-Net as strong baseline & 08-23, 09-26 & Z, after run & C & Amendment~1 (compute bound, fold, 18-test family) before any accuracy number. Withdrew the architecture claim \\
 End-to-end error budget & 09-18 & Z, after run & D & Before pipeline-level numbers; the gate's signals were changed after the run \\
 Cross-fitted fine-tuning & 09-26 & Z, after run & C & Before the split files. A duplicate PED pair was found later; dropping it changed no verdict \\
-Real DICOM & 09-26, 11-25 & Am.~1: D, before & C & Amendment~1 defines E1 and E2. Deviations: registrations were not seeded, and a check against earlier masks failed \\
+DICOM studies & 09-26, 11-25 & Am.~1: D, before & C & Amendment~1 defines E1 and E2. Deviations: registrations were not seeded, and a check against earlier masks failed \\
 Conformal bound on nnU-Net & 10-13 & Z, after run & C & Before any nnU-Net probability, after its accuracy was known \\
 Conformal risk control, version 2 & 11-23 & Z, before run & C & After the version~1 results. Two of six directional predictions failed. Deviation: a point-estimate rule was applied to the frozen test cells; under the registered interval rule four are inconclusive \\
 Severity ladder & 11-23, 11-24 & Z, before run & C & Three amendments before the main run (test-time augmentation on; a window-size error in a probe; the cut). Four of six directional predictions failed \\
@@ -272,7 +272,7 @@ Ensemble & 0.049 [0.022, 0.090] H & 0.161 [0.076, 0.283] I & 0.630 [0.509, 0.740
 % source: results/risk_gate/cells.csv; results/risk_gate/deployed.csv. The per-case figure is in the extended report.
 \end{table}
 
-\subsection{Real DICOM}
+\subsection{DICOM studies}
 All 35 thick-slice refusals had an anisotropy ratio of at least 6. For the 37 studies of E1, the median paired difference was $-0.028$ [$-0.047$, $-0.022$] for TC and $-0.058$ [$-0.074$, $-0.046$] for ET. The probability of an accepted and usable study was 0.23 when scored in atlas space ($n=90$), 0.40 against the carried reference ($n=72$) and 0.79 with the overridden refusals added ($n=57$), with silent failure 0.34, 0.08 and 0.11; the denominators differ, so these are not paired contrasts. After the front-end registration was seeded and run on one thread, three studies were each run twice and gave voxel-identical masks. How far E1 and E2 would move across the unseeded draws was not measured.
 
 \emph{The tool as it stands.} An upload is one examination of one patient; sequences from two patients or two days are refused. The age is read from the scan and earlier treatment is asked for; children and treated patients are refused. Slices up to 6.6\,mm pass with a caution. A study takes about three minutes on a laptop without a graphics card. The mask, its volumes and the gate's verdict leave as a DICOM segmentation and a DICOM measurement report (TID~1500), both marked as research only.
