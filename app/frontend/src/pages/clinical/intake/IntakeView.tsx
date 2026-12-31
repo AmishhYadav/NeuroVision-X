@@ -10,7 +10,7 @@ import { ProcessingView } from "./ProcessingView";
 import { RefusedView } from "./RefusedView";
 import { UploadView } from "./UploadView";
 import { useStudyUpload } from "./useStudyUpload";
-import type { StudyUpload } from "../../../lib/priorTreatment";
+import type { StudyUpload } from "../../../lib/uploadQuestions";
 
 interface IntakeViewProps {
   /** The job id on screen, or null for the upload screen. */

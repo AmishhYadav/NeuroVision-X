@@ -14,7 +14,7 @@ its core. A "silent failure" is an unusable outline that the tool hands over wit
 | A1 | **A child's scan.** Children's tumours are mostly solid tissue without contrast uptake, which the model was not taught to call core | Silent failure in 49.5% of 99 children (note 47) | Reads the age from the file and refuses under 18 | A file without an age gives only a warning. The person uploading must answer |
 | A2 | **A scan after surgery or radiotherapy.** The hole left by surgery is drawn as tumour | 48% of the hole is called core; 47% of outlines unusable; the quality gate passes 33% of visits with an unusable one (note 87) | Asks at upload; "yes" is refused, "not known" is a warning | A wrong answer. A model for these scans is in training |
 | A3 | **Another hospital, other scanners.** | Silent failure 4.2% on scans like the training data, 18.3% in sub-Saharan Africa. The quality gate stopped 1 of 12 unusable outlines there (notes 47, 86) | Warns or refuses when the predicted quality is low | The gate is not a safety net. Every hospital needs its own check first (`hospital_audit_protocol_draft.md`) |
-| A4 | **Another disease:** metastasis, meningioma, lymphoma, abscess, or no tumour at all | **Not measured.** Metastases are next (`other_disease_protocol.md`) | Nothing. The page says "adult glioma" | Everything. Hospitals see more metastases than gliomas |
+| A4 | **Another disease:** metastasis, meningioma, lymphoma, abscess, or no tumour at all | **Not measured.** Metastases are next (`other_disease_protocol.md`) | Asks at upload, refuses on "no", warns on "not sure" | A wrong or careless answer. Hospitals see more metastases than gliomas, and before a biopsy "not sure" is the honest answer |
 | A5 | **Uneven brightness across the image** (strong bias field) | Silent failure rises from 4% to 38% at the strongest level, refusals only from 4% to 12% (note 71) | Nothing specific | A check of the brightness before the model runs would be worth building |
 | A6 | **Small tumours** | Core under 1 mL: half of it missed on average (5 patients before surgery; 60% in 16 after surgery) (note 87) | Nothing specific | The reader must search the scan for small lesions without the tool |
 | A7 | **A core where there is none.** It makes a slow tumour look like an aggressive one | In 24 of 71 patients whose reference has no core, 7 of them over 1 mL (note 80) | Nothing specific | The reader must confirm any core on the contrast image |
@@ -47,7 +47,7 @@ its core. A "silent failure" is an unusable outline that the tool hands over wit
 
 ## The five that matter most, in my judgement
 
-1. **A4, another disease.** Nothing stops it, and it will happen in the first week. Being measured now.
+1. **A4, another disease.** It will happen in the first week, and only an honest answer at upload stops it. Being measured now.
 2. **A3, another hospital.** Known, large, and only local data can answer it.
 3. **D1, too much trust.** Everything else depends on a reader who still looks.
 4. **A2, scans after treatment.** One wrong click defeats the protection.

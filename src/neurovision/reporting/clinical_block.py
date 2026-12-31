@@ -31,6 +31,7 @@ __all__ = [
     "ratio_volume_intervals",
     "no_range_reason",
     "ADULTS_ONLY_REASON",
+    "GLIOMA_ONLY_REASON",
     "ADULTS_AGE_UNKNOWN_REASON",
     "volumes_part",
     "segmentation_object_part",
@@ -48,6 +49,7 @@ _DECISIONS: tuple[str, ...] = ("proceed", *_REASON_RANK)
 _MM3_PER_CM3 = 1000.0
 _NUMBER_WORDS: dict[int, str] = {1: "one", 2: "two", 3: "three"}
 ADULTS_ONLY_REASON = "The volume range was fitted on adults."
+GLIOMA_ONLY_REASON = "The volume range was fitted on gliomas only."
 ADULTS_AGE_UNKNOWN_REASON = (
     "The volume range was fitted on adults, and this patient's age is not known."
 )
@@ -125,6 +127,7 @@ def study_part(
     entered_age_years: float | None,
     prior_treatment: str,
     series: Sequence[Mapping[str, object]],
+    diagnosis: str = "unknown",
 ) -> dict[str, object]:
     """Whose scan this is. Unknown values stay `None`; nothing is filled in.
 
@@ -137,6 +140,7 @@ def study_part(
             carry none, the same rule the gate follows.
         prior_treatment: `"none"`, `"yes"` or `"unknown"`.
         series: One `{"role", "description", "n_images"}` per series used.
+        diagnosis: `"glioma"`, `"other"` or `"unknown"`.
 
     Returns:
         The `study` part.
@@ -154,6 +158,7 @@ def study_part(
         "age_years": age,
         "age_source": age_source,
         "prior_treatment": prior_treatment,
+        "diagnosis": diagnosis,
         "series": [
             {
                 "role": entry.get("role"),
@@ -388,17 +393,19 @@ def ratio_volume_intervals(
 def no_range_reason(
     enabled: bool,
     prior_treatment: str,
+    diagnosis: str,
     age_years: float | None,
     adult_age: float,
 ) -> str | None:
     """Why this case gets no volume range, or `None` if it may have one.
 
-    The range was fitted on adults before treatment, so it is printed only when
-    both are positively known.
+    The range was fitted on adults with a glioma before treatment, so it is printed
+    only when all three are positively known.
 
     Args:
         enabled: The config switch.
         prior_treatment: `"none"`, `"yes"` or `"unknown"`.
+        diagnosis: `"glioma"`, `"other"` or `"unknown"`.
         age_years: The age the gate judged, or `None`.
         adult_age: The youngest age the tool accepts.
 
@@ -409,6 +416,8 @@ def no_range_reason(
         return "The volume range is switched off in this installation."
     if prior_treatment != "none":
         return "The volume range was fitted on scans taken before treatment only."
+    if diagnosis != "glioma":
+        return GLIOMA_ONLY_REASON
     if age_years is None:
         return ADULTS_AGE_UNKNOWN_REASON
     if age_years < adult_age:

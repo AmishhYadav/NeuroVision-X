@@ -654,16 +654,32 @@ const fileAttached = await js(`(function(){
 check("file input accepts a picked file", fileAttached === "ok", fileAttached);
 await sleep(300);
 
-// Earlier treatment has no default: Start waits for an answer.
+// Neither question has a default: Start waits for both answers. Both offer the
+// same words, so the option is looked up inside its own question.
+const answer = (question, option) =>
+  js(`(function(){
+    const group = [...document.querySelectorAll('[role="radiogroup"]')].find((g) =>
+      (g.getAttribute('aria-label') ?? '').includes(${JSON.stringify(question)}));
+    const radio = [...(group?.querySelectorAll('[role="radio"]') ?? [])].find((r) =>
+      r.textContent.trim() === ${JSON.stringify(option)});
+    if (!radio) return 'MISSING';
+    radio.click();
+    return 'ok';
+  })()`);
 const unansweredResult = await js(clickText("Start pipeline"));
-check("Start pipeline waits for the earlier-treatment answer", unansweredResult === "DISABLED", unansweredResult);
-const answerResult = await js(clickText("No"));
-check("the earlier-treatment question can be answered", answerResult === "ok", answerResult);
+check("Start pipeline waits for the answers", unansweredResult === "DISABLED", unansweredResult);
+const treatmentResult = await answer("surgery or radiotherapy", "No");
+check("the earlier-treatment question can be answered", treatmentResult === "ok", treatmentResult);
+await sleep(200);
+const halfAnsweredResult = await js(clickText("Start pipeline"));
+check("Start pipeline still waits for the disease", halfAnsweredResult === "DISABLED", halfAnsweredResult);
+const diseaseResult = await answer("glioma", "Yes");
+check("the question about the disease can be answered", diseaseResult === "ok", diseaseResult);
 await sleep(200);
 
 const uploadResult = await js(clickText("Start pipeline"));
 check(
-  "Start pipeline button is enabled once a file is picked and the question answered",
+  "Start pipeline button is enabled once a file is picked and both questions answered",
   uploadResult === "ok",
   uploadResult,
 );

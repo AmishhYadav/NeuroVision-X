@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ApiError, ApiUnreachableError, createClinicalJob } from "../../../api";
-import type { StudyUpload } from "../../../lib/priorTreatment";
+import type { StudyUpload } from "../../../lib/uploadQuestions";
 
 /**
  * Uploading one study `.zip`: the busy flag, the error text, and the call.
@@ -20,7 +20,7 @@ export function useStudyUpload(onCreated: (jobId: string, upload: StudyUpload) =
     setSubmitting(true);
     setError(null);
     try {
-      const job = await createClinicalJob(upload.file, upload.age, upload.priorTreatment);
+      const job = await createClinicalJob(upload.file, upload.age, upload.priorTreatment, upload.diagnosis);
       onCreated(job.job_id, upload);
     } catch (err) {
       if (err instanceof ApiUnreachableError) {

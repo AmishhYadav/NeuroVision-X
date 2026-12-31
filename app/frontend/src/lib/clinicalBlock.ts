@@ -6,6 +6,7 @@ import type { GateDecisionValue, RegionKey, ReportClinical } from "../api";
 
 const DECISIONS = ["proceed", "proceed_with_caution", "refuse"] as const;
 const TREATMENTS = ["none", "yes", "unknown"] as const;
+const DIAGNOSES = ["glioma", "other", "unknown"] as const;
 const AGE_SOURCES = ["dicom", "entered"] as const;
 const SEG_STATUSES = ["written", "not_written"] as const;
 
@@ -64,6 +65,7 @@ function study(v: unknown): ReportClinical["study"] {
     age_years: orNull(s.age_years, count),
     age_source: orNull(s.age_source, (a) => oneOf(a, AGE_SOURCES)),
     prior_treatment: oneOf(s.prior_treatment, TREATMENTS),
+    diagnosis: orNull(s.diagnosis, (d) => oneOf(d, DIAGNOSES)),
     series: list(s.series).map((entry) => {
       const e = obj(entry);
       return { role: text(e.role), description: textOrNull(e.description), n_images: orNull(e.n_images, count) };

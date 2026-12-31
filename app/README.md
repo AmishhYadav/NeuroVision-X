@@ -81,7 +81,7 @@ a misconfigured setup explains itself rather than showing an empty list.
 ## The clinical upload
 
 `POST /api/clinical/upload` takes a raw hospital DICOM study as a `.zip` (any
-folder layout, form field `dicom_zip`) and two optional answers:
+folder layout, form field `dicom_zip`) and three optional answers:
 
 - `patient_age_years`: used only when the DICOM files carry no age, which is
   usual for anonymised studies. With no age at all the gate cannot do better
@@ -89,6 +89,9 @@ folder layout, form field `dicom_zip`) and two optional answers:
 - `prior_treatment`: `none`, `yes` or `unknown` (the default). The model has only
   seen scans from before surgery, so `yes` is refused and `unknown` cannot do
   better than CAUTION. The page asks and has no preselected answer.
+- `diagnosis`: `glioma` (known or suspected), `other` or `unknown` (the default).
+  The model has only learned gliomas, so `other` is refused and `unknown` cannot do
+  better than CAUTION. The page asks this too, with no preselected answer.
 
 A zip that holds two patients or two examinations is refused: four sequences from
 different people would still give a mask that looks normal.

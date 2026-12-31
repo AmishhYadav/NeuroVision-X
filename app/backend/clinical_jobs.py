@@ -194,10 +194,12 @@ from neurovision.data.dicom_ingest import (
 from neurovision.data.preprocessing import preprocess_case
 from neurovision.data.transforms import REGION_NAMES
 from neurovision.inference.gatekeeper import (
+    DIAGNOSIS_ANSWERS,
     PRIOR_TREATMENT_ANSWERS,
     Decision,
     GateDecision,
     GateSignals,
+    judge_diagnosis,
     judge_intended_use,
     judge_prior_treatment,
     run_gatekeeper,
@@ -207,6 +209,7 @@ from neurovision.inference.postprocess import postprocess_logits, uncrop_to_orig
 from neurovision.models.qc import build_segqc
 from neurovision.models.qc import predicted_dice as qc_predicted_dice
 from neurovision.reporting.clinical_block import (
+    GLIOMA_ONLY_REASON,
     REPORT_REGIONS,
     VolumeIntervals,
     build_clinical_block,
@@ -355,6 +358,8 @@ class ClinicalJob:
         study_uid: StudyInstanceUID, or `None`.
         prior_treatment: The uploader's answer about earlier surgery or
             radiotherapy: `"none"`, `"yes"` or `"unknown"`.
+        diagnosis: The uploader's answer about the disease: `"glioma"` (known
+            or suspected), `"other"` or `"unknown"`.
         segmentation_model: The model this job uses, chosen when it starts to
             run. Its cached files are stored under this name.
     """
@@ -377,6 +382,7 @@ class ClinicalJob:
     study_date: str | None = None
     study_uid: str | None = None
     prior_treatment: str = "unknown"
+    diagnosis: str = "unknown"
     segmentation_model: str = _CLINICAL_EXPERIMENT
 
 
@@ -472,6 +478,7 @@ def create_clinical_job(
     dicom_zip: bytes | Path,
     entered_age_years: float | None = None,
     prior_treatment: str = "unknown",
+    diagnosis: str = "unknown",
 ) -> ClinicalJob:
     """Validates and extracts a raw DICOM study .zip, then queues a job.
 
@@ -493,12 +500,14 @@ def create_clinical_job(
             (already range-checked by the caller). Stored on the job.
         prior_treatment: The uploader's answer about earlier surgery or
             radiotherapy: `"none"`, `"yes"` or `"unknown"`.
+        diagnosis: The uploader's answer about the disease: `"glioma"`,
+            `"other"` or `"unknown"`.
 
     Returns:
         A new `ClinicalJob` in state `"queued"`.
 
     Raises:
-        ValueError: If `prior_treatment` is not a known answer; if
+        ValueError: If `prior_treatment` or `diagnosis` is not a known answer; if
             `dicom_zip` is empty, is larger than `MAX_STUDY_ZIP_BYTES` or is
             not a valid zip archive; if it declares more than
             `MAX_STUDY_ZIP_FILES` files or `MAX_STUDY_UNCOMPRESSED_BYTES`
@@ -510,6 +519,8 @@ def create_clinical_job(
     # they are written for the person uploading; technical detail goes to the log.
     if prior_treatment not in PRIOR_TREATMENT_ANSWERS:
         raise ValueError("Earlier treatment must be answered with none, yes or unknown.")
+    if diagnosis not in DIAGNOSIS_ANSWERS:
+        raise ValueError("The disease must be answered with glioma, other or unknown.")
     from_file = isinstance(dicom_zip, Path)
     size = dicom_zip.stat().st_size if from_file else len(dicom_zip)
     if not size:
@@ -605,6 +616,7 @@ def create_clinical_job(
         updated_at=now,
         entered_age_years=entered_age_years,
         prior_treatment=prior_treatment,
+        diagnosis=diagnosis,
     )
     with _LOCK:
         _CLINICAL_JOBS[job_id] = job
@@ -2069,6 +2081,7 @@ def _clinical_block(
         dicom_age_years=(job.ingest_result or {}).get("patient_age_years"),
         entered_age_years=job.entered_age_years,
         prior_treatment=job.prior_treatment,
+        diagnosis=job.diagnosis,
         series=_report_series(job, job_dir / "raw_dicom"),
     )
 
@@ -2081,7 +2094,9 @@ def _clinical_block(
         cavity_mm3 = after_treatment.cavity_volume_mm3(clinical_settings, job.case_id, voxel_mm3)
     try:
         adult_age = float(cfg.clinical.gatekeeper.intended_use.min_age_years)
-        if second_model:
+        if second_model and job.diagnosis != "glioma":
+            reason = GLIOMA_ONLY_REASON
+        elif second_model:
             intervals, reason = after_treatment.volume_ranges(
                 cfg.clinical.after_treatment,
                 clinical_settings,
@@ -2092,7 +2107,11 @@ def _clinical_block(
         else:
             vi_cfg = cfg.clinical.volume_interval
             reason = no_range_reason(
-                bool(vi_cfg.enabled), job.prior_treatment, study["age_years"], adult_age
+                bool(vi_cfg.enabled),
+                job.prior_treatment,
+                job.diagnosis,
+                study["age_years"],
+                adult_age,
             )
             if reason is None and not _fits_match_this_setup(clinical_settings, vi_cfg):
                 reason = _RANGE_OTHER_SETUP_REASON
@@ -2630,10 +2649,10 @@ def _refuse_early_if_out_of_scope(
 ) -> bool:
     """Refuses the job now if it is already known to be out of scope.
 
-    Why this exists: age and earlier treatment are known right after ingest, but
+    Why this exists: age, earlier treatment and the disease are known right after ingest, but
     the full gatekeeper only runs at the very end, after minutes of
     registration, skull-stripping and segmentation whose result would be thrown
-    away. These are the SAME `intended_use` and `prior_treatment` rules with the
+    away. These are the SAME `intended_use`, `prior_treatment` and `diagnosis` rules with the
     SAME config thresholds (never a second set), just applied earlier. Only a
     definite fact stops a job here: a missing age or an unanswered question
     stays with the full gate at the end, which applies the configured policy.
@@ -2670,6 +2689,16 @@ def _refuse_early_if_out_of_scope(
                 job.prior_treatment,
                 if_yes=str(prior_cfg.if_yes),
                 if_unknown=str(prior_cfg.if_unknown),
+                enabled=True,
+            )
+        )
+    disease_cfg = getattr(gk_cfg, "diagnosis", None)
+    if disease_cfg is not None and "diagnosis" in gk_cfg.enabled_signals:
+        verdicts.append(
+            judge_diagnosis(
+                job.diagnosis,
+                if_other=str(disease_cfg.if_other),
+                if_unknown=str(disease_cfg.if_unknown),
                 enabled=True,
             )
         )
@@ -3005,6 +3034,7 @@ def run_clinical_job(settings: Settings, job_id: str) -> ClinicalJob:
             # Never None: None means "never asked" and is only for replaying
             # saved research cases.
             prior_treatment=job.prior_treatment or "unknown",
+            diagnosis=job.diagnosis or "unknown",
         )
         if second_model:
             decision = after_treatment.with_notice(

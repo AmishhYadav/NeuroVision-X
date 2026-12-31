@@ -375,7 +375,7 @@ gatekeeper:
   # refuse a study.
   # intended_use added 2026-09-27 after the P1.2 real-DICOM run (note 55), which was
   # frozen against the gate without it. Scoping, never detection (note 53).
-  enabled_signals: [input_qc, predicted_dice, intended_use, prior_treatment]
+  enabled_signals: [input_qc, predicted_dice, intended_use, prior_treatment, diagnosis]
 
   # Root of the deployed model's Phase B conformal run -- holds fit.json and
   # eval_val/curves.npz. Fixed to the neurovision run specifically, same
@@ -422,6 +422,15 @@ gatekeeper:
   # never detection.
   prior_treatment:
     if_yes: refuse # refuse | caution
+    if_unknown: caution # caution | refuse
+
+  # The disease: the models learned gliomas only, and a hospital sees more brain
+  # metastases than gliomas, so the uploader is asked. "other" refuses until a
+  # measurement says otherwise (docs/research_docs/protocols/other_disease_protocol.md,
+  # "What follows for the tool"). "unknown" cautions: before a biopsy it is the
+  # normal answer. SCOPING again, never detection.
+  diagnosis:
+    if_other: refuse # refuse | caution
     if_unknown: caution # caution | refuse
 
   # Regions the mask-quality signals are read on. WT and TC are the

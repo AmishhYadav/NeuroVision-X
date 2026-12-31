@@ -39,6 +39,11 @@ after surgery and radiotherapy (80 patients, one hospital; note 87, C51, explora
 resection cavity tumour core, 47% of its masks are unusable, and the gate refuses only 18%. Since
 2026-12-30 the tool asks whether the patient was treated and refuses if the answer is yes.
 
+**Another disease.** The model has only learned gliomas. A hospital sees more brain metastases, and on a scan the
+two can look alike. Since 2026-12-31 the tool asks whether the scan shows a glioma, known or suspected, refuses if the
+answer is no, and goes no higher than caution if nobody knows. How it does on 200 patients with metastases is being
+measured (`protocols/other_disease_protocol.md`).
+
 **Populations it was not built for.** Paediatric tumours and sub-Saharan African cohorts are both
 *measured* here and both are out-of-distribution for this checkpoint — see §5. Paediatric tumour core
 in particular scores very low (voxel Dice 0.4394, lesion-wise 0.234). This is largely a label-definition

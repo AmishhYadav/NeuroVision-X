@@ -11,6 +11,7 @@ function block() {
       age_years: 57,
       age_source: "entered",
       prior_treatment: "none",
+      diagnosis: "glioma" as string | null,
       series: [{ role: "t1", description: null, n_images: 192 }],
     },
     gate: { decision: "proceed_with_caution", reasons: [] },
@@ -77,6 +78,14 @@ describe("parseClinicalBlock", () => {
       const b = block();
       expect(parseClinicalBlock({ ...b, volumes: { ...b.volumes, cavity_mm3 } })).toBeNull();
     }
+  });
+
+  it("reads a report from before the disease was asked about, and rejects an unknown answer", () => {
+    const b = block();
+    const older: Partial<typeof b.study> = { ...b.study };
+    delete older.diagnosis;
+    expect(parseClinicalBlock({ ...b, study: older })?.study.diagnosis).toBeNull();
+    expect(parseClinicalBlock({ ...b, study: { ...b.study, diagnosis: "metastasis" } })).toBeNull();
   });
 
   it("reads a block without a range and drops stray range ends", () => {

@@ -19,6 +19,7 @@ export const SIGNAL_LABEL: Record<string, string> = {
   ood_score: "Out-of-distribution score",
   intended_use: "Intended use (adults only)",
   prior_treatment: "Earlier treatment",
+  diagnosis: "Disease (gliomas only)",
 };
 
 function formatDetailValue(value: unknown): string {

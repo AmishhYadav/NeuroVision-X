@@ -366,6 +366,8 @@ export interface ClinicalStudyFacts {
   age_years: number | null;
   age_source: "dicom" | "entered" | null;
   prior_treatment: PriorTreatment;
+  /** Null in a report written before the question was asked. */
+  diagnosis: Diagnosis | null;
   series: { role: string; description: string | null; n_images: number | null }[];
 }
 
@@ -791,6 +793,9 @@ export interface ClinicalStudyIdentity {
 /** The answer to "has this patient already had brain surgery or radiotherapy?". */
 export type PriorTreatment = "none" | "yes" | "unknown";
 
+/** The answer to "is this a glioma, known or suspected?". */
+export type Diagnosis = "glioma" | "other" | "unknown";
+
 /** `app/backend/clinical_jobs.py`'s `_ingest_result_to_dict` of E1's `IngestResult`. */
 export interface ClinicalIngestResult {
   paths: Record<string, string>;
@@ -826,12 +831,13 @@ export interface ClinicalJob {
   gatekeeper_decision: GatekeeperDecisionJson | null;
   /** Age typed in at upload. The gate uses it only when the DICOM files carry no age. Optional: older jobs lack it. */
   entered_age_years?: number | null;
-  /* The five fields below are optional: a job written by an older backend lacks them. */
+  /* The six fields below are optional: a job written by an older backend lacks them. */
   patient_id?: string | null;
   /** `YYYY-MM-DD`. */
   study_date?: string | null;
   study_uid?: string | null;
   prior_treatment?: PriorTreatment;
+  diagnosis?: Diagnosis;
   /** Studies ahead of a waiting job (0 = next); null when the job is not waiting. */
   queue_position?: number | null;
   /**
@@ -876,12 +882,13 @@ export interface TrainingOverlap {
  *
  * `patientAgeYears` is sent as typed; the server checks the range, so there is
  * one rule and one message. Blank means "not given" and is left out.
- * `priorTreatment` is always sent; its default is the server's own.
+ * `priorTreatment` and `diagnosis` are always sent; their defaults are the server's own.
  */
 export async function createClinicalJob(
   dicomZip: Blob,
   patientAgeYears = "",
   priorTreatment: PriorTreatment = "unknown",
+  diagnosis: Diagnosis = "unknown",
   signal?: AbortSignal,
 ): Promise<ClinicalJob> {
   const path = "/clinical/upload";
@@ -889,6 +896,7 @@ export async function createClinicalJob(
   formData.append("dicom_zip", dicomZip);
   if (patientAgeYears.trim()) formData.append("patient_age_years", patientAgeYears.trim());
   formData.append("prior_treatment", priorTreatment);
+  formData.append("diagnosis", diagnosis);
 
   let res: Response;
   try {

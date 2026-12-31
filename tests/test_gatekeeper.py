@@ -28,6 +28,7 @@ from neurovision.inference.gatekeeper import (
     Thresholds,
     calibrate_thresholds,
     judge_conformal_band,
+    judge_diagnosis,
     judge_input_qc,
     judge_intended_use,
     judge_ood_score,
@@ -308,6 +309,7 @@ def test_disabled_signal_is_reported_not_omitted() -> None:
         "ood_score",
         "intended_use",
         "prior_treatment",
+        "diagnosis",
     }
     cb = by_signal["conformal_band"]
     assert cb.enabled is False
@@ -653,7 +655,7 @@ def test_verdict_count_and_order_matches_signal_names() -> None:
     cfg = _make_cfg(enabled_signals=["input_qc"], regions=["WT"])
     decision = run_gatekeeper(cfg, GateSignals(input_qc=_report(Severity.OK)))
     assert tuple(v.signal for v in decision.verdicts) == gatekeeper.SIGNAL_NAMES
-    assert len(decision.verdicts) == len(gatekeeper.SIGNAL_NAMES) == 6
+    assert len(decision.verdicts) == len(gatekeeper.SIGNAL_NAMES) == 7
 
 
 # ---------------------------------------------------------------------------
@@ -870,3 +872,59 @@ def test_real_config_asks_about_earlier_treatment() -> None:
     assert "prior_treatment" in gk_cfg.enabled_signals
     assert gk_cfg.prior_treatment.if_yes == "refuse"
     assert gk_cfg.prior_treatment.if_unknown == "caution"
+
+
+# ---------------------------------------------------------------------------
+# The disease
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("answer", "decision", "available", "words"),
+    [
+        ("glioma", Decision.PROCEED, True, "marked as a glioma"),
+        ("other", Decision.REFUSE, True, "another disease than a glioma"),
+        ("unknown", Decision.PROCEED_WITH_CAUTION, False, "a metastasis, a lymphoma or an abscess"),
+        (None, Decision.PROCEED, False, "not asked"),  # saved research cases
+    ],
+)
+def test_diagnosis_judgement(
+    answer: str | None, decision: Decision, available: bool, words: str
+) -> None:
+    verdict = judge_diagnosis(answer, if_other="refuse", if_unknown="caution", enabled=True)
+    assert (verdict.signal, verdict.decision, verdict.available) == (
+        "diagnosis",
+        decision,
+        available,
+    )
+    assert words in verdict.message
+
+
+def test_diagnosis_policies_and_bad_input() -> None:
+    accepted = judge_diagnosis("other", if_other="caution", if_unknown="caution", enabled=True)
+    assert accepted.decision is Decision.PROCEED_WITH_CAUTION
+    off = judge_diagnosis("other", if_other="refuse", if_unknown="caution", enabled=False)
+    assert off.decision is Decision.PROCEED and off.enabled is False
+    with pytest.raises(ValueError, match="if_other"):
+        judge_diagnosis("glioma", if_other="proceed", if_unknown="caution", enabled=True)
+    with pytest.raises(ValueError, match="answer"):
+        judge_diagnosis("metastasis", if_other="refuse", if_unknown="caution", enabled=False)
+
+
+def test_run_gatekeeper_asks_about_the_disease() -> None:
+    cfg = _make_cfg(enabled_signals=["input_qc", "diagnosis"], regions=["WT"])
+    signals = GateSignals(input_qc=_report(Severity.OK), diagnosis="other")
+    with pytest.raises(ValueError, match="diagnosis"):
+        run_gatekeeper(cfg, signals)  # no policy in the config: never invented
+    cfg.clinical.gatekeeper.diagnosis = SimpleNamespace(if_other="refuse", if_unknown="caution")
+    assert run_gatekeeper(cfg, signals).decision is Decision.REFUSE
+    never_asked = GateSignals(input_qc=_report(Severity.OK))
+    assert run_gatekeeper(cfg, never_asked).decision is Decision.PROCEED
+
+
+def test_real_config_asks_about_the_disease() -> None:
+    hydra = pytest.importorskip("hydra")
+    with hydra.initialize_config_dir(version_base="1.3", config_dir=_CONFIG_DIR):
+        gk_cfg = hydra.compose(config_name="config").clinical.gatekeeper
+    assert "diagnosis" in gk_cfg.enabled_signals
+    assert (gk_cfg.diagnosis.if_other, gk_cfg.diagnosis.if_unknown) == ("refuse", "caution")

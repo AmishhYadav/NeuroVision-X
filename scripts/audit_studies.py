@@ -1,7 +1,7 @@
 """Runs a hospital's folder of examinations through the clinical tool and scores the answers.
 
     .venv-clinical/bin/python scripts/audit_studies.py run --studies <folder> --out <audit> \\
-        --prior-treatment none
+        --prior-treatment none --diagnosis glioma
     .venv-clinical/bin/python scripts/audit_studies.py compare --out <audit> --references <folder>
 
 `run` reads every sub-folder or .zip of `--studies` as one examination; its name is the study
@@ -206,6 +206,7 @@ def run(args: argparse.Namespace) -> None:
                         source if source.is_file() else _pack(source, upload),
                         entered_age_years=ages.get(name),
                         prior_treatment=args.prior_treatment,
+                        diagnosis=args.diagnosis,
                     ).job_id
                     job_dir = clinical_jobs.jobs.job_root(settings) / job_id
                     job = clinical_jobs.run_clinical_job(settings, job_id)
@@ -349,6 +350,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     read.add_argument("--studies", type=Path, required=True, help="one folder or .zip per study")
     read.add_argument("--out", type=Path, required=True)
     read.add_argument("--prior-treatment", choices=("none", "yes", "unknown"), required=True)
+    read.add_argument("--diagnosis", choices=("glioma", "other", "unknown"), required=True)
     read.add_argument("--ages", type=Path, help="CSV with the columns study,age_years")
     read.add_argument("--limit", type=int, help="stop after this many new studies")
     read.add_argument("--keep-dicom", action="store_true")

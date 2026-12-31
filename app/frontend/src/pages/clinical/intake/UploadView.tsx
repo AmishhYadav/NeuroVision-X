@@ -8,7 +8,7 @@ import { PipelineTrack } from "./PipelineTrack";
 import { useSecondModelAvailable } from "../../../hooks/useSecondModelAvailable";
 import { SECOND_MODEL } from "../../../lib/afterTreatment";
 import type { PriorTreatment } from "../../../api";
-import type { StudyUpload } from "../../../lib/priorTreatment";
+import type { StudyUpload } from "../../../lib/uploadQuestions";
 
 /**
  * Screen (a): no job yet. One hero action (the drop target), then the quiet

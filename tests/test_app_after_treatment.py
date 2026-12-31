@@ -241,10 +241,16 @@ def _fake_neurovision(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def _run(prior_treatment: str, age: float = 50.0) -> clinical_jobs.ClinicalJob:
+def _run(
+    prior_treatment: str, age: float = 50.0, diagnosis: str = "glioma"
+) -> clinical_jobs.ClinicalJob:
     settings = config.get_settings()
     job = clinical_jobs.create_clinical_job(
-        settings, _valid_study_zip(), entered_age_years=age, prior_treatment=prior_treatment
+        settings,
+        _valid_study_zip(),
+        entered_age_years=age,
+        prior_treatment=prior_treatment,
+        diagnosis=diagnosis,
     )
     return clinical_jobs.run_clinical_job(settings, job.job_id)
 

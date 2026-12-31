@@ -122,16 +122,25 @@ def program(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(clinical_jobs, "_compose_clinical_cfg", lambda: cfg)
     monkeypatch.setattr(script, "git_revision", lambda root: ("abc123", False))
     created: list[str] = []
+    asked: list[tuple[str, str]] = []  # what the tool was told about each study
     kinds: dict[str, str] = {}
 
-    def create(settings, path, entered_age_years=None, prior_treatment="unknown"):
+    def create(
+        settings, path, entered_age_years=None, prior_treatment="unknown", diagnosis="unknown"
+    ):
         job_id = f"job{len(created)}"
         raw = clinical_jobs.jobs.job_root(settings) / job_id / "raw_dicom"
         with zipfile.ZipFile(path) as archive:
             archive.extractall(raw)
         kinds[job_id] = (raw / "kind.txt").read_text()
         created.append(job_id)
-        return _job(job_id, entered_age_years=entered_age_years, prior_treatment=prior_treatment)
+        asked.append((prior_treatment, diagnosis))
+        return _job(
+            job_id,
+            entered_age_years=entered_age_years,
+            prior_treatment=prior_treatment,
+            diagnosis=diagnosis,
+        )
 
     def run_job(settings, job_id):
         job_dir = clinical_jobs.jobs.job_root(settings) / job_id
@@ -175,7 +184,7 @@ def program(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
 
     monkeypatch.setattr(clinical_jobs, "create_clinical_job", create)
     monkeypatch.setattr(clinical_jobs, "run_clinical_job", run_job)
-    return SimpleNamespace(created=created, checkpoint=checkpoint, cfg=cfg)
+    return SimpleNamespace(created=created, asked=asked, checkpoint=checkpoint, cfg=cfg)
 
 
 def _add_study(folder: Path, name: str, kind: str = "done") -> None:
@@ -185,7 +194,18 @@ def _add_study(folder: Path, name: str, kind: str = "done") -> None:
 
 def _run(studies: Path, out: Path, *extra: str) -> None:
     script.main(
-        ["run", "--studies", str(studies), "--out", str(out), "--prior-treatment", "none", *extra]
+        [
+            "run",
+            "--studies",
+            str(studies),
+            "--out",
+            str(out),
+            "--prior-treatment",
+            "none",
+            "--diagnosis",
+            "glioma",
+            *extra,
+        ]
     )
 
 
@@ -302,6 +322,12 @@ def test_run_writes_records_without_identifiers_and_reads_only_new_studies(
     _run(studies, out)
     assert len(program.created) == 4
     assert _record(out, "S4")["state"] == "done"
+
+
+def test_both_answers_reach_the_tool(tmp_path: Path, program: SimpleNamespace) -> None:
+    _add_study(tmp_path / "studies", "S1")
+    _run(tmp_path / "studies", tmp_path / "audit")
+    assert program.asked == [("none", "glioma")]
 
 
 def test_run_keep_dicom_and_limit(tmp_path: Path, program: SimpleNamespace) -> None:

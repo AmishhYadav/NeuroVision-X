@@ -24,8 +24,8 @@ This module enforces the mechanics of that decision -- an enabled signal that co
 be measured is a REFUSE, never a silent pass -- but does not itself decide which
 signals are enabled. There are two documented exceptions, both about facts a study
 may simply not come with: a missing patient age follows the configured
-`missing_age` policy (see `judge_intended_use`), and an earlier-treatment question
-that was never asked passes as "not asked" (see `judge_prior_treatment`).
+`missing_age` policy (see `judge_intended_use`), and a question to the uploader that was
+never asked passes as "not asked" (see `judge_prior_treatment` and `judge_diagnosis`).
 
 **Label-free by construction.** `calibrate_thresholds` fits absolute cut points from
 QUANTILES of the calibration split's own signal distribution -- never from a
@@ -64,14 +64,14 @@ from neurovision.inference.input_qc import InputQCReport, Severity
 
 logger = logging.getLogger(__name__)
 
-# The six signals this gate knows how to judge, in the order `run_gatekeeper`
+# The seven signals this gate knows how to judge, in the order `run_gatekeeper`
 # judges and reports them (the frontend lists signals in this order, so it is
 # significant and never re-sorted). An unrecognised name in
 # `cfg.clinical.gatekeeper.enabled_signals` is simply never looked at, rather
 # than raising, since a typo in a config that has not been re-run through
 # calibration yet should not crash a demo session.
 #
-# `intended_use` and `prior_treatment` come last, deliberately: they are
+# `intended_use`, `prior_treatment` and `diagnosis` come last, deliberately: they are
 # SCOPING rules ("is this study within what the tool was validated for"), not
 # quality measurements like the other four -- see `judge_intended_use`'s
 # docstring for why that distinction matters.
@@ -82,11 +82,16 @@ SIGNAL_NAMES: tuple[str, ...] = (
     "ood_score",
     "intended_use",
     "prior_treatment",
+    "diagnosis",
 )
 
 # What the uploader can answer to "has this patient already had surgery or
 # radiotherapy?".
 PRIOR_TREATMENT_ANSWERS: tuple[str, ...] = ("none", "yes", "unknown")
+
+# What the uploader can answer to "what is known about the disease?". "glioma" means known or
+# suspected.
+DIAGNOSIS_ANSWERS: tuple[str, ...] = ("glioma", "other", "unknown")
 
 # `calibrate_thresholds` warns (does not raise) when the surviving calibration
 # count is at or below this -- "a handful of cases" per the spec this module was
@@ -205,6 +210,9 @@ class GateSignals:
         prior_treatment: The uploader's answer about earlier surgery or
             radiotherapy, one of `PRIOR_TREATMENT_ANSWERS`, or `None` if the
             question was never asked -- see `judge_prior_treatment`.
+        diagnosis: The uploader's answer about the disease, one of
+            `DIAGNOSIS_ANSWERS`, or `None` if the question was never asked --
+            see `judge_diagnosis`.
     """
 
     input_qc: InputQCReport | None = None
@@ -213,6 +221,7 @@ class GateSignals:
     ood_score: float | None = None
     patient_age_years: float | None = None
     prior_treatment: str | None = None
+    diagnosis: str | None = None
 
 
 @dataclass(frozen=True)
@@ -891,6 +900,57 @@ def judge_intended_use(
     )
 
 
+def _judge_answer(
+    signal: str,
+    answer: str | None,
+    *,
+    policies: Mapping[str, str],
+    messages: Mapping[str | None, str],
+    enabled: bool,
+) -> SignalVerdict:
+    """The rule behind every question put to the uploader.
+
+    Args:
+        signal: Name of the signal.
+        answer: The answer, or `None` if the question was never asked. `None` passes.
+        policies: Answer -> `"refuse"` or `"caution"`. An answer without a policy passes.
+        messages: Every allowed answer, and `None`, -> the sentence shown to the reader.
+        enabled: Whether this signal is consulted.
+
+    Returns:
+        A `SignalVerdict`; `available` is `True` only for a definite answer.
+
+    Raises:
+        ValueError: If `answer` is not a known answer, or `enabled` and a policy is
+            neither `"refuse"` nor `"caution"`.
+    """
+    if answer not in messages:
+        known = [key for key in messages if key is not None]
+        raise ValueError(f"{signal}: answer must be one of {known} or None, got {answer!r}.")
+    available = answer not in (None, "unknown")
+    if not enabled:
+        return SignalVerdict(
+            signal=signal,
+            decision=Decision.PROCEED,
+            available=available,
+            enabled=False,
+            message=f"{signal} was not enabled; not consulted.",
+            detail={},
+        )
+    decisions = {"caution": Decision.PROCEED_WITH_CAUTION, "refuse": Decision.REFUSE}
+    for name, policy in policies.items():
+        if policy not in decisions:
+            raise ValueError(f"{signal}: if_{name} must be 'refuse' or 'caution', got {policy!r}.")
+    return SignalVerdict(
+        signal=signal,
+        decision=decisions[policies[answer]] if answer in policies else Decision.PROCEED,
+        available=available,
+        enabled=True,
+        message=messages[answer],
+        detail={"answer": answer, **{f"if_{k}_policy": v for k, v in policies.items()}},
+    )
+
+
 def judge_prior_treatment(
     answer: str | None,
     *,
@@ -926,53 +986,71 @@ def judge_prior_treatment(
         ValueError: If `answer` is not a known answer, or `enabled` and either
             policy is not `"refuse"` or `"caution"`.
     """
-    signal = "prior_treatment"
-    if answer is not None and answer not in PRIOR_TREATMENT_ANSWERS:
-        raise ValueError(
-            f"{signal}: answer must be one of {PRIOR_TREATMENT_ANSWERS} or None, got {answer!r}."
-        )
-    available = answer in ("none", "yes")
-    if not enabled:
-        return SignalVerdict(
-            signal=signal,
-            decision=Decision.PROCEED,
-            available=available,
-            enabled=False,
-            message=f"{signal} was not enabled; not consulted.",
-            detail={},
-        )
+    return _judge_answer(
+        "prior_treatment",
+        answer,
+        policies={"yes": if_yes, "unknown": if_unknown},
+        messages={
+            None: "Earlier treatment was not asked about for this case.",
+            "none": "This patient was marked as not having had surgery or radiotherapy.",
+            "yes": (
+                "This scan was marked as taken after surgery or radiotherapy. The model has only "
+                "learned scans from before treatment, so its outline cannot be trusted here."
+            ),
+            "unknown": (
+                "Nobody said whether this patient has already had surgery or radiotherapy. The "
+                "model has only learned scans from before treatment."
+            ),
+        },
+        enabled=enabled,
+    )
 
-    policies = {"caution": Decision.PROCEED_WITH_CAUTION, "refuse": Decision.REFUSE}
-    for name, policy in (("if_yes", if_yes), ("if_unknown", if_unknown)):
-        if policy not in policies:
-            raise ValueError(f"{signal}: {name} must be 'refuse' or 'caution', got {policy!r}.")
 
-    if answer is None:
-        decision = Decision.PROCEED
-        message = "Earlier treatment was not asked about for this case."
-    elif answer == "none":
-        decision = Decision.PROCEED
-        message = "This patient was marked as not having had surgery or radiotherapy."
-    elif answer == "yes":
-        decision = policies[if_yes]
-        message = (
-            "This scan was marked as taken after surgery or radiotherapy. The model has only "
-            "learned scans from before treatment, so its outline cannot be trusted here."
-        )
-    else:
-        decision = policies[if_unknown]
-        message = (
-            "Nobody said whether this patient has already had surgery or radiotherapy. The "
-            "model has only learned scans from before treatment."
-        )
+def judge_diagnosis(
+    answer: str | None,
+    *,
+    if_other: str,
+    if_unknown: str,
+    enabled: bool,
+) -> SignalVerdict:
+    """Judge whether the disease is the one the model has learned: glioma.
 
-    return SignalVerdict(
-        signal=signal,
-        decision=decision,
-        available=available,
-        enabled=True,
-        message=message,
-        detail={"answer": answer, "if_yes_policy": if_yes, "if_unknown_policy": if_unknown},
+    A SCOPING rule like `judge_prior_treatment`, with the same exception for a
+    question that was never asked. A hospital sees more brain metastases than
+    gliomas, and nothing in the images is checked for the disease.
+
+    Args:
+        answer: One of `DIAGNOSIS_ANSWERS`, or `None`.
+        if_other: Policy for `"other"`: `"refuse"` or `"caution"`, from
+            `cfg.clinical.gatekeeper.diagnosis.if_other`.
+        if_unknown: Policy for `"unknown"`, same two values.
+        enabled: Whether this signal is consulted.
+
+    Returns:
+        A `"diagnosis"` `SignalVerdict`. `available` is `True` only for a definite
+        answer (`"glioma"` or `"other"`).
+
+    Raises:
+        ValueError: If `answer` is not a known answer, or `enabled` and either
+            policy is not `"refuse"` or `"caution"`.
+    """
+    return _judge_answer(
+        "diagnosis",
+        answer,
+        policies={"other": if_other, "unknown": if_unknown},
+        messages={
+            None: "The disease was not asked about for this case.",
+            "glioma": "This was marked as a glioma, known or suspected.",
+            "other": (
+                "This was marked as another disease than a glioma. The model has only learned "
+                "gliomas, so its outline cannot be trusted here."
+            ),
+            "unknown": (
+                "Nobody said whether this is a glioma. The model has only learned gliomas, and "
+                "a metastasis, a lymphoma or an abscess can look alike."
+            ),
+        },
+        enabled=enabled,
     )
 
 
@@ -1098,6 +1176,20 @@ def run_gatekeeper(
         if_yes = str(prior_treatment_cfg.if_yes)
         if_unknown = str(prior_treatment_cfg.if_unknown)
 
+    diagnosis_enabled = "diagnosis" in configured
+    diagnosis_cfg = getattr(gk_cfg, "diagnosis", None)
+    if diagnosis_cfg is None:
+        if diagnosis_enabled:
+            raise ValueError(
+                "run_gatekeeper: 'diagnosis' is in enabled_signals but "
+                "cfg.clinical.gatekeeper.diagnosis is missing; add the "
+                "if_other/if_unknown block to config."
+            )
+        if_other, if_disease_unknown = "refuse", "caution"  # never used: the signal is disabled
+    else:
+        if_other = str(diagnosis_cfg.if_other)
+        if_disease_unknown = str(diagnosis_cfg.if_unknown)
+
     verdicts = (
         judge_input_qc(signals.input_qc, enabled=True),
         judge_predicted_dice(
@@ -1128,6 +1220,12 @@ def run_gatekeeper(
             if_yes=if_yes,
             if_unknown=if_unknown,
             enabled=prior_treatment_enabled,
+        ),
+        judge_diagnosis(
+            signals.diagnosis,
+            if_other=if_other,
+            if_unknown=if_disease_unknown,
+            enabled=diagnosis_enabled,
         ),
     )
 

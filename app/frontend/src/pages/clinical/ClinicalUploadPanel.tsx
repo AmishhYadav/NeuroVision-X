@@ -5,8 +5,8 @@ import { UploadReady } from "./intake/UploadReady";
 import { useStudyUpload } from "./intake/useStudyUpload";
 import { PRIMARY_BUTTON } from "./intake/ui";
 import { tween, useReduce } from "../../components/workspace/motionKit";
-import type { PriorTreatment } from "../../api";
-import type { StudyUpload } from "../../lib/priorTreatment";
+import type { Diagnosis, PriorTreatment } from "../../api";
+import type { StudyUpload } from "../../lib/uploadQuestions";
 
 interface ClinicalUploadPanelProps {
   onJobCreated: (jobId: string, upload: StudyUpload) => void;
@@ -25,8 +25,8 @@ interface ClinicalUploadPanelProps {
  * still a real "Browse files" button. Once a file is chosen the same box turns
  * into a ready state (name, size, "Start pipeline") instead of adding a second
  * card, so there is exactly one primary button at any moment. That state also
- * asks for the two things only the uploader knows (`UploadReady`): the patient's
- * age, optionally, and earlier treatment, which must be answered.
+ * asks for what only the uploader knows (`UploadReady`): the patient's age,
+ * optionally, and earlier treatment and the disease, which must be answered.
  *
  * The file input is hidden but labelled; the button opens it. Motion is
  * transform/opacity/clip-path only, and reduced motion drops the lift and the
@@ -41,6 +41,7 @@ export function ClinicalUploadPanel({
   const reduce = useReduce();
   const [file, setFile] = useState<File | null>(null);
   const [age, setAge] = useState("");
+  const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { submitting, error, setError, submit } = useStudyUpload(onJobCreated);
@@ -49,6 +50,7 @@ export function ClinicalUploadPanel({
   function choose(next: File | null) {
     setFile(next);
     setAge("");
+    setDiagnosis(null);
     onAnswer(null);
     setError(null);
   }
@@ -122,6 +124,7 @@ export function ClinicalUploadPanel({
                   file={file}
                   age={age}
                   answer={answer}
+                  diagnosis={diagnosis}
                   secondModelAvailable={secondModelAvailable}
                   submitting={submitting}
                   onAge={(next) => {
@@ -130,6 +133,10 @@ export function ClinicalUploadPanel({
                   }}
                   onAnswer={(next) => {
                     onAnswer(next);
+                    setError(null);
+                  }}
+                  onDiagnosis={(next) => {
+                    setDiagnosis(next);
                     setError(null);
                   }}
                   onSubmit={(upload) => void submit(upload)}

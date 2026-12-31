@@ -1,23 +1,26 @@
 // The upload form's rules, read off the rendered markup (no DOM in this test
 // runner, same approach as GatekeeperPanel.test.ts). What is sent for each
-// answer is covered by lib/priorTreatment.test.ts and api.test.ts.
+// answer is covered by lib/uploadQuestions.test.ts and api.test.ts.
 
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { PriorTreatment } from "../../../api";
+import type { Diagnosis, PriorTreatment } from "../../../api";
 import { UploadReady } from "./UploadReady";
 
-function render(answer: PriorTreatment | null): string {
+function render(answer: PriorTreatment | null, diagnosis: Diagnosis | null = "glioma"): string {
   const noop = () => {};
   return renderToStaticMarkup(
     React.createElement(UploadReady, {
       file: new File(["x"], "study.zip"),
       age: "",
       answer,
+      diagnosis,
+      secondModelAvailable: false,
       submitting: false,
       onAge: noop,
       onAnswer: noop,
+      onDiagnosis: noop,
       onSubmit: noop,
       onBrowse: noop,
     }),
@@ -30,25 +33,36 @@ const isDisabled = (html: string) => /\sdisabled=""/.test(startTag(html));
 
 describe("UploadReady", () => {
   it("preselects nothing, disables Start and says why", () => {
-    const html = render(null);
-    expect(html.match(/role="radio"/g)).toHaveLength(3);
+    const html = render(null, null);
+    expect(html.match(/role="radio"/g)).toHaveLength(6);
     expect(html).not.toContain('aria-checked="true"');
     expect(isDisabled(html)).toBe(true);
-    expect(html).toContain("Answer the question about surgery or radiotherapy to start.");
+    expect(html).toContain("Answer the two questions to start.");
   });
 
-  it("enables Start for every answer, Yes and Not sure included", () => {
+  it("waits for the second answer and names the open question", () => {
+    expect(isDisabled(render("none", null))).toBe(true);
+    expect(render("none", null)).toContain("Answer the question about the disease to start.");
+    expect(isDisabled(render(null, "glioma"))).toBe(true);
+    expect(render(null, "glioma")).toContain("Answer the question about surgery or radiotherapy to start.");
+  });
+
+  it("enables Start for every pair of answers", () => {
     for (const answer of ["none", "yes", "unknown"] as const) {
-      const html = render(answer);
-      expect(isDisabled(html)).toBe(false);
-      expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
-      expect(html).not.toContain("to start.");
+      for (const diagnosis of ["glioma", "other", "unknown"] as const) {
+        const html = render(answer, diagnosis);
+        expect(isDisabled(html)).toBe(false);
+        expect(html.match(/aria-checked="true"/g)).toHaveLength(2);
+        expect(html).not.toContain("to start.");
+      }
     }
   });
 
-  it("says what Yes and Not sure will mean", () => {
+  it("says what each answer will mean", () => {
     expect(render("yes")).toContain("the tool will refuse this scan");
     expect(render("unknown")).toContain("at best a caution");
+    expect(render("none", "other")).toContain("has only learned gliomas");
+    expect(render("none", "unknown")).toContain("at best a caution");
     expect(render("none")).not.toContain("caution.");
   });
 });

@@ -114,20 +114,22 @@ def test_committed_fits_file_loads_with_the_configured_fit() -> None:
 
 
 @pytest.mark.parametrize(
-    "enabled, treatment, age, expected",
+    "enabled, treatment, diagnosis, age, expected",
     [
-        (False, "yes", None, "switched off"),
-        (True, "yes", None, "before treatment only"),
-        (True, "unknown", 50.0, "before treatment only"),
-        (True, "none", None, "age is not known"),
-        (True, "none", 17.9, "fitted on adults."),
-        (True, "none", 18.0, None),
+        (False, "yes", "other", None, "switched off"),
+        (True, "yes", "other", None, "before treatment only"),
+        (True, "unknown", "glioma", 50.0, "before treatment only"),
+        (True, "none", "other", None, "fitted on gliomas only"),
+        (True, "none", "unknown", 50.0, "fitted on gliomas only"),
+        (True, "none", "glioma", None, "age is not known"),
+        (True, "none", "glioma", 17.9, "fitted on adults."),
+        (True, "none", "glioma", 18.0, None),
     ],
 )
 def test_no_range_reason_rules_in_order(
-    enabled: bool, treatment: str, age: float | None, expected: str | None
+    enabled: bool, treatment: str, diagnosis: str, age: float | None, expected: str | None
 ) -> None:
-    reason = no_range_reason(enabled, treatment, age, 18.0)
+    reason = no_range_reason(enabled, treatment, diagnosis, age, 18.0)
     if expected is None:
         assert reason is None
     else:

@@ -152,16 +152,17 @@ describe("createClinicalJob", () => {
     expect((fetchMock.mock.calls[1][1].body as FormData).has("patient_age_years")).toBe(false);
   });
 
-  it("sends the answer about earlier treatment, and unknown when none is given", async () => {
+  it("sends the answers about earlier treatment and the disease, and unknown when none is given", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 202, json: async () => ({}) });
     vi.stubGlobal("fetch", fetchMock);
 
-    await createClinicalJob(new Blob(["x"]), "", "yes");
-    await createClinicalJob(new Blob(["x"]), "", "none");
+    await createClinicalJob(new Blob(["x"]), "", "yes", "glioma");
+    await createClinicalJob(new Blob(["x"]), "", "none", "other");
     await createClinicalJob(new Blob(["x"]));
 
-    const sent = fetchMock.mock.calls.map(([, init]) => (init.body as FormData).get("prior_treatment"));
-    expect(sent).toEqual(["yes", "none", "unknown"]);
+    const sent = (field: string) => fetchMock.mock.calls.map(([, init]) => (init.body as FormData).get(field));
+    expect(sent("prior_treatment")).toEqual(["yes", "none", "unknown"]);
+    expect(sent("diagnosis")).toEqual(["glioma", "other", "unknown"]);
   });
 
   it("reads the detail field off a 400 response and throws ApiError with it", async () => {

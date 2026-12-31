@@ -33,6 +33,7 @@ def _visit(
     patient: str | None = "P-1",
     decision: str = "proceed",
     treatment: str = "yes",
+    diagnosis: str = "glioma",
     **software: object,
 ) -> dict:
     """One study, its block built by the real producer so the key names cannot drift."""
@@ -54,6 +55,7 @@ def _visit(
             dicom_age_years=50,
             entered_age_years=None,
             prior_treatment=treatment,
+            diagnosis=diagnosis,
             series=[],
         ),
         gate=gate_part({"decision": decision}),
@@ -211,6 +213,7 @@ def test_a_block_without_volumes_is_not_comparable(broken: dict) -> None:
         ({"treatment": "unknown"}, {}, "after treatment"),
         ({"treatment": "none"}, {}, "after treatment"),
         ({}, {"prior_treatment": "none"}, "before treatment"),
+        ({"diagnosis": "unknown"}, {}, "gliomas only"),
         ({}, {"checkpoint_sha256": None}, "model weights"),
         ({"checkpoint_sha256": None}, {"checkpoint_sha256": None}, "model weights"),
     ],

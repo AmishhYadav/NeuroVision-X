@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatAge, formatMl, formatVolumeRange, softwareRows, trackGeometry, treatmentWords } from "./clinicalFormat";
+import {
+  diseaseWords,
+  formatAge,
+  formatMl,
+  formatVolumeRange,
+  softwareRows,
+  trackGeometry,
+  treatmentWords,
+} from "./clinicalFormat";
 
 describe("formatMl", () => {
   it("uses one decimal below 100 mL and none from there up", () => {
@@ -67,6 +75,14 @@ describe("words", () => {
       "none reported",
       "yes",
       "not sure",
+    ]);
+  });
+
+  it("states the disease as the uploader told it", () => {
+    expect([diseaseWords("glioma"), diseaseWords("other"), diseaseWords("unknown")]).toEqual([
+      "glioma, known or suspected",
+      "another disease than a glioma",
+      "not known",
     ]);
   });
 

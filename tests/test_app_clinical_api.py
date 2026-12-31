@@ -1506,6 +1506,32 @@ def test_upload_bad_prior_treatment_is_400_and_creates_no_job(client: TestClient
     assert clinical_jobs.list_clinical_jobs() == []
 
 
+@pytest.mark.parametrize(
+    ("raw", "stored"),
+    [(None, "unknown"), ("", "unknown"), ("glioma", "glioma"), ("other", "other")],
+)
+def test_upload_stores_the_diagnosis(client: TestClient, raw: str | None, stored: str) -> None:
+    response = client.post(
+        "/api/clinical/upload",
+        files={"dicom_zip": ("study.zip", _valid_study_zip(), "application/zip")},
+        data={} if raw is None else {"diagnosis": raw},
+    )
+    assert response.json()["diagnosis"] == stored
+
+
+def test_upload_bad_diagnosis_is_400_and_creates_no_job(client: TestClient) -> None:
+    response = client.post(
+        "/api/clinical/upload",
+        files={"dicom_zip": ("study.zip", _valid_study_zip(), "application/zip")},
+        data={"diagnosis": "metastasis"},
+    )
+    assert response.status_code == 400
+    assert (
+        response.json()["detail"] == "The disease must be answered with glioma, other or unknown."
+    )
+    assert clinical_jobs.list_clinical_jobs() == []
+
+
 def test_job_json_reports_queue_position(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1616,7 +1642,12 @@ def test_export_manifest_counts_the_examination_as_an_identifier(
 def _comparable_block(day: str, wt_mm3: float, patient_id: str | None = "P-1") -> dict:
     """The parts of a report's `clinical` block that a comparison reads."""
     return {
-        "study": {"patient_id": patient_id, "study_date": day, "prior_treatment": "yes"},
+        "study": {
+            "patient_id": patient_id,
+            "study_date": day,
+            "prior_treatment": "yes",
+            "diagnosis": "glioma",
+        },
         "gate": {"decision": "proceed"},
         "volumes": {"regions": {r: {"mm3": wt_mm3} for r in ("WT", "TC", "ET")}},
         "software": {

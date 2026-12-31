@@ -10,7 +10,7 @@ Nothing connects the two. This module does, in two commands. The first also serv
 what is new.
 
 ```
-.venv-clinical/bin/python scripts/audit_studies.py run     --studies <folder> --out <audit> --prior-treatment none
+.venv-clinical/bin/python scripts/audit_studies.py run     --studies <folder> --out <audit> --prior-treatment none --diagnosis glioma
 .venv-clinical/bin/python scripts/audit_studies.py compare --out <audit> --references <folder>
 ```
 
@@ -41,7 +41,7 @@ Regions: WT = {1,2,3}, TC = {1,3}, ET = {3} (`neurovision.anatomy.burden.region_
 
 ## Command 1: `run`
 
-Arguments: `--studies`, `--out`, `--prior-treatment {none,yes,unknown}` (required, no default: the auditor must decide), `--ages` (optional CSV
+Arguments: `--studies`, `--out`, `--prior-treatment {none,yes,unknown}` and `--diagnosis {glioma,other,unknown}` (both required, no default: the auditor must decide), `--ages` (optional CSV
 with columns `study,age_years`, for exports whose age was removed), `--limit N` (stop after N new studies), `--keep-dicom` (flag),
 `--accept-new-version` (flag).
 
@@ -55,7 +55,7 @@ with columns `study,age_years`, for exports whose age was removed), `--limit N` 
    way answers nothing.
 3. For each study without `<out>/studies/<number>.json`:
    - a folder is packed into a temporary `.zip` inside `<out>` (`ZIP_STORED`, removed afterwards even on error); a `.zip` is passed as it is;
-   - `clinical_jobs.create_clinical_job(settings, path, entered_age_years=..., prior_treatment=...)`, then
+   - `clinical_jobs.create_clinical_job(settings, path, entered_age_years=..., prior_treatment=..., diagnosis=...)`, then
      `clinical_jobs.run_clinical_job(settings, job.job_id)`, which is synchronous and never raises for a job-level outcome;
    - `<out>/studies/<number>.json` gets the record (below), written to a temporary name and renamed, so a killed run never leaves half a record;
    - `<out>/for_reader/<number>/{t1,t1ce,t2,flair}.nii.gz`: the four registered volumes with the skull, for studies that got a mask (an outline of any other could not be compared). The radiologist outlines on these: all four are aligned, and

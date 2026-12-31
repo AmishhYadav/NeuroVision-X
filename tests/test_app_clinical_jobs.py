@@ -764,9 +764,11 @@ def test_run_clinical_job_thick_study_ends_with_caution(
 ) -> None:
     """Real input QC and real gatekeeper; adult, untreated patient, good predicted Dice."""
     settings = _settings(tmp_path)
-    # "none": an unanswered earlier-treatment question is a CAUTION of its own,
+    # Both questions are answered: an unanswered one is a CAUTION of its own,
     # which would hide whether the thick-slice rule fired.
-    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip(), prior_treatment="none")
+    job = clinical_jobs.create_clinical_job(
+        settings, _valid_study_zip(), prior_treatment="none", diagnosis="glioma"
+    )
     _wire_full_pipeline_to_gatekeeper(monkeypatch, tmp_path)
     monkeypatch.setattr(clinical_jobs, "run_input_qc", run_input_qc)
     monkeypatch.setattr(clinical_jobs, "run_gatekeeper", run_gatekeeper)
@@ -2890,14 +2892,78 @@ def test_job_json_from_before_these_fields_still_loads(tmp_path: Path) -> None:
     job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
     job_json = clinical_jobs.jobs.job_root(settings) / job.job_id / "job.json"
     data = json.loads(job_json.read_text())
-    for field in ("patient_id", "study_date", "study_uid", "prior_treatment"):
+    for field in ("patient_id", "study_date", "study_uid", "prior_treatment", "diagnosis"):
         del data[field]
     job_json.write_text(json.dumps(data))
     clinical_jobs._CLINICAL_JOBS.clear()
 
     assert clinical_jobs.rehydrate_clinical_jobs(settings) == 1
     restored = clinical_jobs.get_clinical_job(job.job_id)
-    assert (restored.patient_id, restored.prior_treatment) == (None, "unknown")
+    assert (restored.patient_id, restored.prior_treatment, restored.diagnosis) == (
+        None,
+        "unknown",
+        "unknown",
+    )
+
+
+# --- the disease ---------------------------------------------------------------
+
+
+def test_create_job_stores_the_diagnosis_and_rejects_an_unknown_answer(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    assert clinical_jobs.create_clinical_job(settings, _valid_study_zip()).diagnosis == "unknown"
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip(), diagnosis="glioma")
+    assert job.diagnosis == "glioma"
+    with pytest.raises(ValueError, match="glioma, other or unknown"):
+        clinical_jobs.create_clinical_job(settings, _valid_study_zip(), diagnosis="metastasis")
+    assert len(clinical_jobs.list_clinical_jobs()) == 2
+
+
+@pytest.mark.parametrize(
+    ("stored", "seen_by_gate"), [("glioma", "glioma"), ("unknown", "unknown"), (None, "unknown")]
+)
+def test_gate_is_always_given_the_diagnosis(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stored: str | None, seen_by_gate: str
+) -> None:
+    settings = _settings(tmp_path)
+    _wire_full_pipeline_to_gatekeeper(monkeypatch, tmp_path)
+    seen: list[str | None] = []
+
+    def _gate(cfg, signals):
+        seen.append(signals.diagnosis)
+        return GateDecision(decision=Decision.PROCEED, verdicts=())
+
+    monkeypatch.setattr(clinical_jobs, "run_gatekeeper", _gate)
+    job = clinical_jobs.create_clinical_job(settings, _valid_study_zip())
+    job.diagnosis = stored  # None: a hand-edited record must still not pass as "not asked"
+
+    clinical_jobs.run_clinical_job(settings, job.job_id)
+
+    assert seen == [seen_by_gate]
+
+
+def test_another_disease_is_refused_before_preprocessing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    _wire_full_pipeline_to_gatekeeper(monkeypatch, tmp_path)
+    calls: list[int] = []
+    monkeypatch.setattr(clinical_jobs, "preprocess_clinical_study", lambda *a, **k: calls.append(1))
+    job = clinical_jobs.create_clinical_job(
+        settings,
+        _valid_study_zip(),
+        entered_age_years=50.0,
+        prior_treatment="none",
+        diagnosis="other",
+    )
+    job = clinical_jobs.run_clinical_job(settings, job.job_id)
+
+    assert (job.state, job.stage) == ("refused", "input_qc (pre-preprocessing)")
+    assert [v["signal"] for v in job.gatekeeper_decision["verdicts"]] == ["diagnosis"]
+    assert job.error.startswith(
+        "Gatekeeper refused: diagnosis: This was marked as another disease than a glioma."
+    )
+    assert calls == []
 
 
 # --- sliding-window overlap ---------------------------------------------------
@@ -3200,6 +3266,7 @@ def _enable_ranges(fixture: dict, tmp_path: Path, model: str = "neurovision") ->
         fixture["clinical_settings"], checkpoint=checkpoint, demo_overlap=0.5
     )
     job.prior_treatment = "none"
+    job.diagnosis = "glioma"
     job.entered_age_years = 50.0
     band = {"F3": {"q": 0.0, "level": 0.9, "n": 3}}
     fits = {

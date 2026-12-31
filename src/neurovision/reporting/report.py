@@ -945,6 +945,10 @@ _REGION_WORDS: dict[str, str] = {
     "ET": "Enhancing tumour",
 }
 _TREATMENT_WORDS: dict[str, str] = {"none": "none reported", "yes": "yes", "unknown": "not sure"}
+_DISEASE_WORDS: dict[str, str] = {
+    "glioma": "glioma, known or suspected",
+    "other": "another disease than a glioma",
+}
 
 
 def _one_line(value: object, missing: str = _NOT_IN_FILES) -> str:
@@ -972,6 +976,7 @@ def _study_and_volume_lines(clinical: Mapping) -> list[str]:
         entered = " (entered at upload)" if study.get("age_source") == "entered" else ""
         age_text = f"{age:g} years{entered}"
     treatment = _TREATMENT_WORDS.get(study.get("prior_treatment"), "not sure")
+    disease = _DISEASE_WORDS.get(study.get("diagnosis"), "not known")
 
     lines = [
         "## Study and verdict",
@@ -980,6 +985,7 @@ def _study_and_volume_lines(clinical: Mapping) -> list[str]:
         f"- **Scan date**: {_one_line(study.get('study_date'))}",
         f"- **Age**: {age_text}",
         f"- **Earlier treatment**: {treatment}",
+        f"- **Disease, as told by the uploader**: {disease}",
         f"- **Verdict**: {str(gate['decision']).replace('_', ' ').upper()}",
         "",
     ]

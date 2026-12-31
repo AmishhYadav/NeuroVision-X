@@ -1,23 +1,29 @@
 import { Play } from "lucide-react";
 import { Segmented } from "../../../components/workspace/Segmented";
 import {
+  DIAGNOSIS_OPTIONS,
+  DIAGNOSIS_QUESTION,
   PRIOR_TREATMENT_OPTIONS,
   PRIOR_TREATMENT_QUESTION,
+  diagnosisNote,
+  missingAnswerNote,
   priorTreatmentNote,
   toStudyUpload,
   type StudyUpload,
-} from "../../../lib/priorTreatment";
-import type { PriorTreatment } from "../../../api";
+} from "../../../lib/uploadQuestions";
+import type { Diagnosis, PriorTreatment } from "../../../api";
 import { GHOST_BUTTON, PRIMARY_BUTTON } from "./ui";
 
 interface UploadReadyProps {
   file: File;
   age: string;
   answer: PriorTreatment | null;
+  diagnosis: Diagnosis | null;
   secondModelAvailable: boolean;
   submitting: boolean;
   onAge: (age: string) => void;
   onAnswer: (answer: PriorTreatment) => void;
+  onDiagnosis: (diagnosis: Diagnosis) => void;
   onSubmit: (upload: StudyUpload) => void;
   onBrowse: () => void;
 }
@@ -29,16 +35,56 @@ function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+interface QuestionProps<T extends string> {
+  question: string;
+  options: { value: T; label: string }[];
+  value: T | null;
+  onChange: (value: T) => void;
+  /** What the answer means for the result. */
+  note: string | null;
+  disabled: boolean;
+  layoutId: string;
+}
+
+function Question<T extends string>({
+  question,
+  options,
+  value,
+  onChange,
+  note,
+  disabled,
+  layoutId,
+}: QuestionProps<T>) {
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <p className="max-w-sm text-sm text-text-primary">{question}</p>
+      <Segmented
+        label={question}
+        layoutId={layoutId}
+        value={value}
+        onChange={onChange}
+        options={options.map((o) => ({ ...o, disabled }))}
+        optionClassName="min-w-20"
+      />
+      {/* Always mounted so the sentence is announced when it appears. */}
+      <p aria-live="polite" className="max-w-sm text-sm leading-relaxed text-text-secondary empty:hidden">
+        {note}
+      </p>
+    </div>
+  );
+}
+
 /**
- * The upload box once a file is chosen: what it is, the two things only the
- * uploader knows (age, earlier treatment), and the one primary button. The
- * treatment question has no default and the button waits for it, so no answer
- * is ever sent that nobody gave.
+ * The upload box once a file is chosen: what it is, the three things only the
+ * uploader knows (age, earlier treatment, the disease), and the one primary
+ * button. The two questions have no default and the button waits for both, so
+ * no answer is ever sent that nobody gave.
  */
 export function UploadReady(props: UploadReadyProps) {
-  const { file, age, answer, secondModelAvailable, submitting, onAge, onAnswer, onSubmit, onBrowse } = props;
-  const upload = toStudyUpload(file, age, answer);
-  const note = priorTreatmentNote(answer, secondModelAvailable);
+  const { file, age, answer, diagnosis, secondModelAvailable, submitting } = props;
+  const { onAge, onAnswer, onDiagnosis, onSubmit, onBrowse } = props;
+  const upload = toStudyUpload(file, age, answer, diagnosis);
+  const missing = missingAnswerNote(answer, diagnosis);
   const start = () => {
     if (upload) onSubmit(upload);
   };
@@ -76,21 +122,24 @@ export function UploadReady(props: UploadReadyProps) {
         </p>
       </div>
 
-      <div className="flex flex-col items-center gap-2">
-        <p className="max-w-sm text-sm text-text-primary">{PRIOR_TREATMENT_QUESTION}</p>
-        <Segmented
-          label={PRIOR_TREATMENT_QUESTION}
-          layoutId="prior-treatment-pill"
-          value={answer}
-          onChange={onAnswer}
-          options={PRIOR_TREATMENT_OPTIONS.map((o) => ({ ...o, disabled: submitting }))}
-          optionClassName="min-w-20"
-        />
-        {/* Always mounted so the sentence is announced when it appears. */}
-        <p aria-live="polite" className="max-w-sm text-sm leading-relaxed text-text-secondary empty:hidden">
-          {note}
-        </p>
-      </div>
+      <Question
+        question={PRIOR_TREATMENT_QUESTION}
+        options={PRIOR_TREATMENT_OPTIONS}
+        value={answer}
+        onChange={onAnswer}
+        note={priorTreatmentNote(answer, secondModelAvailable)}
+        disabled={submitting}
+        layoutId="prior-treatment-pill"
+      />
+      <Question
+        question={DIAGNOSIS_QUESTION}
+        options={DIAGNOSIS_OPTIONS}
+        value={diagnosis}
+        onChange={onDiagnosis}
+        note={diagnosisNote(diagnosis)}
+        disabled={submitting}
+        layoutId="diagnosis-pill"
+      />
 
       <div className="flex flex-col items-center gap-2">
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -108,9 +157,9 @@ export function UploadReady(props: UploadReadyProps) {
             Choose a different file
           </button>
         </div>
-        {!upload && (
+        {missing && (
           <p id="start-blocked" className="text-xs text-text-dim">
-            Answer the question about surgery or radiotherapy to start.
+            {missing}
           </p>
         )}
       </div>

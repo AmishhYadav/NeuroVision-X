@@ -67,6 +67,7 @@ class _Visit:
     day: date
     decision: str
     prior_treatment: str
+    diagnosis: str
     # The verdict has no other reason than the standing notice for scans after treatment.
     only_treatment_notice: bool
     volumes_mm3: Mapping[str, float]
@@ -184,6 +185,7 @@ def _read_visit(visit: Mapping[str, Any]) -> _Visit:
         day=day,
         decision=str(gate.get("decision") or "unknown"),
         prior_treatment=prior_treatment,
+        diagnosis=str(study.get("diagnosis") or "unknown"),
         only_treatment_notice=prior_treatment == "yes" and signals == {"prior_treatment"},
         volumes_mm3=volumes,
         software=clinical.get("software") or {},
@@ -220,6 +222,11 @@ def _why_no_range(earlier: _Visit, later: _Visit, fits: Mapping[str, Any]) -> st
         return (
             f"The error range was measured on scans taken {when} treatment only, and these two "
             f"are not both recorded as {when} treatment."
+        )
+    if any(visit.diagnosis != "glioma" for visit in visits):
+        return (
+            "The error range was measured on gliomas only, and these two scans are not both "
+            "recorded as gliomas."
         )
     return None
 

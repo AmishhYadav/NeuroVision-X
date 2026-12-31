@@ -54,7 +54,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from neurovision.inference.gatekeeper import PRIOR_TREATMENT_ANSWERS
+from neurovision.inference.gatekeeper import DIAGNOSIS_ANSWERS, PRIOR_TREATMENT_ANSWERS
 
 from . import after_treatment, clinical_jobs, inference, jobs, training_overlap
 from .config import REPO_ROOT, Settings, get_settings
@@ -692,6 +692,7 @@ async def post_clinical_upload(
     dicom_zip: UploadFile = File(...),
     patient_age_years: str = Form(""),
     prior_treatment: str = Form("unknown"),
+    diagnosis: str = Form("unknown"),
 ) -> dict[str, Any]:
     """Accepts a raw DICOM study `.zip`, validates it, and queues a clinical job.
 
@@ -710,6 +711,10 @@ async def post_clinical_upload(
     The optional form field `prior_treatment` says whether the patient had
     surgery or radiotherapy before this scan: `"none"`, `"yes"` or
     `"unknown"` (the default). Anything else is a 400.
+
+    The optional form field `diagnosis` says what is known about the disease:
+    `"glioma"` (known or suspected), `"other"` or `"unknown"` (the default).
+    Anything else is a 400.
     """
     settings = get_settings()
     entered_age = _parse_entered_age(patient_age_years)
@@ -718,6 +723,11 @@ async def post_clinical_upload(
             status_code=400,
             detail="Earlier treatment must be answered with none, yes or unknown.",
         )
+    if diagnosis not in DIAGNOSIS_ANSWERS:
+        raise HTTPException(
+            status_code=400,
+            detail="The disease must be answered with glioma, other or unknown.",
+        )
     upload_path = await _save_upload(dicom_zip, jobs.job_root(settings))
     try:
         job = clinical_jobs.create_clinical_job(
@@ -725,6 +735,7 @@ async def post_clinical_upload(
             upload_path,
             entered_age_years=entered_age,
             prior_treatment=prior_treatment,
+            diagnosis=diagnosis,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

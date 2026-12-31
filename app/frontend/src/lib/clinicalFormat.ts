@@ -1,6 +1,6 @@
 // How the report's `clinical` block reads on screen and on paper. Pure.
 
-import type { ClinicalSoftware, ClinicalStudyFacts, PriorTreatment, RegionKey } from "../api";
+import type { ClinicalSoftware, ClinicalStudyFacts, Diagnosis, PriorTreatment, RegionKey } from "../api";
 
 export const NOT_IN_FILES = "not in the files";
 export const NOT_RECORDED = "not recorded";
@@ -75,6 +75,16 @@ const TREATMENT_WORDS: Record<PriorTreatment, string> = { none: "none reported",
 
 export function treatmentWords(answer: PriorTreatment): string {
   return TREATMENT_WORDS[answer];
+}
+
+const DISEASE_WORDS: Record<Diagnosis, string> = {
+  glioma: "glioma, known or suspected",
+  other: "another disease than a glioma",
+  unknown: "not known",
+};
+
+export function diseaseWords(answer: Diagnosis): string {
+  return DISEASE_WORDS[answer];
 }
 
 function recorded(value: string | number | null): string {

@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { getClinicalJob, type ClinicalJob, type ReportClinical } from "../../api";
 import { isSecondModel, modelName } from "../../lib/afterTreatment";
-import { formatAge, treatmentWords } from "../../lib/clinicalFormat";
+import { diseaseWords, formatAge, treatmentWords } from "../../lib/clinicalFormat";
 import { NO_PATIENT_ID, NO_SCAN_DATE } from "../../lib/studyName";
 import { StudyName } from "../clinical/StudyName";
 import { GatePill } from "./GatePill";
@@ -41,6 +41,12 @@ function StudyFacts({ study, model }: { study: ReportClinical["study"]; model: s
         <dt className="eyebrow">Earlier surgery or radiotherapy</dt>
         <dd className="mt-1 text-sm text-text-primary">{treatmentWords(study.prior_treatment)}</dd>
       </div>
+      {study.diagnosis !== null && (
+        <div>
+          <dt className="eyebrow">Disease, as told at upload</dt>
+          <dd className="mt-1 text-sm text-text-primary">{diseaseWords(study.diagnosis)}</dd>
+        </div>
+      )}
       {/* Only for the second model: the notice itself is among the verdict's reasons above. */}
       {model !== null && isSecondModel(model) && (
         <div>
