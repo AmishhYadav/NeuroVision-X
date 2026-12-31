@@ -372,8 +372,10 @@ def test_config_block_is_reachable_at_the_composed_path() -> None:
         "use_gpu",
         "keep_intermediate",
         "out_dir",
+        "registration_workers",
     }
     assert expected_keys <= set(preprocess_cfg.keys())
+    assert preprocess_cfg.registration_workers == 3
 
 
 # ---------------------------------------------------------------------------
@@ -573,6 +575,57 @@ def test_run_plan_passes_seed_and_threads(tmp_path: Path, monkeypatch: pytest.Mo
     assert ants_config._random_seed is None
     assert seen["threads"] == "1"
     assert _THREADS_ENV not in os.environ
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [({}, 1), ({"registration_workers": None}, 1), ({"registration_workers": 3}, 3)],
+)
+def test_build_plan_reads_registration_workers(
+    tmp_path: Path, overrides: dict[str, Any], expected: int
+) -> None:
+    inputs = {"t1ce": _write_tiny_nifti(tmp_path / "t1ce.nii.gz")}
+    plan = build_plan(_make_cfg(tmp_path, **overrides), inputs, out_dir=tmp_path / "out")
+    assert plan.registration_workers == expected
+
+
+@pytest.mark.parametrize("value", [0, -1, "3", True])
+def test_build_plan_rejects_bad_registration_workers(tmp_path: Path, value: object) -> None:
+    inputs = {"t1ce": _write_tiny_nifti(tmp_path / "t1ce.nii.gz")}
+    cfg = _make_cfg(tmp_path, registration_workers=value)
+    with pytest.raises(ValueError, match="registration_workers"):
+        build_plan(cfg, inputs, out_dir=tmp_path / "out")
+
+
+@pytest.mark.parametrize("workers", [1, 3])
+def test_run_plan_uses_child_processes_only_with_several_workers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workers: int
+) -> None:
+    """One worker is exactly the library's preprocessor and registrator, as before."""
+    pytest.importorskip("brainles_preprocessing")
+    from brainles_preprocessing.preprocessor import AtlasCentricPreprocessor
+    from brainles_preprocessing.registration import ANTsRegistrator
+
+    monkeypatch.setattr(clinical_preprocess, "resolve_atlas_image", lambda member: tmp_path)
+    seen: dict[str, Any] = {}
+
+    def _fake_run(self: Any, **kwargs: Any) -> None:
+        seen["preprocessor"] = type(self)
+        seen["registrator"] = self.registrator
+
+    monkeypatch.setattr(AtlasCentricPreprocessor, "run", _fake_run)
+    inputs = {"t1ce": _write_tiny_nifti(tmp_path / "t1ce.nii.gz")}
+    cfg = _make_cfg(
+        tmp_path, registration_seed=42, registration_threads=1, registration_workers=workers
+    )
+    with pytest.raises(RuntimeError):  # outputs are not written; irrelevant here
+        clinical_preprocess.run_plan(build_plan(cfg, inputs, out_dir=tmp_path / "out"))
+
+    assert issubclass(seen["preprocessor"], AtlasCentricPreprocessor)
+    assert (seen["preprocessor"] is AtlasCentricPreprocessor) == (workers == 1)
+    assert (type(seen["registrator"]) is ANTsRegistrator) == (workers == 1)
+    if workers > 1:
+        assert (seen["registrator"].seed, seen["registrator"].threads) == (42, 1)
 
 
 # ---------------------------------------------------------------------------

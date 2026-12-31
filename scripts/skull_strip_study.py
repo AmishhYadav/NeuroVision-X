@@ -92,6 +92,7 @@ def _clinical_cfg(role_overrides: dict[str, str]) -> Any:
                 # needed (protocol, "Changed before the run").
                 "clinical.preprocess.registration_seed=null",
                 "clinical.preprocess.registration_threads=null",
+                "clinical.preprocess.registration_workers=1",
             ],
         )
     OmegaConf.set_struct(cfg, False)

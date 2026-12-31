@@ -78,6 +78,10 @@ import numpy as np
 
 from neurovision.data.brain_mask import METHOD_PASSES, brain_masks, strip_and_normalise
 from neurovision.data.dicom_ingest import ROLES
+from neurovision.data.parallel_registration import (
+    make_child_registrator,
+    make_parallel_preprocessor_class,
+)
 from neurovision.utils.ants_determinism import ants_seed, itk_threads
 from neurovision.utils.device import get_device
 from neurovision.utils.io import ensure_dir
@@ -179,6 +183,9 @@ class PreprocessPlan:
         registration_threads: Value set for
             `ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS` while brainles runs, or
             `None` to leave the environment alone.
+        registration_workers: How many registrations of one group (co-registration,
+            or atlas correction) run side by side, each in its own process. 1 runs
+            them one after the other in this process. The results are the same.
         out_dir: Root directory every output path below lives under.
         outputs: role -> final normalised volume path,
             `<out_dir>/<role>.nii.gz`. Skull-stripped when
@@ -211,6 +218,7 @@ class PreprocessPlan:
     intermediate_dirs: dict[str, Path]
     log_file: Path
     brain_mask_method: str = _BRAINLES_MASK_METHOD
+    registration_workers: int = 1
 
 
 @dataclass(frozen=True)
@@ -467,6 +475,10 @@ def build_plan(
     # Optional keys: old configs without them keep working (unseeded).
     registration_seed = _read_optional_int(preprocess_cfg, "registration_seed", minimum=0)
     registration_threads = _read_optional_int(preprocess_cfg, "registration_threads", minimum=1)
+    # Absent or null means 1: one registration after the other.
+    registration_workers = (
+        _read_optional_int(preprocess_cfg, "registration_workers", minimum=1) or 1
+    )
     if registration_seed is None:
         logger.warning(
             "registration_seed is null: ANTs registration is unseeded, so the same "
@@ -512,6 +524,7 @@ def build_plan(
         intermediate_dirs=intermediate_dirs,
         log_file=log_file,
         brain_mask_method=brain_mask_method,
+        registration_workers=registration_workers,
     )
 
     for warning in _plan_warnings(plan):
@@ -869,10 +882,18 @@ def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
             plan.hd_bet_tta,
         )
 
-    preprocessor = AtlasCentricPreprocessor(
+    preprocessor_class: type = AtlasCentricPreprocessor
+    if plan.registration_workers > 1:
+        # Bit-identical results; see parallel_registration.
+        preprocessor_class = make_parallel_preprocessor_class(plan.registration_workers)
+        registrator = make_child_registrator(plan.registration_seed, plan.registration_threads)
+    else:
+        registrator = ANTsRegistrator()
+
+    preprocessor = preprocessor_class(
         center_modality=center_modality,
         moving_modalities=moving_modalities,
-        registrator=ANTsRegistrator(),
+        registrator=registrator,
         brain_extractor=brain_extractor,
         atlas_image_path=resolve_atlas_image(Atlas[plan.atlas]),
         n4_bias_corrector=SitkN4BiasCorrector() if plan.run_n4 else None,

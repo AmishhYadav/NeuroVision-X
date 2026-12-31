@@ -101,6 +101,10 @@ preprocess:
   # restored). Multithreaded metric reductions are a second source of
   # nondeterminism; 1 removes it at some cost in speed. null = leave env alone.
   registration_threads: 1
+  # How many of the independent registrations run at once, each in its own
+  # process with the threads and seed above, so the result does not change.
+  # 1 = one after the other, as before.
+  registration_workers: 3
 
   # Off by default. Defacing changes voxels the model may read, and this
   # pipeline is not the right place to make an irreversible privacy decision
