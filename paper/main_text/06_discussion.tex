@@ -5,7 +5,7 @@
 
 \emph{A better model did not fix a label definition.} nnU-Net missed less than the dual encoder in all six PED cells, yet its floor on PED tumour core was the higher one. Almost all of that floor is one tissue, solid non-enhancing tumour, which the adult labels do not count as core. What worked was showing the model the paediatric label: fine-tuning on half the cohort moved the predicted ratio of tumour core to whole tumour from 0.27 to 0.95 (cross-fitted, not external validation).
 
-\emph{The miss-rate bound is one-sided.} Under thick slices the models over-segmented while the miss rate fell, recalibrating to $\alpha=0.05$ gave masks of about 2.2 times the tumour volume, and on UCSF-PDGM the model with the lowest tumour-core miss rate drew a core in most of the patients who had none. Certifying only the miss rate would pass all three. Bounding the over-draw rate as well makes these errors visible but does not cure them: the second bound breaks under shift like the first. We suggest reporting both rates wherever a miss-rate bound is used.
+\emph{The miss-rate bound is one-sided.} Masks came out too large under thick slices, after recalibration to $\alpha=0.05$ and on UCSF-PDGM patients without a tumour core, and certifying only the miss rate would pass all three. Bounding the over-draw rate as well makes these errors visible but does not cure them: the second bound breaks under shift like the first. We suggest reporting both rates wherever a miss-rate bound is used.
 
 \emph{The gate saw masks, not cohorts.} The deployed gate missed most unusable masks under shift. A gate fitted to certify their rate among accepted studies behaved like the conformal bound: it held where the populations matched and broke on PED.
 
