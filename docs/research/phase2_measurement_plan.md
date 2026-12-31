@@ -37,6 +37,7 @@ each one breaks, and puts the result in the paper as the same question asked of 
 | P8 | Can a hospital's **unlabelled** scans repair the miss-rate limit? (added 2026-12-31) `[x]` no, note 89, C53; a margin of two does more and is now question A5 of the Warsaw protocol | saved curves and image statistics | CPU | no |
 | P9 | What should a new hospital do with a few **outlined** cases: check, or refit? (added 2026-12-31) `[x]` check; 10 cases expose a changed label (note 90, C54) | saved curves | CPU | no |
 | P10 | **A reading kit for radiologists** (added 2026-12-31): the tool's outline and the reference side by side, blinded, on public whole-head examinations; one offline page, key kept apart, scoring script | 52 UPenn-GBM test patients (CC BY 4.0) | CPU | **yes: two readers, the protocol, its deposit** |
+| P11 | **From a hospital's folder of examinations to the audit's answers, in two commands** (added 2026-12-31): runs the tool over the folder, a radiologist outlines on the aligned images, the second command answers the two questions of the audit draft and fills the onboarding kit. Specification: `hospital_audit_commands_spec.md` | public examinations as a rehearsal | CPU | a hospital, for the real audit |
 | P7 | Paper, supplement, ledger, model card in step with each item | | | author facts, submission |
 
 ### P5, safety defects found on 2026-12-30 by reading the code (to be confirmed one by one before fixing)
