@@ -47,6 +47,16 @@ each one breaks, and puts the result in the paper as the same question asked of 
 7. Uploads cannot be deleted from the page; several uploads run at once on one machine.
 8. The "error bound" card shows two volumes that read like a range and are not one.
 
+### P5, added on 2026-12-31
+
+- **The volumes as a DICOM measurement report** (structured report, template TID 1500) beside the segmentation. A PDF or a web page
+  stays outside a hospital's records; this file can be stored and found again in the image archive, with the verdict and the
+  research-only notice inside. Not in the first list; added because `path_to_practice.md` asks for results a hospital can keep.
+- **Registrations side by side**, one process each. Same result to the bit (two real studies, every image and transform compared),
+  about half the waiting in that step.
+- **The opened 3D brain hid tumours.** The view cut the tumour with a plane fixed in the room, so one in the right half vanished.
+  Each part now moves with its own half of the brain.
+
 ### Beyond this phase
 
 What it takes to put the tool in front of doctors (rules in India, audit, silent run, licence, and the three steps only
@@ -88,9 +98,7 @@ Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is
    checkpoint up to `outputs/nnunet_prepost/fold_all/checkpoint_final.pth`, add its line to `docs/data_manifests/checkpoints.sha256`,
    put the hash in `tool_fits.checkpoint_sha256` (`configs/analysis/after_treatment.yaml`), run Parts 2 and 3. Only if it passes its
    rule: `clinical.after_treatment.enabled: true`.
-3. **Tool work in review:** pages for scans after treatment (cavity layer, notices, hidden signals), the volumes as a DICOM measurement
-   report (structured report beside the segmentation, so a hospital archive can store the numbers), and registrations run side by
-   side (same result, less waiting).
+3. **Tool:** the pages for scans after treatment are built and stay hidden until step 2 passes. Everything else of P5 is in use.
 4. **Warsaw.** The one-pass analysis is written and rehearsed (`scripts/warsaw_apply.py`; 63 of 63 published numbers reproduced). Fill
    the two OPEN entries of `preregistrations/preregistration_warsaw.md`, set `prepost_passed_earlier_rule`, repeat the rehearsal with
    the new model, **the author deposits**, and only then `build_warsaw_prep.py` and `build_warsaw_score.py` with the DOI.

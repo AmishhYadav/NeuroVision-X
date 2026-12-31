@@ -267,9 +267,12 @@ Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not
    CNS5 name; the AI slot reads "not available — model not trained".
 8. **Only scans from before treatment.** After surgery the model draws the resection cavity as tumour (§2).
    A second model for such scans is in training; nothing in the tool uses it.
-9. **DICOM-SEG export can legitimately refuse.** It validates geometry against the source series and
-   does not resample from atlas space, so a real post-registration case can come back "export
-   refused". That is a reported outcome, not a crash.
+9. **The DICOM files can be missing, with the reason named.** The mask is carried back onto the uploaded
+   slices. If that series cannot be found or its slices do not form one regular grid, no segmentation is
+   written, and the report says why. The measurement report (volumes, verdict, research-only notice) needs
+   the series but not the segmentation; without one it points at the source images only. Neither file has
+   been opened in a hospital's own archive or viewer yet, only read back and checked with software
+   (`highdicom`; the report also with `dicom-validator` against DICOM 2026e).
 
 ## 9. Provenance and reproduction
 
