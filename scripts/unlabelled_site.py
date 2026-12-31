@@ -15,6 +15,9 @@ reproduces every published CRC threshold and mean miss rate, and raises if one d
 No inference and no model: it reads saved per-case curves and saved image statistics.
 
 Protocol: docs/research_docs/protocols/unlabelled_site_protocol.md (binding; read it first).
+The checks under `posthoc` were added after the result was seen and decide nothing: other usual
+settings of the weights, the same weights handed to random patients, and a stricter level that
+needs no scan from the hospital at all.
 
 Run:  python scripts/unlabelled_site.py
 Then: python scripts/sync_results.py   (mirrors outputs/unlabelled_site/ into results/)
@@ -787,49 +790,61 @@ def load_all_losses(
 
 
 # ---------------------------------------------------------------------------
-# Run
+# Reading everything once
 # ---------------------------------------------------------------------------
 
 
-def run(cfg: DictConfig) -> list[Path]:
-    """Runs the unlabelled-site analysis and writes the outputs.
+@dataclass
+class Inputs:
+    """Everything the readings need, joined by case id.
 
-    Returns:
-        Paths written (`cells.csv`, `ratios.csv`, `summary.json`).
+    Attributes:
+        models: Model names.
+        published: Published cells, indexed by (model, cohort, region, alpha).
+        losses: `{model: {"calibration" | cohort: {region: (ids, losses, grid)}}}`.
+        features: `{description: {ratio_model: {"calibration" | cohort: (n_cases, d)}}}`; the
+            ratio model is "all" where every model shares the description (IMG).
+        outcomes: Per-patient values, by (model, cohort, region).
+        cal_keep: Positions of a region's calibration cases among all of them.
+        n_checked: Published cells reproduced with equal weights.
+        sources: Files read.
+    """
+
+    models: list[str]
+    published: pd.DataFrame
+    losses: dict[str, Any]
+    features: dict[str, dict[str, dict[str, np.ndarray]]]
+    outcomes: dict[tuple[str, str, str], Outcomes]
+    cal_keep: dict[str, np.ndarray]
+    n_checked: int
+    sources: list[Path]
+
+
+def load_inputs(cfg: DictConfig) -> Inputs:
+    """Reads curves, image statistics and published cells; the hard check comes first.
 
     Raises:
-        FileExistsError: `summary.json` exists and `overwrite` is false.
         ValueError: The equal-weights check fails, or cases cannot be joined by case id.
     """
-    t0 = time.perf_counter()
-    out_dir = ensure_dir(_resolve(cfg.out_dir))
-    summary_path = out_dir / "summary.json"
-    if summary_path.exists() and not bool(cfg.overwrite):
-        raise FileExistsError(f"{_rel(summary_path)} exists; pass overwrite=true to replace it")
-
-    alphas = [float(a) for a in cfg.alphas]
     regions = [str(r) for r in cfg.regions]
     empty = {r: str(cfg.empty[r]) for r in regions}
-    hospitals = [str(h) for h in cfg.hospitals]
     reference = str(cfg.reference_cohort)
-    control = str(cfg.control_name)
-    seeds = [int(s) for s in cfg.fold_seeds]
-    n_folds, ridge_c = int(cfg.n_folds), float(cfg.ridge_c)
+    scanned = [reference, *(str(h) for h in cfg.hospitals)]
 
     published_paths = [_resolve(p) for p in cfg.published]
     published = cd.load_published(published_paths)
     losses, curve_paths = load_all_losses(cfg.models, regions, empty)
     # HARD CHECK before anything else is read.
-    n_checked = check_equal_weights(losses, published, alphas)
+    n_checked = check_equal_weights(losses, published, [float(a) for a in cfg.alphas])
     logger.info("equal-weights check: %d published cells reproduced", n_checked)
 
     models = [str(m) for m in cfg.models]
-    cohorts = ["calibration", reference, *hospitals]
+    cohorts = ["calibration", *scanned]
 
     # --- image statistics, joined to the curves by case id ---
     feature_paths = {
         "calibration": _resolve(cfg.features.calibration),
-        **{c: _resolve(cfg.features.cohorts[c]) for c in [reference, *hospitals]},
+        **{c: _resolve(cfg.features.cohorts[c]) for c in scanned},
     }
     train_path = _resolve(cfg.features.train)
     tables = {name: load_feature_table(path) for name, path in feature_paths.items()}
@@ -845,7 +860,7 @@ def run(cfg: DictConfig) -> list[Path]:
             check_same_cases(tables[cohort], ids, f"{model}/{cohort}")
             case_curves[(model, cohort)] = curves
 
-    # features[description][ratio_model][cohort] = (n_cases, d), rows in sorted case-id order.
+    # Rows of every feature matrix are in sorted case-id order.
     img = image_features(load_feature_table(train_path), tables, int(cfg.n_components))
     out_features: dict[str, dict[str, np.ndarray]] = {}
     for model in models:
@@ -861,13 +876,15 @@ def run(cfg: DictConfig) -> list[Path]:
             for cohort in cohorts
         }
         out_features[model] = {c: standardise(x, raw[reference]) for c, x in raw.items()}
-    features = {"IMG": {"all": img}, "OUT": out_features}
+    both = {
+        model: {c: np.hstack([img[c], x[c]]) for c in cohorts} for model, x in out_features.items()
+    }
 
     # --- per-patient outcomes at every threshold (the control reads the BraTS test cases) ---
     outcomes: dict[tuple[str, str, str], Outcomes] = {}
     cal_keep: dict[str, np.ndarray] = {}
     for model in models:
-        for cohort in [reference, *hospitals]:
+        for cohort in scanned:
             for region in regions:
                 ids, region_losses, _ = losses[model][cohort][region]
                 position = {case: i for i, case in enumerate(case_ids[cohort])}
@@ -880,101 +897,357 @@ def run(cfg: DictConfig) -> list[Path]:
         ids = losses[models[0]]["calibration"][region][0]
         cal_keep[region] = np.array([position[i] for i in ids], dtype=np.int64)
 
+    return Inputs(
+        models=models,
+        published=published,
+        losses=losses,
+        # BOTH is not in the protocol; only the checks made afterwards use it.
+        features={"IMG": {"all": img}, "OUT": out_features, "BOTH": both},
+        outcomes=outcomes,
+        cal_keep=cal_keep,
+        n_checked=n_checked,
+        sources=[*published_paths, *curve_paths, train_path, *feature_paths.values()],
+    )
+
+
+def _published_columns(pub: pd.Series, result: Outcomes, grid: np.ndarray) -> dict[str, Any]:
+    """The published cell, with mask size and Dice at its threshold on the same patients.
+
+    The published Dice median also counts patients without the region (71 in UCSF tumour core).
+    They are left out here, as in the new readings, so that the two can be compared.
+    """
+    volume, dice = float("nan"), float("nan")
+    if not pd.isna(pub["threshold"]):
+        i = int(np.argmin(np.abs(grid - pub["threshold"])))  # equality is proven by the hard check
+        volume, dice = _median(result.volume[:, i]), _median(result.dice[:, i])
+    return {
+        "published_verdict": pub["verdict"],
+        "published_threshold": pub["threshold"],
+        "published_mean_miss_rate": pub["mean_miss_rate"],
+        "frozen_volume_ratio_median": volume,
+        "frozen_dice_median": dice,
+    }
+
+
+def limit_weights(fit: CrossFit, cap: float | None, shuffle_seed: int | None) -> CrossFit:
+    """The same cross-fit with capped weights, or with the weights handed to random patients.
+
+    Args:
+        fit: Cross-fitted log ratios.
+        cap: Largest ratio allowed for calibration cases and patients; `None` for no cap.
+        shuffle_seed: Permutes each classifier's calibration weights. Their sizes, and so the
+            caution they cause, stay the same; who resembles the hospital is lost.
+    """
+    cal_log, patient_log = fit.cal_log, fit.patient_log
+    if cap is not None:
+        cal_log, patient_log = np.minimum(cal_log, np.log(cap)), np.minimum(
+            patient_log, np.log(cap)
+        )
+    if shuffle_seed is not None:
+        rng = np.random.default_rng(shuffle_seed)
+        cal_log = rng.permuted(cal_log, axis=-1)
+    return CrossFit(cal_log, fit.classifier, patient_log, fit.auroc)
+
+
+def weighted_cells(
+    inputs: Inputs,
+    cfg: DictConfig,
+    description: str,
+    *,
+    ridge_c: float,
+    n_boot: int,
+    cap: float | None = None,
+    shuffle_seed: int | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Every cell of one description, plus one row about each likelihood ratio.
+
+    Args:
+        inputs: Output of `load_inputs`.
+        cfg: The config (folds, alphas, cohort names).
+        description: Key of `inputs.features`.
+        ridge_c: Ridge parameter of the logistic regression.
+        n_boot: Bootstrap draws over patients.
+        cap: See `limit_weights`; `None` in the protocol's method.
+        shuffle_seed: See `limit_weights`; `None` in the protocol's method.
+
+    Returns:
+        `(cell rows, ratio rows)`.
+    """
+    alphas = [float(a) for a in cfg.alphas]
+    regions = [str(r) for r in cfg.regions]
+    reference, control = str(cfg.reference_cohort), str(cfg.control_name)
+    seeds, n_folds = [int(s) for s in cfg.fold_seeds], int(cfg.n_folds)
     rows: list[dict[str, Any]] = []
     ratio_rows: list[dict[str, Any]] = []
-    for description, per_ratio_model in features.items():
-        for ratio_model, x in per_ratio_model.items():
-            users = models if ratio_model == "all" else [ratio_model]  # IMG serves every model
-            for cohort in [*hospitals, control]:
-                logger.info("ratios: %s / %s / %s", description, ratio_model, cohort)
-                source = reference if cohort == control else cohort
-                if cohort == control:
-                    fit = cross_fit_control(x[reference], x["calibration"], seeds, n_folds, ridge_c)
-                else:
-                    fit = cross_fit_hospital(
-                        x[cohort], x[reference], x["calibration"], seeds, n_folds, ridge_c
+    for ratio_model, x in inputs.features[description].items():
+        users = inputs.models if ratio_model == "all" else [ratio_model]  # IMG serves every model
+        for cohort in [*(str(h) for h in cfg.hospitals), control]:
+            source = reference if cohort == control else cohort
+            if cohort == control:
+                fit = cross_fit_control(x[reference], x["calibration"], seeds, n_folds, ridge_c)
+            else:
+                fit = cross_fit_hospital(
+                    x[cohort], x[reference], x["calibration"], seeds, n_folds, ridge_c
+                )
+            fit = limit_weights(fit, cap, shuffle_seed)
+            n_seeds, n_patients = fit.classifier.shape
+            ess_all = effective_size(fit.cal_log)[
+                np.arange(n_seeds)[:, None], fit.classifier
+            ]  # (S, P): the set each patient's classifier gives
+            ratio_rows.append(
+                {
+                    "description": description,
+                    "model": ratio_model,
+                    "cohort": cohort,
+                    "n_site": n_patients,
+                    "n_brats": len(x[reference]),
+                    "auroc_mean": float(fit.auroc.mean()),
+                    "auroc_min": float(fit.auroc.min()),
+                    "auroc_max": float(fit.auroc.max()),
+                    "ess_median": float(np.median(ess_all)),
+                }
+            )
+            for model in users:
+                for region in regions:
+                    _, cal_losses, grid = inputs.losses[model]["calibration"][region]
+                    result = inputs.outcomes[(model, source, region)]
+                    index, ess = threshold_indices(
+                        cal_losses, inputs.cal_keep[region], result.keep, fit, alphas
                     )
-                n_seeds, n_patients = fit.classifier.shape
-                ess_all = effective_size(fit.cal_log)[
-                    np.arange(n_seeds)[:, None], fit.classifier
-                ]  # (S, P): the set each patient's classifier gives
-                ratio_rows.append(
+                    for a, alpha in enumerate(alphas):
+                        pub = inputs.published.loc[(model, source, region, round(alpha, 6))]
+                        rows.append(
+                            {
+                                "description": description,
+                                "model": model,
+                                "cohort": cohort,
+                                "region": region,
+                                "alpha": alpha,
+                                "n_calibration": len(cal_losses),
+                                **read_cell(
+                                    cohort=cohort,
+                                    region=region,
+                                    alpha=alpha,
+                                    index=index[:, :, a],
+                                    grid=grid,
+                                    outcomes=result,
+                                    n_boot=n_boot,
+                                    seed=int(cfg.seed),
+                                    ci_level=float(cfg.ci_level),
+                                ),
+                                "ess_median": float(np.median(ess)),
+                                **_published_columns(pub, result, grid),
+                            }
+                        )
+    return rows, ratio_rows
+
+
+def _summary_of(cells: pd.DataFrame, cfg: DictConfig) -> dict[str, Any]:
+    return summarise(
+        cells,
+        hospitals=[str(h) for h in cfg.hospitals],
+        control_name=str(cfg.control_name),
+        main_regions=[str(r) for r in cfg.main_regions],
+        paediatric_cohort=str(cfg.paediatric_cohort),
+        paediatric_region=str(cfg.paediatric_region),
+        min_fraction=float(cfg.substitute_min_fraction),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Checks added after the result was seen (POST HOC; see the protocol's last section)
+# ---------------------------------------------------------------------------
+
+
+def variant_rows(inputs: Inputs, cfg: DictConfig) -> list[dict[str, Any]]:
+    """Would another usual setting of the weights change the answer, and does resemblance matter?
+
+    One row per description x ridge x cap, and for a few of them rows with shuffled weights.
+    """
+    post = cfg.posthoc
+    settings = [
+        (str(d), float(c), None if k is None else float(k), None)
+        for d in post.descriptions
+        for c in post.ridge_cs
+        for k in post.caps
+    ]
+    for item in post.shuffled:
+        cap = None if item.cap is None else float(item.cap)
+        settings += [
+            (str(item.description), float(item.ridge_c), cap, int(s)) for s in post.shuffle_seeds
+        ]
+    rows = []
+    for description, ridge_c, cap, shuffle_seed in settings:
+        logger.info("post hoc: %s C=%g cap=%s shuffle=%s", description, ridge_c, cap, shuffle_seed)
+        cells, _ = weighted_cells(
+            inputs,
+            cfg,
+            description,
+            ridge_c=ridge_c,
+            n_boot=int(post.n_boot),
+            cap=cap,
+            shuffle_seed=shuffle_seed,
+        )
+        table = add_repair_flags(pd.DataFrame(cells), float(cfg.repair_min_share))
+        found = _summary_of(table, cfg)["descriptions"][description]
+        repaired = table[
+            table["repaired"]
+            & table["region"].isin([str(r) for r in cfg.main_regions])
+            & table["cohort"].isin([str(h) for h in cfg.hospitals])
+        ]
+        rows.append(
+            {
+                "description": description,
+                "ridge_c": ridge_c,
+                "cap": cap,
+                "shuffle_seed": shuffle_seed,
+                "repaired_other": found["n_repaired"]["other"],
+                "repaired_ped_tc": found["n_repaired"]["ped_tc"],
+                "newly_violated": len(found["newly_violated"]),
+                "substitute": found["substitute"],
+                "repaired_volume_ratio_median": repaired["volume_ratio_median"].median(),
+                "repaired_dice_change_median": (
+                    repaired["dice_median"] - repaired["frozen_dice_median"]
+                ).median(),
+            }
+        )
+    return rows
+
+
+def margin_rows(inputs: Inputs, cfg: DictConfig) -> list[dict[str, Any]]:
+    """What a stricter level does without any scan from the hospital.
+
+    The ordinary threshold (equal weights) is fitted at `factor * alpha` and judged at `alpha`.
+    """
+    alphas = [float(a) for a in cfg.alphas]
+    rows = []
+    for factor in (float(f) for f in cfg.posthoc.factors):
+        levels = [factor * a for a in alphas]
+        for model, cohort, region in inputs.outcomes:
+            _, cal_losses, grid = inputs.losses[model]["calibration"][region]
+            zeros = np.zeros(len(cal_losses))
+            chosen = weighted_threshold_index(cal_losses, zeros, np.zeros(1), levels)[0]
+            result = inputs.outcomes[(model, cohort, region)]
+            for a, alpha in enumerate(alphas):
+                rows.append(
                     {
-                        "description": description,
-                        "model": ratio_model,
+                        "factor": factor,
+                        "model": model,
                         "cohort": cohort,
-                        "n_site": n_patients,
-                        "n_brats": len(x[reference]),
-                        "auroc_mean": float(fit.auroc.mean()),
-                        "auroc_min": float(fit.auroc.min()),
-                        "auroc_max": float(fit.auroc.max()),
-                        "ess_median": float(np.median(ess_all)),
+                        "region": region,
+                        "alpha": alpha,
+                        **read_cell(
+                            # "test" would be judged by its point estimate alone.
+                            cohort=str(cfg.control_name) if cohort == "test" else cohort,
+                            region=region,
+                            alpha=alpha,
+                            # One threshold for everybody, so one "seed".
+                            index=np.full((1, len(result.keep)), chosen[a]),
+                            grid=grid,
+                            outcomes=result,
+                            n_boot=int(cfg.n_boot),
+                            seed=int(cfg.seed),
+                            ci_level=float(cfg.ci_level),
+                        ),
+                        **_published_columns(
+                            inputs.published.loc[(model, cohort, region, round(alpha, 6))],
+                            result,
+                            grid,
+                        ),
                     }
                 )
-                for model in users:
-                    for region in regions:
-                        _, cal_losses, grid = losses[model]["calibration"][region]
-                        result = outcomes[(model, source, region)]
-                        index, ess = threshold_indices(
-                            cal_losses, cal_keep[region], result.keep, fit, alphas
-                        )
-                        for a, alpha in enumerate(alphas):
-                            pub = published.loc[(model, source, region, round(alpha, 6))]
-                            rows.append(
-                                {
-                                    "description": description,
-                                    "model": model,
-                                    "cohort": cohort,
-                                    "region": region,
-                                    "alpha": alpha,
-                                    "n_calibration": len(cal_losses),
-                                    **read_cell(
-                                        cohort=cohort,
-                                        region=region,
-                                        alpha=alpha,
-                                        index=index[:, :, a],
-                                        grid=grid,
-                                        outcomes=result,
-                                        n_boot=int(cfg.n_boot),
-                                        seed=int(cfg.seed),
-                                        ci_level=float(cfg.ci_level),
-                                    ),
-                                    "ess_median": float(np.median(ess)),
-                                    "published_verdict": pub["verdict"],
-                                    "published_threshold": pub["threshold"],
-                                    "published_mean_miss_rate": pub["mean_miss_rate"],
-                                    "published_volume_ratio_median": pub["volume_ratio_median"],
-                                    "published_dice_median": pub["dice_median"],
-                                }
-                            )
+    return rows
 
-    cells = add_repair_flags(pd.DataFrame(rows), float(cfg.repair_min_share))
-    cells_path = out_dir / "cells.csv"
-    cells.to_csv(cells_path, index=False)
-    ratios_path = out_dir / "ratios.csv"
-    pd.DataFrame(ratio_rows).to_csv(ratios_path, index=False)
 
-    all_sources = [*published_paths, *curve_paths, train_path, *feature_paths.values()]
+def margin_summary(margin: pd.DataFrame, cfg: DictConfig) -> list[dict[str, Any]]:
+    """Per factor: how many published violations it repairs, and what it costs on BraTS test."""
+    main = margin[margin["region"].isin([str(r) for r in cfg.main_regions])]
+    out = []
+    for factor, group in main.groupby("factor"):
+        was = group[
+            group["cohort"].isin([str(h) for h in cfg.hospitals])
+            & (group["published_verdict"] == "VIOLATED")
+        ]
+        is_ped = (was["cohort"] == str(cfg.paediatric_cohort)) & (
+            was["region"] == str(cfg.paediatric_region)
+        )
+        home = group[group["cohort"] == str(cfg.reference_cohort)]
+        out.append(
+            {
+                "factor": float(factor),
+                "n_violated_published": {
+                    "ped_tc": int(is_ped.sum()),
+                    "other": int((~is_ped).sum()),
+                },
+                "n_repaired": {
+                    "ped_tc": int(was[is_ped]["repaired"].sum()),
+                    "other": int(was[~is_ped]["repaired"].sum()),
+                },
+                "home_volume_ratio_median": float(home["volume_ratio_median"].median()),
+                "home_dice_change_median": float(
+                    (home["dice_median"] - home["frozen_dice_median"]).median()
+                ),
+            }
+        )
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Run
+# ---------------------------------------------------------------------------
+
+
+def run(cfg: DictConfig) -> list[Path]:
+    """Runs the unlabelled-site analysis and writes the outputs.
+
+    Returns:
+        Paths written (`cells.csv`, `ratios.csv`, the two post hoc tables if switched on, and
+        `summary.json`).
+
+    Raises:
+        FileExistsError: `summary.json` exists and `overwrite` is false.
+        ValueError: The equal-weights check fails, or cases cannot be joined by case id.
+    """
+    t0 = time.perf_counter()
+    out_dir = ensure_dir(_resolve(cfg.out_dir))
+    summary_path = out_dir / "summary.json"
+    if summary_path.exists() and not bool(cfg.overwrite):
+        raise FileExistsError(f"{_rel(summary_path)} exists; pass overwrite=true to replace it")
+
+    inputs = load_inputs(cfg)
+    rows: list[dict[str, Any]] = []
+    ratio_rows: list[dict[str, Any]] = []
+    for description in ("IMG", "OUT"):
+        logger.info("weights from %s", description)
+        cells, ratios = weighted_cells(
+            inputs, cfg, description, ridge_c=float(cfg.ridge_c), n_boot=int(cfg.n_boot)
+        )
+        rows += cells
+        ratio_rows += ratios
+
+    min_share = float(cfg.repair_min_share)
+    cells = add_repair_flags(pd.DataFrame(rows), min_share)
+    written = {"cells.csv": cells, "ratios.csv": pd.DataFrame(ratio_rows)}
     summary = {
         "protocol": _PROTOCOL,
         "label": "exploratory",
-        "sources": [_rel(p) for p in all_sources],
+        "sources": [_rel(p) for p in inputs.sources],
         "git_sha": git_sha(),
-        "seeds": {"bootstrap": int(cfg.seed), "folds": seeds},
-        "wall_time_s": round(time.perf_counter() - t0, 1),
-        "n_cells_checked_equal_weights": n_checked,
-        **summarise(
-            cells,
-            hospitals=hospitals,
-            control_name=control,
-            main_regions=[str(r) for r in cfg.main_regions],
-            paediatric_cohort=str(cfg.paediatric_cohort),
-            paediatric_region=str(cfg.paediatric_region),
-            min_fraction=float(cfg.substitute_min_fraction),
-        ),
+        "seeds": {"bootstrap": int(cfg.seed), "folds": [int(s) for s in cfg.fold_seeds]},
+        "n_cells_checked_equal_weights": inputs.n_checked,
+        **_summary_of(cells, cfg),
     }
+    if bool(cfg.posthoc.enabled):
+        written["posthoc_variants.csv"] = pd.DataFrame(variant_rows(inputs, cfg))
+        margin = add_repair_flags(pd.DataFrame(margin_rows(inputs, cfg)), min_share)
+        written["posthoc_margin.csv"] = margin
+        summary["posthoc_margin"] = margin_summary(margin, cfg)
+
+    for name, table in written.items():
+        table.to_csv(out_dir / name, index=False)
+    summary["wall_time_s"] = round(time.perf_counter() - t0, 1)
     summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True), encoding="utf-8")
-    return [cells_path, ratios_path, summary_path]
+    return [*(out_dir / name for name in written), summary_path]
 
 
 @hydra.main(version_base="1.3", config_path=_CONFIG_DIR, config_name="analysis/unlabelled_site")

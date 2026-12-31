@@ -36,6 +36,20 @@ paediatric_region: TC
 repair_min_share: 0.90          # share of patients that must get a threshold
 substitute_min_fraction: 0.80   # share of the non-paediatric-core violations to be repaired
 
+# Added after the result was seen (POST HOC; decides nothing).
+posthoc:
+  enabled: true
+  n_boot: 2000
+  descriptions: [IMG, OUT, BOTH]        # BOTH: the two descriptions side by side
+  ridge_cs: [1.0, 0.1, 0.01]
+  caps: [null, 10.0, 3.0]               # largest likelihood ratio allowed
+  shuffle_seeds: [0, 1, 2, 3, 4]        # the same weights, handed to random calibration patients
+  shuffled:
+    - {description: IMG, ridge_c: 1.0, cap: null}
+    - {description: OUT, ridge_c: 1.0, cap: null}
+    - {description: OUT, ridge_c: 0.1, cap: 10.0}
+  factors: [1.0, 0.75, 0.6, 0.5, 0.4, 0.33, 0.25, 0.2]   # fit at factor * alpha, judge at alpha
+
 # Image statistics, one row per case (case_id + numeric columns).
 features:
   train: results/ood/features_train.csv

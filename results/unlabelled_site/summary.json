@@ -1,0 +1,272 @@
+{
+  "decision": false,
+  "descriptions": {
+    "IMG": {
+      "n_newly_violated_in_control": 0,
+      "n_repaired": {
+        "other": 11,
+        "ped_tc": 0
+      },
+      "n_violated_published": {
+        "other": 24,
+        "ped_tc": 9
+      },
+      "newly_violated": [
+        {
+          "alpha": 0.05,
+          "cohort": "ssa",
+          "model": "neurovision",
+          "region": "ET"
+        },
+        {
+          "alpha": 0.05,
+          "cohort": "ssa",
+          "model": "nnunet_gatea",
+          "region": "ET"
+        }
+      ],
+      "substitute": false
+    },
+    "OUT": {
+      "n_newly_violated_in_control": 0,
+      "n_repaired": {
+        "other": 12,
+        "ped_tc": 0
+      },
+      "n_violated_published": {
+        "other": 24,
+        "ped_tc": 9
+      },
+      "newly_violated": [
+        {
+          "alpha": 0.1,
+          "cohort": "lockbox_ssa35",
+          "model": "neurovision",
+          "region": "WT"
+        },
+        {
+          "alpha": 0.05,
+          "cohort": "ssa",
+          "model": "baseline_unet3d",
+          "region": "WT"
+        },
+        {
+          "alpha": 0.1,
+          "cohort": "ssa",
+          "model": "baseline_unet3d",
+          "region": "WT"
+        },
+        {
+          "alpha": 0.2,
+          "cohort": "ssa",
+          "model": "baseline_unet3d",
+          "region": "WT"
+        },
+        {
+          "alpha": 0.05,
+          "cohort": "lockbox_ssa35",
+          "model": "baseline_unet3d",
+          "region": "WT"
+        },
+        {
+          "alpha": 0.1,
+          "cohort": "lockbox_ssa35",
+          "model": "baseline_unet3d",
+          "region": "WT"
+        },
+        {
+          "alpha": 0.2,
+          "cohort": "lockbox_ssa35",
+          "model": "baseline_unet3d",
+          "region": "WT"
+        },
+        {
+          "alpha": 0.05,
+          "cohort": "ssa",
+          "model": "nnunet_gatea",
+          "region": "WT"
+        },
+        {
+          "alpha": 0.1,
+          "cohort": "ssa",
+          "model": "nnunet_gatea",
+          "region": "WT"
+        },
+        {
+          "alpha": 0.05,
+          "cohort": "lockbox_ssa35",
+          "model": "nnunet_gatea",
+          "region": "ET"
+        }
+      ],
+      "substitute": false
+    }
+  },
+  "git_sha": "d5821419d3bee244ca5251f6261ebb634209e4a6",
+  "label": "exploratory",
+  "n_cells_checked_equal_weights": 135,
+  "posthoc_margin": [
+    {
+      "factor": 0.2,
+      "home_dice_change_median": -0.15431451982587807,
+      "home_volume_ratio_median": 1.467244094488189,
+      "n_repaired": {
+        "other": 17,
+        "ped_tc": 0
+      },
+      "n_violated_published": {
+        "other": 24,
+        "ped_tc": 9
+      }
+    },
+    {
+      "factor": 0.25,
+      "home_dice_change_median": -0.12272460378983951,
+      "home_volume_ratio_median": 1.398738301559792,
+      "n_repaired": {
+        "other": 21,
+        "ped_tc": 0
+      },
+      "n_violated_published": {
+        "other": 24,
+        "ped_tc": 9
+      }
+    },
+    {
+      "factor": 0.33,
+      "home_dice_change_median": -0.07515692101309313,
+      "home_volume_ratio_median": 1.2502365458512754,
+      "n_repaired": {
+        "other": 23,
+        "ped_tc": 0
+      },
+      "n_violated_published": {
+        "other": 24,
+        "ped_tc": 9
+      }
+    },
+    {
+      "factor": 0.4,
+      "home_dice_change_median": -0.05003238531619236,
+      "home_volume_ratio_median": 1.1605102311985118,
+      "n_repaired": {
+        "other": 23,
+        "ped_tc": 0
+      },
+      "n_violated_published": {
+        "other": 24,
+        "ped_tc": 9
+      }
+    },
+    {
+      "factor": 0.5,
+      "home_dice_change_median": -0.023705558425884732,
+      "home_volume_ratio_median": 1.0861757953427353,
+      "n_repaired": {
+        "other": 20,
+        "ped_tc": 0
+      },
+      "n_violated_published": {
+        "other": 24,
+        "ped_tc": 9
+      }
+    },
+    {
+      "factor": 0.6,
+      "home_dice_change_median": -0.010664091641714224,
+      "home_volume_ratio_median": 1.0588603874859004,
+      "n_repaired": {
+        "other": 9,
+        "ped_tc": 0
+      },
+      "n_violated_published": {
+        "other": 24,
+        "ped_tc": 9
+      }
+    },
+    {
+      "factor": 0.75,
+      "home_dice_change_median": -0.0002104397390754742,
+      "home_volume_ratio_median": 1.022990677162539,
+      "n_repaired": {
+        "other": 2,
+        "ped_tc": 0
+      },
+      "n_violated_published": {
+        "other": 24,
+        "ped_tc": 9
+      }
+    },
+    {
+      "factor": 1.0,
+      "home_dice_change_median": 0.0,
+      "home_volume_ratio_median": 0.9815336553689852,
+      "n_repaired": {
+        "other": 0,
+        "ped_tc": 0
+      },
+      "n_violated_published": {
+        "other": 24,
+        "ped_tc": 9
+      }
+    }
+  ],
+  "protocol": "docs/research_docs/protocols/unlabelled_site_protocol.md",
+  "seeds": {
+    "bootstrap": 42,
+    "folds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61
+    ]
+  },
+  "sources": [
+    "results/conformal_v2/realised.csv",
+    "results/conformal_v2_nnunet/realised.csv",
+    "results/lockbox_apply/lockbox_ssa35/realised.csv",
+    "results/lockbox_apply/lockbox_ucsf/realised.csv",
+    "results/conformal_v2/curves/neurovision/eval_val/curves.npz",
+    "results/conformal_v2/curves/neurovision/eval_test/curves.npz",
+    "results/conformal_v2/curves/neurovision/eval_ssa_neurovision/curves.npz",
+    "results/conformal_v2/curves/neurovision/eval_ped_neurovision/curves.npz",
+    "results/lockbox_apply/lockbox_ssa35/curves/neurovision/eval_neurovision/curves.npz",
+    "results/lockbox_apply/lockbox_ucsf/curves/neurovision/eval_neurovision/curves.npz",
+    "results/conformal_v2/curves/baseline_unet3d/eval_val_baseline_unet3d/curves.npz",
+    "results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz",
+    "results/conformal_v2/curves/baseline_unet3d/eval_ssa_baseline_unet3d/curves.npz",
+    "results/conformal_v2/curves/baseline_unet3d/eval_ped_baseline_unet3d/curves.npz",
+    "results/lockbox_apply/lockbox_ssa35/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz",
+    "results/lockbox_apply/lockbox_ucsf/curves/baseline_unet3d/eval_baseline_unet3d/curves.npz",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_val/curves.npz",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ssa/curves.npz",
+    "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_ped/curves.npz",
+    "results/lockbox_apply/lockbox_ssa35/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz",
+    "results/lockbox_apply/lockbox_ucsf/curves/nnunet_gatea/eval_nnunet_gatea/curves.npz",
+    "results/ood/features_train.csv",
+    "results/ood/features_val.csv",
+    "results/ood/features_test.csv",
+    "results/ood/features_ssa.csv",
+    "results/ood/features_ped.csv",
+    "results/lockbox_ssa35/ood/features_lockbox_ssa35.csv",
+    "results/lockbox_ucsf/ood/features_lockbox_ucsf.csv"
+  ],
+  "wall_time_s": 57.7
+}

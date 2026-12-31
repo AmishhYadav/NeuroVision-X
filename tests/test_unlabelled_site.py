@@ -189,6 +189,60 @@ def test_own_scan_never_trains_its_classifier(monkeypatch, control: bool) -> Non
             assert fit.patient_log[s, p] == used == fit.cal_log[s, fit.classifier[s, p], 0]
 
 
+def test_limit_weights_caps_and_shuffles_only_the_calibration_weights() -> None:
+    rng = np.random.default_rng(0)
+    cal_log = rng.normal(scale=3.0, size=(2, 5, 40))  # (seeds, classifiers, calibration cases)
+    fit = us.CrossFit(cal_log, np.zeros((2, 4), int), rng.normal(size=(2, 4)) + 3, np.ones(2))
+
+    capped = us.limit_weights(fit, 10.0, None)
+    np.testing.assert_allclose(capped.cal_log, np.log(np.minimum(np.exp(cal_log), 10.0)))
+    assert capped.patient_log.max() <= np.log(10.0)
+
+    shuffled = us.limit_weights(fit, None, 7)
+    np.testing.assert_array_equal(shuffled.patient_log, fit.patient_log)
+    # Same weights per classifier, so the same effective size; other owners.
+    np.testing.assert_array_equal(np.sort(shuffled.cal_log), np.sort(cal_log))
+    np.testing.assert_allclose(us.effective_size(shuffled.cal_log), us.effective_size(cal_log))
+    assert (shuffled.cal_log != cal_log).mean() > 0.9
+    # Every classifier gets its own permutation.
+    order = [
+        np.argsort(cal_log[0, k])[np.argsort(np.argsort(shuffled.cal_log[0, k]))] for k in (0, 1)
+    ]
+    assert (order[0] != order[1]).any()
+
+    untouched = us.limit_weights(fit, None, None)
+    np.testing.assert_array_equal(untouched.cal_log, cal_log)
+
+
+def test_margin_summary_counts_repairs_and_the_price_at_home() -> None:
+    cfg = OmegaConf.create(
+        {
+            "main_regions": ["WT", "TC"],
+            "hospitals": ["ssa", "ped"],
+            "paediatric_cohort": "ped",
+            "paediatric_region": "TC",
+            "reference_cohort": "test",
+        }
+    )
+    rows = [  # cohort, region, published, repaired, volume ratio, dice, published dice
+        ("ssa", "WT", "VIOLATED", True, 1.1, 0.80, 0.85),
+        ("ssa", "TC", "VIOLATED", False, 1.0, 0.80, 0.85),
+        ("ssa", "ET", "VIOLATED", True, 1.0, 0.80, 0.85),  # ET is not a main region
+        ("ped", "TC", "VIOLATED", False, 0.3, 0.40, 0.45),
+        ("ssa", "WT", "holds", False, 1.0, 0.80, 0.85),
+        ("test", "WT", "holds", False, 1.2, 0.90, 0.95),
+        ("test", "TC", "holds", False, 1.4, 0.92, 0.95),
+    ]
+    names = ["cohort", "region", "published_verdict", "repaired", "volume_ratio_median"]
+    table = pd.DataFrame(rows, columns=[*names, "dice_median", "frozen_dice_median"])
+    table["factor"] = 0.5
+    (row,) = us.margin_summary(table, cfg)
+    assert row["n_violated_published"] == {"ped_tc": 1, "other": 2}
+    assert row["n_repaired"] == {"ped_tc": 0, "other": 1}
+    assert row["home_volume_ratio_median"] == pytest.approx(1.3)
+    assert row["home_dice_change_median"] == pytest.approx(-0.04)
+
+
 # ---------------------------------------------------------------------------
 # Descriptions
 # ---------------------------------------------------------------------------
@@ -463,6 +517,16 @@ def _build_run(tmp_path: Path, tweak_threshold: bool = False):
             "features": features,
             "models": models,
             "published": [str(tmp_path / "published.csv")],
+            "posthoc": {
+                "enabled": True,
+                "n_boot": 20,
+                "descriptions": ["IMG", "BOTH"],
+                "ridge_cs": [0.1],
+                "caps": [None, 10.0],
+                "shuffle_seeds": [0],
+                "shuffled": [{"description": "OUT", "ridge_c": 1.0, "cap": None}],
+                "factors": [1.0, 0.5],
+            },
         }
     )
 
@@ -470,7 +534,13 @@ def _build_run(tmp_path: Path, tweak_threshold: bool = False):
 def test_run_end_to_end_and_refuses_to_overwrite(tmp_path: Path) -> None:
     cfg = _build_run(tmp_path)
     paths = us.run(cfg)
-    assert [p.name for p in paths] == ["cells.csv", "ratios.csv", "summary.json"]
+    assert [p.name for p in paths] == [
+        "cells.csv",
+        "ratios.csv",
+        "posthoc_variants.csv",
+        "posthoc_margin.csv",
+        "summary.json",
+    ]
     cells = pd.read_csv(tmp_path / "out" / "cells.csv")
     # 2 descriptions x 2 models x (1 hospital + control) x 3 regions x 1 alpha
     assert len(cells) == 24
@@ -488,6 +558,20 @@ def test_run_end_to_end_and_refuses_to_overwrite(tmp_path: Path) -> None:
     assert summary["label"] == "exploratory"
     assert list(summary) == sorted(summary)
     assert summary["descriptions"]["IMG"]["n_violated_published"] == {"ped_tc": 0, "other": 4}
+
+    # Post hoc: 2 x 1 x 2 settings + 1 shuffled; 2 factors x 2 models x 2 cohorts x 3 regions.
+    variants = pd.read_csv(tmp_path / "out" / "posthoc_variants.csv")
+    assert len(variants) == 5 and variants["shuffle_seed"].notna().sum() == 1
+    margin = pd.read_csv(tmp_path / "out" / "posthoc_margin.csv")
+    assert len(margin) == 24
+    same = margin[margin["factor"] == 1.0]  # factor 1 is the published threshold itself
+    np.testing.assert_allclose(same["mean_miss_rate"], same["published_mean_miss_rate"])
+    np.testing.assert_allclose(same["dice_median"], same["frozen_dice_median"])
+    assert not same["repaired"].any() or (same["mean_miss_rate"] <= same["alpha"]).any()
+    half = margin[margin["factor"] == 0.5]
+    keys = ["model", "cohort", "region", "alpha"]
+    both = same.merge(half, on=keys, suffixes=("", "_half"))
+    assert (both["mean_miss_rate_half"] <= both["mean_miss_rate"]).all()  # stricter misses less
 
     with pytest.raises(FileExistsError):
         us.run(cfg)
