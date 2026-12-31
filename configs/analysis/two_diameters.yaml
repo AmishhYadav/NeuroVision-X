@@ -4,7 +4,7 @@
 # Protocol: docs/research_docs/protocols/two_diameters_protocol.md (written before the script).
 # Relative paths resolve against the repository root.
 
-stage: all                # measure (slow, resumable) | read (seconds) | all
+stage: all                # measure (slow, resumable) | read (seconds) | all (both) | images (Part 2)
 out_dir: outputs/diameters
 overwrite: false          # stage read refuses an existing summary.json unless this is true
 
@@ -79,3 +79,14 @@ leave_one_out:
   lockbox_ssa35: [brats, ucsf]
   lockbox_ucsf: [brats, africa]
   ped: [brats, africa, ucsf]
+
+# Part 2 (Amendment 1): masks of the same patients from scans with an image fault, made on Kaggle by
+# scripts/kaggle_kernels/build_diameters.py. `published` is the ladder run whose Dice must come out
+# again.
+image_change:
+  dir: outputs/diameters/scored/neurovision
+  published: results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision
+  kinds: [thick_slice, rician, bias]
+  level: 4
+  dice_tol: 0.003
+  name_above: 0.10        # a fault that alone moves the number in more patients is named in the tool

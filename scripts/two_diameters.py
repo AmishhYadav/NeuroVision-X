@@ -5,10 +5,14 @@ right angles on the model's mask and on the reference outline. Stage `read` turn
 how often the two agree on "measurable", how far off the diameters are, whether an error range
 printed beside them keeps its promise, and whether the product or the volume is more often off.
 
+Stage `images` (Amendment 1) compares two masks of the same patient, from the scan as it is and from
+the scan with an image fault, and asks how often the product or the volume seems to have grown.
+
 Protocol: docs/research_docs/protocols/two_diameters_protocol.md.
 
-Run:  python scripts/two_diameters.py            (both stages)
+Run:  python scripts/two_diameters.py            (measure and read)
       python scripts/two_diameters.py stage=read
+      python scripts/two_diameters.py stage=images    (needs the run of build_diameters.py)
 """
 
 from __future__ import annotations
@@ -760,10 +764,141 @@ def read(cfg: DictConfig) -> dict[str, Any]:
     return summary
 
 
+# ---------------------------------------------------------------------------
+# Stage "images": the same patient, another image (Amendment 1)
+# ---------------------------------------------------------------------------
+
+
+def _measure_condition(shard: Path, published: Path, tol: float) -> pd.DataFrame:
+    """SPD and enhancing volume of every mask of one ladder condition, indexed by patient.
+
+    Args:
+        shard: Folder of `scripts/severity_ladder.py` with `per_case.csv` and `masks/`.
+        published: The same condition of the published ladder run.
+        tol: Largest allowed mean Dice difference per region.
+
+    Raises:
+        ValueError: Other patients than published, or a Dice that does not come out again.
+    """
+    new, old = (
+        pd.read_csv(folder / "per_case.csv", dtype={"case_id": str}).set_index("case_id")
+        for folder in (shard, published)
+    )
+    if set(new.index) != set(old.index):
+        raise ValueError(f"{shard}: other patients than in {published}")
+    for region in ("ET", "TC", "WT"):
+        apart = float((new[f"dice_{region}"] - old[f"dice_{region}"]).abs().mean())
+        if not apart <= tol:
+            raise ValueError(
+                f"{shard}: Dice of {region} is {apart:.4f} away from the published run"
+            )
+    rows = []
+    for case_id in new.index:
+        with np.load(shard / "masks" / f"{case_id}.npz") as saved:
+            classes = saved["shown"]  # (D, H, W), the deployed mask; 1 mm voxels, axial last
+        measured = measure_region(classes, "ET", (1.0, 1.0, 1.0))
+        rows.append(
+            {
+                "case_id": case_id,
+                "spd_mm2": measured.sum_of_products_mm2,
+                "measurable": measured.measurable,
+                "vol_et_ml": float(region_mask(classes, "ET").sum()) / 1000.0,
+            }
+        )
+    return pd.DataFrame(rows).set_index("case_id")
+
+
+def image_change_row(
+    clean: pd.DataFrame, changed: pd.DataFrame, product_cutoff: float, volume_cutoff: float
+) -> dict[str, Any]:
+    """How often a fault of the image alone looks like growth.
+
+    Args:
+        clean: `spd_mm2`, `measurable`, `vol_et_ml` per patient on the scan as it is.
+        changed: The same on the scan with the fault.
+        product_cutoff: SPD ratio from which RANO speaks of progression.
+        volume_cutoff: The same for the volume ratio.
+    """
+    kept = clean.index[clean["measurable"]]
+    product = (changed["spd_mm2"].loc[kept] / clean["spd_mm2"].loc[kept]).to_numpy(dtype=float)
+    volume = (changed["vol_et_ml"].loc[kept] / clean["vol_et_ml"].loc[kept]).to_numpy(dtype=float)
+    grown = {
+        "product": product >= product_cutoff - _TOLERANCE,
+        "volume": volume >= volume_cutoff - _TOLERANCE,
+    }
+    row: dict[str, Any] = {"n": len(kept)}
+    for name, ratio in (("product", product), ("volume", volume)):
+        low, high = np.percentile(ratio, [2.5, 97.5])
+        row |= {
+            f"{name}_moved": int(grown[name].sum()),
+            **_share_row(f"{name}_", int(grown[name].sum()), len(kept)),
+            f"{name}_ratio_median": float(np.median(ratio)),
+            f"{name}_ratio_p2_5": float(low),
+            f"{name}_ratio_p97_5": float(high),
+        }
+    return row | {
+        "only_product": int((grown["product"] & ~grown["volume"]).sum()),
+        "only_volume": int((grown["volume"] & ~grown["product"]).sum()),
+        "mcnemar_p": mcnemar_p(grown["product"], grown["volume"]),
+        "lesion_lost": int((~changed["measurable"].loc[kept]).sum()),
+    }
+
+
+def read_images(cfg: DictConfig) -> dict[str, Any]:
+    """Reads the masks of Amendment 1 and writes `image_change*.csv` and `image_change.json`."""
+    block, out = cfg.image_change, ensure_dir(_resolve(cfg.out_dir))
+    root, published, tol = _resolve(block.dir), _resolve(block.published), float(block.dice_tol)
+    clean = _measure_condition(root / "none" / "level0", published / "none" / "level0", tol)
+    tables, rows = [clean.assign(kind="none")], []
+    for kind in block.kinds:
+        name = Path(kind) / f"level{block.level}"
+        changed = _measure_condition(root / name, published / name, tol)
+        tables.append(changed.assign(kind=kind))
+        row = image_change_row(clean, changed, float(cfg.product_cutoff), float(cfg.volume_cutoff))
+        rows.append({"kind": kind, "level": int(block.level), **row})
+    table = pd.DataFrame(rows)
+    by_kind = table.set_index("kind")
+    thick, bias = by_kind.loc["thick_slice"], by_kind.loc["bias"]
+    expectations = [
+        {
+            "number": 6,
+            "text": "With 7 mm slices the product moves in fewer patients than the volume.",
+            "met": bool(thick["product_moved"] < thick["volume_moved"]),
+        },
+        {
+            "number": 7,
+            "text": "Under the bias field the product moves in at least as many patients as the "
+            "volume.",
+            "met": bool(bias["product_moved"] >= bias["volume_moved"]),
+        },
+    ]
+    code, modified = git_revision(REPO_ROOT)
+    summary = _plain(
+        {
+            "protocol": PROTOCOL,
+            "label": "exploratory",
+            "code": code,
+            "code_modified": modified,
+            "model": cfg.tool_model,
+            "to_name_in_the_tool": {
+                which: table.loc[table[f"{which}_share"] > float(block.name_above), "kind"].tolist()
+                for which in ("product", "volume")
+            },
+            "expectations": expectations,
+        }
+    )
+    _atomic_csv(pd.concat(tables).reset_index(), out / "image_change_per_case.csv")
+    _atomic_csv(table, out / "image_change.csv")
+    write_json(summary, out / "image_change.json")
+    return summary
+
+
 def run(cfg: DictConfig) -> None:
     """Runs the stages named by `cfg.stage`."""
-    if cfg.stage not in ("measure", "read", "all"):
-        raise ValueError(f"stage must be measure, read or all, got '{cfg.stage}'")
+    if cfg.stage not in ("measure", "read", "all", "images"):
+        raise ValueError(f"stage must be measure, read, all or images, got '{cfg.stage}'")
+    if cfg.stage == "images":
+        read_images(cfg)
     if cfg.stage in ("measure", "all"):
         measure(cfg)
     if cfg.stage in ("read", "all"):

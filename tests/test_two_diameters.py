@@ -423,3 +423,71 @@ def test_decisions_without_shift_infinite_quantiles_and_overwrite(tmp_path: Path
         mod.run(cfg)
     cfg.overwrite = True
     mod.run(cfg)
+
+
+# ---------------------------------------------------------------------------
+# 8. The same patient, another image (Amendment 1)
+# ---------------------------------------------------------------------------
+
+
+def _bar(length: int, slices: int) -> np.ndarray:
+    """`length` x 12 voxels of enhancing tumour on `slices` slices."""
+    classes = np.zeros((40, 24, 14), dtype=np.uint8)
+    classes[2 : 2 + length, 6:18, 2 : 2 + slices] = 3
+    return classes
+
+
+def _fake_shard(folder: Path, masks: dict[str, np.ndarray], dice: float = 0.9) -> None:
+    (folder / "masks").mkdir(parents=True)
+    for case_id, classes in masks.items():
+        np.savez_compressed(folder / "masks" / f"{case_id}.npz", shown=classes, raw=classes)
+    table = pd.DataFrame({"case_id": list(masks)})
+    table.assign(dice_ET=dice, dice_TC=dice, dice_WT=dice).to_csv(
+        folder / "per_case.csv", index=False
+    )
+
+
+def test_a_changed_image_counts_as_growth_by_hand(tmp_path: Path) -> None:
+    cfg = _config(stage="images", out_dir=str(tmp_path / "out"))
+    cfg.image_change.dir, cfg.image_change.published = str(tmp_path / "new"), str(tmp_path / "old")
+    small = np.zeros((40, 24, 14), dtype=np.uint8)
+    small[2:6, 2:6, 2:9] = 3  # never measurable, so never counted
+    clean = {"a": _bar(16, 6), "b": _bar(16, 6), "c": _bar(16, 6), "d": small}
+    conditions = {
+        "none/level0": clean,
+        # Twice the slices: the volume doubles, the diameters stay. One patient grows in the slice.
+        "thick_slice/level4": {
+            "a": _bar(16, 12),
+            "b": _bar(16, 12),
+            "c": _bar(34, 6),
+            "d": _bar(30, 12),
+        },
+        "rician/level4": clean,
+        "bias/level4": {**clean, "a": np.zeros_like(small)},  # the lesion is gone: no growth
+    }
+    for name, masks in conditions.items():
+        _fake_shard(tmp_path / "new" / name, masks)
+        _fake_shard(tmp_path / "old" / name, masks, dice=0.902)
+    mod.run(cfg)
+    table = pd.read_csv(tmp_path / "out" / "image_change.csv").set_index("kind")
+    thick = table.loc["thick_slice"]
+    assert (thick["n"], thick["product_moved"], thick["volume_moved"]) == (3, 1, 3)
+    assert (thick["only_product"], thick["only_volume"], thick["lesion_lost"]) == (0, 2, 0)
+    assert thick["mcnemar_p"] == pytest.approx(0.5)  # 2 discordant pairs, both on one side
+    assert thick["product_ratio_median"] == 1.0 and thick["volume_ratio_median"] == 2.0
+    bias = table.loc["bias"]
+    assert (bias["product_moved"], bias["volume_moved"], bias["lesion_lost"]) == (0, 0, 1)
+    summary = _strict_json(tmp_path / "out" / "image_change.json")
+    assert [e["met"] for e in summary["expectations"]] == [True, True]
+    assert summary["to_name_in_the_tool"] == {
+        "product": ["thick_slice"],
+        "volume": ["thick_slice"],
+    }
+
+
+def test_a_changed_image_run_must_match_the_published_dice(tmp_path: Path) -> None:
+    masks = {"a": _bar(16, 6)}
+    _fake_shard(tmp_path / "new", masks)
+    _fake_shard(tmp_path / "old", masks, dice=0.904)
+    with pytest.raises(ValueError, match="away from the published run"):
+        mod._measure_condition(tmp_path / "new", tmp_path / "old", 0.003)
