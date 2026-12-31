@@ -41,7 +41,7 @@ The Gate A preprocessing ran as a **CPU** kernel (`neurovision-gatea-prep`), no 
 | 2026-12-12 | `neurovision-w31b-ucsf-nnunet` v1 — W3.1b step a, nnU-Net half: `nnunet_predict_probs.py` (W2.6 route), Gate A, TTA on; code path unchanged vs W2.6 (`git diff` empty) | `401b7a9f2a15dbd1c3b9d1f6d79e747e4b5a3a82` | 0.85 h | **COMPLETE**, exit 0, 235/235 logit files, 8.3–9.1 s/case in 25-case calls; ~8 h in Kaggle's queue first (not billed). Output in the kernel (4.8 GB) |
 | 2026-12-31 | `neurovision-prepost-s1` v1 — Phase 2 P3, one model for scans before and after treatment: nnU-Net `3d_fullres`, `nnUNetTrainer_250epochs`, started from Gate A's final weights, 875 BraTS + 2 x 357 MU-Glioma-Post training visits; budget 11 h, watchdog 11.8 h, resumable (pushed 2026-12-30 23:59 IST, started about 00:20 IST) | `f4b448a` | running | Protocol `protocols/after_treatment_protocol.md`. Chain rehearsed on CPU first (merge, pretrained start, stop, resume) |
 | 2026-12-31 | `neurovision-mu-today` v1 — Phase 2 P3 Part 1: `neurovision`, baseline U-Net and nnU-Net Gate A on the 237 calibration and test visits after treatment (`severity_ladder.py clean_only`), after a 10-case BraTS bridge; watchdog 3.5 h | `f4b448a` | 1.53 h | complete; bridge PASS for all three (largest difference 0.00003). Result: note 87, C51 |
-| 2026-12-31 | `neurovision-skull-strip` v1 — Phase 2 P5: seven brain masks from HD-BET's networks on 90 real studies, then `neurovision` on each (`skull_strip_study.py masks, bridge, cases`; `severity_ladder.py clean_only`); watchdog 3.5 h (pushed 04:44 IST) | `54f850d` | running | Protocol `protocols/skull_strip_protocol.md`; input: three CPU registration jobs, 90 studies, 0 failed |
+| 2026-12-31 | `neurovision-skull-strip` v1 — Phase 2 P5: seven brain masks from HD-BET's networks on 90 real studies, then `neurovision` on each (`skull_strip_study.py masks, bridge, cases`; `severity_ladder.py clean_only`); watchdog 3.5 h (pushed 04:44 IST) | `54f850d` | 2.20 h | complete 06:56 IST; the bridge passed (B1 equals HD-BET's own command on three studies), all seven candidates exit 0. Protocol `protocols/skull_strip_protocol.md`; input: three CPU registration jobs, 90 studies, 0 failed. Result: note 88, C52 |
 
 Non-GPU Kaggle actions: 2026-11-23 private dataset `amishyadav123/neurovision-checkpoints` created
 (15 checkpoints, hashes in `docs/data_manifests/checkpoints.sha256`; MasterPlan W0.1).
@@ -59,3 +59,6 @@ link); fixed in the tool itself (`c7faafa`); v2 complete (226 to 269 min each, 9
 2026-12-31 CPU kernel `neurovision-warsaw-fetch` (`6995bad`, 0.70 h): the sealed Warsaw cohort downloaded from Zenodo, eight files
 of 6.5 GB, every published MD5 equal; tables, headers and label counts read, no image intensity. Hashes:
 `docs/data_manifests/warsaw_sha256.txt`.
+2026-12-31 CPU kernels `neurovision-ss-default-0` to `-4` (Phase 2 P5, Amendment 1, candidate B8: HD-BET with five networks and
+mirroring, as the preprocessing toolkit runs it by default; 18 of the 90 studies each; `45e34a1`; pushed 10:24 IST; stop by themselves
+after 11 h). No GPU used.
