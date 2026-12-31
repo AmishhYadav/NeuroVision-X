@@ -768,6 +768,7 @@ def test_which_settings_leave_the_brain_mask_to_brainles(tmp_path: Path) -> None
         return clinical_preprocess._uses_own_mask(plan)
 
     assert own() and own(brain_mask_method="t1ce+t1")  # the default is t1ce: ours, same result
+    assert own(brain_mask_to_template=True)
     assert not own(brain_extraction=False)
     assert not own(hd_bet_mode="accurate")
     assert not own(hd_bet_tta=True)
@@ -782,6 +783,7 @@ def test_which_settings_leave_the_brain_mask_to_brainles(tmp_path: Path) -> None
         ({"brain_mask_method": "t1ce+t1", "hd_bet_tta": True}, "was measured with"),
         ({"brain_mask_method": "t1ce+t1", "hd_bet_mode": "accurate"}, "was measured with"),
         ({"brain_mask_method": "t1ce+t1", "n4_bias_correction": True}, "was measured with"),
+        ({"brain_mask_to_template": True, "hd_bet_mode": "accurate"}, "without turning"),
     ],
 )
 def test_brain_mask_method_refuses_settings_it_would_ignore(
@@ -810,23 +812,26 @@ def _registered_volumes(plan: Any) -> np.ndarray:
     return values
 
 
+@pytest.mark.parametrize("turned", [False, True])
 def test_own_brain_mask_is_applied_to_every_sequence(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, turned: bool
 ) -> None:
-    cfg = _make_cfg(tmp_path, brain_mask_method="t1ce+t1")
+    cfg = _make_cfg(tmp_path, brain_mask_method="t1ce+t1", brain_mask_to_template=turned)
     plan = build_plan(cfg, _four_inputs(tmp_path), out_dir=tmp_path / "out")
     values = _registered_volumes(plan)
     brain = values > 9  # drops the first of three layers
     asked: list[tuple] = []
 
-    def _fake_masks(files: dict[str, Path], methods: list[str], device: str) -> dict:
-        asked.append((sorted(files), methods, device))
+    def _fake_masks(
+        files: dict[str, Path], methods: list[str], device: str, *, to_template: bool
+    ) -> dict:
+        asked.append((sorted(files), methods, device, to_template))
         return {methods[0]: brain}
 
     monkeypatch.setattr(clinical_preprocess, "brain_masks", _fake_masks)
     clinical_preprocess._apply_own_brain_mask(plan)
 
-    assert asked == [(["flair", "t1", "t1ce", "t2"], ["t1ce+t1"], "cpu")]
+    assert asked == [(["flair", "t1", "t1ce", "t2"], ["t1ce+t1"], "cpu", turned)]
     mask = nib.load(str(plan.brain_mask_path))
     np.testing.assert_array_equal(np.asarray(mask.dataobj), brain)
     np.testing.assert_allclose(mask.affine, np.diag([2.0, 2, 2, 1]))
@@ -835,7 +840,9 @@ def test_own_brain_mask_is_applied_to_every_sequence(
         np.testing.assert_allclose(np.asarray(out.dataobj), np.where(brain, values, 0) / 27.0)
         np.testing.assert_allclose(out.affine, np.diag([2.0, 2, 2, 1]))
 
-    monkeypatch.setattr(clinical_preprocess, "brain_masks", lambda f, m, d: {m[0]: brain & False})
+    monkeypatch.setattr(
+        clinical_preprocess, "brain_masks", lambda f, m, d, to_template: {m[0]: brain & False}
+    )
     with pytest.raises(RuntimeError, match="found no brain"):
         clinical_preprocess._apply_own_brain_mask(plan)
 
@@ -869,7 +876,9 @@ def test_run_plan_with_own_mask_lets_brainles_only_register(
 
     monkeypatch.setattr(AtlasCentricPreprocessor, "run", _fake_run)
     monkeypatch.setattr(
-        clinical_preprocess, "brain_masks", lambda f, m, d: {m[0]: np.ones((3, 3, 3), dtype=bool)}
+        clinical_preprocess,
+        "brain_masks",
+        lambda f, m, d, to_template: {m[0]: np.ones((3, 3, 3), dtype=bool)},
     )
     result = clinical_preprocess.run_plan(plan)
 

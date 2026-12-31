@@ -44,8 +44,9 @@ and validation patients only. **Not seen:** any image or header of a validation 
 
 ## Questions and measures
 
-1. **Finding the sequences.** The complete examination goes in, nothing is named by hand. Reference: the archive's own table of echo and repetition times per
-   sequence. Per study: all four right; one missing although present; a wrong series chosen. Test patients are run once, with the final rules.
+1. **Finding the sequences.** The complete examination goes in, nothing is named by hand. Reference: the challenge's own four images of the same patient, moved into
+   the tool's frame. The series chosen for a sequence is right if, inside the brain, it correlates most with the challenge's image of that sequence. Per study: all four
+   right; one missing although present; a wrong series chosen. Test patients are run once, with the final rules.
 2. **Input checks.** How many of the 52 are refused, passed with a caution, or passed, and why.
 3. **Brain mask.** The candidates of `skull_strip_protocol.md`: B1 to B7 and T1 to T6. Measures as there: lost share of the reference tumour, *bitten* (lost share
    above 0.10), overlap (Dice) with the carried benchmark brain, extra tissue. B8, the toolkit's own default (five networks, mirroring), is reported if computing time allows
@@ -81,3 +82,10 @@ A prediction that fails is reported as failed.
 
 One hospital, mostly one scanner maker, 3 T, and the same source as part of the training data. The face is missing. The four main series were re-written by the authors' software
 after the face was removed, so their headers are not untouched; the diffusion and perfusion series are.
+
+## Changed before the run (2026-12-31, 11:10 IST; only the training patient had been opened)
+
+- **The answer key of question 1** was going to be the archive's table of echo and repetition times. On the training patient the table gives the same settings for T1 and
+  contrast T1, so it cannot tell them apart. The challenge's images can: matching pairs correlated 0.82 to 0.95 there, all others at most 0.41.
+- **Order:** the validation patients run first and are read; rules may still change on what they show. Then the test patients run once.
+- **Registration** uses the tool's deployed settings, seeded, unlike the run of `skull_strip_protocol.md`.

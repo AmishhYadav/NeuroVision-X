@@ -177,6 +177,8 @@ class PreprocessPlan:
         brain_mask_method: How the brain mask is made, a key of
             `neurovision.data.brain_mask.METHOD_PASSES`. `"t1ce"` is brainles'
             own run; any other method is built from separate HD-BET passes.
+        brain_mask_to_template: Turn the head to the orientation of the MNI152 template for
+            HD-BET, as its authors ask, and the mask back.
         run_defacing: Whether defacing runs.
         registration_seed: Seed set on `ants.config._random_seed` during the run, or `None`
             for unseeded (the old, non-reproducible behaviour).
@@ -218,6 +220,7 @@ class PreprocessPlan:
     intermediate_dirs: dict[str, Path]
     log_file: Path
     brain_mask_method: str = _BRAINLES_MASK_METHOD
+    brain_mask_to_template: bool = False
     registration_workers: int = 1
 
 
@@ -467,10 +470,12 @@ def build_plan(
     run_defacing = bool(preprocess_cfg.defacing)
     # Optional key: configs from before 2026-12-31 mean brainles' own mask.
     brain_mask_method = str(getattr(preprocess_cfg, "brain_mask_method", _BRAINLES_MASK_METHOD))
+    brain_mask_to_template = bool(getattr(preprocess_cfg, "brain_mask_to_template", False))
     if run_brain_extraction:
         _check_brain_mask_method(
-            brain_mask_method, center_role, tuple(inputs), hd_bet_mode, hd_bet_tta, run_n4
-        )
+            brain_mask_method, brain_mask_to_template, center_role, tuple(inputs), hd_bet_mode,
+            hd_bet_tta, run_n4,
+        )  # fmt: skip
     keep_intermediate = bool(preprocess_cfg.keep_intermediate)
     # Optional keys: old configs without them keep working (unseeded).
     registration_seed = _read_optional_int(preprocess_cfg, "registration_seed", minimum=0)
@@ -524,6 +529,7 @@ def build_plan(
         intermediate_dirs=intermediate_dirs,
         log_file=log_file,
         brain_mask_method=brain_mask_method,
+        brain_mask_to_template=brain_mask_to_template,
         registration_workers=registration_workers,
     )
 
@@ -535,6 +541,7 @@ def build_plan(
 
 def _check_brain_mask_method(
     method: str,
+    to_template: bool,
     center_role: str,
     roles: tuple[str, ...],
     hd_bet_mode: str,
@@ -545,6 +552,7 @@ def _check_brain_mask_method(
 
     Args:
         method: `cfg.clinical.preprocess.brain_mask_method`.
+        to_template: `cfg.clinical.preprocess.brain_mask_to_template`.
         center_role: The centre modality.
         roles: The sequences this study has.
         hd_bet_mode: The configured HD-BET mode.
@@ -560,13 +568,13 @@ def _check_brain_mask_method(
             f"build_plan: unknown brain_mask_method {method!r}; expected one of "
             f"{sorted(METHOD_PASSES)}."
         )
-    if method == _BRAINLES_MASK_METHOD:
+    if method == _BRAINLES_MASK_METHOD and not to_template:
         return
     if center_role != "t1ce" or hd_bet_mode != "fast" or hd_bet_tta or run_n4:
         raise ValueError(
-            f"build_plan: brain_mask_method {method!r} was measured with center_modality t1ce, "
-            "hd_bet_mode fast, no test-time augmentation and no N4; set those, or use "
-            f"{_BRAINLES_MASK_METHOD!r}."
+            f"build_plan: brain_mask_method {method!r} (brain_mask_to_template {to_template}) was "
+            "measured with center_modality t1ce, hd_bet_mode fast, no test-time augmentation and "
+            f"no N4; set those, or use {_BRAINLES_MASK_METHOD!r} without turning."
         )
     missing = sorted({sequence for sequence, _ in METHOD_PASSES[method]} - set(roles))
     if missing:
@@ -589,7 +597,8 @@ def _uses_own_mask(plan: PreprocessPlan) -> bool:
         and not plan.hd_bet_tta
         and not plan.run_n4
     )
-    return standard or plan.brain_mask_method != _BRAINLES_MASK_METHOD
+    own = plan.brain_mask_method != _BRAINLES_MASK_METHOD or plan.brain_mask_to_template
+    return standard or own
 
 
 def _apply_own_brain_mask(plan: PreprocessPlan) -> None:
@@ -622,8 +631,13 @@ def _apply_own_brain_mask(plan: PreprocessPlan) -> None:
         raise RuntimeError(f"run_plan: brainles left no registered volume at {absent}.")
 
     method = plan.brain_mask_method
-    logger.info("Brain mask by %r: %d HD-BET passes", method, len(METHOD_PASSES[method]))
-    brain = brain_masks(files, [method], "cuda" if plan.use_gpu else "cpu")[method]
+    turned = plan.brain_mask_to_template
+    logger.info(
+        "Brain mask by %r%s: %d HD-BET passes",
+        method, ", head turned to the template" if turned else "", len(METHOD_PASSES[method]),
+    )  # fmt: skip
+    device = "cuda" if plan.use_gpu else "cpu"
+    brain = brain_masks(files, [method], device, to_template=turned)[method]
     if not brain.any():
         raise RuntimeError(f"run_plan: brain mask method {method!r} found no brain.")
     for role, path in files.items():

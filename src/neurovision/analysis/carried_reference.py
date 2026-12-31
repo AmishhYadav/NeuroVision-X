@@ -23,7 +23,8 @@ from __future__ import annotations
 import json
 import logging
 import os
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -126,6 +127,7 @@ class CarryResult:
             the fixed volume's centre (fixed point -> moving point).
         rotation_deg: Total rotation angle of the rigid matrix, in degrees.
         transform_params: ANTs' flat parameters (9 matrix entries, then 3 translation).
+        carried_images: Further volumes moved with the same transform (linear interpolation).
     """
 
     carried_label: np.ndarray
@@ -133,6 +135,7 @@ class CarryResult:
     translation_mm: tuple[float, float, float]
     rotation_deg: float
     transform_params: list[float]
+    carried_images: dict[str, np.ndarray] = field(default_factory=dict)
 
 
 def brats_reference_on_grid(
@@ -203,6 +206,7 @@ def carry_label(
     *,
     spacing: tuple[float, float, float] = (1.0, 1.0, 1.0),
     seed: int = 42,
+    also: Mapping[str, np.ndarray] | None = None,
 ) -> CarryResult:
     """Rigidly registers moving -> fixed (mutual information) and carries the label.
 
@@ -212,6 +216,7 @@ def carry_label(
         fixed_image: `(D, H, W)` image defining the target grid (our atlas-space T1CE).
         spacing: Voxel size in mm, applied to both images.
         seed: Random seed for ANTs' metric sampling.
+        also: Further volumes on the moving grid that should move with the label.
 
     Returns:
         A `CarryResult` on the fixed grid.
@@ -262,6 +267,13 @@ def carry_label(
         transformlist=transforms,
         interpolator="nearestNeighbor",
     ).numpy()
+    carried_images = {
+        name: ants.apply_transforms(
+            fixed=fixed, moving=to_ants(volume), transformlist=transforms, interpolator="linear"
+        ).numpy()
+        for name, volume in (also or {}).items()
+    }
+
     tx = ants.read_transform(transforms[0])
     params = [float(p) for p in tx.parameters]
     centre = [(n - 1) / 2.0 * s for n, s in zip(fixed_image.shape, spacing)]
@@ -284,6 +296,7 @@ def carry_label(
         translation_mm=translation,  # type: ignore[arg-type]
         rotation_deg=float(np.degrees(np.arccos(cos_theta))),
         transform_params=params,
+        carried_images=carried_images,
     )
 
 

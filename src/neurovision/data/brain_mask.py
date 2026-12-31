@@ -262,3 +262,32 @@ def inner_brain_missing(mask: np.ndarray, inner: np.ndarray) -> float:
     if mask.shape != inner.shape:
         raise ValueError(f"brain mask is {mask.shape}, atlas region is {inner.shape}")
     return float((inner & ~np.asarray(mask, dtype=bool)).sum() / inner.sum())
+
+
+def signal_outside_ml(volume: np.ndarray, atlas_brain: np.ndarray, margin_mm: float = 5.0) -> float:
+    """How much signal a registered volume has outside the atlas brain, in millilitres.
+
+    A head has skin, fat, eyes and neck there, hundreds of millilitres. A study whose skull was
+    already removed has next to nothing, and running HD-BET on it would cut into the brain.
+
+    Args:
+        volume: One registered volume `(D, H, W)` on the atlas grid, 1 mm voxels.
+        atlas_brain: Boolean `(D, H, W)`, the atlas's brain.
+        margin_mm: Signal this close to the atlas brain does not count: anatomies differ.
+
+    Returns:
+        Volume of the voxels brighter than 5% of the median brain voxel, outside the margin.
+
+    Raises:
+        ValueError: If the shapes differ.
+    """
+    from scipy import ndimage
+
+    if volume.shape != atlas_brain.shape:
+        raise ValueError(f"volume is {volume.shape}, atlas brain is {atlas_brain.shape}")
+    brain = np.asarray(atlas_brain, dtype=bool)
+    inside = volume[brain & (volume > 0)]
+    if inside.size == 0:
+        return 0.0
+    outside = ndimage.distance_transform_edt(~brain) > margin_mm
+    return float((volume[outside] > 0.05 * np.median(inside)).sum() / 1000.0)
