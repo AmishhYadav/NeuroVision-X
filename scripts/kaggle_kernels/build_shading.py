@@ -58,7 +58,8 @@ for name in ("BRATS", "SSA", "PED", "LOCKBOX", "UCSF"): print(name, globals()[na
 # A short, fixed path for the ladder's settings; outside the folder Kaggle keeps.
 FIELDS = only((p.parent.parent for p in near("val/strength.csv", 9)), "fields")
 Path("/tmp/fields").symlink_to(FIELDS); print("FIELDS", FIELDS)
-for name, n in {"val": 374, "test": 756, "ssa": 60, "ped": 99, "lockbox_ssa35": 34, "ucsf": 235}.items():
+COUNTS = {"val": 374, "test": 756, "ssa": 60, "ped": 99, "lockbox_ssa35": 34, "ucsf": 235}
+for name, n in COUNTS.items():
     found = len(list((FIELDS / name).rglob("*.npz"))); print(name, found); assert found == n, name
 """
 
