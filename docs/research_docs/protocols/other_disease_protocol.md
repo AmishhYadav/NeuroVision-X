@@ -74,6 +74,21 @@ A prediction that fails is reported as failed.
 One hospital. Metastases only: no meningioma, no lymphoma, no abscess, no healthy brain. Skull-stripped research images, so the front end is not tested. The outlines
 of tiny lesions are uncertain by a voxel or two, which is a large part of them.
 
+## Amendment 1 (2026-12-31, 12:15 IST; before any patient was prepared and before any model saw a scan)
+
+Opened for it: the archive's table of patients, and the mask and the T1CE of one patient (BraTS-MET-00089-000).
+
+1. **Is the copy the original?** The checksum rule under "Data" cannot be applied. The archive's list holds the MD5 of packed files; Kaggle unpacks on upload, and
+   packing them again does not give the same bytes. The archive's own transfer port did not answer on 2026-12-22 and does not today (the program is installed; the sentence under
+   "Data" is wrong about that). Two checks replace the rule, and one failure stops the preparation:
+   - two copies uploaded by different people must be the same in all 1,000 files (SHA-256);
+   - in every patient the volumes of enhancing tumour, necrosis and oedema counted in the mask must equal the archive's table, which is downloaded from the archive itself
+     (`Pretreat-MetsToBrain-Masks_clin_20240410.xlsx`), to its last digit (0.001 mL): 600 numbers. The patient opened agrees (0.487, 0 and 0.267 mL).
+2. **Which way round are the images?** The files say "right, front, up"; BraTS is stored "left, back, up". They are turned by their header, as the other cohorts are. In every patient
+   the brain must then fit the average brain of 20 BraTS cases better than its front-to-back mirror image does; a patient that does not is left out and named. Left and right
+   cannot be told from a brain's outline. They do not matter here: the models were trained on mirrored copies too.
+3. The count of lesions in question 6 is set beside the archive's own count (975 enhancing lesions, counted by hand).
+
 ## Outputs
 
 `outputs/other_disease/` mirrored to `results/other_disease/`: tables and `summary.json`. No image and no mask of a patient goes into the repository.
