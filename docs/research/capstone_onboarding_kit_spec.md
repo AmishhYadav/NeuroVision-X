@@ -92,6 +92,12 @@ gate, limitations (fixed text: `k` small → intervals wide; cross-fit is not pr
 DICOM front end not covered; not for clinical use). Every number printed from the result objects,
 none typed.
 
+**Added 2026-12-31 (kit v5): `src/neurovision/onboarding/label_check.py` — question 6.** Can the site start with the BraTS threshold
+fitted at half the promised miss rate, without a local fit? An evidence test on all outlined cases (note 90, C54) raises the alarm
+where the promise is broken; the kit's mask-quality rule rejects thresholds that inflate the mask. Section 6 of the report,
+`label_check.csv`. Checked on the saved curves of SSA, PED and both lockboxes: miss rates equal the published ones, and ten random
+cases give the published alarm shares.
+
 **M6 `scripts/onboard_site.py` + `configs/onboarding/default.yaml` — the one command.** Hydra driver:
 M1 → M2 → M3 → M4 → M5, output to `outputs/onboarding/<site_name>/`; refuses a non-empty output dir
 unless `overwrite=true`. `--dry-run` prints the plan and the inputs found. Inference is a documented

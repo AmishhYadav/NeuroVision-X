@@ -125,6 +125,13 @@ read, the true miss rate for whole tumour and core was never more than about twi
 nearly always held, and its masks were better than those from refitting on a few local cases. We found this by looking, so the sealed
 hospital below is asked about it in advance.
 
+**How a hospital finds out that the word means something else (note 90, C54).** It outlines ten patients. Think of a game: start
+with 1 rupee and bet, patient by patient, that the promise is broken. If the promise is kept the money does not grow, so reaching 10
+rupees happens by luck in at most 1 of 10 hospitals. In children's core it was reached in 99 of 100 tries; where the promise held,
+almost never. The onboarding kit now plays this game on a new hospital's cases (section 6 of its report).
+
+- Code: `src/neurovision/uncertainty/e_value.py`, `src/neurovision/onboarding/label_check.py`; test
+  `.venv/bin/python -m pytest tests/test_onboarding_label_check.py`
 - Code: `scripts/unlabelled_site.py`; rules `docs/research_docs/protocols/unlabelled_site_protocol.md`.
 - Test: `.venv/bin/python -m pytest tests/test_unlabelled_site.py`
 - Check by eye: `results/unlabelled_site/posthoc_margin.csv`, `factor` 0.5: is `mean_miss_rate` at or below `alpha`?
