@@ -6,6 +6,11 @@
 
 stage: all                # measure (slow, resumable) | read (seconds) | all (both) | images (Part 2)
 out_dir: outputs/diameters
+# Amendment 2: the whole line stays in the tumour. Run with stay_inside=true, out_dir=outputs/diameters_inside,
+# compare_with=outputs/diameters.
+stay_inside: false
+compare_with: null         # folder of the finished run with the other rule, for rules.csv
+max_rule_gap_mm: 0.5       # expectation 10
 overwrite: false          # stage read refuses an existing summary.json unless this is true
 
 seed: 42                  # the random halvings of the scale choice

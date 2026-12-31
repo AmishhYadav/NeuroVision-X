@@ -28,6 +28,7 @@ __all__ = [
     "RegionMeasure",
     "has_thick_slices",
     "is_measurable",
+    "leaves_lesion",
     "lesion_diameters",
     "measure_region",
     "slice_axis_of",
@@ -142,10 +143,34 @@ def _slice_diameters(
     return distance + width, float(extent[best]) + width, long_ends, perpendicular_ends
 
 
-def _first_line_inside(start: np.ndarray, end: np.ndarray, allowed: np.ndarray) -> int:
-    """Finds the first line, in the order given, that never leaves `allowed`.
+def _filled(lesion_plane: np.ndarray) -> np.ndarray:
+    """The lesion on one slice with gaps of one or two voxels filled, `(rows, columns)`."""
+    # Padding keeps the closing from eating the array's edge.
+    closed = ndimage.binary_closing(np.pad(lesion_plane, 2), structure=np.ones((3, 3)))
+    return closed[2:-2, 2:-2] | lesion_plane
+
+
+def _value_at(points: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    """The mask's value at the voxel nearest to each point, `(..., 2)` to `(...)`."""
+    voxel = np.floor(points + 0.5 + 1e-9).astype(int)
+    return mask[voxel[..., 0], voxel[..., 1]]
+
+
+def _lines_inside(start: np.ndarray, end: np.ndarray, allowed: np.ndarray) -> np.ndarray:
+    """Which lines never leave `allowed`: `(n, 2)` first and last voxels to `(n,)` booleans.
 
     Each line is tested at every half voxel along its longer axis, at the nearest voxel.
+    """
+    step = end - start
+    half_steps = 2 * np.abs(step).max(axis=1)
+    # A short line reaches its end early and then repeats its last point.
+    share = np.arange(half_steps.max() + 1)[None, :] / np.maximum(half_steps, 1)[:, None]
+    points = start[:, None, :] + np.minimum(share, 1.0)[..., None] * step[:, None, :]
+    return _value_at(points, allowed).all(axis=1)
+
+
+def _first_line_inside(start: np.ndarray, end: np.ndarray, allowed: np.ndarray) -> int:
+    """Finds the first line, in the order given, that never leaves `allowed`.
 
     Args:
         start: First voxel of each line, `(n, 2)`, integer.
@@ -155,22 +180,12 @@ def _first_line_inside(start: np.ndarray, end: np.ndarray, allowed: np.ndarray) 
     Returns:
         The position of that line in `start` and `end`.
     """
-
-    def nearest(points: np.ndarray) -> np.ndarray:
-        voxel = np.floor(points + 0.5 + 1e-9).astype(int)
-        return allowed[voxel[..., 0], voxel[..., 1]]
-
     # The middle of a line is one of its test points. Most lines across a cavity fail there,
     # so it is tested first, for all lines together.
-    order = np.flatnonzero(nearest((start + end) / 2.0))
+    order = np.flatnonzero(_value_at((start + end) / 2.0, allowed))
     for begin in range(0, order.size, _PAIRS_AT_ONCE):
         chosen = order[begin : begin + _PAIRS_AT_ONCE]
-        first, step = start[chosen], end[chosen] - start[chosen]
-        half_steps = 2 * np.abs(step).max(axis=1)
-        # A short line reaches its end early and then repeats its last point.
-        share = np.arange(half_steps.max() + 1)[None, :] / np.maximum(half_steps, 1)[:, None]
-        points = first[:, None, :] + np.minimum(share, 1.0)[..., None] * step[:, None, :]
-        inside = nearest(points).all(axis=1)
+        inside = _lines_inside(start[chosen], end[chosen], allowed)
         if inside.any():
             return int(chosen[np.argmax(inside)])
     raise ValueError("_first_line_inside: no line stays inside, not even a single voxel.")
@@ -192,9 +207,7 @@ def _slice_diameters_inside(
     Returns:
         As `_slice_diameters`.
     """
-    # Closing fills gaps of one or two voxels. Padding keeps it from eating the array's edge.
-    closed = ndimage.binary_closing(np.pad(lesion_plane, 2), structure=np.ones((3, 3)))
-    allowed = closed[2:-2, 2:-2] | lesion_plane
+    allowed = _filled(lesion_plane)
     border = plane & ~ndimage.binary_erosion(plane)  # erosion with the four direct neighbours
     index = np.argwhere(border)  # (n, 2), in row-major order
     points = index * in_plane_mm
@@ -330,6 +343,25 @@ def lesion_diameters(
             )
         )
     return sorted(results, key=lambda r: (-round(r.product_mm2, _DECIMALS), r.slice_index))
+
+
+def leaves_lesion(pair: LesionDiameters, lesion: np.ndarray, slice_axis: int = 2) -> bool:
+    """Whether a line of the pair runs outside the lesion on its slice.
+
+    Tested as `stay_inside` tests it: gaps of one or two voxels count as inside.
+
+    Args:
+        pair: Two diameters measured on this volume.
+        lesion: Boolean mask the lines should stay in, `(D, H, W)`.
+        slice_axis: Array axis that steps from slice to slice.
+
+    Returns:
+        True if at least one of the two lines leaves the lesion.
+    """
+    plane = np.take(np.asarray(lesion, dtype=bool), pair.slice_index, axis=slice_axis)
+    lines = np.array([pair.long_ends, pair.perpendicular_ends])  # (line, end, axis)
+    lines = np.delete(lines, slice_axis, axis=2)
+    return not _lines_inside(lines[:, 0], lines[:, 1], _filled(plane)).all()
 
 
 def is_measurable(lesion: LesionDiameters, slice_spacing_mm: float) -> bool:

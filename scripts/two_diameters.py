@@ -47,7 +47,7 @@ from neurovision.analysis.replay import (  # noqa: E402
 )
 from neurovision.analysis.statistics import load_per_case  # noqa: E402
 from neurovision.anatomy.burden import region_mask  # noqa: E402
-from neurovision.anatomy.diameters import measure_region  # noqa: E402
+from neurovision.anatomy.diameters import leaves_lesion, measure_region  # noqa: E402
 from neurovision.inference.postprocess import regions_to_classes  # noqa: E402
 from neurovision.metrics.segmentation import classes_to_regions, dice_score  # noqa: E402
 from neurovision.uncertainty.volume_interval import (  # noqa: E402
@@ -69,6 +69,7 @@ FITS = ("F1", "F2", "F3")
 _OFFSET_MM = {"mm": 0.0, "proportional": 1.0}
 _TOLERANCE = 1e-9  # a value exactly on a range end or a cut-off is inside it
 _THRESHOLD = 0.5
+_STAY_IN = {"ET": "TC", "WT": "WT"}  # the region a line should not leave
 _LOG_EVERY = 25
 
 
@@ -83,13 +84,26 @@ def _ends_text(ends: tuple[tuple[int, int, int], ...]) -> str:
 
 
 def _rows(
-    case_id: str, classes: np.ndarray, spacing: Sequence[float], regions: Sequence[str]
+    case_id: str,
+    classes: np.ndarray,
+    spacing: Sequence[float],
+    regions: Sequence[str],
+    stay_inside: bool,
 ) -> list[dict[str, Any]]:
-    """One table row per region of one class map `(D, H, W)`; zeros when there is nothing."""
+    """One table row per region of one class map `(D, H, W)`; zeros when there is nothing.
+
+    With `stay_inside` (Amendment 2) a row also says whether the pair of the other rule, which
+    looks only at the ends, leaves the tumour (`ends_leave`; None when there is no pair).
+    """
     rows = []
     for region in regions:
-        measured = measure_region(classes, region, spacing, slice_axis=2)
+        measured = measure_region(classes, region, spacing, slice_axis=2, stay_inside=stay_inside)
         x = measured.largest
+        extra = {}
+        if stay_inside:
+            ends = measure_region(classes, region, spacing, slice_axis=2).largest
+            tumour = region_mask(classes, _STAY_IN[region])
+            extra["ends_leave"] = leaves_lesion(ends, tumour) if ends else None
         rows.append(
             {
                 "case_id": case_id,
@@ -104,6 +118,7 @@ def _rows(
                 "spd_mm2": measured.sum_of_products_mm2,
                 "long_ends": _ends_text(x.long_ends) if x else "",
                 "perpendicular_ends": _ends_text(x.perpendicular_ends) if x else "",
+                **extra,
             }
         )
     return rows
@@ -196,7 +211,7 @@ def _measure_reference(cfg: DictConfig, cohort: str, cases: list[str]) -> None:
     rows = []
     for i, case_id in enumerate(cases, start=1):
         label, spacing = _load_case(data_dir, case_id)
-        rows += _rows(case_id, label, spacing, cfg.regions)
+        rows += _rows(case_id, label, spacing, cfg.regions, cfg.stay_inside)
         if i % _LOG_EVERY == 0:
             logger.info("reference %s: %d/%d cases", cohort, i, len(cases))
     _atomic_csv(pd.DataFrame(rows), path)
@@ -241,7 +256,7 @@ def _measure_model(cfg: DictConfig, model: str, cohort: str, cases: list[str]) -
             volumes.loc[case_id],
             float(cfg.dice_check_tol),
         )
-        rows += _rows(case_id, classes, spacing, cfg.regions)
+        rows += _rows(case_id, classes, spacing, cfg.regions, cfg.stay_inside)
         if case_id in keep:
             folder = ensure_dir(out / "masks" / model / cohort)
             np.savez_compressed(folder / f"{case_id}.npz", classes=classes.astype(np.uint8))
@@ -611,6 +626,70 @@ def decide(
     return decision, expectations
 
 
+def compare_rules(inside: pd.DataFrame, ends: pd.DataFrame, per_case: pd.DataFrame) -> pd.DataFrame:
+    """Both ways of drawing the lines side by side (Amendment 2).
+
+    Args:
+        inside: Agreement table with lines that stay inside the tumour.
+        ends: The same for lines of which only the ends count.
+        per_case: All measured rows of the run with the lines inside, with `source` (a model or
+            `reference`), `cohort` and `ends_leave`.
+
+    Returns:
+        One row per model, cohort and region: the median errors under both rules, and in how many
+        patients with a pair a line of the ends-only rule leaves the tumour, in the model's mask
+        and in the reference.
+    """
+    key = ["model", "cohort", "region"]
+    drawn = per_case[per_case["long_mm"] > 0].copy()
+    drawn["ends_leave"] = drawn["ends_leave"].astype(bool)
+    left = drawn.groupby(["source", "cohort", "region"])["ends_leave"].agg(["size", "sum"])
+    other = ends.set_index(key)
+    rows = []
+    for _, new in inside.iterrows():
+        model, cohort, region = (new[k] for k in key)
+        row: dict[str, Any] = {"model": model, "cohort": cohort, "region": region}
+        for d in DIAMETERS:
+            column = f"{d}_median_abs_error_mm"
+            row[f"{d}_ends_mm"] = other.at[(model, cohort, region), column]
+            row[f"{d}_inside_mm"] = new[column]
+        for name, source in (("model", model), ("reference", "reference")):
+            n, k = (int(v) for v in left.loc[(source, cohort, region)])
+            row |= {f"{name}_n": n, f"{name}_leave": k, **_share_row(f"{name}_leave_", k, n)}
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def rule_expectations(rules: pd.DataFrame, pair_shown: bool, cfg: DictConfig) -> list[dict]:
+    """Expectations 8 to 10 of Amendment 2, for the tool's model and the main region."""
+    main = rules[(rules["model"] == cfg.tool_model) & (rules["region"] == cfg.main_region)]
+    main = main.set_index("cohort")
+    test = {name: main.at["test", f"{name}_leave_share"] for name in ("model", "reference")}
+    gaps = {
+        d: {c: main.at[c, f"{d}_inside_mm"] - main.at[c, f"{d}_ends_mm"] for c in cfg.adult_cohorts}
+        for d in DIAMETERS
+    }
+    limit = float(cfg.max_rule_gap_mm)
+    checks = [
+        (8, "The limit of the tool rule is met with lines that stay inside.", pair_shown, None),
+        (
+            9,
+            "On BraTS test a line of the ends-only rule leaves the tumour core in at least one "
+            "patient of five, in the reference as in the model.",
+            all(share >= 0.2 for share in test.values()),
+            test,
+        ),
+        (
+            10,
+            f"In every adult cohort the median errors of the two rules differ by less than "
+            f"{limit} mm.",
+            all(abs(gap) < limit for per in gaps.values() for gap in per.values()),
+            gaps,
+        ),
+    ]
+    return [{"number": i, "text": t, "met": bool(m), "value": v} for i, t, m, v in checks]
+
+
 # ---------------------------------------------------------------------------
 # Stage "read"
 # ---------------------------------------------------------------------------
@@ -734,6 +813,7 @@ def read(cfg: DictConfig) -> dict[str, Any]:
         {
             "label": "exploratory",
             "tool_model": cfg.tool_model,
+            "stay_inside": bool(cfg.stay_inside),
             "fit": "F3",
             "scale": choice["scale"],
             "offset_mm": _OFFSET_MM[choice["scale"]],
@@ -754,12 +834,22 @@ def read(cfg: DictConfig) -> dict[str, Any]:
             "label": "exploratory",
             "code": code,
             "code_modified": modified,
+            "stay_inside": bool(cfg.stay_inside),
             "scale_choice": choice,
             "inputs_sha256": hashes,
             "decision": decision,
             "expectations": expectations,
         }
     )
+    if cfg.compare_with:
+        other = pd.read_csv(_resolve(cfg.compare_with) / "agreement.csv")
+        rules = compare_rules(agreement_table, other, per_case)
+        _atomic_csv(rules, out / "rules.csv")
+        # Expectations 1 to 5 were written for the other rule; here they are only described.
+        summary["part_1_statements_under_this_rule"] = summary.pop("expectations")
+        summary["expectations"] = _plain(
+            rule_expectations(rules, decision["show_pair"]["met"], cfg)
+        )
     write_json(summary, out / "summary.json")
     return summary
 
@@ -769,13 +859,16 @@ def read(cfg: DictConfig) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def _measure_condition(shard: Path, published: Path, tol: float) -> pd.DataFrame:
+def _measure_condition(
+    shard: Path, published: Path, tol: float, stay_inside: bool = False
+) -> pd.DataFrame:
     """SPD and enhancing volume of every mask of one ladder condition, indexed by patient.
 
     Args:
         shard: Folder of `scripts/severity_ladder.py` with `per_case.csv` and `masks/`.
         published: The same condition of the published ladder run.
         tol: Largest allowed mean Dice difference per region.
+        stay_inside: Whether the lines must stay inside the tumour.
 
     Raises:
         ValueError: Other patients than published, or a Dice that does not come out again.
@@ -796,7 +889,7 @@ def _measure_condition(shard: Path, published: Path, tol: float) -> pd.DataFrame
     for case_id in new.index:
         with np.load(shard / "masks" / f"{case_id}.npz") as saved:
             classes = saved["shown"]  # (D, H, W), the deployed mask; 1 mm voxels, axial last
-        measured = measure_region(classes, "ET", (1.0, 1.0, 1.0))
+        measured = measure_region(classes, "ET", (1.0, 1.0, 1.0), stay_inside=stay_inside)
         rows.append(
             {
                 "case_id": case_id,
@@ -848,11 +941,12 @@ def read_images(cfg: DictConfig) -> dict[str, Any]:
     """Reads the masks of Amendment 1 and writes `image_change*.csv` and `image_change.json`."""
     block, out = cfg.image_change, ensure_dir(_resolve(cfg.out_dir))
     root, published, tol = _resolve(block.dir), _resolve(block.published), float(block.dice_tol)
-    clean = _measure_condition(root / "none" / "level0", published / "none" / "level0", tol)
+    inside = bool(cfg.stay_inside)
+    clean = _measure_condition(root / "none/level0", published / "none/level0", tol, inside)
     tables, rows = [clean.assign(kind="none")], []
     for kind in block.kinds:
         name = Path(kind) / f"level{block.level}"
-        changed = _measure_condition(root / name, published / name, tol)
+        changed = _measure_condition(root / name, published / name, tol, inside)
         tables.append(changed.assign(kind=kind))
         row = image_change_row(clean, changed, float(cfg.product_cutoff), float(cfg.volume_cutoff))
         rows.append({"kind": kind, "level": int(block.level), **row})

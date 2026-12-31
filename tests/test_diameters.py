@@ -16,6 +16,7 @@ from scipy import ndimage
 from neurovision.anatomy.diameters import (
     RegionMeasure,
     is_measurable,
+    leaves_lesion,
     lesion_diameters,
     measure_region,
 )
@@ -493,3 +494,50 @@ def test_inside_rule_agrees_with_plain_loops(seed):
     for (long_mm, across_mm), (long_expected, across_expected) in zip(got, sorted(expected)):
         assert long_mm == pytest.approx(long_expected)
         assert across_mm == pytest.approx(across_expected)
+
+
+# --- Does a line leave the lesion? ------------------------------------------------------
+
+
+def two_pieces(gap):
+    """Two blocks of 9 x 9 voxels, `gap` empty voxels apart along axis 0, joined on slice 0."""
+    volume = np.zeros((40, 20, 4), dtype=bool)
+    volume[2:11, 5:14, :] = True
+    volume[11 + gap : 20 + gap, 5:14, :] = True
+    volume[2 : 20 + gap, 9, 0] = True  # the bridge that makes them one lesion
+    volume[:, :, 0] &= np.arange(20) == 9  # nothing but the bridge on slice 0
+    return volume
+
+
+@pytest.mark.parametrize("gap, leaves", [(2, False), (4, True)])
+def test_a_line_between_two_pieces_leaves_the_lesion(gap, leaves):
+    lesion = two_pieces(gap)
+    pair = one_lesion(lesion)
+    assert pair.slice_index > 0  # measured where the two pieces are apart
+    assert leaves_lesion(pair, lesion) is leaves
+
+
+def test_lines_through_a_dark_centre_stay_in_the_lesion_that_holds_it():
+    core = np.zeros((30, 30, 5), dtype=bool)
+    core[5:25, 5:25, :] = True
+    ring = core.copy()
+    ring[7:23, 7:23, :] = False
+    pair = lesion_diameters(ring, core, ISO)[0]
+    assert not leaves_lesion(pair, core)
+    assert leaves_lesion(pair, ring)
+
+
+@pytest.mark.parametrize("slice_axis", [0, 1, 2])
+def test_leaving_does_not_depend_on_the_array_order(slice_axis):
+    lesion = np.moveaxis(two_pieces(4), 2, slice_axis)
+    pair = lesion_diameters(lesion, lesion, ISO, slice_axis=slice_axis)[0]
+    assert leaves_lesion(pair, lesion, slice_axis=slice_axis)
+
+
+def test_the_inside_rule_never_leaves_the_lesion():
+    rng = np.random.default_rng(0)
+    for _ in range(15):
+        noise = ndimage.gaussian_filter(rng.random((24, 24, 5)), 1.2)
+        lesion = noise > np.quantile(noise, 0.6)
+        for pair in lesion_diameters(lesion, lesion, ISO, stay_inside=True):
+            assert not leaves_lesion(pair, lesion)

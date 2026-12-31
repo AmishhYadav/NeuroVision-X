@@ -107,6 +107,27 @@ def test_measure_rows_masks_and_resume(tmp_path: Path, monkeypatch: pytest.Monke
     mod.run(cfg)
 
 
+def test_measuring_with_lines_that_stay_inside_says_what_the_other_rule_did(tmp_path: Path) -> None:
+    cfg = _fake_cohort(tmp_path)
+    cfg.stay_inside = True
+    mod.run(cfg)
+    keys = ["case_id", "region"]
+    model = pd.read_csv(tmp_path / "out/measured/neurovision/test.csv").set_index(keys)
+    assert not model.loc[("caseA", "ET"), "ends_leave"]  # both arms of a cross lie in the cross
+    assert pd.isna(model.loc[("caseB", "ET"), "ends_leave"])  # nothing drawn, no pair
+
+    # Two pieces side by side on most slices: the longest line jumps the gap of five voxels.
+    classes = np.zeros(SHAPE, dtype=np.uint8)
+    classes[2:9, 4:16, 3:9] = 3
+    classes[14:21, 4:16, 3:9] = 3
+    classes[2:21, 9, 2] = 1  # joined by a bridge of the core one slice lower
+    row = mod._rows("c", classes, (1.0, 1.0, 1.0), ["ET"], stay_inside=True)[0]
+    assert row["ends_leave"] is True
+    assert (
+        row["long_mm"] < mod._rows("c", classes, (1, 1, 1), ["ET"], stay_inside=False)[0]["long_mm"]
+    )
+
+
 def test_measure_refuses_a_wrong_dice(tmp_path: Path) -> None:
     cfg = _fake_cohort(tmp_path)
     path = tmp_path / "eval" / "per_case_metrics.csv"
@@ -404,6 +425,40 @@ def test_decisions_and_expectations_under_shift(tmp_path: Path) -> None:
     per_case = pd.read_csv(out / "per_case.csv")
     assert list(per_case.columns[:2]) == ["source", "cohort"]
     assert len(per_case) == 4 * 6 * 2 * 40
+
+
+def test_both_rules_side_by_side(tmp_path: Path) -> None:
+    cfg = _fake_run(tmp_path, 40, {}, unmeasurable_on_test=0, product_off_on_test=0)
+    mod.run(cfg)
+    other = tmp_path / "ends"
+    (tmp_path / "out").rename(other)
+
+    cfg = _fake_run(tmp_path, 40, {"ssa": 1.0}, unmeasurable_on_test=0, product_off_on_test=0)
+    cfg.stay_inside, cfg.compare_with = True, str(other)
+    leaving = {"reference": 7, "neurovision": 10}  # of 40 patients on BraTS test
+    for path in (tmp_path / "out/measured").glob("*/*.csv"):
+        table = pd.read_csv(path)
+        k = leaving.get(path.parent.name, 0) if path.stem == "test" else 0
+        table["ends_leave"] = table["case_id"].str[4:].astype(int) < k
+        table.to_csv(path, index=False)
+    mod.run(cfg)
+
+    rules = pd.read_csv(tmp_path / "out" / "rules.csv").set_index(["model", "cohort", "region"])
+    assert len(rules) == 3 * 6 * 2
+    test, ssa = rules.loc[("neurovision", "test", "ET")], rules.loc[("neurovision", "ssa", "ET")]
+    assert (test["model_n"], test["model_leave"], test["reference_leave"]) == (40, 10, 7)
+    assert test["reference_leave_share"] == pytest.approx(7 / 40)
+    # Errors -1, 0, 1 become 0, 1, 2 in SSA: the median absolute error stays 1.
+    assert (ssa["long_ends_mm"], ssa["long_inside_mm"]) == (1.0, 1.0)
+    summary = _strict_json(tmp_path / "out" / "summary.json")
+    assert summary["stay_inside"] is True
+    assert [(e["number"], e["met"]) for e in summary["expectations"]] == [
+        (8, True),
+        (9, False),  # the reference has 7 of 40, less than one in five
+        (10, True),
+    ]
+    assert len(summary["part_1_statements_under_this_rule"]) == 5
+    assert _strict_json(tmp_path / "out" / "fits.json")["stay_inside"] is True
 
 
 def test_decisions_without_shift_infinite_quantiles_and_overwrite(tmp_path: Path) -> None:
