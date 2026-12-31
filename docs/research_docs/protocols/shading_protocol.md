@@ -70,3 +70,29 @@ zero of the brightness is unknown. The test split was read before without repair
 ## Outputs
 
 `outputs/shading/` mirrored to `results/shading/`: tables, `summary.json`. No image and no field of a patient goes into the repository.
+
+## Amendment 1 (2026-12-31, 15:54 IST): a third way, training for the fault
+
+Written before any shaded scan reached the model named here, before any repaired image reached any model, and before anybody looked at the strengths of the test scans.
+
+**Why.** The study above compares doing nothing with repairing the image. The other textbook answer is to train on such images, and the project owns a model that was: `neurovision_heavy_aug` (note 48).
+It is the deployed model's network, loss, seed and schedule with four further training transforms, one of them a made-up smooth brightness field on 30% of the patches: the same kind of polynomial
+(degree 3) as the ladder's, coefficients from 0 to 0.3, multiplied onto the normalised image. The ladder draws them from -0.3 to 0.3 at level 3 and from -0.5 to 0.5 at level 4 and multiplies the brightness counted from the
+darkest brain voxel. On clean test scans its Dice differs from the deployed model's by at most 0.0007. It was trained for another question (Africa, children), and there the answer was no.
+
+**Runs.** BraTS test at levels 2, 3 and 4 without repair, the same images the other models saw. Ten clean scans first, compared with its saved results under the ladder's own rule (mean difference at most
+0.003). Its results on clean scans are the saved ones.
+
+**Question 5.**
+(a) Unusable masks (Dice of WT or TC under 0.7) at levels 0, 2, 3 and 4: this model against the deployed model on the same scans, both without repair, exact McNemar test; beside them the deployed model with
+the chosen option. Unusable, not silent: the gate was built on the deployed model.
+(b) Its own thresholds, fitted on the same 187 validation scans by the same rule (saved outputs, CRC, three levels of promise, WT and TC): how many of its 6 cells at level 4 are VIOLATED. For the
+deployed model it is 6 of 6.
+
+**What follows.** Nothing for today's tool: this is one training run, and the choice of a model has its own rule (`model_choice_protocol.md`). If its unusable masks at level 4 are at most half the deployed
+model's, the next model trained in this project sees shaded images in training, and the paper names training as a way.
+
+**Expected.** 6. At level 3 it has at most half as many unusable masks as the deployed model. 7. At level 4 at least 3 of its 6 cells are VIOLATED. 8. At level 4 the chosen option leaves fewer unusable
+masks than this model.
+
+**Limits.** Three other transforms came with the shading, so a gain cannot be put down to the shading alone.
