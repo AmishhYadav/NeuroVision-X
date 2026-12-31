@@ -31,7 +31,7 @@ prospective, and must include how usable the tool is.
 | Need | State |
 |---|---|
 | Says no when it should not be used | Refuses children, treated patients, missing sequences, mixed patients, thick slices and masks it does not trust. It still passed 11 of 12 unusable masks from sub-Saharan Africa: **the gate is not a safety net** |
-| Works from raw hospital files | Yes, but it cut away tumour with the skull in about a quarter of 90 real studies. Being fixed and measured now (`skull_strip_protocol.md`) |
+| Works from raw hospital files | It reads them. How well is being measured now on 116 whole examinations (`hospital_studies_protocol.md`). The 90 "real" studies used before had their skull removed by the challenge that published them, which we found out on 2026-12-31 |
 | A volume with an honest range | Built and measured on 617 patients from five cohorts. Useful for whole tumour (upper end about 1.4 to 1.7 times the lower), not yet for the core |
 | Scans after surgery | Refused today. A model for them is in training |
 | Fits the hospital's picture system | Writes DICOM segmentations. No link to a PACS, no user accounts, one study at a time |

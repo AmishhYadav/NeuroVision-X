@@ -70,7 +70,7 @@ lockbox protocol deposit.
 | 4 | Label-definition change: fails for every model; four-label release shows which tissue | Fails at every α for every model, floor 0.356–0.486 | First half done (C30); decomposition open (W3.3) |
 | 5 | Local recalibration restores with k cases; fine-tuning repairs the label case | ~5 / 15–20 / 25–40 cases (CRC, WT); PED TC unrestorable until fine-tuned | Done (C39, C27) |
 | 6 | Failure detection and a risk-targeted gate | No signal best everywhere; LTT gate holds on test, violated on PED | Done (C35, C37) |
-| 7 | Front-end cost on original DICOM | E1 inconclusive; thick-slice refusal turned away usable studies | Done (C25) |
+| 7 | Front-end cost on original DICOM | E1 inconclusive; thick-slice refusal turned away usable studies. *Corrected 2026-12-31: the files had no skull, so this is not the cost on a hospital's own files (note 88)* | Done (C25); whole heads: `hospital_studies_protocol.md` |
 | 8 | Architecture study as appendix | Supplement Appendix B | Done |
 
 Claim 3 is the plan working as intended, not a failure: the plan said to measure whether a stronger

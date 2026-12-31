@@ -28,7 +28,7 @@ data were seen.
 | Can the tool give a volume with an honest range? | For whole tumour in adults yes; for tumour core and enhancing tumour not at a new hospital (*exploratory*) | C48 |
 | What about scans after surgery? | The limit breaks in 49 of 50 settings. The models call almost half of the surgical cavity tumour core and miss small remnants (*exploratory*). The tool therefore asks, and refuses treated patients | C51 |
 | Does the gate catch bad masks? | Too few. The pipeline returns a usable mask for 85% / 78% / 24% of studies (BraTS / African adults / children) and lets an unusable one through in 4% / 18% / 50% | C20, C21 |
-| What happens on original hospital files? | 39% of 90 studies were refused for thick slices, most of them usable where that could be checked, so slices up to 6.6 mm now pass with a caution. The skull-removal step cut tumour away in 24 of 90; better ways are being measured | C25, C49 |
+| What happens with DICOM files as input? | On 90 DICOM studies of a public challenge, 39% were refused for thick slices, most of them usable where that could be checked, so slices up to 6.6 mm now pass with a caution. The skull of these studies had been removed before publication, which we first overlooked: our own skull removal then cut tumour away in 24 of 90. Whole heads are being measured now | C25, C49 |
 
 **No claim to a better network is made.** The deployed model beats a plain U-Net on enhancing tumour by +0.0267 Dice (+0.0165 on
 the 184 patients who have any), but the two did not share a training loss, and nnU-Net beats both:

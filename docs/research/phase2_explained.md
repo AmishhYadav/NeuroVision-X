@@ -24,21 +24,25 @@ millilitre is added first.
 - Test: `.venv/bin/python -m pytest tests/test_volume_interval.py`
 - Check by eye: `results/volume_interval/coverage.csv`, rows `neurovision, WT, 0.9, band`: is `miscoverage` near 0.10?
 
-## 2. The tool was cutting tumour away with the skull
+## 2. The tool removed a skull that was not there
 
-**How it was found.** The range above should have covered 9 of 10 original hospital studies. It covered 6 of 10, and almost
-always the tool had measured too *little*. In 24 of 90 studies a large part of the tumour lay outside the "brain mask", the
-step that removes the skull before the model looks. A bright ring of tumour at the brain's edge does not look like brain.
+**What we saw.** The range above should have covered 9 of 10 studies that we started from DICOM files. It covered 6 of 10, and
+almost always the tool had measured too *little*. In 24 of 90 studies a large part of the tumour lay outside the "brain mask", the
+step that removes the skull before the model looks.
 
-**The lesson.** Every test was green and the benchmark numbers were fine, because benchmark images come with the skull already
-removed. Only a check on original DICOM could show it.
+**What we first believed.** That our skull removal fails on hospital scans. We compared seven other ways of doing it.
 
-**The fix under test.** Seven ways to make the mask (other sequences, unions, more networks), compared on 90 patients: half to
-choose, half to confirm. Plus an alarm: if the mask leaves out inner brain that every head has, stop.
+**What was true.** The files are from a public challenge, and the challenge had removed the skull before publishing them. The
+program that removes skulls was made for whole heads. Given a bare brain it takes off another layer, and tumour with it.
 
-- Code: `src/neurovision/data/brain_mask.py`; study `scripts/skull_strip_study.py`, scoring `scripts/skull_strip_score.py`;
-  rules `docs/research_docs/protocols/skull_strip_protocol.md`.
-- Test: `.venv-clinical/bin/python -m pytest tests/test_brain_mask.py tests/test_skull_strip.py`
+**What we do about it.** The tool can now recognise such a study (almost no signal outside the brain) and leave it alone. And we
+found 116 patients of our own benchmark whose *whole heads* are public (UPenn-GBM), so the tool is now measured on those.
+
+**The lesson.** Look at the untouched pictures before explaining a result. One glance would have saved three months.
+
+- Code: `src/neurovision/data/brain_mask.py` (`signal_outside_ml`, `own_outline`); study `scripts/hospital_studies.py`, scoring
+  `scripts/hospital_studies_score.py`; rules `docs/research_docs/protocols/hospital_studies_protocol.md`.
+- Test: `.venv-clinical/bin/python -m pytest tests/test_brain_mask.py tests/test_hospital_studies.py`
 
 ## 3. Why the tool became so much lighter
 

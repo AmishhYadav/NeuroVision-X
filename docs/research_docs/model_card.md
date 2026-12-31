@@ -192,7 +192,7 @@ Read the second bullet as the operating reality, not the first.
 volume keeps its level on BraTS for every region. On adults from elsewhere it fails in some cells, never for
 whole tumour, and on children it fails everywhere. A change of image alone (thick slices, a strong bias
 field) moves the measured enhancing volume by more than 40% in up to a fifth of patients. The tool can print
-such ranges, but this is **switched off** until the skull-stripping problem in §7 is solved. How wide a
+such ranges, but this is **switched off** until they have been checked on whole hospital studies (§7). How wide a
 patient's range is does not warn of a bad mask (note 86, C50, negative).
 
 ## 7. The clinical pipeline, and what the refusal gate actually does
@@ -225,9 +225,13 @@ on SSA·TC by a margin that is inconclusive (−0.1951, p_holm 0.0504). Its bias
 also turns **more optimistic** under shift in all six external cells — it grows more confident exactly
 where the segmentation is least trustworthy.
 
-### Real DICOM (C25, C40, note 75)
+### DICOM of the RSNA-MICCAI challenge (C25, C40, note 75)
 
-Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not external validation**.
+The challenge's DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not external validation**.
+**Corrected 2026-12-31:** these are not the scanners' files. The challenge had removed the skull and written its
+finished volumes back into DICOM. Slice thickness and spacing are the hospital's; the head is not there. The
+figures below describe studies that arrive already stripped. Whole heads are being measured
+(`protocols/hospital_studies_protocol.md`).
 
 - **Refusals.** 35 of 90 studies (39%) are refused at input QC for thick slices.
 - **Front-end cost.** Scored against a BraTS reference carried into the pipeline's own atlas space, the
@@ -243,9 +247,9 @@ Original DICOM of 90 BraTS 2021 test-split patients, registered amendment, **not
 - **Gate.** Against the carried reference, 6 of 35 accepted studies are unusable (silent failure 0.08 of
   72 scored studies). In atlas space the same figure is 0.34 of 90, which counts disagreement with
   BraTS's own registration as error.
-- **Skull-stripping removes tumour.** In 24 of the 90 studies the whole tumour shrank by 30% or more against
-  the reference, because the brain mask had cut part of it away before the model saw it (note 85, C49). Six
-  other ways of making the mask are being compared (`protocols/skull_strip_protocol.md`).
+- **Stripping a brain twice removes tumour.** In 24 of the 90 studies the whole tumour shrank by 30% or more
+  against the reference, because HD-BET, made for whole heads, cut into the bare brain (note 85, C49). The tool
+  can now recognise such studies and skip the step; the check is off until its limit is set on whole heads.
 - **Reproducibility defect, fixed.** Until commits `a5e41f5` / `a2908b3` the front-end registration was
   unseeded and multithreaded, so the same study could give a different mask on each run (WT Dice between
   two runs: median 0.962, range 0.742–0.984, n = 22). After the fix three studies run twice were

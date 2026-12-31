@@ -155,3 +155,6 @@ validation: the per-patient width ("band").
 
 **Not expected:** the real-DICOM arm covered 0.59 / 0.81 / 0.67 of patients (WT / TC / ET). The reason found afterwards,
 tumour removed with the skull, is followed up under `skull_strip_protocol.md`.
+
+**Correction (2026-12-31).** The "original DICOM" of this arm had no skull: the challenge removed it before publication. The
+tool stripped bare brains a second time (note 88). Whole heads: `hospital_studies_protocol.md`.

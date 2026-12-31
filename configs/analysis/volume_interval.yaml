@@ -118,7 +118,8 @@ ladder:
   kinds: [thick_slice, rician, bias, gamma, motion]
   levels: [2, 3, 4]
 
-# The same BraTS test patients, started from the original DICOM. The masks are NOT tracked, so
+# The same BraTS test patients, started from the challenge's DICOM (skull already removed, found
+# 2026-12-31; the key keeps its old name). The masks are NOT tracked, so
 # the step can be switched off; its volumes are written to real_dicom.csv.
 real_dicom:
   enabled: true

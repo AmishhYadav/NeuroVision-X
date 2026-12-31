@@ -280,3 +280,10 @@ Power as run: E1 n = 37 (planned ~54), E2 n = 20 (planned ~36).
    registered), 2026-11-30: three studies with the largest drift run twice at `02a14ed` were
    voxel-identical (`results/real_dicom_v2/diagnostics/determinism.json`); one machine only. How far
    E1 and E2 would move across registration draws was not measured.
+
+## Correction (2026-12-31): the files are not the scanners' own
+
+This protocol and its amendment speak of "original DICOM". The challenge removed the skull and wrote its finished volumes
+back into DICOM before publication (Baid et al. 2021, arXiv 2107.02314, section 2.1.1). Slice geometry is the hospital's;
+head and raw intensities are not. Every number above stands; it describes studies that arrive already stripped. Whole
+heads: `hospital_studies_protocol.md`.

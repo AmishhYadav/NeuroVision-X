@@ -308,8 +308,8 @@ dicom_sr:
 
 volume_interval:
   # A range printed beside each reported volume.
-  # Off until the brain-mask fix has been measured on real DICOM: until then the front end can lose
-  # tumour before the model sees it, and no range fitted on clean data covers that (note 85).
+  # Off until the ranges have been checked on whole hospital examinations
+  # (docs/research_docs/protocols/hospital_studies_protocol.md).
   enabled: false
   fits: results/volume_interval/fits.json
   level: 0.9

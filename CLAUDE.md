@@ -251,8 +251,8 @@ shifted WT/TC violations stand; UCSF tumour core turns inconclusive (note 81, C4
 
 **Phase 2 so far (all exploratory):** the paediatric core failure is one tissue, solid non-enhancing tumour (note 84, C47).
 A 90% range on the tumour volume keeps its promise on BraTS, breaks in 7 of 27 cells elsewhere, never for whole tumour in
-adults (note 85, C48/C49). The skull-stripping step cut tumour away in 24 of 90 real studies (C49); better masks are being
-compared. The width of that range does not warn of bad masks; an entropy cut looks better than the deployed gate, post hoc,
+adults (note 85, C48/C49). The RSNA-MICCAI DICOM, long called "real", have NO SKULL (found 2026-12-31): the tool stripped 90
+bare brains twice and cut tumour away in 24 (C49, note 88). Whole heads: UPenn-GBM, `protocols/hospital_studies_protocol.md`. The width of that range does not warn of bad masks; an entropy cut looks better than the deployed gate, post hoc,
 and will be tested on Warsaw (note 86, C50). After surgery all three models call the resection cavity tumour, the
 miss-rate bound breaks in 49 of 50 cells, and the gate lets 33% through unusable (note 87, C51): the tool now asks and
 refuses treated patients. A nnU-Net for scans before and after treatment (`nnunet_prepost`) is in training on Kaggle.
