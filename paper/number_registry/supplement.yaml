@@ -5892,3 +5892,138 @@ numbers:
   file: configs/clinical/default.yaml
   decimals: 1
   key: input_qc.thick_slice_max_mm
+- id: supp__us_n_violated
+  text: 24 \textsc{violated} cells outside PED tumour core the two
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: descriptions.IMG.n_violated_published.other
+- id: supp__us_img
+  text: 11 and 12, and they
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: descriptions.IMG.n_repaired.other
+- id: supp__us_out
+  text: 12, and they broke
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: descriptions.OUT.n_repaired.other
+- id: supp__us_ped
+  text: 9. By image
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: descriptions.OUT.n_violated_published.ped_tc
+- id: supp__us_ess
+  text: 1.4 cases on SSA
+  claim: C53
+  file: results/unlabelled_site/ratios.csv
+  decimals: 1
+  where:
+    description: IMG
+    cohort: ssa
+  column: ess_median
+- id: supp__us_settings
+  text: 27 settings
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_variants.n_settings
+- id: supp__us_best
+  text: 19 and broke none
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_variants.best_repaired_other
+- id: supp__us_half
+  text: 20 of the 24
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_margin.4.n_repaired.other
+- id: supp__us_half_vr
+  text: 1.10 times their reference
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 2
+  key: posthoc_margin.4.repaired_volume_ratio_median
+- id: supp__us_half_dice
+  text: $-0.011$ (medians
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 3
+  key: posthoc_margin.4.repaired_dice_change_median
+- id: supp__us_home_10_lo
+  text: 1.08 to 1.12 times
+  claim: C53
+  file: results/unlabelled_site/posthoc_margin.csv
+  decimals: 2
+  where:
+    factor: 0.5
+    model: nnunet_gatea
+    cohort: test
+    region: TC
+    alpha: 0.1
+  column: volume_ratio_median
+- id: supp__us_home_10_hi
+  text: 1.12 times the tumour
+  claim: C53
+  file: results/unlabelled_site/posthoc_margin.csv
+  decimals: 2
+  where:
+    factor: 0.5
+    model: baseline_unet3d
+    cohort: test
+    region: WT
+    alpha: 0.1
+  column: volume_ratio_median
+- id: supp__us_home_05_lo
+  text: 1.35 to 1.52 times
+  claim: C53
+  file: results/unlabelled_site/posthoc_margin.csv
+  decimals: 2
+  where:
+    factor: 0.5
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    alpha: 0.05
+  column: volume_ratio_median
+- id: supp__us_home_05_hi
+  text: 1.52 times at 0.05
+  claim: C53
+  file: results/unlabelled_site/posthoc_margin.csv
+  decimals: 2
+  where:
+    factor: 0.5
+    model: neurovision
+    cohort: test
+    region: TC
+    alpha: 0.05
+  column: volume_ratio_median
+- id: supp__us_et_nv
+  text: 0.225, nnU-Net
+  claim: C53
+  file: results/unlabelled_site/posthoc_margin.csv
+  decimals: 3
+  where:
+    factor: 0.5
+    model: neurovision
+    cohort: ssa
+    region: ET
+    alpha: 0.2
+  column: mean_miss_rate
+- id: supp__us_et_nn
+  text: 0.262), and no
+  claim: C53
+  file: results/unlabelled_site/posthoc_margin.csv
+  decimals: 3
+  where:
+    factor: 0.5
+    model: nnunet_gatea
+    cohort: ssa
+    region: ET
+    alpha: 0.2
+  column: mean_miss_rate

@@ -49,6 +49,8 @@ posthoc:
     - {description: OUT, ridge_c: 1.0, cap: null}
     - {description: OUT, ridge_c: 0.1, cap: 10.0}
   factors: [1.0, 0.75, 0.6, 0.5, 0.4, 0.33, 0.25, 0.2]   # fit at factor * alpha, judge at alpha
+  labelled: results/recalibration_cost/k_needed.csv      # the repair with outlined local cases
+  labelled_factor: 0.5
 
 # Image statistics, one row per case (case_id + numeric columns).
 features:

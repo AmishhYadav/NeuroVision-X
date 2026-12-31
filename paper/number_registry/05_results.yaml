@@ -4794,3 +4794,169 @@ numbers:
     severity: 4
     region: WT
   column: over_mean
+- id: ext_us_n
+  text: 24 \textsc{violated} WT and TC cells outside PED
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: descriptions.IMG.n_violated_published.other
+- id: ext_us_img
+  text: 11 and 12, and they broke
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: descriptions.IMG.n_repaired.other
+- id: ext_us_out
+  text: 12, and they broke 2
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: descriptions.OUT.n_repaired.other
+- id: ext_us_ped
+  text: 9 (Table~\ref{tab:unlabelled-weights})
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: descriptions.OUT.n_violated_published.ped_tc
+- id: ext_us_ess
+  text: 1.4 (median effective size, image
+  claim: C53
+  file: results/unlabelled_site/ratios.csv
+  decimals: 1
+  where:
+    description: IMG
+    cohort: ssa
+  column: ess_median
+- id: ext_us_settings
+  text: 27 usual settings
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_variants.n_settings
+- id: ext_us_best
+  text: 19 and broke none
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_variants.best_repaired_other
+- id: ext_us_shuffles
+  text: 15 runs
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_variants.n_shuffled_runs
+- id: ext_us_half
+  text: 20 of the 24 (Table~\ref{tab:half-level})
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_margin.4.n_repaired.other
+- id: ext_us_kept
+  text: 25 of the 26 WT and TC
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_margin_vs_labelled.n_margin_keeps_promise
+- id: ext_us_labelled
+  text: 26 WT and TC cells that local
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_margin_vs_labelled.n_cells_restored_with_labels
+- id: ext_us_dice
+  text: 22, because a threshold
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_margin_vs_labelled.n_margin_has_higher_dice
+- id: ext_us_home_lo
+  text: 1.35 to 1.52 times
+  claim: C53
+  file: results/unlabelled_site/posthoc_margin.csv
+  decimals: 2
+  where:
+    factor: 0.5
+    model: baseline_unet3d
+    cohort: test
+    region: TC
+    alpha: 0.05
+  column: volume_ratio_median
+- id: ext_us_home_hi
+  text: 1.52 times the tumour.
+  claim: C53
+  file: results/unlabelled_site/posthoc_margin.csv
+  decimals: 2
+  where:
+    factor: 0.5
+    model: neurovision
+    cohort: test
+    region: TC
+    alpha: 0.05
+  column: volume_ratio_median
+- id: ext_ped_tissue_net
+  text: 0.366 [
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: NET
+  column: estimate
+- id: ext_ped_tissue_net_lo
+  text: 0.288, 0.450]
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: NET
+  column: ci_lo
+- id: ext_ped_tissue_net_hi
+  text: 0.450], against
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: NET
+  column: ci_hi
+- id: ext_ped_tissue_et
+  text: 0.017 for enhancing
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: ET
+  column: estimate
+- id: ext_ped_tissue_cc
+  text: 0.018 for cyst
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 3
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: miss_rate
+    tissue: CC
+  column: estimate
+- id: ext_ped_tissue_missed
+  text: 98\% of all missed core
+  claim: C47
+  file: results/ped_decomposition/rates.csv
+  decimals: 0
+  where:
+    model: neurovision
+    operating_point: t_min
+    quantity: missed_share
+    tissue: NET
+  column: estimate
+  scale: 100.0

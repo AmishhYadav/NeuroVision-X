@@ -359,50 +359,6 @@ numbers:
     cohort: ped
     metric: dice_TC
   column: mean_neurovision_ft_crossfit
-- id: 05_results__ft_mink_0.1
-  text: 18, floor 9
-  claim: C27
-  file: results/local_recalibration_ft_ped/floors.csv
-  decimals: 0
-  where:
-    model: neurovision_ft_ped
-    cohort: ped
-    region: TC
-    alpha: 0.1
-  column: min_feasible_k
-- id: 05_results__ft_floor_0.1
-  text: floor 9)
-  claim: C27
-  file: results/local_recalibration_ft_ped/floors.csv
-  decimals: 0
-  where:
-    model: neurovision_ft_ped
-    cohort: ped
-    region: TC
-    alpha: 0.1
-  column: structural_floor
-- id: 05_results__ft_mink_0.2
-  text: 6, floor 4
-  claim: C27
-  file: results/local_recalibration_ft_ped/floors.csv
-  decimals: 0
-  where:
-    model: neurovision_ft_ped
-    cohort: ped
-    region: TC
-    alpha: 0.2
-  column: min_feasible_k
-- id: 05_results__ft_floor_0.2
-  text: floor 4)
-  claim: C27
-  file: results/local_recalibration_ft_ped/floors.csv
-  decimals: 0
-  where:
-    model: neurovision_ft_ped
-    cohort: ped
-    region: TC
-    alpha: 0.2
-  column: structural_floor
 - id: 05_results__fd_test
   text: (0.957)
   claim: C35
@@ -947,3 +903,39 @@ numbers:
     kind: bias
     level: 4
   column: share_ratio_ge_1_40
+- id: us_weighted_best
+  text: 12 of the 24 violated
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: descriptions.OUT.n_repaired.other
+- id: us_n_violated
+  text: 24 violated cells outside
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: descriptions.OUT.n_violated_published.other
+- id: us_half_repaired
+  text: 20; it also kept
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_margin.4.n_repaired.other
+- id: us_half_kept
+  text: 25 of the 26 cells
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_margin_vs_labelled.n_margin_keeps_promise
+- id: us_labelled_cells
+  text: 26 cells that local
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_margin_vs_labelled.n_cells_restored_with_labels
+- id: us_half_dice
+  text: 22. Neither
+  claim: C53
+  file: results/unlabelled_site/summary.json
+  decimals: 0
+  key: posthoc_margin_vs_labelled.n_margin_has_higher_dice

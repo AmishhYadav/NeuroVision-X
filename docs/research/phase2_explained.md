@@ -106,7 +106,26 @@ The same table showed something we were not looking for. On adults from other ho
 is also how people fool themselves: we saw it *after* looking. So it goes into the sealed test below as a question asked in
 advance.
 
-## 7. Three things a reader of scans would have missed first
+## 7. Can a hospital be helped without anybody drawing an outline?
+
+**The idea.** Outlining a tumour costs an expert an hour; a scan without an outline costs nothing. If a new hospital's patients
+look different, let the old patients who resemble them count more. That is called *weighting*, and it is proven to work if the
+resemblance is known exactly.
+
+**What happened (note 89, C53).** It repaired about half of the broken limits and broke others. The weights fell on one or two old
+patients, so the limit rested on luck. In children's tumour core it could do nothing: there the *word* "core" means something else,
+and no picture shows that.
+
+**What helped more.** Promise 10%, but set the threshold for 5%. An engineer calls this a safety margin. On the hospitals already
+read, the true miss rate for whole tumour and core was never more than about twice the promise (children's core and treated patients aside), so a margin of two
+nearly always held, and its masks were better than those from refitting on a few local cases. We found this by looking, so the sealed
+hospital below is asked about it in advance.
+
+- Code: `scripts/unlabelled_site.py`; rules `docs/research_docs/protocols/unlabelled_site_protocol.md`.
+- Test: `.venv/bin/python -m pytest tests/test_unlabelled_site.py`
+- Check by eye: `results/unlabelled_site/posthoc_margin.csv`, `factor` 0.5: is `mean_miss_rate` at or below `alpha`?
+
+## 8. Three things a reader of scans would have missed first
 
 - **Left and right.** No image said which side is the patient's right. In radiology the patient's right is on the left of the
   screen, as if you stood at the foot of the bed. Every slice now carries R/L, A/P (front/back) or H/F (head/foot).
@@ -119,7 +138,7 @@ advance.
 - Test: `cd app/frontend && npm test`; `.venv-clinical/bin/python -m pytest tests/test_dicom_sr.py`
 - Check by eye: open a study, compare the letters with "Dominant side" in the report.
 
-## 8. The sealed hospital
+## 9. The sealed hospital
 
 One public cohort, from Warsaw, has not been looked at by any model or by us. Rules are written first, deposited publicly with a
 date, and then everything frozen is run on it once. Nothing may be changed afterwards. **The deposit is a step only you can

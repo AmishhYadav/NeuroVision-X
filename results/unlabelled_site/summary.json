@@ -102,7 +102,7 @@
       "substitute": false
     }
   },
-  "git_sha": "d5821419d3bee244ca5251f6261ebb634209e4a6",
+  "git_sha": "2657e6c829163bcc8aba32903b700bd1bd561fea",
   "label": "exploratory",
   "n_cells_checked_equal_weights": 135,
   "posthoc_margin": [
@@ -117,7 +117,9 @@
       "n_violated_published": {
         "other": 24,
         "ped_tc": 9
-      }
+      },
+      "repaired_dice_change_median": -0.17919458372703068,
+      "repaired_volume_ratio_median": 1.653555017165103
     },
     {
       "factor": 0.25,
@@ -130,7 +132,9 @@
       "n_violated_published": {
         "other": 24,
         "ped_tc": 9
-      }
+      },
+      "repaired_dice_change_median": -0.12387989538053823,
+      "repaired_volume_ratio_median": 1.5180677686680135
     },
     {
       "factor": 0.33,
@@ -143,7 +147,9 @@
       "n_violated_published": {
         "other": 24,
         "ped_tc": 9
-      }
+      },
+      "repaired_dice_change_median": -0.08235554895138797,
+      "repaired_volume_ratio_median": 1.2949997818112848
     },
     {
       "factor": 0.4,
@@ -156,7 +162,9 @@
       "n_violated_published": {
         "other": 24,
         "ped_tc": 9
-      }
+      },
+      "repaired_dice_change_median": -0.035235947340093055,
+      "repaired_volume_ratio_median": 1.1842308583790466
     },
     {
       "factor": 0.5,
@@ -169,7 +177,9 @@
       "n_violated_published": {
         "other": 24,
         "ped_tc": 9
-      }
+      },
+      "repaired_dice_change_median": -0.010970672820552307,
+      "repaired_volume_ratio_median": 1.104353079451559
     },
     {
       "factor": 0.6,
@@ -182,7 +192,9 @@
       "n_violated_published": {
         "other": 24,
         "ped_tc": 9
-      }
+      },
+      "repaired_dice_change_median": -0.03531902313087487,
+      "repaired_volume_ratio_median": 1.16107222304312
     },
     {
       "factor": 0.75,
@@ -195,7 +207,9 @@
       "n_violated_published": {
         "other": 24,
         "ped_tc": 9
-      }
+      },
+      "repaired_dice_change_median": 0.01774478700767157,
+      "repaired_volume_ratio_median": 0.9008154595454311
     },
     {
       "factor": 1.0,
@@ -208,9 +222,27 @@
       "n_violated_published": {
         "other": 24,
         "ped_tc": 9
-      }
+      },
+      "repaired_dice_change_median": NaN,
+      "repaired_volume_ratio_median": NaN
     }
   ],
+  "posthoc_margin_vs_labelled": {
+    "dice_median_labelled": 0.83073527474412,
+    "dice_median_margin": 0.8936070502687203,
+    "n_cells_restored_with_labels": 26,
+    "n_margin_has_higher_dice": 22,
+    "n_margin_keeps_promise": 25,
+    "volume_ratio_median_labelled": 1.3261734446249314,
+    "volume_ratio_median_margin": 1.113850873053327
+  },
+  "posthoc_variants": {
+    "best_newly_violated": 0,
+    "best_repaired_other": 19,
+    "n_settings": 27,
+    "n_shuffled_runs": 15,
+    "shuffled_most_repaired_other": 0
+  },
   "protocol": "docs/research_docs/protocols/unlabelled_site_protocol.md",
   "seeds": {
     "bootstrap": 42,
@@ -266,7 +298,8 @@
     "results/ood/features_ssa.csv",
     "results/ood/features_ped.csv",
     "results/lockbox_ssa35/ood/features_lockbox_ssa35.csv",
-    "results/lockbox_ucsf/ood/features_lockbox_ucsf.csv"
+    "results/lockbox_ucsf/ood/features_lockbox_ucsf.csv",
+    "results/recalibration_cost/k_needed.csv"
   ],
-  "wall_time_s": 57.7
+  "wall_time_s": 57.9
 }

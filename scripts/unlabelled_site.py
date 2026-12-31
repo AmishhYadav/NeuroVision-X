@@ -17,7 +17,7 @@ No inference and no model: it reads saved per-case curves and saved image statis
 Protocol: docs/research_docs/protocols/unlabelled_site_protocol.md (binding; read it first).
 The checks under `posthoc` were added after the result was seen and decide nothing: other usual
 settings of the weights, the same weights handed to random patients, and a stricter level that
-needs no scan from the hospital at all.
+needs no scan from the hospital at all, also beside the repair with outlined local cases.
 
 Run:  python scripts/unlabelled_site.py
 Then: python scripts/sync_results.py   (mirrors outputs/unlabelled_site/ into results/)
@@ -1159,6 +1159,20 @@ def margin_rows(inputs: Inputs, cfg: DictConfig) -> list[dict[str, Any]]:
     return rows
 
 
+def variants_summary(variants: pd.DataFrame) -> dict[str, Any]:
+    """The best setting of the weights (most repairs, then fewest breaks) and the shuffled runs."""
+    shuffled = variants["shuffle_seed"].notna()
+    order = ["repaired_other", "newly_violated"]
+    best = variants[~shuffled].sort_values(order, ascending=[False, True]).iloc[0]
+    return {
+        "n_settings": int((~shuffled).sum()),
+        "best_repaired_other": int(best["repaired_other"]),
+        "best_newly_violated": int(best["newly_violated"]),
+        "n_shuffled_runs": int(shuffled.sum()),
+        "shuffled_most_repaired_other": int(variants[shuffled]["repaired_other"].max()),
+    }
+
+
 def margin_summary(margin: pd.DataFrame, cfg: DictConfig) -> list[dict[str, Any]]:
     """Per factor: how many published violations it repairs, and what it costs on BraTS test."""
     main = margin[margin["region"].isin([str(r) for r in cfg.main_regions])]
@@ -1172,6 +1186,7 @@ def margin_summary(margin: pd.DataFrame, cfg: DictConfig) -> list[dict[str, Any]
             was["region"] == str(cfg.paediatric_region)
         )
         home = group[group["cohort"] == str(cfg.reference_cohort)]
+        fixed = was[~is_ped & was["repaired"]]
         out.append(
             {
                 "factor": float(factor),
@@ -1183,6 +1198,10 @@ def margin_summary(margin: pd.DataFrame, cfg: DictConfig) -> list[dict[str, Any]
                     "ped_tc": int(was[is_ped]["repaired"].sum()),
                     "other": int(was[~is_ped]["repaired"].sum()),
                 },
+                "repaired_volume_ratio_median": float(fixed["volume_ratio_median"].median()),
+                "repaired_dice_change_median": float(
+                    (fixed["dice_median"] - fixed["frozen_dice_median"]).median()
+                ),
                 "home_volume_ratio_median": float(home["volume_ratio_median"].median()),
                 "home_dice_change_median": float(
                     (home["dice_median"] - home["frozen_dice_median"]).median()
@@ -1190,6 +1209,51 @@ def margin_summary(margin: pd.DataFrame, cfg: DictConfig) -> list[dict[str, Any]
             }
         )
     return out
+
+
+def compare_with_labelled(
+    margin: pd.DataFrame, k_table: pd.DataFrame, factor: float
+) -> pd.DataFrame:
+    """The stricter level beside the repair with outlined local cases, where that repair works.
+
+    Args:
+        margin: Output of `margin_rows`.
+        k_table: `k_needed.csv` of the recalibration-cost analysis (CRC rows are used). Its Dice
+            and volume ratio are medians at the smallest number of local cases that restored a cell.
+        factor: Which stricter level to compare.
+
+    Returns:
+        One row per restored cell: labels needed, and miss rate, Dice and volume ratio of both.
+    """
+    labelled = k_table[(k_table["method"] == "crc") & k_table["restorable"]]
+    keys = ["model", "cohort", "region", "alpha"]
+    joined = labelled[[*keys, "k_needed", "dice_median", "volume_ratio_median"]].merge(
+        margin[np.isclose(margin["factor"], factor)][
+            [*keys, "mean_miss_rate", "dice_median", "volume_ratio_median"]
+        ],
+        on=keys,
+        suffixes=("_labelled", "_margin"),
+        validate="1:1",
+    )
+    return joined.assign(
+        margin_keeps_promise=joined["mean_miss_rate"] <= joined["alpha"],
+        margin_has_higher_dice=joined["dice_median_margin"] > joined["dice_median_labelled"],
+    )
+
+
+def comparison_summary(table: pd.DataFrame) -> dict[str, Any]:
+    """Counts and medians of `compare_with_labelled`, over the cells where the margin works."""
+    kept = table[table["margin_keeps_promise"]]
+    return {
+        "n_cells_restored_with_labels": len(table),
+        "n_margin_keeps_promise": len(kept),
+        "n_margin_has_higher_dice": int(kept["margin_has_higher_dice"].sum()),
+        **{
+            f"{name}_{side}": float(kept[f"{name}_{side}"].median())
+            for name in ("dice_median", "volume_ratio_median")
+            for side in ("margin", "labelled")
+        },
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1201,7 +1265,7 @@ def run(cfg: DictConfig) -> list[Path]:
     """Runs the unlabelled-site analysis and writes the outputs.
 
     Returns:
-        Paths written (`cells.csv`, `ratios.csv`, the two post hoc tables if switched on, and
+        Paths written (`cells.csv`, `ratios.csv`, the three post hoc tables if switched on, and
         `summary.json`).
 
     Raises:
@@ -1238,10 +1302,21 @@ def run(cfg: DictConfig) -> list[Path]:
         **_summary_of(cells, cfg),
     }
     if bool(cfg.posthoc.enabled):
-        written["posthoc_variants.csv"] = pd.DataFrame(variant_rows(inputs, cfg))
+        variants = pd.DataFrame(variant_rows(inputs, cfg))
+        written["posthoc_variants.csv"] = variants
+        summary["posthoc_variants"] = variants_summary(variants)
         margin = add_repair_flags(pd.DataFrame(margin_rows(inputs, cfg)), min_share)
         written["posthoc_margin.csv"] = margin
         summary["posthoc_margin"] = margin_summary(margin, cfg)
+        main = margin["region"].isin([str(r) for r in cfg.main_regions])
+        hospital = margin["cohort"].isin([str(h) for h in cfg.hospitals])
+        labelled = pd.read_csv(_resolve(cfg.posthoc.labelled))
+        beside = compare_with_labelled(
+            margin[main & hospital], labelled, float(cfg.posthoc.labelled_factor)
+        )
+        written["posthoc_margin_vs_labelled.csv"] = beside
+        summary["posthoc_margin_vs_labelled"] = comparison_summary(beside)
+        summary["sources"].append(_rel(_resolve(cfg.posthoc.labelled)))
 
     for name, table in written.items():
         table.to_csv(out_dir / name, index=False)

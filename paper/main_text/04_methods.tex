@@ -24,7 +24,7 @@ On the 189 test cases, five corruption kinds (thick slices, Rician noise, bias f
 
 \subsection{Local recalibration}
 \label{sec:recal}
-This counterfactual, descriptive analysis asks what a new site would need: for each model, cohort, region, $\alpha$ and guarantee, and calibration size $k\in\{5,10,15,20,25,30,40,50,\lfloor n/2\rfloor\}$ with at least ten held-out cases, 1{,}000 random within-cohort splits refitted the threshold on $k$ cases and read the miss rate and mask quality on the rest. The \emph{k needed} is the smallest $k$ whose mean held-out risk is at most $\alpha$ with a feasible threshold in at least 90\% of splits.
+This counterfactual, descriptive analysis asks what a new site would need: for each model, cohort, region, $\alpha$ and guarantee, and calibration size $k$ (5 to 50, and $\lfloor n/2\rfloor$) with at least ten held-out cases, 1{,}000 random within-cohort splits refitted the threshold on $k$ cases and read the miss rate and mask quality on the rest. The \emph{k needed} is the smallest $k$ whose mean held-out risk is at most $\alpha$ with a feasible threshold in at least 90\% of splits.
 
 \subsection{Failure detectors and gates}
 \label{sec:detect}

@@ -134,7 +134,7 @@ def plot_realised_vs_nominal(
         fig, axes = plt.subplots(
             len(regions),
             len(cohorts),
-            figsize=(7.0, 6.4),
+            figsize=(7.0, 5.4),
             sharex=True,
             sharey="row",  # PED sits far above the others; keep each row comparable, never clip
             squeeze=False,
@@ -822,7 +822,7 @@ def plot_severity_dose_response(
     vrow = verdicts.set_index("kind")
     with plt.rc_context(paper_rc(8.0)):
         fig, axes = plt.subplots(
-            len(regions), len(kinds), figsize=(7.2, 3.9), sharex=True, sharey="row", squeeze=False
+            len(regions), len(kinds), figsize=(7.2, 3.3), sharex=True, sharey="row", squeeze=False
         )
         for r, region in enumerate(regions):
             for c, kind in enumerate(kinds):

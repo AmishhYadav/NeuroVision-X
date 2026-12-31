@@ -61,8 +61,11 @@ Clinicians read volumes, not miss rates. Conformal intervals for glioma volume, 
 
 \subsection{What a site needs}
 \label{sec:res-site}
-In this counterfactual (Section~\ref{sec:recal}), restoring the bound on SSA and PED whole tumour under CRC needed about 5, 15 to 20 and 25 to 40 labelled cases at $\alpha=0.20$, 0.10 and 0.05, across the three models; tumour core on SSA needed up to 50 (for nnU-Net at $\alpha=0.05$ no tested $k$ sufficed), and for whole tumour RCPS needed 2 to 2.7 times as many cases at $\alpha=0.10$ and 3 to 4 times as many at $\alpha=0.20$ (supplementary Fig.~S-1). The low-$\alpha$ guarantee was bought by over-segmenting: at $\alpha=0.05$ the recalibrated mask had a median volume of about 2.2 times the tumour and a median Dice of 0.63 against 0.89 at the frozen threshold; at $\alpha=0.20$ mask quality was unchanged. PED tumour core could not be restored at any $k$, for any model or method; after the fine-tune it became restorable at $\alpha=0.10$ (minimum $k$ 18, floor 9) and 0.20 (minimum $k$ 6, floor 4).
+In this counterfactual (Section~\ref{sec:recal}), restoring the bound on SSA and PED whole tumour under CRC needed about 5, 15 to 20 and 25 to 40 labelled cases at $\alpha=0.20$, 0.10 and 0.05, across the three models; tumour core on SSA needed up to 50, where any number sufficed, and RCPS two to four times as many (supplementary Table S-VIII). The low-$\alpha$ guarantee was bought by over-segmenting: at $\alpha=0.05$ the recalibrated mask had a median volume of about 2.2 times the tumour and a median Dice of 0.63 against 0.89 at the frozen threshold; at $\alpha=0.20$ mask quality was unchanged. PED tumour core could not be restored at any $k$, for any model or method; after the fine-tune it became restorable at $\alpha=0.10$ and 0.20.
 % claims: C39, C24, C27; files: results/recalibration_cost/{k_needed.csv,cost_table.md}
+
+\emph{Without labels (exploratory).} Weighting the calibration cases by their resemblance to a site's unlabelled scans \cite{tibshirani2019covariate,angelopoulos2024crc} repaired at most 12 of the 24 violated cells outside PED tumour core and broke others. Fitting at half the promised level, with no local data, repaired 20; it also kept the promise in 25 of the 26 cells that local labels had restored, with the higher median Dice in 22. Neither helped on PED tumour core (supplementary Section S-IV).
+% claims: C53; files: results/unlabelled_site/{cells,posthoc_margin,posthoc_margin_vs_labelled}.csv, summary.json
 
 \subsection{Failure detection and gates}
 \label{sec:res-gates}

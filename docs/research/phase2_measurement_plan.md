@@ -34,6 +34,7 @@ each one breaks, and puts the result in the paper as the same question asked of 
 | P4 | **One sealed hospital, opened once**: every frozen part of the tool on the Warsaw cohort (152 exams before and 158 after surgery, CC BY 4.0, published 2026-09-01) | sealed until its protocol is deposited | about 2 GPU-h | **yes: the public deposit** |
 | P5 | Tool: safety defects first, then the interval, the visit comparison and the after-treatment mode | | CPU | no |
 | P6 | Onboarding kit: never "install" a threshold that ruins the mask, medians, local volume interval | | CPU | no |
+| P8 | Can a hospital's **unlabelled** scans repair the miss-rate limit? (added 2026-12-31) `[x]` no, note 89, C53; a margin of two does more and is now question A5 of the Warsaw protocol | saved curves and image statistics | CPU | no |
 | P7 | Paper, supplement, ledger, model card in step with each item | | | author facts, submission |
 
 ### P5, safety defects found on 2026-12-30 by reading the code (to be confirmed one by one before fixing)
@@ -80,21 +81,21 @@ the author can take) is in `path_to_practice.md`, written 2026-12-31 from the re
 - The interval is too wide to use. Then the tool prints it anyway: a wide honest range is the finding.
 - Warsaw contradicts the earlier cohorts. It is reported as it falls; nothing is retuned.
 
-## Where this stands, and how to continue (2026-12-31, 05:30 IST)
+## Where this stands, and how to continue (2026-12-31, 06:30 IST)
 
-Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 87 and claims C47 to C51 are in
-the ledger and in the paper.
+Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 87 and 89 and claims C47 to C51 and
+C53 are in the ledger and in the paper. Note 88 and claim C52 are kept for the brain mask.
 
 **Running on Kaggle, each stops by itself:** `neurovision-skull-strip` (GPU, seven brain masks on 90 real studies) and
 `neurovision-prepost-s1` (GPU, training). Quota at 05:09: 6.9 of 30 GPU-hours used, new week 2027-01-02, 05:30 IST.
 
-Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is a pushed full commit (`a7d7b69` or later):
+Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is a pushed full commit (`2657e6c` or later):
 
 1. **Brain mask.** The registrations are done (90 studies, files in `outputs/skull_strip/registered/`). When `skull-strip` is
    complete: pull `masks/*.npz` into `outputs/skull_strip/masks/` and `scored/` into `outputs/skull_strip/scored/`, run
    `scripts/skull_strip_score.py`. Note 88, claim C52. Then set `brain_mask_method` and `inner_brain_missing_max` in
    `configs/clinical/default.yaml`; switch `volume_interval` on only if the ranges hold on real DICOM. In the paper: "Real DICOM" in
-   both texts, and the open sentence `SKULLSTRIP-OUTCOME` in `paper/sections/appendix_a.tex`.
+   both texts, and the item "Not read yet" in `paper/sections/appendix_a.tex`.
 2. **The new model.** When `prepost-s1` ends (about 11:20 IST): read `prepost_session1_summary.json`, then
    `build_prepost_session.py 2 SHA amishyadav123 <end epoch> <hours>`, then `build_prepost_eval.py SHA amishyadav123 2`. Back the
    checkpoint up to `outputs/nnunet_prepost/fold_all/checkpoint_final.pth`, add its line to `docs/data_manifests/checkpoints.sha256`,

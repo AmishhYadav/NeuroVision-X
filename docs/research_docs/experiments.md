@@ -4427,3 +4427,58 @@ evidence about the setup, and forgetting it means repeating it.
     **Limits.** One hospital; masks drafted by an nnU-Net and corrected by neuroradiologists, which favours
     nnU-Net-like models. Predicted Dice comes from a model trained on `neurovision` only. In two visits 1 and
     5 reference voxels lie outside the image and cannot be scored. Claim C51.
+
+89. **A HOSPITAL'S UNLABELLED SCANS DO NOT REPLACE OUTLINED ONES; ASKING FOR HALF THE LEVEL DOES MORE (EXPLORATORY)
+    (2026-12-31; note 88 is kept for the brain-mask study, still running).** Protocol
+    `protocols/unlabelled_site_protocol.md` (`5c0dc3d`, before the script), script `scripts/unlabelled_site.py` (`d582141`,
+    before its run), results `results/unlabelled_site/`. No inference: saved curves of the three models and saved image
+    statistics. All 135 published cells returned with equal weights; a second program written from the protocol agrees in
+    all 270 cells.
+
+    **The idea.** If only the images or the patients changed, theory offers a repair without outlines: count each
+    calibration patient by how much they resemble the hospital's own scans. A small classifier learns that resemblance,
+    from 46 image statistics (IMG) or from the volumes the model itself predicts (OUT).
+
+    | | IMG | OUT |
+    |---|---|---|
+    | Violated cells repaired, whole tumour and adult core (of 24) | 11 | 12 |
+    | at the levels 0.05 / 0.10 / 0.20 (of 7 / 9 / 8) | 0 / 3 / 8 | 2 / 5 / 5 |
+    | Paediatric core repaired (of 9) | 0 | 0 |
+    | Cells broken that were not | 2 | 10 |
+    | Median mask volume of repaired cells, before and after | 0.79 to 0.96 | 0.92 to 1.59 |
+
+    The written rule asked for 80% repaired and none broken: **no**.
+
+    **Why it fails.** The weights fall on a handful of patients. On SSA the 187 calibration patients count as 1.4 (IMG)
+    and 1.05 (OUT, deployed model). A threshold resting on one patient is luck. And in paediatric core the meaning of the
+    label changed, which no weight on images can see, as expected.
+
+    **Post hoc 1, is the method only badly tuned?** 27 usual settings. Capping the ratio at 10 helps: the best repairs 19
+    of 24 and breaks none. None reaches 80%. The same weights handed to random patients repair none (15 runs), so
+    resemblance does carry information.
+
+    **Post hoc 2, is it worth the effort?** No. Fitting the threshold at HALF the promised level, with no scan from the
+    hospital, repairs 20 of 24 (4 of 7, 8 of 9, 8 of 8) with masks 10% too large and a Dice change of -0.011 (medians).
+    At home the price is small at 0.10 (masks 8% to 12% too large, Dice -0.015 to -0.033), negative at 0.20 (Dice +0.017 to
+    +0.035) and high at 0.05 (masks 35% to 52% too large).
+
+    **Beside outlined local cases (note 74).** In 26 cells of SSA and PED 5 to 50 outlined cases restored the promise. Half the level
+    keeps it in 25 of them, and its masks have the higher median Dice in 22 (0.894 against 0.831 over the 25). A threshold fitted on 15
+    cases must be very cautious; one fitted on 187 at a stricter level need not be.
+
+    **How wrong the promise can get (published numbers, read again).** Measured over promised miss rate, CRC, all three models:
+    untreated adults elsewhere, whole tumour and core: at most 2.2. Children, whole tumour: at most 1.9; children, core: 3.3 to
+    11.5. After treatment (note 87), whole tumour and core: 1.5 to 3.1. Enhancing tumour in adults elsewhere: up to 2.6. At twice its level none
+    of the 42 cells outside paediatric core is VIOLATED (levels 0.05 and 0.10; 41 of 42 means are below).
+
+    **What follows.** A margin, as an engineer would add: fit at half the level one wants to promise, then outline a few local
+    cases to CHECK it, above all whether the labels mean the same. It is no guarantee and was found by looking, so the sealed
+    Warsaw cohort is asked about it in advance (question A5).
+
+    **Limits.** Read on cohorts seen before. One simple classifier; a learned description of the images was not tried. The
+    margin cannot help where labels differ (0 of 9) and is too small after treatment. For enhancing tumour at 0.20 it is
+    too small in children (0.30 to 0.35, all three models) and on SSA for two models (0.225, 0.262). And it cannot always be
+    fitted: a model that misses more than half the level at its lowest threshold has none to offer. That happens on BraTS in 4
+    cells that had a threshold before (enhancing tumour at 0.10 for `neurovision` and nnU-Net, at 0.05 for the baseline;
+    nnU-Net tumour core at 0.05). Claim C53.
+

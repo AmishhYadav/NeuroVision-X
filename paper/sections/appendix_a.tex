@@ -3,12 +3,12 @@
 \renewcommand{\thetable}{A-\Roman{table}}
 \setcounter{table}{0}
 
-Table~\ref{tab:protocols} lists the 27 protocol files of the project: 20 pre-registrations and 7 other protocols, the last four of them exploratory. A draft protocol for the paediatric label decomposition (W3.3) is not registered and is not listed. It records what was written first and what was already known at the time. It is not a claim that every analysis was blind.
+Table~\ref{tab:protocols} lists 33 protocol files of the project; the last ten are exploratory. The protocol for a third cohort that no model has seen is written but not deposited, and is not listed. It records what was written first and what was already known at the time. It is not a claim that every analysis was blind.
 
 Two limits apply to the whole table. First, a git timestamp is set by the committer, so for an analysis with no external deposit before its run the ordering rests on the author's own records. Second, the Zenodo snapshot of 2026-11-24 contains every protocol that existed on that day. For most of them the results already existed, so that deposit fixes their text from then on and proves nothing about their ordering. A deposit is known to have preceded the confirmatory results only for rows 17 to 20, 22 and 23 and for Amendment~1 of row 11.
 
 The founding pre-registration of the architecture study (written 2026-08-04) lies outside the two protocol directories and is described in Appendix~B.
-% claims: none (record keeping); src: docs/research_docs/preregistrations/ (21 files, one unregistered draft), docs/research_docs/protocols/ (7 files); docs/research_docs/project_review_2026-11-15.md:P4 (committer-set timestamps); docs/research/MasterPlan.md:W7.3 and docs/research_docs/project_history.md (2026-11-24, tag semester-2026 on 894a607); docs/research_docs/contribution.md (founding pre-registration, 2026-08-04)
+% claims: none (record keeping); src: docs/research_docs/preregistrations/ (22 files, preregistration_warsaw.md not listed), docs/research_docs/protocols/ (12 files); docs/research_docs/project_review_2026-11-15.md:P4 (committer-set timestamps); docs/research/MasterPlan.md:W7.3 and docs/research_docs/project_history.md (2026-11-24, tag semester-2026 on 894a607); docs/research_docs/contribution.md (founding pre-registration, 2026-08-04)
 
 \begin{table*}[!t]
 \centering\scriptsize
@@ -46,6 +46,12 @@ No. & Protocol & Written & Commit & Deposit & Written against its own results & 
 25 & Model choice and false tumour cores on UCSF-PDGM & 12-22 & \texttt{2d18de6} & none & Before any ensemble was scored, with both held-out results known & D & C44 \\
 26 & Resampling the calibration set & 12-22 & \texttt{92b7522} & none & Before its script, with every frozen cell published & D & C45 \\
 27 & Two-sided bound & 12-22 & \texttt{fd81d5b} & none & Before its script, with every miss-rate cell known and no over-draw rate computed & D & C46 \\
+28 & Paediatric tumour core by tissue & 12-07, 12-30 & \texttt{c7ad311} & none & Fixed before its script (\texttt{2e88de2}), with every PED result known & D & C47 \\
+29 & Interval on the tumour volume & 12-30 & \texttt{998b8f9} & none & Before its script, with both held-out results known & D & C48, C49 \\
+30 & Scans after treatment & 12-30, 12-31 & \texttt{db51a48} & none & Before any model had seen a scan of the cohort & D & C51 \\
+31 & A brain mask that keeps the tumour & 12-30 & \texttt{c931cc5} & none & Before any other mask was made, with today's mask known on the same 90 studies & D & C52 \\
+32 & Width of the volume band as a warning & 12-31 & \texttt{12345b7} & none & Before its script, with every other signal known on these cohorts & D & C50 \\
+33 & Unlabelled scans of a site & 12-31 & \texttt{5c0dc3d} & none & Before its script (\texttt{d582141}), with every cell and the labelled repair known & D & C53 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -140,6 +146,24 @@ No. & Protocol & Written & Commit & Deposit & Written against its own results & 
 
 \item Of six written expectations four were met, one was met in part (thick slices, tumour core) and one failed for the main guarantee: RCPS gave a window at 0.10 in two of six cells, not six.
 % claims: C46; src: protocols/two_sided_bound_protocol.md (Result); experiments.md note 83
+
+\item A draft existed from 12-07; the version that was run was committed on 12-30. Two of three written conditions held, and cyst was not missed as expected.
+% claims: C47; src: preregistration_ped_decomposition.md (Result); experiments.md note 84
+
+\item The real-DICOM arm covered fewer patients than expected; the reason found afterwards led to row 31.
+% claims: C48, C49; src: protocols/volume_interval_protocol.md (Result); experiments.md note 85
+
+\item Part 1, the models that exist today; both written expectations were met. Details left open in the first version were fixed (\texttt{033c0fc}) before any output existed. During the run one check was relaxed: reference voxels may lie outside the skull-stripped image if they are fewer than 0.1\% of a region.
+% claims: C51; src: protocols/after_treatment_protocol.md; experiments.md note 87
+
+\item Not read yet: the run was still in progress when this version was written.
+% claims: C52; src: protocols/skull_strip_protocol.md; experiments.md note 88
+
+\item Two of three written expectations were met; the band width beat entropy for volume errors in two of five cohorts, not in three.
+% claims: C50; src: protocols/band_width_gate_protocol.md; experiments.md note 86
+
+\item Of six written expectations three were met, one in part, and two failed: the classifier told PED from BraTS less well than expected and UCSF-PDGM better, and 12 cells broke that had not been violated. The settings beyond the first two, the shuffled weights and the threshold at half the level were added after the result.
+% claims: C53; src: protocols/unlabelled_site_protocol.md; experiments.md note 89
 \end{enumerate}
 
 \subsection{Real-DICOM study: E3 detail and the registration-seed defect}

@@ -310,6 +310,35 @@ cell_tables:
     cell: '{miss_point:.3f} / {over_point:.3f}'
     verdict: two_sided
     caption: 'One threshold for both errors under CRC (exploratory): miss rate / over-draw rate at the frozen operating point, with the two-sided verdict.'
+  - stem: tab_unlabelled_weights
+    label: tab:unlabelled-weights
+    sources: [results/unlabelled_site/cells.csv]
+    where: {}
+    rows:
+      model: ${model_labels}
+      region: {WT: WT, TC: TC, ET: ET}
+      alpha: {0.05: '0.05', 0.1: '0.10', 0.2: '0.20'}
+    columns:
+      cohort: {ssa: SSA, ped: PED, lockbox_ssa35: 'Africa, h.o.', lockbox_ucsf: UCSF}
+      description: {IMG: images, OUT: volumes}
+    row_heads: [Model, Region, '$\alpha$']
+    cell: '{mean_miss_rate:.3f}'
+    verdict: verdict
+    caption: 'Miss rate under weighted CRC, the 187 calibration cases weighted by their resemblance to the cohort''s own unlabelled scans (exploratory): by image statistics or by the volumes the model predicts.'
+  - stem: tab_half_level
+    label: tab:half-level
+    sources: [results/unlabelled_site/posthoc_margin.csv]
+    where: {factor: 0.5}
+    rows:
+      model: ${model_labels}
+      region: {WT: WT, TC: TC, ET: ET}
+      alpha: {0.05: '0.05', 0.1: '0.10', 0.2: '0.20'}
+    columns:
+      cohort: {test: BraTS, ssa: SSA, ped: PED, lockbox_ssa35: 'Africa, h.o.', lockbox_ucsf: UCSF}
+    row_heads: [Model, Region, '$\alpha$']
+    cell: '{mean_miss_rate:.3f} / {volume_ratio_median:.2f}'
+    verdict: verdict
+    caption: 'The CRC threshold fitted at $\alpha/2$ and judged at $\alpha$ (post hoc): miss rate / median ratio of the mask''s volume to the reference, with verdict against $\alpha$.'
   - stem: tab_band_width
     label: tab:band-width
     sources: [results/band_width_gate/family.csv]

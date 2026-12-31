@@ -1,4 +1,4 @@
-command: python scripts/plot_paper_figures.py
+command: python scripts/plot_paper_figures.py figures=[realised_vs_nominal,severity_dose_response]
 sources:
   results/severity_ladder_analysis/descriptive.csv  sha256=0e0240e247cb586fcb06cce8b85a53acfc2ed78807a435ac65f5e4bf68903c6c
   results/severity_ladder_analysis/kind_verdicts.csv  sha256=0856c28949fe8abb913f33f865ce040fce64b5f49cc01fe351ade3311d0f558b

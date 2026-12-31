@@ -243,6 +243,53 @@ def test_margin_summary_counts_repairs_and_the_price_at_home() -> None:
     assert row["home_dice_change_median"] == pytest.approx(-0.04)
 
 
+def test_best_setting_and_shuffled_runs_by_hand() -> None:
+    variants = pd.DataFrame(
+        {
+            "shuffle_seed": [np.nan, np.nan, np.nan, 0.0, 1.0],
+            "repaired_other": [11, 19, 19, 2, 30],  # a lucky shuffle never counts as a setting
+            "newly_violated": [2, 4, 0, 9, 9],
+        }
+    )
+    assert us.variants_summary(variants) == {
+        "n_settings": 3,
+        "best_repaired_other": 19,
+        "best_newly_violated": 0,
+        "n_shuffled_runs": 2,
+        "shuffled_most_repaired_other": 30,
+    }
+
+
+def test_margin_beside_the_labelled_repair_by_hand() -> None:
+    names = ["model", "cohort", "region", "alpha"]
+    cells = [("m", "ssa", "WT", 0.1), ("m", "ssa", "TC", 0.1), ("m", "ped", "WT", 0.2)]
+    margin = pd.DataFrame(cells, columns=names).assign(
+        factor=0.5,
+        mean_miss_rate=[0.08, 0.12, 0.10],  # the second is above its promise
+        dice_median=[0.90, 0.95, 0.80],
+        volume_ratio_median=[1.1, 1.0, 1.3],
+    )
+    margin = pd.concat([margin, margin.assign(factor=1.0, mean_miss_rate=0.9)])
+    k_table = pd.DataFrame([*cells, *cells], columns=names).assign(
+        method=["crc"] * 3 + ["rcps"] * 3,
+        restorable=True,
+        k_needed=15.0,
+        dice_median=[0.80, 0.70, 0.85] * 2,
+        volume_ratio_median=[1.4, 1.5, 1.2] * 2,
+    )
+    table = us.compare_with_labelled(margin, k_table, 0.5)
+    assert table["margin_keeps_promise"].tolist() == [True, False, True]
+    assert table["margin_has_higher_dice"].tolist() == [True, True, False]
+    summary = us.comparison_summary(table)
+    assert summary["n_cells_restored_with_labels"] == 3 and summary["n_margin_keeps_promise"] == 2
+    assert summary["n_margin_has_higher_dice"] == 1  # only cells that keep the promise count
+    assert summary["dice_median_margin"] == pytest.approx(0.85)  # of 0.90 and 0.80
+    assert summary["volume_ratio_median_labelled"] == pytest.approx(1.3)
+
+    k_table.loc[0, "restorable"] = False  # a cell no number of outlines restores is left out
+    assert len(us.compare_with_labelled(margin, k_table, 0.5)) == 2
+
+
 # ---------------------------------------------------------------------------
 # Descriptions
 # ---------------------------------------------------------------------------
@@ -490,6 +537,11 @@ def _build_run(tmp_path: Path, tweak_threshold: bool = False):
     if tweak_threshold:
         published[3]["threshold"] += 1e-3
     pd.DataFrame(published).to_csv(tmp_path / "published.csv", index=False)
+    labelled = pd.DataFrame(published)[["model", "cohort", "region", "alpha"]]
+    labelled = labelled.assign(
+        method="crc", restorable=True, k_needed=5.0, dice_median=0.5, volume_ratio_median=2.0
+    )
+    labelled.to_csv(tmp_path / "k_needed.csv", index=False)
     return OmegaConf.create(
         {
             "out_dir": str(tmp_path / "out"),
@@ -526,6 +578,8 @@ def _build_run(tmp_path: Path, tweak_threshold: bool = False):
                 "shuffle_seeds": [0],
                 "shuffled": [{"description": "OUT", "ridge_c": 1.0, "cap": None}],
                 "factors": [1.0, 0.5],
+                "labelled": str(tmp_path / "k_needed.csv"),
+                "labelled_factor": 0.5,
             },
         }
     )
@@ -539,6 +593,7 @@ def test_run_end_to_end_and_refuses_to_overwrite(tmp_path: Path) -> None:
         "ratios.csv",
         "posthoc_variants.csv",
         "posthoc_margin.csv",
+        "posthoc_margin_vs_labelled.csv",
         "summary.json",
     ]
     cells = pd.read_csv(tmp_path / "out" / "cells.csv")
@@ -572,6 +627,9 @@ def test_run_end_to_end_and_refuses_to_overwrite(tmp_path: Path) -> None:
     keys = ["model", "cohort", "region", "alpha"]
     both = same.merge(half, on=keys, suffixes=("", "_half"))
     assert (both["mean_miss_rate_half"] <= both["mean_miss_rate"]).all()  # stricter misses less
+
+    beside = summary["posthoc_margin_vs_labelled"]
+    assert beside["n_cells_restored_with_labels"] == 4  # 2 models x 1 hospital x WT, TC
 
     with pytest.raises(FileExistsError):
         us.run(cfg)

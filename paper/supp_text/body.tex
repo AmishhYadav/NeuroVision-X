@@ -65,9 +65,9 @@ Table~\ref{tab:s-protocols} lists the protocols behind the main text; the extend
 \begin{table*}[!t]
 \centering\scriptsize
 \setlength{\tabcolsep}{3pt}
-\caption{Protocols behind the main text, in order of writing (dates in 2026, month-day). \emph{Deposit}: Z is Zenodo 10.5281/zenodo.24491280, G 24498229, D 24519277, L 25076626, U 25112686 (same prefix). C confirmatory, D descriptive, E exploratory.}
+\caption{Protocols behind the main text, in order of writing (dates in 2026, month-day). \emph{Deposit}: Z is Zenodo 10.5281/zenodo.24491280, G 24498229, D 24519277, L 25076626, U 25112686 (same prefix). C confirmatory, D descriptive, E exploratory; each of these was committed before its script, except the false tumour cores, which were counted first.}
 \label{tab:s-protocols}
-\begin{tabular}{@{}p{0.235\textwidth}p{0.075\textwidth}p{0.10\textwidth}cp{0.515\textwidth}@{}}
+\begin{tabular}{@{}p{0.20\textwidth}p{0.075\textwidth}p{0.095\textwidth}cp{0.555\textwidth}@{}}
 \toprule
 Protocol & Written & Deposit & Type & What was known when it was written; amendments and deviations \\
 \midrule
@@ -84,15 +84,16 @@ Risk-targeted gate & 11-24 & G, before run & C & Signals chosen with the failure
 Cost of local recalibration & 11-25 & none & D & With the CRC result known. A first run was discarded for a grid error and repeated in full \\
 Held-out BraTS-Africa cohort & 12-03, 12-10 & L, before run & C & With every SSA result known. Seven of nine directions of the first prediction held \\
 Held-out UCSF-PDGM cohort & 12-11, 12-12 & U, before run & C & With the BraTS-Africa held-out result known. The first prediction (no primary violation) failed \\
-Calibration on half of the test split & 12-01 & none & E & Before its script; raised in internal review \\
+Calibration on half of the test split & 12-01 & none & E & Raised in internal review \\
 False tumour cores on UCSF-PDGM & 12-22 & none & E & Read after the registered pass \\
-Resampling the calibration set & 12-22 & none & E & Protocol committed before its script, with every cell already published \\
-Two-sided bound & 12-22 & none & E & Protocol committed before its script, with every miss-rate cell known \\
-Paediatric core by tissue & 12-30 & none & E & Protocol committed before its script. One of three conditions failed \\
-Interval on the volume & 12-30 & none & E & Protocol committed before its script, after both held-out cohorts had been read \\
-Scans after treatment & 12-30, 12-31 & none & E & Protocol and its open details committed before any model had seen a scan \\
-Brain mask that keeps the tumour & 12-30 & none & E & Protocol committed before any other mask was made, with today's mask known on the same studies \\
-Width of the volume band as a warning & 12-31 & none & E & Protocol committed before its script, with every other signal known on these cohorts \\
+Resampling the calibration set & 12-22 & none & E & With every cell already published \\
+Two-sided bound & 12-22 & none & E & With every miss-rate cell known \\
+Paediatric core by tissue & 12-30 & none & E & One of three conditions failed \\
+Interval on the volume & 12-30 & none & E & After both held-out cohorts had been read \\
+Scans after treatment & 12-30, 12-31 & none & E & Before any model had seen a scan \\
+Brain mask that keeps the tumour & 12-30 & none & E & Before any other mask was made, with today's mask known on the same studies \\
+Volume band width as a warning & 12-31 & none & E & With every other signal known on these cohorts \\
+Unlabelled scans of a site & 12-31 & none & E & With every cell known. The halved level was added after the result \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -194,8 +195,13 @@ nnU-Net & TC & 0.068 [0.055, 0.084] & 0.152 [0.113, 0.205] & 0.486 [0.421, 0.555
 \end{tabular}
 \end{table*}
 
-\subsection{Local cases needed}
-Fig.~\ref{fig:s-recal} shows the curves and Table~\ref{tab:s-k} the counts behind the ranges in the main text, for whole tumour on SSA and PED and tumour core on SSA. PED TC could not be restored at any $k$, $\alpha$, model or guarantee.
+\subsection{Local cases needed, and what works without them}
+Table~\ref{tab:s-k} gives the counts behind the ranges in the main text, for whole tumour on SSA and PED and tumour core on SSA. PED TC could not be restored at any $k$, $\alpha$, model or guarantee.
+
+\emph{Unlabelled scans in their place (exploratory).} A cross-fitted logistic classifier tells a site's scans from BraTS test, by five principal components of 46 image statistics or by the volumes the model itself predicts. Its odds $w$ weight the 187 calibration cases, and a patient's threshold is the largest $\tau$ with $(\sum_i w_iL_i(\tau)+w)/(\sum_i w_i+w)\le\alpha$. Of the 24 \textsc{violated} cells outside PED tumour core the two descriptions repaired 11 and 12, and they broke 2 and 10 others; in PED tumour core they repaired none of 9. By image statistics the calibration set was worth 1.4 cases on SSA (median effective size). Post hoc, the best of 27 settings repaired 19 and broke none; the same weights shuffled among the calibration cases repaired none.
+
+\emph{Half the level (post hoc).} The CRC threshold for $\alpha/2$, with no scan from the site, repaired 20 of the 24, with masks 1.10 times their reference and Dice changed by $-0.011$ (medians over the repaired cells). On BraTS test it draws 1.08 to 1.12 times the tumour at $\alpha=0.10$ and 1.35 to 1.52 times at 0.05. For ET at $\alpha=0.20$ half the level was not enough on PED or, for two models, on SSA (dual encoder 0.225, nnU-Net 0.262), and no threshold reaches it for ET at $\alpha=0.10$ in these two models.
+% claims: C53; files: results/unlabelled_site/{summary.json,ratios.csv,posthoc_margin.csv}
 
 \begin{table}[!t]
 \centering\scriptsize
@@ -213,14 +219,6 @@ PED WT & 5/5/5 & 20/15/15 & 15/15/15 & 40/30/40 & 40/25/40 & none \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-\begin{figure*}[!t]
-	\centering
-	\includegraphics[width=0.7\textwidth]{figures/fig_recalibration_cost.pdf}
-	\caption{Counterfactual, not external validation: $k$ of a cohort's own cases refit the threshold (1{,}000 random splits) and the held-out remainder is scored. Top: mean held-out miss rate against $k$ (dashed: $\alpha=0.10$). Bottom: median Dice of the recalibrated mask (thin lines: frozen threshold). Colour: model; solid: CRC; dashed: RCPS. Hollow points: feasible in fewer than 90\% of splits. Vertical ticks: smallest $k$ that restores the bound.}
-	% source: results/recalibration_cost/splits_summary.csv; k_needed.csv
-	\label{fig:s-recal}
-\end{figure*}
 
 \subsection{Failure detection}
 Table~\ref{tab:s-det} gives the AUROC of every signal under both definitions of an unusable mask. Under the volume definition no signal beat entropy in any cohort.

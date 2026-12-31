@@ -70,3 +70,33 @@ A prediction that fails is reported as failed.
 
 `outputs/unlabelled_site/` mirrored to `results/unlabelled_site/`: `cells.csv`, `ratios.csv` (AUROC, effective sizes), `summary.json`
 (repaired counts, the decision, the check with equal weights).
+
+## Result (2026-12-31, note 89, claim C53)
+
+Script `d582141`, committed before its run. With equal weights it returned all 135 published cells. A second program written from
+this file alone agrees in all 270 cells.
+
+| | IMG | OUT |
+|---|---|---|
+| Repaired, of the 24 cells outside paediatric core | 11 | 12 |
+| Repaired, of the 9 paediatric core cells | 0 | 0 |
+| Newly VIOLATED cells | 2 | 10 |
+
+**Unlabelled scans do not count as a substitute for outlined ones.** Written expectations: 3, 4 and 6 met. 1 not met (AUROC 0.94 and
+0.94 on the African cohorts, but 0.86 on PED and 0.83 on UCSF-PDGM). 2 met in part (effective size 1.4 on SSA but 21.4 on PED; 11 of
+24 is fewer than half). 5 not met: 12 cells broke that had not been broken, though the control held.
+
+**Clarified before the run:** "no cell" in the rule for a substitute counts enhancing tumour and the control too.
+
+## Added after the result was seen (POST HOC, decides nothing)
+
+1. **Other usual settings** of the weights: 27 in all (descriptions IMG, OUT, both; ridge 1, 0.1, 0.01; ratio capped at 10, at 3, or
+   not at all). The best repairs 19 of 24 and breaks none (OUT, ridge 0.1, cap 10). None reaches 80%.
+2. **The same weights handed to random calibration patients** repair 0 of 24 in 15 of 15 runs and break 4 to 22 cells. So the
+   resemblance does carry information; the repair is not only the caution of a small sample.
+3. **A stricter level and no scan from the hospital:** the ordinary threshold fitted at half the promised level repairs 20 of 24, and
+   by construction breaks none. Beside the repair with outlined local cases (note 74): in 25 of the 26 cells which that repair
+   restored with 5 to 50 outlines, half the level keeps the promise too, with the higher median Dice in 22. For enhancing tumour at
+   0.20 it is too small on PED (all models) and SSA (two models), and in 4 cells no threshold reaches half the level.
+
+Point 3 was found on cohorts already read. It is asked again, in advance, as question A5 of the Warsaw protocol.

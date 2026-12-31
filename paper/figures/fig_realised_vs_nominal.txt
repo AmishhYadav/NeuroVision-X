@@ -1,4 +1,4 @@
-command: python scripts/plot_paper_figures.py
+command: python scripts/plot_paper_figures.py figures=[realised_vs_nominal,severity_dose_response]
 sources:
   results/conformal_v2/realised.csv  sha256=79a95e9fb341e23417714d2bce2305572f4529bd3045ec9bd7004f29924f1524
   results/conformal_v2_nnunet/realised.csv  sha256=fa36079e3f44ef648dbfb2370eaca5810d5e4401ca010a442a8d89d456b2ef0d
