@@ -1,0 +1,81 @@
+# @package _global_
+# scripts/two_diameters.py -- the two largest diameters at right angles (RANO 2.0), model against
+# reference (EXPLORATORY).
+# Protocol: docs/research_docs/protocols/two_diameters_protocol.md (written before the script).
+# Relative paths resolve against the repository root.
+
+stage: all                # measure (slow, resumable) | read (seconds) | all
+out_dir: outputs/diameters
+overwrite: false          # stage read refuses an existing summary.json unless this is true
+
+seed: 42                  # the random halvings of the scale choice
+levels: [0.8, 0.9, 0.95]
+main_level: 0.9
+regions: [ET, WT]
+main_region: ET
+tool_model: neurovision
+n_resplits: 1000
+calibration_cohort: val
+
+dice_check_tol: 1.0e-3    # replayed-mask Dice must match per_case_metrics.csv within this
+product_cutoff: 1.25      # RANO progression of the sum of products
+volume_cutoff: 1.40       # the same even growth as a volume (1.25 ** 1.5)
+within_mm: 5.0
+tool_rule: {max_median_error_mm: 3.0}
+
+# Class maps saved for the independent recount by a second implementation; null switches it off.
+masks_for_recount: {model: neurovision, cohorts: [test, ssa, lockbox_ucsf], cases: 20}
+
+# The deployed-mask volume tables. They also name the patients of each cohort (val and test share
+# one preprocessed folder).
+volume_table: results/volume_endpoint/{model}_{cohort}/per_case_volumes.csv
+
+adult_cohorts: [test, ssa, lockbox_ssa35, lockbox_ucsf]
+
+# Preprocessed folders.
+cohorts:
+  val: data/preprocessed/brats
+  test: data/preprocessed/brats
+  ssa: data/preprocessed/brats_ssa
+  ped: data/preprocessed/brats_ped
+  lockbox_ssa35: data/preprocessed/lockbox_ssa35
+  lockbox_ucsf: data/preprocessed/lockbox_ucsf
+
+# Per model and cohort: the eval folder with logits/ and per_case_metrics.csv
+# (the same as analysis.volume_endpoint.eval_dirs in default.yaml).
+models:
+  neurovision:
+    val: outputs/neurovision/eval_val
+    test: outputs/neurovision/eval_test
+    ssa: outputs/eval_ssa_neurovision
+    ped: outputs/eval_ped_neurovision
+    lockbox_ssa35: outputs/lockbox_ssa35/eval_neurovision
+    lockbox_ucsf: outputs/lockbox_ucsf/eval_neurovision
+  baseline_unet3d:
+    val: outputs/eval_val_baseline_unet3d
+    test: outputs/eval_test_baseline_unet3d
+    ssa: outputs/eval_ssa_baseline_unet3d
+    ped: outputs/eval_ped_baseline_unet3d
+    lockbox_ssa35: outputs/lockbox_ssa35/eval_baseline_unet3d
+    lockbox_ucsf: outputs/lockbox_ucsf/eval_baseline_unet3d
+  nnunet_gatea:
+    val: outputs/nnunet_gatea_probs/eval_val
+    test: outputs/nnunet_gatea_probs/eval_test
+    ssa: outputs/nnunet_gatea_probs/eval_ssa
+    ped: outputs/nnunet_gatea_probs/eval_ped
+    lockbox_ssa35: outputs/lockbox_ssa35/eval_nnunet_gatea
+    lockbox_ucsf: outputs/lockbox_ucsf/eval_nnunet_gatea
+
+# Calibration sources (the cohorts of one source are pooled), as in volume_interval.yaml.
+sources:
+  brats: [val]
+  africa: [ssa, lockbox_ssa35]
+  ucsf: [lockbox_ucsf]
+# F2: the sources fitted for each target. A target's own source is left out; BraTS test also
+# leaves out validation, and paediatric cases (in no adult source) use all three.
+leave_one_out:
+  test: [africa, ucsf]
+  ssa: [brats, ucsf]
+  lockbox_ssa35: [brats, ucsf]
+  lockbox_ucsf: [brats, africa]
+  ped: [brats, africa, ucsf]
