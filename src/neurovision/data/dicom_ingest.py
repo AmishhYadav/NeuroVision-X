@@ -273,16 +273,24 @@ _REJECT_IMAGE_TYPES = {
     "CBV",
     "MTT",
     "TTP",
+    "DIFFUSION",
+    "PERFUSION",
 }
 _REJECT_TOKENS = frozenset({"localizer", "localiser", "scout", "survey", "calibration", "ref"})
 _NONSTRUCTURAL_TOKENS = frozenset(
     {"dwi", "adc", "dti", "trace", "dsc", "dce", "perfusion", "asl", "swi", "mra", "tof", "bold"}
+    | {"diff", "diffusion", "perf", "ep2d", "epi", "mddw", "tensor", "fmri", "cbf", "cbv", "mtt"}
 )
+# DICOM's code for echo-planar imaging in ScanningSequence. Diffusion, perfusion and functional
+# scans use it; the four sequences the model was trained on do not. Their timing looks like T2
+# (long TE and TR, no inversion), so the name alone must not be what keeps them out.
+_ECHO_PLANAR = "EP"
 
 # Role vocabulary. Every entry here is a WHOLE token (see `normalise_tokens`)
 # -- never a substring pattern -- which is what keeps "t1ce" from ever being
 # read as containing "t1".
-_FLAIR_TOKENS = frozenset({"flair"})
+# "t2Flair" and "T2wFLAIR" without a separator are one token each, so they need their own entry.
+_FLAIR_TOKENS = frozenset({"flair", "t2flair", "t2wflair"})
 _T1_TOKENS = frozenset({"t1", "t1w", "mprage", "mpr", "bravo", "tfl", "spgr", "fspgr"})
 _T2_TOKENS = frozenset({"t2", "t2w", "tse", "frfse", "fse"})
 _CONTRAST_TOKENS = frozenset({"gd", "gad", "gadolinium", "post", "ce", "contrast", "c"})
@@ -577,11 +585,32 @@ def _rejection_reason(header: SeriesHeader, tokens: frozenset[str]) -> str | Non
             "name a diffusion/perfusion/angio series"
         )
 
+    if _ECHO_PLANAR in {str(v).strip().upper() for v in header.scanning_sequence}:
+        return "echo-planar imaging (ScanningSequence EP) is used for diffusion and perfusion"
+
     return None
 
 
-def _score_flair(header: SeriesHeader, tokens: frozenset[str]) -> tuple[float, tuple[str, ...]]:
-    """FLAIR evidence. Decided independently of T2 -- see `_score_t2`."""
+def _fits_flair_timing(header: SeriesHeader) -> bool:
+    """Long TE and very long TR. An ordinary T2 has them too, so this never decides alone."""
+    return (
+        header.echo_time is not None
+        and header.echo_time >= 80
+        and header.repetition_time is not None
+        and header.repetition_time >= 4000
+    )
+
+
+def _score_flair(
+    header: SeriesHeader, tokens: frozenset[str]
+) -> tuple[float, tuple[str, ...], bool]:
+    """FLAIR evidence. Decided independently of T2 -- see `_score_t2`.
+
+    Returns:
+        Score, reasons, and whether something SPECIFIC to FLAIR was found (its name or its
+        inversion time). Only that may cancel T2 evidence: until 2026-12-31 the timing rule
+        did as well, and every ordinary T2 with a TR of 4 s or more was reported as missing.
+    """
     score = 0.0
     reasons: list[str] = []
 
@@ -603,18 +632,14 @@ def _score_flair(header: SeriesHeader, tokens: frozenset[str]) -> tuple[float, t
         score += W_DARK_FLUID
         reasons.append("description mentions 'dark fluid'")
 
-    if (
-        header.echo_time is not None
-        and header.echo_time >= 80
-        and header.repetition_time is not None
-        and header.repetition_time >= 4000
-    ):
+    specific = score > 0
+    if _fits_flair_timing(header):
         score += W_GEOMETRY_SUPPORT
         reasons.append(
             f"long TE={header.echo_time:.0f}ms/TR={header.repetition_time:.0f}ms supports FLAIR"
         )
 
-    return score, tuple(reasons)
+    return score, tuple(reasons), specific
 
 
 def _score_t1_weighted(
@@ -683,7 +708,10 @@ def _score_t2(
         and header.repetition_time >= 2000
         and header.inversion_time is None
     ):
-        score += W_GEOMETRY_PRIMARY
+        # Without a T2 name, a TR this long could also be a FLAIR whose inversion time was not
+        # written down. Then the two are left level, which is reported as ambiguous.
+        unsure = not matched and _fits_flair_timing(header)
+        score += W_GEOMETRY_SUPPORT if unsure else W_GEOMETRY_PRIMARY
         reasons.append(
             f"long TE={header.echo_time:.0f}ms/TR={header.repetition_time:.0f}ms "
             "without an inversion time indicates T2-weighted"
@@ -755,10 +783,10 @@ def classify_series(header: SeriesHeader) -> RoleAssignment:
             role=None, score=0.0, reasons=(reject_reason,), outcome=SeriesOutcome.REJECTED
         )
 
-    flair_score, flair_reasons = _score_flair(header, tokens)
+    flair_score, flair_reasons, flair_specific = _score_flair(header, tokens)
     t1_evidence, t1_evidence_reasons = _score_t1_weighted(header, tokens)
     contrast_evidence, contrast_reasons = _score_contrast(header, tokens)
-    t2_score, t2_reasons = _score_t2(header, tokens, flair_evidence=flair_score > 0)
+    t2_score, t2_reasons = _score_t2(header, tokens, flair_evidence=flair_specific)
     t1_score, t1_reasons = _score_t1(t1_evidence, t1_evidence_reasons, contrast_evidence)
     t1ce_score, t1ce_reasons = _score_t1ce(
         tokens, t1_evidence, t1_evidence_reasons, contrast_evidence, contrast_reasons

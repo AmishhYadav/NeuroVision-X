@@ -372,6 +372,49 @@ def test_ambiguous_series_is_reported_not_guessed() -> None:
     assert assignment.score > 0.0
 
 
+def _timed(description: str, te: float, tr: float, ti: float | None = None, **kw: object):
+    return classify_series(
+        _header(
+            series_description=description,
+            echo_time=te,
+            repetition_time=tr,
+            inversion_time=ti,
+            **kw,
+        )
+    )
+
+
+@pytest.mark.parametrize("description", ["Axial T2 tse: Processed_CaPTk", "AX T2", "T2W_TSE"])
+def test_an_ordinary_t2_with_a_long_repetition_time_is_t2(description: str) -> None:
+    """TE 85 / TR 5340 is a normal T2. Its timing also fits FLAIR, which once cancelled the name."""
+    assignment = _timed(description, 85.0, 5340.0, scanning_sequence=("SE",))
+    assert assignment.role == "t2"
+    # The same timing with an inversion time, or the word itself, is still FLAIR.
+    assert _timed(description, 85.0, 9000.0, 2500.0, scanning_sequence=("SE", "IR")).role == "flair"
+    assert _timed("t2_Flair_axial", 141.0, 9420.0).role == "flair"
+    assert _timed("NAV.t2Flair_axial", 141.0, 9420.0).role == "flair"
+
+
+def test_long_timing_without_any_name_is_not_guessed() -> None:
+    """It could be a T2, or a FLAIR whose inversion time was not written down."""
+    assert _timed("AXIAL BRAIN", 100.0, 9000.0).outcome is SeriesOutcome.AMBIGUOUS
+    assert _timed("AXIAL BRAIN", 100.0, 3000.0).role == "t2"  # too short a TR for FLAIR
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"scanning_sequence": ("EP",)},
+        {"scanning_sequence": ("EP", "SE")},
+        {"image_type": ("ORIGINAL", "PRIMARY", "DIFFUSION", "NONE")},
+        {"image_type": ("ORIGINAL", "PRIMARY", "PERFUSION", "NONE")},
+    ],
+)
+def test_diffusion_and_perfusion_are_refused_whatever_they_are_called(kw: dict) -> None:
+    """A diffusion scan has the timing of a T2; only its sequence type gives it away."""
+    assert _timed("AXIAL T2 30 DIR", 86.0, 5000.0, **kw).outcome is SeriesOutcome.REJECTED
+
+
 def test_ambiguity_margin_is_a_positive_constant() -> None:
     # Sanity check on the constant itself, since several tests above rely
     # on it being strictly between the "support" weight and the "token"
