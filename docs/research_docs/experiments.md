@@ -4417,6 +4417,11 @@ evidence about the setup, and forgetting it means repeating it.
     call a resection maximal (RANO resect group, doi:10.1093/neuonc/noac193): the tool cannot be used
     to judge a resection.
 
+    **Half the level is not enough here (post hoc, added the same day before it was read; `margin.csv`).** The margin of
+    note 89 lowers the miss rate in every whole-tumour and core cell, from 1.5 to 3.1 times the promise to 1.0 to 2.1 times (median
+    1.25). By the rule of note 89 (mean miss rate at most the level) it repairs 2 of 18, whole tumour at 0.20 for the baseline
+    and nnU-Net. With 80 patients only two of the others are still VIOLATED; that is wide intervals, not a kept promise.
+
     **Written expectations.** 1 (TC at 0.10 VIOLATED for all three) met. 2 (gate refuses under 20%, silent
     failure above 0.30) met for the deployed model.
 
@@ -4476,7 +4481,7 @@ evidence about the setup, and forgetting it means repeating it.
     Warsaw cohort is asked about it in advance (question A5).
 
     **Limits.** Read on cohorts seen before. One simple classifier; a learned description of the images was not tried. The
-    margin cannot help where labels differ (0 of 9) and is too small after treatment. For enhancing tumour at 0.20 it is
+    margin cannot help where labels differ (0 of 9) and is too small after treatment (2 of 18 cells, note 87). For enhancing tumour at 0.20 it is
     too small in children (0.30 to 0.35, all three models) and on SSA for two models (0.225, 0.262). And it cannot always be
     fitted: a model that misses more than half the level at its lowest threshold has none to offer. That happens on BraTS in 4
     cells that had a threshold before (enhancing tumour at 0.10 for `neurovision` and nnU-Net, at 0.05 for the baseline;

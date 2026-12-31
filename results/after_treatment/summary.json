@@ -69,6 +69,10 @@
         "nnunet_gatea": "results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz"
       }
     },
+    "margin": {
+      "published": "results/unlabelled_site/posthoc_margin.csv",
+      "factor": 0.5
+    },
     "before": {
       "old_table": "results/model_choice/per_case.csv",
       "old_candidate": "NN",
