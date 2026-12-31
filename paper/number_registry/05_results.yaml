@@ -4960,3 +4960,87 @@ numbers:
     tissue: NET
   column: estimate
   scale: 100.0
+- id: mc_a10
+  text: 'at least 99\% of draws'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: alarms.2.label_changed.min
+  scale: 100.0
+- id: mc_false
+  text: 'at most 0.4\% where'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 1
+  key: alarms.2.holds.max
+  scale: 100.0
+- id: mc_a5_lo
+  text: 'reached 80\% to 96'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: alarms.1.label_changed.min
+  scale: 100.0
+- id: mc_a5_hi
+  text: 'to 96\%. Halving'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: alarms.1.label_changed.max
+  scale: 100.0
+- id: mc_check
+  text: 'the promise in 56 of'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.2.n_works.check
+- id: mc_cells
+  text: 'of the 60 other WT'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.2.n_cells
+- id: mc_r5
+  text: 'did in 13, 23'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.1.n_works.refit
+- id: mc_r10
+  text: '23, 32'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.2.n_works.refit
+- id: mc_r15
+  text: '32 and 39'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.3.n_works.refit
+- id: mc_r20
+  text: 'and 39 (Table'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.4.n_works.refit
+- id: mc_small
+  text: 'up to 1.23 times'
+  claim: C54
+  file: results/margin_check/alarms.csv
+  decimals: 2
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.05
+    k: 10
+  column: margin_miss_rate_all
+  scale: 20.0
+- id: mc_small_alarm
+  text: 'at most 1\% of draws'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: alarms.0.small_failure.max
+  scale: 100.0

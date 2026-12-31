@@ -169,6 +169,12 @@ def test_whole_run_on_a_tiny_cohort(tmp_path: Path) -> None:
     assert (half.loc[half["alpha"] == 0.05, "verdict"] == "infeasible").all()
     judged = half[half["alpha"] > 0.05]
     assert set(judged["verdict"]) == {"HOLDS"} and set(judged["miss_mean"]) == {0.0}
+    # Violated as published only at 0.10, so only that level can be repaired.
+    assert half.loc[half["repaired"], "alpha"].unique().tolist() == [0.1]
+    assert half["repaired"].sum() == 2 * 3 and set(judged["published_verdict"]) == {
+        "VIOLATED",
+        "HOLDS",
+    }
 
     # ET is 2 cm3 in every scan: one size group is filled, 20% missed there, on both cohorts.
     size = pd.read_csv(out / "by_size.csv")

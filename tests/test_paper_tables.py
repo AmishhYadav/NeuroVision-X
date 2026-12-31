@@ -521,3 +521,66 @@ def test_cell_tables_match_the_committed_files(tmp_path):
     for path in written:
         committed = mod._REPO_ROOT / "paper/tables" / path.name
         assert path.read_bytes() == committed.read_bytes(), path.name
+
+
+# --- the summary table of the main text ----------------------------------------------------
+
+
+def _shift_cells(rows):
+    """Cells indexed by region and alpha: (region, alpha, miss, lo, hi)."""
+    df = pd.DataFrame(rows, columns=["region", "alpha", "miss", "lo", "hi"])
+    return df.set_index(["region", "alpha"]).assign(n=10)
+
+
+def test_shift_row_by_hand():
+    cells = _shift_cells(
+        [
+            ("WT", 0.1, 0.05, 0.03, 0.08),  # holds
+            ("WT", 0.2, 0.30, 0.25, 0.35),  # violated, repaired at half the level
+            ("TC", 0.1, 0.40, 0.30, 0.50),  # violated, still above alpha
+            ("TC", 0.2, 0.22, 0.21, 0.25),  # violated, no threshold at half the level
+        ]
+    )
+    half = _shift_cells(
+        [
+            ("TC", 0.2, math.nan, math.nan, math.nan),
+            ("TC", 0.1, 0.11, 0.05, 0.20),  # inconclusive now, but its mean is above alpha
+            ("WT", 0.2, 0.20, 0.15, 0.25),  # exactly alpha counts as repaired
+            ("WT", 0.1, 0.02, 0.01, 0.04),  # was not violated, so it does not count
+        ]
+    )
+    row = mod.shift_row(cells, half)
+    assert (row["n"], row["n_cells"], row["n_violated"], row["n_repaired"]) == (10, 4, 3, 1)
+    assert (row["ratio_min"], row["ratio_max"]) == (pytest.approx(0.5), pytest.approx(4.0))
+    assert mod.shift_row(cells, None)["n_repaired"] is None
+    with pytest.raises(ValueError, match="other cells"):
+        mod.shift_row(cells, half.iloc[:3])
+    with pytest.raises(ValueError, match="no miss rate"):
+        mod.shift_row(half, None)
+
+
+def test_read_shift_cells_filters_and_rejects_a_cell_read_twice(tmp_path):
+    rows = [
+        {"cohort": c, "region": r, "alpha": 0.1, "m": 0.2, "a": 0.1, "b": 0.3, "n": 5, "x": 2}
+        for c in ("a", "b")
+        for r in ("WT", "TC", "ET")
+    ]
+    pd.DataFrame(rows).to_csv(tmp_path / "cells.csv", index=False)
+    source = {"paths": [str(tmp_path / "cells.csv")], "miss": "m", "lo": "a", "hi": "b"}
+    source |= {"n": ["n", "x"], "where": {"cohort": "a", "region": ["WT", "TC"]}}
+    found = mod.read_shift_cells(source, ["region", "alpha"])
+    assert found.index.tolist() == [("WT", 0.1), ("TC", 0.1)] and set(found["n"]) == {7}
+    with pytest.raises(ValueError, match="twice"):  # two cohorts, but no key tells them apart
+        mod.read_shift_cells({**source, "where": {"region": ["WT"]}}, ["region", "alpha"])
+    with pytest.raises(ValueError, match="no rows"):
+        mod.read_shift_cells({**source, "where": {"cohort": "c"}}, ["region", "alpha"])
+
+
+def test_kinds_table_matches_the_committed_file(tmp_path):
+    cfg = OmegaConf.load(mod._CONFIG_DIR + "/analysis/paper_tables.yaml")
+    cfg.out_dir = str(tmp_path)
+    (path,) = mod.run_kinds(cfg)
+    committed = mod._REPO_ROOT / "paper/tables" / path.name
+    assert path.read_bytes() == committed.read_bytes()
+    text = path.read_text(encoding="utf-8")
+    assert text.count(r"\begin{table}[t]") == 1 and "table*" not in text  # one IEEE column

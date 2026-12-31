@@ -6027,3 +6027,119 @@ numbers:
     region: ET
     alpha: 0.2
   column: mean_miss_rate
+- id: s_mc_a3
+  text: 'was 48\%, 80'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: alarms.0.label_changed.min
+  scale: 100.0
+- id: s_mc_a5
+  text: '80\%, 99'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: alarms.1.label_changed.min
+  scale: 100.0
+- id: s_mc_a10
+  text: '99\% and 100'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: alarms.2.label_changed.min
+  scale: 100.0
+- id: s_mc_a15
+  text: 'and 100\% for $k=3$'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: alarms.3.label_changed.min
+  scale: 100.0
+- id: s_mc_small
+  text: 'at most 1.23 times'
+  claim: C54
+  file: results/margin_check/alarms.csv
+  decimals: 2
+  where:
+    model: neurovision
+    cohort: lockbox_ucsf
+    region: TC
+    alpha: 0.05
+    k: 10
+  column: margin_miss_rate_all
+  scale: 20.0
+- id: s_mc_small_alarm
+  text: 'at most 1\% of draws'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: alarms.0.small_failure.max
+  scale: 100.0
+- id: s_mc_both
+  text: 'worked in 38 cells'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.4.check_vs_refit.n_both
+- id: s_mc_dice
+  text: 'Dice in 29.'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.4.check_vs_refit.n_check_higher_dice
+- id: s_at_ratio_lo
+  text: 'from 1.54 to 3.10'
+  claim: C51
+  file: results/after_treatment/bound.csv
+  decimals: 2
+  where:
+    model: neurovision
+    region: WT
+    alpha: 0.2
+    guarantee: crc
+  column: miss_mean
+  scale: 5.0
+- id: s_at_ratio_hi
+  text: 'to 3.10 times the promise'
+  claim: C51
+  file: results/after_treatment/bound.csv
+  decimals: 2
+  where:
+    model: nnunet_gatea
+    region: TC
+    alpha: 0.05
+    guarantee: crc
+  column: miss_mean
+  scale: 20.0
+- id: s_at_half_lo
+  text: 'to 0.98 to 2.12'
+  claim: C51
+  file: results/after_treatment/margin.csv
+  decimals: 2
+  where:
+    model: baseline_unet3d
+    region: WT
+    alpha: 0.2
+  column: miss_mean
+  scale: 5.0
+- id: s_at_half_hi
+  text: 'to 2.12 times, which'
+  claim: C51
+  file: results/after_treatment/margin.csv
+  decimals: 2
+  where:
+    model: neurovision
+    region: TC
+    alpha: 0.05
+  column: miss_mean
+  scale: 20.0
+- id: s_at_half_n
+  text: 'repaired 2 of 18'
+  claim: C51
+  file: results/after_treatment/margin.csv
+  decimals: 0
+  where:
+    region: WT
+    repaired: true
+  column: alpha
+  agg: count

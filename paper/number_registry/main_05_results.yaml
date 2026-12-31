@@ -939,3 +939,147 @@ numbers:
   file: results/unlabelled_site/summary.json
   decimals: 0
   key: posthoc_margin_vs_labelled.n_margin_has_higher_dice
+- id: res_at_viol
+  text: 'in 49 of 50 feasible'
+  claim: C51
+  file: results/after_treatment/bound.csv
+  decimals: 0
+  where:
+    verdict: VIOLATED
+  column: alpha
+  agg: count
+- id: res_at_cav_lo
+  text: 'draw 45\% to 48\%'
+  claim: C51
+  file: results/after_treatment/cavity.csv
+  decimals: 0
+  where:
+    model: baseline_unet3d
+  column: TC_mean
+  scale: 100.0
+- id: res_at_cav_hi
+  text: 'to 48\% of the resection'
+  claim: C51
+  file: results/after_treatment/cavity.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: TC_mean
+  scale: 100.0
+- id: res_at_small
+  text: '0.63 [0.45, 0.80]'
+  claim: C51
+  file: results/after_treatment/by_size.csv
+  decimals: 2
+  where:
+    model: neurovision
+    cohort: after treatment
+    region: ET
+    from_cm3: 0.0
+  column: miss_mean
+- id: res_at_small_lo
+  text: '0.45, 0.80]'
+  claim: C51
+  file: results/after_treatment/by_size.csv
+  decimals: 2
+  where:
+    model: neurovision
+    cohort: after treatment
+    region: ET
+    from_cm3: 0.0
+  column: miss_ci_lo
+- id: res_at_small_hi
+  text: '0.80]. Of its masks'
+  claim: C51
+  file: results/after_treatment/by_size.csv
+  decimals: 2
+  where:
+    model: neurovision
+    cohort: after treatment
+    region: ET
+    from_cm3: 0.0
+  column: miss_ci_hi
+- id: res_at_bad
+  text: 'masks 47\% were'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: unusable_mean
+  scale: 100.0
+- id: res_at_sil
+  text: 'let 33\% [25'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: silent_failure_mean
+  scale: 100.0
+- id: res_at_sil_lo
+  text: '[25\%, 41\%] of the scans'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: silent_failure_ci_lo
+  scale: 100.0
+- id: res_at_sil_hi
+  text: '41\%] of the scans'
+  claim: C51
+  file: results/after_treatment/gate.csv
+  decimals: 0
+  where:
+    model: neurovision
+  column: silent_failure_ci_hi
+  scale: 100.0
+- id: res_at_half_wt
+  text: 'repaired 2 of 18'
+  claim: C51
+  file: results/after_treatment/margin.csv
+  decimals: 0
+  where:
+    region: WT
+    repaired: true
+  column: alpha
+  agg: count
+- id: res_mc_alarm
+  text: 'at least 99\%, and'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: alarms.2.label_changed.min
+  scale: 100.0
+- id: res_mc_false
+  text: 'at most 0.4\% where'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 1
+  key: alarms.2.holds.max
+  scale: 100.0
+- id: res_mc_cells
+  text: 'Of the 60 other cells'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.2.n_cells
+- id: res_mc_check
+  text: 'the promise in 56;'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.2.n_works.check
+- id: res_mc_refit10
+  text: 'cases did in 23, on'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.2.n_works.refit
+- id: res_mc_refit20
+  text: 'twenty in 39.'
+  claim: C54
+  file: results/margin_check/summary.json
+  decimals: 0
+  key: ways.4.n_works.refit

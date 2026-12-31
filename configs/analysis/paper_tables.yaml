@@ -5,6 +5,7 @@
 
 # Which tables to build. Names are keys of TABLES in the script.
 tables:
+  - kinds
   - indist
   - cohorts
   - composition
@@ -30,6 +31,91 @@ cohort_labels:
   test: BraTS test
   ssa: SSA
   ped: PED
+
+# Main text: what each kind of change did to the CRC bound (claims C34, C36, C42, C43, C51, C53).
+# One printed row per entry; counts and ratios are computed from the files.
+kinds:
+  stem: tab_kinds
+  label: tab:kinds
+  heads: ['Change', 'Data (cases)', 'Violated', 'Miss rate$/\alpha$', 'Repaired']
+  caption: 'What each kind of change did to the CRC bound (WT and TC, three models, three $\alpha$). Violated: the 95\% interval of the miss rate lies above $\alpha$. Repaired: violated cells whose mean miss rate is at most $\alpha$ when the threshold is fitted at $\alpha/2$. The ladder is read at its strongest level. Its counts and the held-out cells at $\alpha\neq0.10$ are descriptive; the treatment row and the last column are exploratory.'
+  keys: [model, region, alpha]
+  where: {region: [WT, TC]}
+  sources:
+    realised:
+      paths:
+        - results/conformal_v2/realised.csv
+        - results/conformal_v2_nnunet/realised.csv
+        - results/lockbox_apply/lockbox_ssa35/realised.csv
+        - results/lockbox_apply/lockbox_ucsf/realised.csv
+      where: {guarantee: crc, grid: extended, empty: exclude}
+      miss: mean_miss_rate
+      lo: ci_lo
+      hi: ci_hi
+      n: [n, n_excluded_empty]
+    ladder:
+      paths: [results/severity_ladder_analysis/descriptive.csv]
+      where: {quantity: realised_risk, method: crc_v2, level_index: 4}
+      miss: value
+      lo: ci_lo
+      hi: ci_hi
+      n: [n]
+    treated:
+      paths: [results/after_treatment/bound.csv]
+      where: {guarantee: crc}
+      miss: miss_mean
+      lo: miss_ci_lo
+      hi: miss_ci_hi
+      n: [n_patients]
+    half:
+      paths: [results/unlabelled_site/posthoc_margin.csv]
+      where: {factor: 0.5}
+      miss: mean_miss_rate
+      lo: ci_lo
+      hi: ci_hi
+      n: [n_patients]
+    half_treated:
+      paths: [results/after_treatment/margin.csv]
+      where: {guarantee: crc, factor: 0.5}
+      miss: miss_mean
+      lo: miss_ci_lo
+      hi: miss_ci_hi
+      n: [n_patients]
+  rows:
+    - change: None
+      data: 'BraTS test ({n})'
+      cells: {source: realised, where: {cohort: test}}
+    - change: Acquisition
+      data: 'Bias field ({n})'
+      cells: {source: ladder, where: {kind: bias}}
+    - change: ''
+      data: 'Four others ({n})'
+      keys: [kind, model, region, alpha]
+      cells: {source: ladder, where: {kind: [thick_slice, rician, gamma, motion]}}
+    - change: Population
+      data: 'SSA ({n})'
+      cells: {source: realised, where: {cohort: ssa}}
+      half: {source: half, where: {cohort: ssa}}
+    - change: ''
+      data: 'SSA, held out ({n})'
+      cells: {source: realised, where: {cohort: lockbox_ssa35}}
+      half: {source: half, where: {cohort: lockbox_ssa35}}
+    - change: ''
+      data: 'UCSF, held out ({n})'
+      cells: {source: realised, where: {cohort: lockbox_ucsf}}
+      half: {source: half, where: {cohort: lockbox_ucsf}}
+    - change: ''
+      data: 'PED, WT ({n})'
+      cells: {source: realised, where: {cohort: ped, region: WT}}
+      half: {source: half, where: {cohort: ped, region: WT}}
+    - change: Label
+      data: 'PED, TC ({n})'
+      cells: {source: realised, where: {cohort: ped, region: TC}}
+      half: {source: half, where: {cohort: ped, region: TC}}
+    - change: Treatment
+      data: 'After surgery ({n})'
+      cells: {source: treated, where: {}}
+      half: {source: half_treated, where: {}}
 
 indist:
   stem: tab_indist
@@ -339,6 +425,21 @@ cell_tables:
     cell: '{mean_miss_rate:.3f} / {volume_ratio_median:.2f}'
     verdict: verdict
     caption: 'The CRC threshold fitted at $\alpha/2$ and judged at $\alpha$ (post hoc): miss rate / median ratio of the mask''s volume to the reference, with verdict against $\alpha$.'
+  - stem: tab_margin_ways
+    label: tab:margin-ways
+    sources: [results/margin_check/ways.csv]
+    where: {k: 10}
+    rows:
+      model: ${model_labels}
+      region: {WT: WT, TC: TC, ET: ET}
+      way: {check: half and test, refit: refit}
+    columns:
+      cohort: {ssa: SSA, ped: PED, lockbox_ssa35: 'Africa, h.o.', lockbox_ucsf: UCSF}
+      alpha: {0.1: '0.10', 0.2: '0.20'}
+    row_heads: [Model, Region, Ten cases used to]
+    cell: '{mean_miss_rate:.2f} ({share_with_threshold:.2f})'
+    verdict: null
+    caption: 'Ten outlined local cases (exploratory): mean miss rate on the cases that were not outlined, and in brackets the share of 1{,}000 draws that gave a threshold. Half and test: the BraTS threshold for $\alpha/2$, refitted only if the test on the ten cases raises the alarm. Refit: CRC on the ten cases. A dash: no draw gave a threshold. At $\alpha=0.05$ ten cases can never give one by refitting.'
   - stem: tab_band_width
     label: tab:band-width
     sources: [results/band_width_gate/family.csv]

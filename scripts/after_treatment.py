@@ -705,8 +705,8 @@ def run(cfg: DictConfig) -> dict[str, Any]:
             fits = pd.read_csv(_resolve(cfg.conformal_fits[model]))
             fits = fits[(fits["model"] == model) & (fits["grid"] == "extended")]
             alphas = [float(a) for a in cfg.alphas]
-            for row in bound_rows(both, fits, alphas, dict(cfg.empty), n_boot, seed):
-                tables["bound"].append({**base, **row})
+            published = bound_rows(both, fits, alphas, dict(cfg.empty), n_boot, seed)
+            tables["bound"] += [{**base, **row} for row in published]
             half = cfg.get("margin")
             if half is not None:
                 stricter = margin_fits(
@@ -715,10 +715,27 @@ def run(cfg: DictConfig) -> dict[str, Any]:
                     float(half.factor),
                     dict(cfg.empty),
                 )
-                for row in bound_rows(
+                strict_rows = bound_rows(
                     both, stricter, alphas, dict(cfg.empty), n_boot, seed, ("crc",)
-                ):
-                    tables["margin"].append({**base, "factor": float(half.factor), **row})
+                )
+                crc = [r for r in published if r["guarantee"] == "crc"]
+                for row, was in zip(strict_rows, crc, strict=True):
+                    if (row["region"], row["alpha"]) != (was["region"], was["alpha"]):
+                        raise ValueError("halved level: the cells are not in the published order")
+                    # The rule of note 89: VIOLATED as published, and a mean miss rate of at most
+                    # alpha now. No threshold at half the level: no miss rate, not repaired.
+                    repaired = was["verdict"] == "VIOLATED" and (
+                        row.get("miss_mean", float("inf")) <= row["alpha"]
+                    )
+                    tables["margin"].append(
+                        {
+                            **base,
+                            "factor": float(half.factor),
+                            **row,
+                            "published_verdict": was["verdict"],
+                            "repaired": repaired,
+                        }
+                    )
             by_size = cfg.get("by_size")
             if by_size is not None:
                 brats = load_curves_npz(_resolve(by_size.brats_curves[model]), regions)
