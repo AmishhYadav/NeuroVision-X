@@ -1,0 +1,63 @@
+# @package _global_
+# scripts/other_disease.py -- what the glioma models do with brain metastases (EXPLORATORY).
+# Protocol: docs/research_docs/protocols/other_disease_protocol.md (binding).
+# Input: folders written by scripts/severity_ladder.py with clean_only=true and save_masks=true, and
+# the report of scripts/prepare_brain_mets.py. No inference here.
+
+out_dir: outputs/other_disease/analysis
+overwrite: false
+
+seed: 42
+n_boot: 10000
+regions: [WT, TC, ET]
+usable_dice: 0.7          # for the entropy cut; the deployed gate's reading has 0.7 built in
+
+# <scored_root>/<model>/none/level0/{per_case.csv, curves.npz, shard_meta.json, masks/<case>.npz}
+scored_root: outputs/other_disease/scored/mets
+labels: outputs/other_disease/report/labels        # <case>.npz: class map in the frame of the masks
+prepared: outputs/other_disease/report/prepared.csv   # an empty reason means the patient is kept
+patients: docs/data_manifests/pretreat_mets_patients.csv   # the archive's own table of patients
+reference_slack: 0.01     # largest share of a reference region that may lie outside the image
+
+# BraTS test at the same thresholds (question 1).
+brats_test:
+  neurovision: results/conformal_v2/curves/neurovision/eval_test/curves.npz
+  baseline_unet3d: results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz
+  nnunet_gatea: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz
+
+# Main question: frozen conformal thresholds.
+alphas: [0.05, 0.10, 0.20]
+deciding_alpha: 0.10      # with guarantee crc, regions WT and TC: the six deciding cells
+empty: {WT: exclude, TC: exclude, ET: zero}      # how an empty reference counts in a miss rate
+conformal_fits:
+  neurovision: results/conformal_v2/fits.csv
+  baseline_unet3d: results/conformal_v2/fits.csv
+  nnunet_gatea: results/conformal_v2_nnunet/fits.csv
+
+size_edges_cm3: [0, 1, 5, 20]   # lower ends of the size groups
+
+# Question 2: thresholds fitted for these levels, judged at margin_factor times them.
+margin_levels: [0.05, 0.10]
+margin_factor: 2.0
+
+# Question 3 (note 90): k outlined patients at the threshold fitted for level / 2.
+alarm: {k: 10, draws: 1000, level: 0.10, n_bets: 21, limit: 10.0}
+
+# Question 4: the volume range the tool prints.
+level: 0.9
+volume_fits: results/volume_interval/fits.json
+volume_fit_name: F3
+
+# Question 5: the deployed gate and the entropy cut of note 86.
+gate_thresholds: results/gatekeeper/thresholds.json
+entropy_cut: 0.16890640656153352
+
+# Question 6: a lesion has at least min_voxels voxels; groups by the diameter of an equal ball.
+lesions: {min_voxels: 3, edges_mm: [0, 5, 10]}
+
+# The frozen weights: the run stops if the scores were made with others.
+checkpoint_manifest: docs/data_manifests/checkpoints.sha256
+checkpoints:
+  neurovision: outputs/neurovision/checkpoints/best.pt
+  baseline_unet3d: outputs/checkpoints/baseline_unet3d/best.pt
+  nnunet_gatea: outputs/nnunet_model_gatea/nnUNet_results/Dataset901_NeuroVisionXBraTS21/nnUNetTrainer__nnUNetPlans__3d_fullres/fold_all/checkpoint_final.pth
