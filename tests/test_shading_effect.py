@@ -85,6 +85,14 @@ def _cohort(root: Path) -> DictConfig:
         for level in (2, 3, 4) if model == "neurovision" else (4,):
             _write(published / f"bias/level{level}", bad, unsure, 50, None)
             _write(ours / f"bias/level{level}", repaired_shaded, sure, 0, True)
+    # The model trained with such faults: scans 0-1 are bad at level 2, 0-2 at levels 3 and 4.
+    trained = "neurovision_heavy_aug"
+    pd.DataFrame({"case_id": IDS} | {f"dice_{r}": good for r in REGIONS}).to_csv(
+        root / "trained.csv", index=False
+    )
+    for level, n_bad in ((2, 2), (3, 3), (4, 3)):
+        dice = [0.5] * n_bad + [0.9] * (10 - n_bad)
+        _write(scored / f"test_trained/{trained}/bias/level{level}", dice, sure, 15, False)
     for cohort in COHORTS:
         folder = scored / f"{cohort}_repaired/neurovision/none/level0"
         _write(folder, [0.81] * 10, sure, 0, True)
@@ -124,7 +132,8 @@ def _cohort(root: Path) -> DictConfig:
             "model": m, "region": r, "alpha": a, "guarantee": g, "grid": "extended",
             "empty": "zero" if r == "ET" else "exclude", "threshold": 0.5, "feasible": True,
         }
-        for m in MODELS for r in REGIONS for a in (0.05, 0.1, 0.2) for g in ("crc", "rcps")
+        for m in (*MODELS, trained)
+        for r in REGIONS for a in (0.05, 0.1, 0.2) for g in ("crc", "rcps")
     ]  # fmt: skip
     pd.DataFrame(fits).to_csv(root / "fits.csv", index=False)
     cells = [
@@ -157,6 +166,10 @@ def _cohort(root: Path) -> DictConfig:
             "predicted_dice": str(root / "predicted.csv"),
             "published_bound": str(root / "descriptive.csv"),
             "conformal_fits": {m: str(root / "fits.csv") for m in MODELS},
+            "trained": {
+                "clean_metrics": str(root / "trained.csv"),
+                "conformal_fits": str(root / "fits.csv"),
+            },
             "gate_thresholds": str(root / "gate.json"),
         }
     )
@@ -309,6 +322,16 @@ def test_whole_run_on_a_fake_cohort(tmp_path: Path) -> None:
     # One silent failure of ten is not "below 10%".
     assert [e["met"] for e in summary["expectations"]] == [True, False, True, True, True]
     assert summary["expectations"][1]["value"] == pytest.approx(0.1)
+
+    # Amendment 1. Deployed: scans 0-5 bad at every shaded level; option: scan 1 at levels 3 and 4,
+    # scans 1, 4 and 5 at level 2. 15 of 100 voxels missed: above 0.05 and 0.10, not above 0.20.
+    five = summary["answers"]["q5_trained"]
+    counts = [[r["deployed"], r["trained"], r["option"]] for r in five["masks"]]
+    assert counts == [[0, 0, 0], [6, 2, 3], [6, 3, 1], [6, 3, 1]]
+    assert five["masks"][3]["p_against_deployed"] == pytest.approx(0.25)  # 3 against 0
+    assert (five["cells"], five["violated"], five["mean_at_or_below"]) == (6, 4, 2)
+    assert five["training_is_a_way"] is True
+    assert [e["met"] for e in five["expectations"]] == [True, True, True]
 
     bound = pd.read_csv(out / "bound.csv")
     assert set(bound["guarantee"]) == {"crc", "rcps"}

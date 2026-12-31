@@ -14,7 +14,8 @@ n_boot: 10000
 regions: [WT, TC, ET]
 
 # <scored_root>/<run>/<model>/<kind>/level<k>/{per_case.csv, curves.npz, shard_meta.json}
-# runs: val_as_is, val_repaired, test_repaired, <cohort>_repaired for every key of `cohorts`
+# runs: val_as_is, val_repaired, test_repaired, test_trained, <cohort>_repaired for every key of
+# `cohorts`
 scored_root: outputs/shading/scored
 # <fields_root>/<val|test|cohort>/strength.csv
 fields_root: outputs/shading/fields
@@ -49,5 +50,10 @@ empty: {WT: exclude, TC: exclude, ET: zero}      # how an empty reference counts
 conformal_fits:
   neurovision: results/conformal_v2/fits.csv
   nnunet_gatea: results/conformal_v2_nnunet/fits.csv
+
+# Amendment 1: the deployed model's twin that saw such faults in training.
+trained:
+  clean_metrics: results/eval_test_neurovision_heavy_aug/per_case_metrics.csv
+  conformal_fits: results/conformal_v2_heavy_aug/fits.csv
 
 gate_thresholds: results/gatekeeper/thresholds.json

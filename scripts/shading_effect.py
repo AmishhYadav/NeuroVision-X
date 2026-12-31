@@ -32,7 +32,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.after_treatment import Scored, _resolve, bootstrap  # noqa: E402
+from scripts.after_treatment import Scored, _resolve, bootstrap, bound_rows  # noqa: E402
 from scripts.warsaw_apply import (  # noqa: E402
     NN,
     NV,
@@ -55,6 +55,9 @@ from neurovision.utils.provenance import file_sha256, git_revision  # noqa: E402
 logger = logging.getLogger(__name__)
 
 _PROTOCOL = "docs/research_docs/protocols/shading_protocol.md"
+
+# Amendment 1: the deployed model's twin that saw such faults in training (note 48).
+TRAINED = "neurovision_heavy_aug"
 
 NOTHING, FLAGGED, ALL = "nothing", "flagged", "all"
 # The order settles a tie that the number of repaired scans does not: the more careful one first.
@@ -82,6 +85,12 @@ _EXPECTED = (
     "At most 4 of the 12 cells are still VIOLATED.",
     "Repairing every scan costs less than 0.01 Dice for WT and TC on BraTS test as it is.",
     "The check fires in more than 10% of the SSA scans.",
+)
+_EXPECTED_TRAINED = (
+    "At level 3 the model trained with such faults has at most half as many unusable masks as the "
+    "deployed model.",
+    "At level 4 at least 3 of its 6 cells are VIOLATED.",
+    "At level 4 the chosen option leaves fewer unusable masks than this model.",
 )
 
 
@@ -146,6 +155,11 @@ def option_scored(option: str, pair: Pair, threshold: float) -> Scored:
     return Scored(table, curves)
 
 
+def is_unusable(table: pd.DataFrame) -> pd.Series:
+    """Per scan: Dice of the whole tumour or the core is below the limit."""
+    return (table[[f"dice_{r}" for r in _GATE_REGIONS]] < _USABLE_DICE).any(axis=1)
+
+
 def scan_flags(table: pd.DataFrame, cuts: Mapping[str, tuple[float, float]]) -> pd.DataFrame:
     """Per scan: refused by the deployed gate, unusable mask, and silent failure.
 
@@ -162,7 +176,7 @@ def scan_flags(table: pd.DataFrame, cuts: Mapping[str, tuple[float, float]]) -> 
         verdict = judge_predicted_dice(values, cuts, _GATE_REGIONS, enabled=True)
         refused.append(verdict.decision == Decision.REFUSE)
     flags = pd.DataFrame({"refused": refused}, index=table.index)
-    flags["unusable"] = (table[[f"dice_{r}" for r in _GATE_REGIONS]] < _USABLE_DICE).any(axis=1)
+    flags["unusable"] = is_unusable(table)
     flags["silent"] = flags["unusable"] & ~flags["refused"]
     return flags
 
@@ -602,6 +616,89 @@ def accuracy_table(
     )
 
 
+def trained_table(
+    options: Mapping[tuple, Mapping[str, Scored]], chosen: str, cfg: DictConfig
+) -> pd.DataFrame:
+    """Question 5a: unusable masks on BraTS test, per level, on the same scans.
+
+    Args:
+        options: The deployed model's scored options.
+        chosen: The option chosen on validation.
+        cfg: See `configs/analysis/shading_effect.yaml`.
+
+    Returns:
+        Counts for the deployed model (`deployed`), the model trained with such faults (`trained`)
+        and the deployed model with the chosen option (`option`), and the exact McNemar p of
+        `trained` against each of the two others.
+    """
+    rows = []
+    for condition in _TEST_CONDITIONS[NV]:
+        if condition == CLEAN:  # the protocol: its saved results
+            table = pd.read_csv(_resolve(cfg.trained.clean_metrics)).set_index("case_id")
+        else:
+            table = load_ladder(cfg, "test_trained", TRAINED, condition).table
+        deployed = options["test", NV, condition]
+        ids = deployed[NOTHING].table.index
+        if table.index.has_duplicates or set(table.index) != set(ids):
+            raise ValueError(
+                f"{TRAINED} {condition}: the case ids differ from the deployed model's"
+            )
+        trained = is_unusable(table.loc[ids]).to_numpy()
+        before = is_unusable(deployed[NOTHING].table).to_numpy()
+        after = is_unusable(deployed[chosen].table).to_numpy()
+        rows.append(
+            {
+                "kind": condition[0],
+                "level": condition[1],
+                "n": len(ids),
+                "deployed": int(before.sum()),
+                "trained": int(trained.sum()),
+                "option": int(after.sum()),
+                "p_against_deployed": mcnemar_p(trained, before),
+                "p_against_option": mcnemar_p(trained, after),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def trained_bound(cfg: DictConfig) -> pd.DataFrame:
+    """Question 5b: that model's miss rate at its own frozen thresholds, bias level 4."""
+    fits = pd.read_csv(_resolve(cfg.trained.conformal_fits))
+    fits = fits[(fits["model"] == TRAINED) & (fits["grid"] == "extended")]
+    rows = bound_rows(
+        load_ladder(cfg, "test_trained", TRAINED, BIAS4),
+        fits,
+        [float(a) for a in cfg.alphas],
+        dict(cfg.empty),
+        int(cfg.n_boot),
+        int(cfg.seed),
+    )
+    return pd.DataFrame(rows).assign(model=TRAINED)
+
+
+def read_trained(masks: pd.DataFrame, bound: pd.DataFrame) -> dict[str, Any]:
+    """Question 5 in one block: counts, the amendment's rule and its three expectations."""
+    cells = bound[(bound["guarantee"] == "crc") & bound["region"].isin(_GATE_REGIONS)]
+    violated = int((cells["verdict"] == "VIOLATED").sum())
+    at = masks.set_index(["kind", "level"])
+    three, four = at.loc[BIAS3], at.loc[BIAS4]
+    met = (
+        three["trained"] <= three["deployed"] / 2,
+        violated >= 3,
+        four["option"] < four["trained"],
+    )
+    return {
+        "masks": masks.to_dict("records"),
+        "cells": len(cells),
+        "violated": violated,
+        "mean_at_or_below": int((cells["miss_mean"] <= cells["alpha"]).sum()),
+        "training_is_a_way": bool(four["trained"] <= four["deployed"] / 2),
+        "expectations": [
+            {"text": text, "met": bool(ok)} for text, ok in zip(_EXPECTED_TRAINED, met, strict=True)
+        ],
+    }
+
+
 def tool_rule(
     chosen: str,
     silent_level4: int,
@@ -710,6 +807,7 @@ def run_reading(cfg: DictConfig) -> dict[str, Any]:
     price = price_table(options, cuts, cfg)
     check = check_table(pairs, threshold, cuts)
     accuracy = accuracy_table(options, regions)
+    trained_masks, trained_cells = trained_table(options, chosen, cfg), trained_bound(cfg)
     for table in (bound, silent, price, accuracy):
         table["chosen"] = table["option"] == chosen
 
@@ -740,6 +838,7 @@ def run_reading(cfg: DictConfig) -> dict[str, Any]:
                 "q2_silent": silent.to_dict("records"),
                 "q3_price": price.to_dict("records"),
                 "q4_check": check.to_dict("records"),
+                "q5_trained": read_trained(trained_masks, trained_cells),
             },
             "tool_rule": rule,
             "expectations": expectations(chosen, silent, cells, price, check),
@@ -751,6 +850,8 @@ def run_reading(cfg: DictConfig) -> dict[str, Any]:
         "price": price,
         "check": check,
         "accuracy": accuracy,
+        "trained": trained_masks,
+        "trained_bound": trained_cells,
     }
     (out / "summary.json").unlink(missing_ok=True)  # an overwritten run is incomplete until the end
     for name, table in tables.items():
