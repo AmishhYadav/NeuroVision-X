@@ -837,6 +837,19 @@ refuses a non-empty output folder unless `overwrite=true`, and is mirrored with 
 | Onboarding kit v4 (`results/onboarding/*_v4`) | `scripts/onboard_site.py`, commands in `docs/research/capstone_onboarding_kit_spec.md` | the cohort's preprocessed cases |
 | Before/after treatment, Parts 1 to 3 | `.venv/bin/python scripts/after_treatment.py` | `outputs/after_treatment/scored/`, from the notebooks below |
 | Skull removed from scans that had none (note 88) | `.venv/bin/python scripts/skull_strip_score.py --masks outputs/skull_strip/masks outputs/skull_strip/masks_outline` | `outputs/skull_strip/{registered,masks,masks_outline,scored}`, from the notebooks below; `masks_outline` is each study's own non-zero region |
+| Two diameters (`two_diameters_protocol.md`) | `.venv/bin/python scripts/two_diameters.py` (stage `measure` about 40 minutes and resumable, stage `read` seconds) | the saved logits of §11 and the preprocessed cohorts; Part 2, `stage=images`, needs `outputs/diameters/scored/` from `build_diameters.py` |
+| Uneven brightness (`shading_protocol.md`) | `.venv/bin/python scripts/shading_effect.py stage=val`, then `stage=test` | `outputs/shading/{fields,scored}`, from the lines and notebooks below |
+
+**Thresholds of the model trained with heavy augmentation** (question 5 of the uneven-brightness study), about 4 minutes from
+its saved logits; the settings are those of the published thresholds:
+
+```
+.venv/bin/python scripts/conformal_v2.py analysis.conformal_v2.out_dir=outputs/conformal_v2_heavy_aug \
+  '~analysis.conformal_v2.models.neurovision' '~analysis.conformal_v2.models.baseline_unet3d' \
+  '~analysis.conformal_v2.models.nnunet_gatea' \
+  '+analysis.conformal_v2.models.neurovision_heavy_aug={eval_dirs: {val: outputs/eval_val_neurovision_heavy_aug, test: outputs/eval_test_neurovision_heavy_aug, ssa: outputs/eval_ssa_neurovision_heavy_aug, ped: outputs/eval_ped_neurovision_heavy_aug}}' \
+  analysis.conformal_v2.postprocess=false
+```
 
 **Brightness fields (uneven-brightness study).** Made on the Mac, about 1.7 h on three cores, so that one computer makes all of them.
 For each cohort: `.venv/bin/python scripts/shading_fields.py --prep data/preprocessed/<cohort> --splits configs/data/<splits>.yaml
@@ -862,6 +875,7 @@ commit it was built for and checks the hash of every checkpoint it loads.
 | `build_warsaw_prep.py`, `build_warsaw_score.py` | prepare and score the sealed cohort; both refuse to be built without the DOI of the deposited protocol | CPU, T4 |
 | `build_hospital.py` | whole-head examinations of UPenn-GBM through the tool's front end; `val` chooses, `test` is read once | CPU |
 | `build_mets_prep.py`, `build_mets_score.py` | prepares the 200 patients with brain metastases, then three models on them | CPU, T4 |
-| `build_shading.py` | uneven brightness: `val` (choice), then `test`; reads the dataset of brightness fields above | T4 |
+| `build_shading.py` | uneven brightness: `val` (choice), then `test`, both with the brightness fields above; `trained` scores the model trained with heavy augmentation and needs no fields | T4 |
+| `build_diameters.py` | the deployed model on the test scans with thick slices, noise and a bias field, keeping the masks (Part 2 of the diameter study) | T4 |
 
 RSNA-MICCAI images are read inside Kaggle from the competition and never uploaded anywhere.
