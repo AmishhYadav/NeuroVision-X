@@ -115,3 +115,12 @@ lowest, the highest mean overlap (Dice) with the carried benchmark brain. B8 is 
 without a graphics card. Half B is no longer unseen for B1 to B7; for T1 to T6 it is, except for the three studies.
 
 The result of the first rule is reported as it came out.
+
+## Amendment 2 (2026-12-31, 10:55 IST): the studies had no skull
+
+The files used here are not what a scanner writes. The challenge removed the skull before it published them as DICOM (Baid et al. 2021, section 2.1.1;
+details and evidence in `hospital_studies_protocol.md`). Every candidate above was therefore tried on bare brains, which HD-BET was not made for.
+
+- The results stand as measured, but they answer another question: what happens when a study that is already stripped is stripped again.
+- The choice of a mask for the tool (both rules) is void. It is made on whole heads, under `hospital_studies_protocol.md`.
+- The turned candidates T1 to T6 were stopped after 13 of 90 studies and B8 before any study was saved. None of their masks has been scored.
