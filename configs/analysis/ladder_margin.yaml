@@ -1,0 +1,30 @@
+# @package _global_
+# scripts/ladder_margin.py -- the halved level (note 89) on the severity ladder (EXPLORATORY,
+# post hoc). Reads saved curves only.
+
+out_dir: outputs/ladder_margin
+overwrite: false
+
+seed: 42
+n_boot: 10000
+regions: [WT, TC, ET]
+main_regions: [WT, TC]    # the regions the paper's table of kinds counts
+alphas: [0.05, 0.10, 0.20]
+empty: {WT: exclude, TC: exclude, ET: zero}      # how an empty reference counts in a miss rate
+
+# <folder>/<kind>/level<k>/{per_case.csv, curves.npz}
+ladder:
+  neurovision: results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/neurovision
+  baseline_unet3d: results/kaggle_kernels/w32-main/out-inhouse/severity_ladder/baseline_unet3d
+  nnunet_gatea: results/kaggle_kernels/w32-main/out-nnunet-s1/severity_ladder/nnunet_gatea
+
+conformal_fits:
+  neurovision: results/conformal_v2/fits.csv
+  baseline_unet3d: results/conformal_v2/fits.csv
+  nnunet_gatea: results/conformal_v2_nnunet/fits.csv
+
+margin:                   # thresholds fitted at half the promised level
+  published: results/unlabelled_site/posthoc_margin.csv
+  factor: 0.5
+
+published_ladder: results/severity_ladder_analysis/descriptive.csv   # must come out again
