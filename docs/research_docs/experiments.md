@@ -2367,6 +2367,14 @@ evidence about the setup, and forgetting it means repeating it.
     isolates the front end. Pilot (`BraTS2021_00000`, a training case) is
     excluded from every statistic; it was refused at input QC.
 
+    **Correction (2026-12-31, note 88): these files are not what a scanner writes.** The challenge
+    took its finished 1 mm volumes, skull already removed, resampled them to the slices of each
+    scan and wrote them back as DICOM (Baid et al. 2021, section 2.1.1). Spacing and slice count
+    are the hospital's, the head and the raw intensities are not. So this note measures
+    the front end on studies that arrive already stripped: a bare brain registered to an atlas
+    with a skull, then stripped a second time.
+    The numbers stand as measured.
+
     **Completion (n = 40).** 22 accepted (all PROCEED), **16 refused at input
     QC** (15 for voxel spacing > 3 mm *and* anisotropy ≥ 6, 1 for anisotropy
     alone -- thick-slice acquisitions; BraTS resampled these to 1 mm
@@ -2478,6 +2486,14 @@ evidence about the setup, and forgetting it means repeating it.
     BRAIN-TO-ATLAS OFFSET. THE CONFIDENCE HEAD'S WT CHANNEL IS FLAT, NOT
     MIS-WIRED.** Both run by hand from saved artifacts in a review session (no
     committed script yet; the diagnostic code is saved beside the outputs).
+
+    **Correction (2026-12-31, note 88): these files are not what a scanner writes.** The challenge
+    took its finished 1 mm volumes, skull already removed, resampled them to the slices of each
+    scan and wrote them back as DICOM (Baid et al. 2021, section 2.1.1). Spacing and slice count
+    are the hospital's, the head and the raw intensities are not. The offsets below come
+    from bare brains registered to an atlas with a skull; the hospital studies of
+    `protocols/hospital_studies_protocol.md` measure them on whole heads.
+    The numbers stand as measured.
 
     **R3, signed registration offsets (22 accepted studies of note 55).**
     (i) *Grid:* the front end registers to brainles' `brats_sri24.nii`. Its
@@ -3754,6 +3770,14 @@ evidence about the setup, and forgetting it means repeating it.
     BraTS 2021 test-split patients through their original RSNA-MICCAI DICOM:
     a front-end measurement, never external validation.
 
+    **Correction (2026-12-31, note 88): these files are not what a scanner writes.** The challenge
+    took its finished 1 mm volumes, skull already removed, resampled them to the slices of each
+    scan and wrote them back as DICOM (Baid et al. 2021, section 2.1.1). Spacing and slice count
+    are the hospital's, the head and the raw intensities are not. E1 and E2 therefore
+    describe studies that arrive already stripped. The thick-slice refusals (E2) rest on the
+    slice geometry, which is real.
+    The numbers stand as measured.
+
     **Run.** `scripts/real_dicom_v2.py` at `aa5fd0a`, then `e3e1ccf` after
     the carry fix, 90 studies (40 P1.2 re-run + 50 new), the 35 thick-slice
     refusals re-run with only the two thick-slice rules disabled. About 7 h
@@ -4323,6 +4347,15 @@ evidence about the setup, and forgetting it means repeating it.
     others (Spearman -0.84). The skull-stripping step removed tumour. Followed up under
     `protocols/skull_strip_protocol.md`. These runs were made through the live path at
     window overlap 0.25; the cohort evaluations used 0.5.
+
+    **Correction (2026-12-31, note 88): these files are not what a scanner writes.** The challenge
+    took its finished 1 mm volumes, skull already removed, resampled them to the slices of each
+    scan and wrote them back as DICOM (Baid et al. 2021, section 2.1.1). Spacing and slice count
+    are the hospital's, the head and the raw intensities are not. "Original DICOM" in this
+    note means the challenge's stripped DICOM, and "the skull-stripping step removed tumour" means
+    that it did so on brains without a skull. Whether it does so on heads is measured under
+    `protocols/hospital_studies_protocol.md`.
+    The numbers stand as measured.
 
     **One patient, two images, nothing else changed.** Share of patients whose ET volume
     would cross RANO 2.0's +40%, `neurovision` / nnU-Net: 7 mm slices 20% / 13%, strongest

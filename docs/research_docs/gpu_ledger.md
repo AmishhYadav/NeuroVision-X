@@ -60,5 +60,7 @@ link); fixed in the tool itself (`c7faafa`); v2 complete (226 to 269 min each, 9
 of 6.5 GB, every published MD5 equal; tables, headers and label counts read, no image intensity. Hashes:
 `docs/data_manifests/warsaw_sha256.txt`.
 2026-12-31 CPU kernels `neurovision-ss-default-0` to `-4` (Phase 2 P5, Amendment 1, candidate B8: HD-BET with five networks and
-mirroring, as the preprocessing toolkit runs it by default; 18 of the 90 studies each; `45e34a1`; pushed 10:24 IST; stop by themselves
-after 11 h). No GPU used.
+mirroring; `45e34a1`; pushed 10:24 IST): deleted at 10:35 IST without any output, because the 90 studies turned out to have no skull
+(`skull_strip_protocol.md`, Amendment 2). No GPU used.
+2026-12-31 CPU kernels `neurovision-hospital-val-0` to `-4` (hospital studies, the 64 validation patients of BraTS that are in
+UPenn-GBM, whole heads; `269abd9`; pushed 11:01 IST; stop starting patients after 10 h). No GPU used.
