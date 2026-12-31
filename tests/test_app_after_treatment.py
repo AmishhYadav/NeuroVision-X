@@ -337,7 +337,6 @@ def test_on_a_treated_study_runs_the_second_model_and_is_cautioned(
     classes = np.load(model_cache / f"{job.case_id}.npy")
     cavity = np.load(model_cache / "cavity" / f"{job.case_id}.npy")
     logits = np.load(model_cache / "logits" / f"{job.case_id}.npy")
-    np.testing.assert_array_equal(logits, _fake_logits(4)[:3])  # raw, before the cavity rule
     assert logits.dtype == np.float16 and cavity.dtype == np.uint8 and classes.dtype == np.uint8
     # Cavity wins the 36 voxels it shares with the WT cube: 216 - 36 = 180 left.
     assert [(classes == c).sum() for c in (1, 2, 3)] == [0, 180 - 64, 64]
@@ -447,6 +446,25 @@ def test_on_ranges_do_not_follow_neurovisions_switch_and_need_a_known_age(
         at_cfg.clinical.after_treatment, settings, reported, None, 18.0
     )
     assert intervals is None and "age is not known" in reason
+
+
+def test_saved_logits_say_no_tumour_inside_the_cavity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As `scripts/severity_ladder.py` scores the model: same threshold, same precision."""
+    job, _ = _run_after_treatment(monkeypatch, tmp_path)
+    cache = _job_dir(job) / "cache"
+    settings = clinical_jobs.clinical_segmentation_settings(
+        _job_dir(job) / "prep", cache, job.segmentation_model
+    )
+    raw = _fake_logits(4)
+    cavity = raw[3] >= 0
+
+    saved = np.load(inference.cached_logits_path(settings, job.case_id))
+
+    assert saved.dtype == np.float16 and cavity.any()
+    assert (saved[:, cavity] == np.float16(-13.8155)).all()
+    np.testing.assert_array_equal(saved[:, ~cavity], raw[:3].astype(np.float16)[:, ~cavity])
 
 
 def test_on_a_model_without_a_cavity_output(

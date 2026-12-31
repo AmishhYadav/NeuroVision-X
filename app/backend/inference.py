@@ -555,8 +555,9 @@ def segment_case_nnunet(
     """Like `segment_case`, with a trained nnU-Net that may also outline the resection cavity.
 
     Writes, in the cropped geometry of `image.npy`: the class map at
-    `cached_prediction_path`, the ET/TC/WT logits at `cached_logits_path` and, for a
-    model with a fourth output, a 0/1 cavity mask at `cached_cavity_path`.
+    `cached_prediction_path`, the ET/TC/WT logits ("no tumour" inside the cavity) at
+    `cached_logits_path` and, for a model with a fourth output, a 0/1 cavity mask at
+    `cached_cavity_path`.
 
     Where the model says cavity, no tumour is drawn. That is how nnU-Net paints its
     own label map and how this model was scored (`scripts/severity_ladder.py`), so the
@@ -622,7 +623,7 @@ def segment_case_nnunet(
         tumour = logits[:3].astype(np.float32)
         cavity = None
         if logits.shape[0] == 4:
-            cavity = logits[3] > 0  # probability above 0.5
+            cavity = logits[3] >= 0  # probability of at least 0.5, as in the evaluation
             tumour = np.where(cavity, np.float32(_NO_TUMOUR_LOGIT), tumour)
         classes = _postprocess_to_classes(torch.from_numpy(tumour).unsqueeze(0), cfg)
 
@@ -630,7 +631,8 @@ def segment_case_nnunet(
         if cavity is not None:
             mask = (cavity & (classes == 0)).astype(np.uint8)
             _atomic_np_save(mask, cached_cavity_path(settings, case_id))
-        _atomic_np_save(logits[:3], logits_path)
+        # With the cavity taken out, so that the uncertainty shown is the one that was evaluated.
+        _atomic_np_save(tumour.astype(np.float16), logits_path)
         _atomic_np_save(classes, out_path)
         logger.info("Wrote %s prediction for %s to %s", settings.experiment, case_id, out_path)
 
