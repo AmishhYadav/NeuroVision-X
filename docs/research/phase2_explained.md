@@ -155,6 +155,24 @@ One public cohort, from Warsaw, has not been looked at by any model or by us. Ru
 date, and then everything frozen is run on it once. Nothing may be changed afterwards. **The deposit is a step only you can
 take**, because it is your name and your account.
 
+## 10. Asking a radiologist
+
+Every number so far compares our outline with another outline. Nobody has asked the people who would use it. The reading kit does that, and you
+only need to find two radiologists.
+
+It is a folder. They open `index.html`, no installation, no internet. Each case shows the same scan twice, with outline A and outline B. One is ours, the
+other the reference, in random order. Four clicks per case: how much would you correct A, how much B, which one would you rather work with, which one did the computer draw?
+At the end they send you one small file.
+
+**Why blinded.** If a doctor knows which one is the computer's, they judge the computer and not the outline. The last question checks whether they could tell.
+
+**Why it matters.** It answers the first thing every reviewer and every hospital will ask: "Has a doctor looked at it?" It also tests our warnings: do they
+fall on the outlines that a doctor would throw away?
+
+- Code: `src/neurovision/reader_kit/` (`build.py` writes the folder, `page.html` is the page, `score.py` counts), `scripts/reader_kit.py`.
+- Test: `.venv/bin/python -m pytest tests/test_reader_kit.py`
+- Your steps: read `docs/research/reader_study_protocol_draft.md`, fill in the `<...>`, deposit it, then give each reader the folder `kit/`. Never the file `key.csv`.
+
 ## Words used above
 
 - **Conformal**: a method that turns any model's output into a range or a threshold with a guarantee, using patients with known
