@@ -2236,7 +2236,7 @@ numbers:
     empty: exclude
   column: mean_miss_rate
 - id: 05_results__ucsf_nv_tc_mean_miss_rate
-  text: '0.139 [0.103, 0.179], and'
+  text: 0.139 [0.103, 0.179], and
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2248,7 +2248,7 @@ numbers:
     guarantee: crc
   column: mean_miss_rate
 - id: 05_results__ucsf_nv_tc_ci_lo
-  text: '0.103, 0.179], and'
+  text: 0.103, 0.179], and
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2260,7 +2260,7 @@ numbers:
     guarantee: crc
   column: ci_lo
 - id: 05_results__ucsf_nv_tc_ci_hi
-  text: '0.179], and'
+  text: 0.179], and
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2272,7 +2272,7 @@ numbers:
     guarantee: crc
   column: ci_hi
 - id: 05_results__ucsf_bu_tc_mean_miss_rate
-  text: '(0.126 [0.093'
+  text: (0.126 [0.093
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2284,7 +2284,7 @@ numbers:
     guarantee: crc
   column: mean_miss_rate
 - id: 05_results__ucsf_bu_tc_ci_lo
-  text: '0.093, 0.162]'
+  text: 0.093, 0.162]
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2296,7 +2296,7 @@ numbers:
     guarantee: crc
   column: ci_lo
 - id: 05_results__ucsf_bu_tc_ci_hi
-  text: '0.162]) and nnU'
+  text: 0.162]) and nnU
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2308,7 +2308,7 @@ numbers:
     guarantee: crc
   column: ci_hi
 - id: 05_results__ucsf_nn_tc_mean_miss_rate
-  text: '(0.109 [0.080'
+  text: (0.109 [0.080
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2320,7 +2320,7 @@ numbers:
     guarantee: crc
   column: mean_miss_rate
 - id: 05_results__ucsf_nn_tc_ci_lo
-  text: '0.080, 0.142]'
+  text: 0.080, 0.142]
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2332,7 +2332,7 @@ numbers:
     guarantee: crc
   column: ci_lo
 - id: 05_results__ucsf_nn_tc_ci_hi
-  text: '0.142]); on the first'
+  text: 0.142]); on the first
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2344,7 +2344,7 @@ numbers:
     guarantee: crc
   column: ci_hi
 - id: 05_results__ucsf_nv_wt_mean_miss_rate
-  text: '(0.095 [0.080'
+  text: (0.095 [0.080
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2356,7 +2356,7 @@ numbers:
     guarantee: crc
   column: mean_miss_rate
 - id: 05_results__ucsf_nv_wt_ci_lo
-  text: '0.080, 0.112]'
+  text: 0.080, 0.112]
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2368,7 +2368,7 @@ numbers:
     guarantee: crc
   column: ci_lo
 - id: 05_results__ucsf_nv_wt_ci_hi
-  text: '0.112]) and the'
+  text: 0.112]) and the
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2380,7 +2380,7 @@ numbers:
     guarantee: crc
   column: ci_hi
 - id: 05_results__ucsf_bu_wt_mean_miss_rate
-  text: '(0.086 [0.071'
+  text: (0.086 [0.071
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2392,7 +2392,7 @@ numbers:
     guarantee: crc
   column: mean_miss_rate
 - id: 05_results__ucsf_bu_wt_ci_lo
-  text: '0.071, 0.103]'
+  text: 0.071, 0.103]
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2404,7 +2404,7 @@ numbers:
     guarantee: crc
   column: ci_lo
 - id: 05_results__ucsf_bu_wt_ci_hi
-  text: '0.103]) and held'
+  text: 0.103]) and held
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2416,7 +2416,7 @@ numbers:
     guarantee: crc
   column: ci_hi
 - id: 05_results__ucsf_nn_wt_mean_miss_rate
-  text: '(0.075 [0.062'
+  text: (0.075 [0.062
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2428,7 +2428,7 @@ numbers:
     guarantee: crc
   column: mean_miss_rate
 - id: 05_results__ucsf_nn_wt_ci_lo
-  text: '0.062, 0.089]'
+  text: 0.062, 0.089]
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2440,7 +2440,7 @@ numbers:
     guarantee: crc
   column: ci_lo
 - id: 05_results__ucsf_nn_wt_ci_hi
-  text: '0.089]). One'
+  text: 0.089]). One
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2452,7 +2452,7 @@ numbers:
     guarantee: crc
   column: ci_hi
 - id: 05_results__ucsf_nv_tc05_mean_miss_rate
-  text: '(0.094 [0.058'
+  text: (0.094 [0.058
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2464,7 +2464,7 @@ numbers:
     guarantee: crc
   column: mean_miss_rate
 - id: 05_results__ucsf_nv_tc05_ci_lo
-  text: '0.058, 0.133]'
+  text: 0.058, 0.133]
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2476,7 +2476,7 @@ numbers:
     guarantee: crc
   column: ci_lo
 - id: 05_results__ucsf_nv_tc05_ci_hi
-  text: '0.133]). With'
+  text: 0.133]). With
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/realised.csv
   decimals: 3
@@ -2488,7 +2488,7 @@ numbers:
     guarantee: crc
   column: ci_hi
 - id: 05_results__ucsf_gate_cphi_lo
-  text: 'bounds of 0.074 to'
+  text: bounds of 0.074 to
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/gate_cells.csv
   decimals: 3
@@ -2497,7 +2497,7 @@ numbers:
     beta: 0.05
   column: cp_hi
 - id: 05_results__ucsf_gate_cphi_hi
-  text: 'to 0.187 on selective'
+  text: to 0.187 on selective
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/gate_cells.csv
   decimals: 3
@@ -2506,7 +2506,7 @@ numbers:
     beta: 0.1
   column: cp_hi
 - id: 05_results__ucsf_auroc_ent
-  text: 'AUROC of 0.938'
+  text: AUROC of 0.938
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/detection.csv
   decimals: 3
@@ -2516,7 +2516,7 @@ numbers:
     signal: ENT
   column: auroc
 - id: 05_results__ucsf_auroc_ensent
-  text: 'ensemble entropy 0.923'
+  text: ensemble entropy 0.923
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/detection.csv
   decimals: 3
@@ -2526,7 +2526,7 @@ numbers:
     signal: ENS-ENT
   column: auroc
 - id: 05_results__ucsf_auroc_enspd
-  text: 'ensemble disagreement 0.854'
+  text: ensemble disagreement 0.854
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/detection.csv
   decimals: 3
@@ -2536,7 +2536,7 @@ numbers:
     signal: ENS-PD
   column: auroc
 - id: 05_results__ucsf_auroc_qc
-  text: 'SegQC model 0.800'
+  text: SegQC model 0.800
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/detection.csv
   decimals: 3
@@ -2546,7 +2546,7 @@ numbers:
     signal: QC
   column: auroc
 - id: 05_results__ucsf_auroc_ood
-  text: 'OOD score 0.545'
+  text: OOD score 0.545
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/detection.csv
   decimals: 3
@@ -2556,7 +2556,7 @@ numbers:
     signal: OOD
   column: auroc
 - id: 05_results__ucsf_grade_neurovision_23
-  text: '(0.475,'
+  text: (0.475,
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
   decimals: 3
@@ -2565,10 +2565,10 @@ numbers:
     region: TC
     alpha: 0.1
     guarantee: crc
-    group: '2-3'
+    group: 2-3
   column: mean_miss_rate
 - id: 05_results__ucsf_grade_baseline_unet3d_23
-  text: '0.393 and 0.321'
+  text: 0.393 and 0.321
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
   decimals: 3
@@ -2577,10 +2577,10 @@ numbers:
     region: TC
     alpha: 0.1
     guarantee: crc
-    group: '2-3'
+    group: 2-3
   column: mean_miss_rate
 - id: 05_results__ucsf_grade_nnunet_gatea_23
-  text: 'and 0.321 for'
+  text: and 0.321 for
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
   decimals: 3
@@ -2589,10 +2589,10 @@ numbers:
     region: TC
     alpha: 0.1
     guarantee: crc
-    group: '2-3'
+    group: 2-3
   column: mean_miss_rate
 - id: 05_results__ucsf_grade_neurovision_4
-  text: 'read 0.070,'
+  text: read 0.070,
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
   decimals: 3
@@ -2604,7 +2604,7 @@ numbers:
     group: '4'
   column: mean_miss_rate
 - id: 05_results__ucsf_grade_baseline_unet3d_4
-  text: '0.070, 0.070 and'
+  text: 0.070, 0.070 and
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
   decimals: 3
@@ -2616,7 +2616,7 @@ numbers:
     group: '4'
   column: mean_miss_rate
 - id: 05_results__ucsf_grade_nnunet_gatea_4
-  text: 'and 0.065, each'
+  text: and 0.065, each
   claim: C43
   file: results/lockbox_apply/lockbox_ucsf/grade_split.csv
   decimals: 3
@@ -4961,71 +4961,71 @@ numbers:
   column: estimate
   scale: 100.0
 - id: mc_a10
-  text: 'at least 99\% of draws'
+  text: at least 99\% of draws
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: alarms.2.label_changed.min
   scale: 100.0
 - id: mc_false
-  text: 'at most 0.4\% where'
+  text: at most 0.4\% where
   claim: C54
   file: results/margin_check/summary.json
   decimals: 1
   key: alarms.2.holds.max
   scale: 100.0
 - id: mc_a5_lo
-  text: 'reached 80\% to 96'
+  text: reached 80\% to 96
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: alarms.1.label_changed.min
   scale: 100.0
 - id: mc_a5_hi
-  text: 'to 96\%. Halving'
+  text: to 96\%. Halving
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: alarms.1.label_changed.max
   scale: 100.0
 - id: mc_check
-  text: 'the promise in 56 of'
+  text: the promise in 56 of
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: ways.2.n_works.check
 - id: mc_cells
-  text: 'of the 60 other WT'
+  text: of the 60 other WT
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: ways.2.n_cells
 - id: mc_r5
-  text: 'did in 13, 23'
+  text: did in 13, 23
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: ways.1.n_works.refit
 - id: mc_r10
-  text: '23, 32'
+  text: 23, 32
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: ways.2.n_works.refit
 - id: mc_r15
-  text: '32 and 39'
+  text: 32 and 39
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: ways.3.n_works.refit
 - id: mc_r20
-  text: 'and 39 (Table'
+  text: and 39 (Table
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
   key: ways.4.n_works.refit
 - id: mc_small
-  text: 'up to 1.23 times'
+  text: up to 1.23 times
   claim: C54
   file: results/margin_check/alarms.csv
   decimals: 2
@@ -5038,7 +5038,7 @@ numbers:
   column: margin_miss_rate_all
   scale: 20.0
 - id: mc_small_alarm
-  text: 'at most 1\% of draws'
+  text: at most 1\% of draws
   claim: C54
   file: results/margin_check/summary.json
   decimals: 0
@@ -5105,13 +5105,13 @@ numbers:
   key: through_the_model.B1.against_benchmark.mean_change_ET
   scale: -1.0
 - id: st_silent
-  text: let 21 of the
+  text: let 21 of these through
   claim: C52
   file: results/skull_strip/score/summary.json
   decimals: 0
   key: through_the_model.B1.gate.silent
 - id: st_unusable
-  text: the 24 unusable masks through
+  text: In 24 studies, 18
   claim: C52
   file: results/skull_strip/score/summary.json
   decimals: 0

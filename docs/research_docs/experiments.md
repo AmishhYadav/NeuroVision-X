@@ -4493,7 +4493,7 @@ evidence about the setup, and forgetting it means repeating it.
     0.042. **Not removing the skull twice is as good as the best of seven masks and costs nothing.** The network that HD-BET calls accurate
     is the worst here (our reading, not tested: without a skull it takes the brain's edge for one).
 
-    **Did the tool notice?** No. With today's mask 24 masks were unusable (Dice of WT or TC under 0.7) and the gate let 21 of them through. With S0 6
+    **Did the tool notice?** No. With today's mask 24 masks were unusable (Dice of WT or TC under 0.7; 18 of these are among the 24 with a tumour at least 30% too small) and the gate let 21 of them through. With S0 6
     are unusable and all 6 pass. The volume range (F3, 90%) held the reference whole tumour in 55 of 90 with today's mask, in 83 with S0.
 
     **Position in the atlas.** The tool's registration ends a median 5.7 mm and 5.8 degrees away from the challenge's (at most 24.7 mm and

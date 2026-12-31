@@ -37,7 +37,7 @@ The deployed gate refuses at the 2\% and cautions at the 10\% quantile of its si
 
 \subsection{The front end on DICOM studies}
 \label{sec:dicom}
-The clinical path (DICOM ingest, input quality control, co-registration to the SRI24 atlas \cite{rohlfing2010sri24} with skull stripping, segmentation, gate) was run on the RSNA-MICCAI DICOM of 90 BraTS 2021 test-split patients. Their skull had been removed before release \cite{baid2021brats}. This is not external validation. The BraTS reference was carried into our atlas space by rigid registration (ANTs \cite{avants2011ants}), with a quality check (carry QC) excluding poor carries. E1 (confirmatory) is the median paired WT Dice difference, carried reference minus research path, against a $-0.05$ margin. E2 (confirmatory) is the fraction of thick-slice refusals that are usable when the refusal is overridden, against 0.5.
+The clinical path (DICOM ingest, input quality control, co-registration to the SRI24 atlas \cite{rohlfing2010sri24} with skull stripping, segmentation, gate) was run on the RSNA-MICCAI DICOM of 90 BraTS 2021 test-split patients. Their skull had been removed before release \cite{baid2021brats}, which we noticed only after the registered analysis. This is not external validation. The BraTS reference was carried into our atlas space by rigid registration (ANTs \cite{avants2011ants}), with a quality check (carry QC) excluding poor carries. E1 (confirmatory) is the median paired WT Dice difference, carried reference minus research path, against a $-0.05$ margin. E2 (confirmatory) is the fraction of thick-slice refusals that are usable when the refusal is overridden, against 0.5.
 
 \subsection{Registration and statistics}
 \label{sec:prereg}
