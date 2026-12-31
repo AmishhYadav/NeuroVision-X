@@ -4560,6 +4560,13 @@ evidence about the setup, and forgetting it means repeating it.
     11.5. After treatment (note 87), whole tumour and core: 1.5 to 3.1. Enhancing tumour in adults elsewhere: up to 2.6. At twice its level none
     of the 42 cells outside paediatric core is VIOLATED (levels 0.05 and 0.10; 41 of 42 means are below).
 
+    **On images made worse on purpose** (added 2026-12-31, 15:32 IST; `scripts/ladder_margin.py`, committed before it ran;
+    `results/ladder_margin/`; the 346 published cells of the ladder came out again). Whole tumour and core, all levels promised,
+    strongest fault: half the level repairs the 4 cells that noise had broken and none of the 12 under uneven brightness. There the
+    miss rate at half the level is still 1.03 to 2.28 times the promise although the masks grow to 1.0 to 2.6 times the tumour; one
+    cell has no threshold. One step weaker it repairs 6 of 8. No cell is newly broken by it. So a margin covers faults of
+    moderate size and not strong shading; that fault has to be noticed or removed (`shading_protocol.md`, plan item P13).
+
     **What follows.** A margin, as an engineer would add: fit at half the level one wants to promise, then outline a few local
     cases to CHECK it, above all whether the labels mean the same. It is no guarantee and was found by looking, so the sealed
     Warsaw cohort is asked about it in advance (question A5).

@@ -74,6 +74,13 @@ kinds:
       lo: ci_lo
       hi: ci_hi
       n: [n_patients]
+    half_ladder:
+      paths: [results/ladder_margin/cells.csv]
+      where: {level: 4}
+      miss: miss_mean_half
+      lo: miss_ci_lo_half
+      hi: miss_ci_hi_half
+      n: [n_patients_half]
     half_treated:
       paths: [results/after_treatment/margin.csv]
       where: {guarantee: crc, factor: 0.5}
@@ -88,10 +95,12 @@ kinds:
     - change: Acquisition
       data: 'Bias field ({n})'
       cells: {source: ladder, where: {kind: bias}}
+      half: {source: half_ladder, where: {kind: bias}}
     - change: ''
       data: 'Four others ({n})'
       keys: [kind, model, region, alpha]
       cells: {source: ladder, where: {kind: [thick_slice, rician, gamma, motion]}}
+      half: {source: half_ladder, where: {kind: [thick_slice, rician, gamma, motion]}}
     - change: Population
       data: 'SSA ({n})'
       cells: {source: realised, where: {cohort: ssa}}

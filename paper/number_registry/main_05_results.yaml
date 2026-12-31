@@ -1083,3 +1083,9 @@ numbers:
   file: results/margin_check/summary.json
   decimals: 0
   key: ways.4.n_works.refit
+- id: lm_bias_n
+  text: none of the 12 under the
+  claim: C53
+  file: results/ladder_margin/summary.json
+  decimals: 0
+  key: counts.2.violated

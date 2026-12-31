@@ -1,0 +1,152 @@
+{
+  "label": "exploratory, post hoc",
+  "code": "e418e4039e98c6fa56b0de5ef78d2a4f5ad75f84",
+  "code_modified": false,
+  "cells_equal_to_published": 346,
+  "counts": [
+    {
+      "kind": "bias",
+      "level": 2,
+      "cells": 12,
+      "violated": 1,
+      "repaired": 1,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "bias",
+      "level": 3,
+      "cells": 12,
+      "violated": 8,
+      "repaired": 6,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "bias",
+      "level": 4,
+      "cells": 12,
+      "violated": 12,
+      "repaired": 0,
+      "violated_at_half": 5,
+      "newly_violated": 0
+    },
+    {
+      "kind": "gamma",
+      "level": 2,
+      "cells": 12,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "gamma",
+      "level": 3,
+      "cells": 12,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "gamma",
+      "level": 4,
+      "cells": 12,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "motion",
+      "level": 2,
+      "cells": 18,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "motion",
+      "level": 3,
+      "cells": 18,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "motion",
+      "level": 4,
+      "cells": 18,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "none",
+      "level": 0,
+      "cells": 18,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "rician",
+      "level": 2,
+      "cells": 18,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "rician",
+      "level": 3,
+      "cells": 18,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "rician",
+      "level": 4,
+      "cells": 18,
+      "violated": 4,
+      "repaired": 4,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "thick_slice",
+      "level": 2,
+      "cells": 18,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "thick_slice",
+      "level": 3,
+      "cells": 18,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    },
+    {
+      "kind": "thick_slice",
+      "level": 4,
+      "cells": 18,
+      "violated": 0,
+      "repaired": 0,
+      "violated_at_half": 0,
+      "newly_violated": 0
+    }
+  ]
+}

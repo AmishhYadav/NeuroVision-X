@@ -6143,3 +6143,39 @@ numbers:
     repaired: true
   column: alpha
   agg: count
+- id: lm_ric
+  text: repaired the 4 cells
+  claim: C53
+  file: results/ladder_margin/summary.json
+  decimals: 0
+  key: counts.12.repaired
+- id: lm_bias_n
+  text: none of the 12 under the
+  claim: C53
+  file: results/ladder_margin/summary.json
+  decimals: 0
+  key: counts.2.violated
+- id: lm_b3
+  text: repaired 6 of 8 under
+  claim: C53
+  file: results/ladder_margin/summary.json
+  decimals: 0
+  key: counts.1.repaired
+- id: lm_b3n
+  text: of 8 under the bias
+  claim: C53
+  file: results/ladder_margin/summary.json
+  decimals: 0
+  key: counts.1.violated
+- id: lm_vol
+  text: 2.10 times the tumour
+  claim: C53
+  file: results/ladder_margin/cells.csv
+  decimals: 2
+  where:
+    model: neurovision
+    kind: bias
+    level: 4
+    region: WT
+    alpha: 0.05
+  column: volume_ratio_half
