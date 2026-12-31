@@ -89,3 +89,21 @@ before it runs.
 One reader, one hospital, images from 2008 to 2017. The table does not say where a written lesion lies, so "largest with largest"
 can pair two different lesions. The plane and the program the expert measured in are not stated. DeepBraTumIA comes from the same
 hospital and may have been trained on its patients. RANO in its 2010 form allowed five target lesions, RANO 2.0 allows three.
+
+## Results of Part A (read once, 2026-12-31, 17:16 IST)
+
+150 visits with written pairs (three names stand twice and are left out), 141 of them with a mask from each program, 62 patients.
+Tables: `results/expert_ruler/` (`errors.csv`, `change.csv`, `nothing.csv`, `summary.json`, `measured/`).
+
+- **The rule: Rule 2 (inside) is chosen and confirmed.** Mean of the median absolute errors on the choosing half 6.8 mm against 8.5 mm,
+  on the other half 4.7 mm against 5.4 mm. The gain comes from HD-GLIO-AUTO's masks (longer diameter 5.2 mm instead of 6.7 mm, shorter
+  3.7 mm instead of 5.0 mm); on DeepBraTumIA's masks the rules are alike (8.2 mm and 5.4 mm).
+- The masks' pairs are larger than the expert's: the longer diameter by a median 3.2 mm and 6.3 mm.
+- Sum of products: median absolute difference 43% and 46%, Lin's concordance 0.61 and 0.55. The literature gives 36.8% and 0.680 for these
+  data after bad masks had been taken out by eye; we took none out.
+- Change between consecutive measured visits (79 pairs, 36 patients): the same class in 68% and 72%.
+- Nothing to measure: a measurable lesion in 0 and 1 of 26 complete responses. Right after a complete resection in 2 and 51 of 78.
+- **Expectations:** 1 met, 3 met; 2 not met (8.2 mm and 5.4 mm for DeepBraTumIA), 4 not met (45.6% for DeepBraTumIA, just outside), 5 not
+  met (fewer false lesions than expected).
+
+What it decides: for treated patients the tool draws its lines by Rule 2.

@@ -1,0 +1,205 @@
+{
+  "protocol": "docs/research_docs/protocols/two_diameters_protocol.md",
+  "label": "exploratory",
+  "code": "6af75e870cb5816ff8aab2135bd96b3f4ef02bdc",
+  "code_modified": false,
+  "scale_choice": {
+    "scale": "mm",
+    "fell_back": false,
+    "level": 0.9,
+    "n_patients": 177,
+    "n_resplits": 1000,
+    "seed": 42,
+    "numbers": {
+      "mm": {
+        "long": {
+          "mean_coverage": 0.9115280898876404,
+          "mcse": 0.0013325951735248514,
+          "mean_median_width_mm": 10.715166513740202
+        },
+        "perpendicular": {
+          "mean_coverage": 0.912056179775281,
+          "mcse": 0.0013143067819579215,
+          "mean_median_width_mm": 7.901908239638998
+        }
+      },
+      "proportional": {
+        "long": {
+          "mean_coverage": 0.9121685393258427,
+          "mcse": 0.0013185517625205084,
+          "mean_median_width_mm": 12.250935440318825
+        },
+        "perpendicular": {
+          "mean_coverage": 0.9109213483146068,
+          "mcse": 0.00137821993834161,
+          "mean_median_width_mm": 9.332961618614263
+        }
+      }
+    }
+  },
+  "inputs_sha256": {
+    "measured/reference/val.csv": "82e6d3adbffbd0899bcb54e79c5fe8f63ca4ab674eb79eb10f93e7a002b2cb0b",
+    "measured/neurovision/val.csv": "9256554185f45e3ade8641017490d6e22073959e66938ea952fb7b8113e8345e",
+    "measured/baseline_unet3d/val.csv": "8d6897ade73adc3943a8b2975bf92e816c3686e388d272d3a5b2fabb98010a3e",
+    "measured/nnunet_gatea/val.csv": "e8191497cd070ba31209442df8edbfc1148a390fc047106469b365c189c34393",
+    "results/volume_endpoint/neurovision_val/per_case_volumes.csv": "f7b3d0a7c757ff80e6964592963554db8a30d13a103cbdd60137bdd5c1db3e7e",
+    "results/volume_endpoint/baseline_unet3d_val/per_case_volumes.csv": "92c7d7903471f9d2432a7d3cd119283a7b6e23fa309eec924c904c9b2f5cdbc5",
+    "results/volume_endpoint/nnunet_gatea_val/per_case_volumes.csv": "d109e8beaf7953ec3693dfd7b82bec3bfe78eb81c565e8db7d0548a501ee80c7",
+    "measured/reference/test.csv": "ea3524a719a6c758c91ad331acfcd57d3cc9b1a4fbf847afbaf61f9e3a249155",
+    "measured/neurovision/test.csv": "3f06e82898acffb449ca8d96d5d71ad22d7644299321e122de4b49cec257b248",
+    "measured/baseline_unet3d/test.csv": "07ff822d3b1cd7c54c5d25112c2dc96eaa4c9063d44d78f3d548b69638304a84",
+    "measured/nnunet_gatea/test.csv": "8866effd9890e26700bf17225e98e1493e617c19aaf7f633f87600c138e1532f",
+    "results/volume_endpoint/neurovision_test/per_case_volumes.csv": "01f9a0c7f19168d1159f0b5f44b218cc2b1edf8707b7be6c5e4c6f30a79e124d",
+    "results/volume_endpoint/baseline_unet3d_test/per_case_volumes.csv": "0d0b5f5f363b5bc71480a5fa640552e9a984c866c7e67c1e99b6588901f6b6b2",
+    "results/volume_endpoint/nnunet_gatea_test/per_case_volumes.csv": "5d4a4c25f1de067be93c8e1c80965cb69afebc4e91da1c1e19896e4b40fe78b8",
+    "measured/reference/ssa.csv": "c2f30fc4eb4c41ae5788cb3cbd1d6b10d642c5532e8da281a797cebfeafaee52",
+    "measured/neurovision/ssa.csv": "60f46d889151a90c0323b76ba23077e7edfdd3e2b1edf054fd41ec580c46d21c",
+    "measured/baseline_unet3d/ssa.csv": "d395b2d47c3b295e12b3846ec561a3fca299d940d4a9fc7c4c6405e6708eed9d",
+    "measured/nnunet_gatea/ssa.csv": "69be6a0c78ee2d3c4b6f76c68ad1ad5d24a09198b25de83d9b72f9e0a0267b38",
+    "results/volume_endpoint/neurovision_ssa/per_case_volumes.csv": "c89b7cbb839651cf87c136ee738cc61c84a27babc2caa478343ac3f18fcfd44c",
+    "results/volume_endpoint/baseline_unet3d_ssa/per_case_volumes.csv": "458d80a2e900bf81cfcd43018b3e435a3f0ec0d9e3b75a028db219979dfb723c",
+    "results/volume_endpoint/nnunet_gatea_ssa/per_case_volumes.csv": "f8c6230ea5923dfdf7e8ca920d589ecc5df340f8e4f530294fadb3dd60c1f5d7",
+    "measured/reference/ped.csv": "1adfa7c53f11304817577950e1bf53ba9549223743b271ff41c40a0767bc38bf",
+    "measured/neurovision/ped.csv": "a795dd7bd02342fe096ef403a77bdb048d08dbeeed481e9b817f10fc8b4299cc",
+    "measured/baseline_unet3d/ped.csv": "84834fc4258bfa43f55c0d3945dd641ff0a58ed3e83684e1f7a76008240eaba6",
+    "measured/nnunet_gatea/ped.csv": "28334779aa4f7d9310367117969270b4a2f4189bb1318bc64b1423ac583b0d55",
+    "results/volume_endpoint/neurovision_ped/per_case_volumes.csv": "ce6f8ff99efcbccdfbbfb92d02245467d2ef3623d1c04b31a8de763d7e1e7a2c",
+    "results/volume_endpoint/baseline_unet3d_ped/per_case_volumes.csv": "0aeac9c6e05788067e50f71f8aafb7e770009a2a976f1e83b3e769fceeae7ccb",
+    "results/volume_endpoint/nnunet_gatea_ped/per_case_volumes.csv": "345e107ec29458ad9d1676ff31d9b26d6ae80f3de2e58078eebb2eac7ab51df9",
+    "measured/reference/lockbox_ssa35.csv": "78978de99974f7b3f8b264187dc0b5ac501519ab4b59ce978e0af002035769fe",
+    "measured/neurovision/lockbox_ssa35.csv": "7bd5e7314cb20c1f930b211556a2be35a7e2e0646c81c43bcbbe3b3b48b62bb0",
+    "measured/baseline_unet3d/lockbox_ssa35.csv": "e2c7342e80707644ba9e3246a8686ca5407e10bf3b223740f3ecb3b29823fc6e",
+    "measured/nnunet_gatea/lockbox_ssa35.csv": "4e64e97b7e5b2d74cad0a2c802b272d940bede85c003062cf512217eb8bac032",
+    "results/volume_endpoint/neurovision_lockbox_ssa35/per_case_volumes.csv": "58ec3141a6d9755f9a32943e1b0e09058815c240cca54a6e7c21e8b0bf55dfae",
+    "results/volume_endpoint/baseline_unet3d_lockbox_ssa35/per_case_volumes.csv": "b7335c5a420c371274db76abc4316f240bde0d86c69a91b611407c441138e82a",
+    "results/volume_endpoint/nnunet_gatea_lockbox_ssa35/per_case_volumes.csv": "7f5b5f2dd60ec419b99f3fd5473bed9d72ad2c29ee23a7b76b442be9a0bdbf8c",
+    "measured/reference/lockbox_ucsf.csv": "952123245e28e62ebf349f3d1b839d10c325371f51c0ac3a8312c064ebef3774",
+    "measured/neurovision/lockbox_ucsf.csv": "cbcf8851572ec54ab59f7e0b6bf43d1b699d8a90b55685c8dd010f566793991c",
+    "measured/baseline_unet3d/lockbox_ucsf.csv": "ca764fa5693771765e0a4f299548f5d3783b226f0d27b7c85961f7fa12db3a0f",
+    "measured/nnunet_gatea/lockbox_ucsf.csv": "f3b97aa84c376b1c435031f4542a348456b5e1148ec4ae828cffb08830aa2ae0",
+    "results/volume_endpoint/neurovision_lockbox_ucsf/per_case_volumes.csv": "faa42422fd8d2d5e1aac5878dea69324cd63d5e07583669c1bab1dc381393e4a",
+    "results/volume_endpoint/baseline_unet3d_lockbox_ucsf/per_case_volumes.csv": "88071d29d0fee0a5b93aa9e018ec0909c71deab6760e47e961a4f5e26ec60f45",
+    "results/volume_endpoint/nnunet_gatea_lockbox_ucsf/per_case_volumes.csv": "3baae9b27864d69adb0ed9ebc105b4efb2a4aaa4ca5989af5fcfa546e8798a03"
+  },
+  "decision": {
+    "show_pair": {
+      "met": true,
+      "max_median_error_mm": 3.0,
+      "value": {
+        "long": {
+          "test": 0.823106953738419,
+          "ssa": 1.552467961188455,
+          "lockbox_ssa35": 1.3995059470234352,
+          "lockbox_ucsf": 0.7841649004457594
+        },
+        "perpendicular": {
+          "test": 0.6472226909999996,
+          "ssa": 1.4821290165,
+          "lockbox_ssa35": 1.7319251760000007,
+          "lockbox_ucsf": 0.8301830414999998
+        }
+      }
+    },
+    "print_range": {
+      "met": true,
+      "value": {
+        "long": {
+          "test": "INCONCLUSIVE",
+          "ssa": "INCONCLUSIVE",
+          "lockbox_ssa35": "INCONCLUSIVE",
+          "lockbox_ucsf": "INCONCLUSIVE"
+        },
+        "perpendicular": {
+          "test": "HOLDS",
+          "ssa": "INCONCLUSIVE",
+          "lockbox_ssa35": "INCONCLUSIVE",
+          "lockbox_ucsf": "HOLDS"
+        }
+      }
+    }
+  },
+  "expectations": [
+    {
+      "number": 1,
+      "text": "On BraTS test `neurovision` and the reference agree on \"measurable\" in at least 95% of patients.",
+      "met": true,
+      "value": 0.9788359788359788
+    },
+    {
+      "number": 2,
+      "text": "The median error of the long diameter is at most 2 mm on BraTS test and at most 4 mm in every other adult cohort (`neurovision`).",
+      "met": true,
+      "value": {
+        "test": 0.823106953738419,
+        "ssa": 1.552467961188455,
+        "lockbox_ssa35": 1.3995059470234352,
+        "lockbox_ucsf": 0.7841649004457594
+      }
+    },
+    {
+      "number": 3,
+      "text": "F1 is VIOLATED for at least one diameter in SSA and in PED, for every model.",
+      "met": true,
+      "value": {
+        "neurovision": {
+          "ssa": {
+            "long": "VIOLATED",
+            "perpendicular": "VIOLATED"
+          },
+          "ped": {
+            "long": "VIOLATED",
+            "perpendicular": "VIOLATED"
+          }
+        },
+        "baseline_unet3d": {
+          "ssa": {
+            "long": "VIOLATED",
+            "perpendicular": "VIOLATED"
+          },
+          "ped": {
+            "long": "VIOLATED",
+            "perpendicular": "VIOLATED"
+          }
+        },
+        "nnunet_gatea": {
+          "ssa": {
+            "long": "VIOLATED",
+            "perpendicular": "VIOLATED"
+          },
+          "ped": {
+            "long": "VIOLATED",
+            "perpendicular": "VIOLATED"
+          }
+        }
+      }
+    },
+    {
+      "number": 4,
+      "text": "F2 is VIOLATED in fewer of the cells outside BraTS than F1.",
+      "met": true,
+      "value": {
+        "F1": 16,
+        "F2": 3
+      }
+    },
+    {
+      "number": 5,
+      "text": "On BraTS test the product is off in more patients than the volume, for every model.",
+      "met": true,
+      "value": {
+        "neurovision": {
+          "product_off": 16,
+          "volume_off": 14
+        },
+        "baseline_unet3d": {
+          "product_off": 21,
+          "volume_off": 13
+        },
+        "nnunet_gatea": {
+          "product_off": 18,
+          "volume_off": 9
+        }
+      }
+    }
+  ]
+}

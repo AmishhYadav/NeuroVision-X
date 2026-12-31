@@ -4638,3 +4638,77 @@ evidence about the setup, and forgetting it means repeating it.
     **Limits.** Post hoc, on cohorts read before; one hospital supplies every false core; part of it may be label convention (note 80).
     Claim C56.
 
+94. **THE TWO DIAMETERS OF RANO FROM THE TOOL'S OUTLINE ARE WITHIN 2 MM OF THE REFERENCE OUTLINE'S; AN HONEST RANGE FOR THEM IS WIDE
+    (EXPLORATORY) (2026-12-31; note 91 is kept for the whole heads, note 93 for uneven brightness).** A volume cannot be checked by eye, two
+    lines on a slice can. Protocol `protocols/two_diameters_protocol.md` (before the script), `src/neurovision/anatomy/diameters.py`,
+    `scripts/two_diameters.py`, `results/diameters/`. The same rule measures the saved mask and the reference outline: no new model run,
+    three models, six cohorts.
+
+    **Enhancing tumour, `neurovision`** (patients in whom both outlines hold a measurable lesion; absolute error in mm):
+
+        cohort            agree on "measurable"     longer: median, 90th pct     shorter: median, 90th pct
+        BraTS test 189        97.9%                      0.8    5.7                    0.6    3.0
+        SSA 60                98.3%                      1.6    7.4                    1.5    5.8
+        BraTS-Africa 34      100%                        1.4   15.9                    1.7    6.8
+        UCSF-PDGM 235         96.2%                      0.8    3.3                    0.8    3.4
+        PED 99                85.9%                      2.1   16.1                    2.5   11.0
+
+    **Rule for the tool: met.** The median error of both diameters is under 3 mm in all four adult cohorts, so the tool shows the pair.
+
+    **The 90% range.** Fitted on BraTS validation it is about 8 mm wide and breaks its promise in 16 of 24 cells outside BraTS (three
+    models, two diameters, four cohorts), and already for the longer diameter on BraTS test (`neurovision`, 15.4% [10.4%, 21.6%] outside).
+    Fitted on several hospitals with the target left out it breaks in 3 of 24, none of them `neurovision`'s. The price: the tool's range is
+    -10 to +14 mm for the longer and -4 to +15 mm for the shorter diameter. It is switched on together with the volume ranges.
+
+    **Product or volume?** On the same mask, off by more than RANO's cut-offs (1.25 and 1.40, the same even growth):
+
+        cohort               product off (three models)     volume off
+        BraTS test, 177         9.0%  11.9%  10.2%            7.9%   7.3%   5.1%
+        SSA, 57                19.3%  21.1%  17.5%           35.1%  33.3%  38.6%
+        UCSF-PDGM, 146         11.0%  13.7%   9.6%           11.6%  10.3%  10.3%
+        PED, 69                43.5%  37.7%  39.1%           40.6%  36.2%  30.4%
+
+    On BraTS the volume is slightly steadier, on SSA the product: there the models draw the enhancing part too small in a third of the
+    patients, but not too short. No difference survives a correction for the 15 tests (smallest p = 0.004, nnU-Net on SSA). So for one scan
+    neither number is the better one; the literature's case for volume is about change over time, which this does not test.
+
+    **Expectations:** all five met.
+
+    **Limits.** The reference pair comes from an outline by our own rule, not from a doctor's ruler (note 95). Exploratory, cohorts read
+    before. Median errors hide a tail: one patient in ten is off by 6 mm (BraTS) to 16 mm (BraTS-Africa) in the longer diameter.
+
+    **Checks.** Replayed masks gave the published Dice and volumes. A second program that tries every pair of voxels agrees on 240 of 240
+    measurements, and one that rebuilds the reading stage on 750 of 750 numbers. Claim C58.
+
+95. **AGAINST AN EXPERT'S OWN RULER THE SAME TWO DIAMETERS ARE OFF BY 5 TO 8 MM, AND A LINE THAT MAY CROSS THE CAVITY IS WORSE
+    (EXPLORATORY) (2026-12-31).** Note 94 compares two outlines. Doctors do not use our rule. The public LUMIERE data (Suter et al. 2022,
+    doi:10.1038/s41597-022-01881-7) hold the two diameters a neuroradiologist wrote down at 151 visits after surgery, and masks from two
+    published programs. Protocol `protocols/expert_ruler_protocol.md` (before any mask was opened; the written numbers had been seen),
+    `scripts/expert_ruler.py`, `results/expert_ruler/`. No model of ours is involved: this tests the way of drawing the lines.
+
+    **Two rules.** Rule 1 looks only at the ends of a line (note 94). Rule 2 keeps the whole line inside the tumour, so it cannot cross
+    the empty cavity, and makes the two lines cross. Chosen on one half of the 91 patients, checked on the other: **Rule 2**, 6.8 against
+    8.5 mm, then 4.7 against 5.4 mm (mean of the median errors).
+
+    **141 visits, 62 patients, Rule 2** (absolute error in mm, 95% interval over patients):
+
+        masks of            longer diameter        shorter diameter      sum of products       same class of change
+        HD-GLIO-AUTO         5.2 [3.9, 7.9]         3.7 [3.0, 5.6]          off by 43%            68% of 79
+        DeepBraTumIA         8.2 [4.8, 16.3]        5.4 [3.7, 8.4]          off by 46%            72% of 79
+
+    The masks' pairs are the larger ones (median +3.2 and +6.3 mm). Where the expert saw a complete response, a measurable lesion was drawn
+    in 0 and 1 of 26 visits. Right after a complete resection DeepBraTumIA drew one in 51 of 78, HD-GLIO-AUTO, which learned on treated
+    patients, in 2.
+
+    **Reading.** An outline can agree with another outline to a millimetre and the pair still differ from what a doctor writes by five or
+    more. Part of that is the masks, part is the doctor: two raters reached an intraclass correlation of 0.70 in Chang et al. 2019
+    (doi:10.1093/neuonc/noz106). A pair from a program is a starting point to be checked, not a measurement to be copied.
+
+    **What it changes.** For treated patients the tool will draw its lines by Rule 2. The page may not claim the 1 to 2 mm of note 94 as
+    the distance from a doctor's measurement. The reading study asks readers for their own two lines (question 5).
+
+    **Expectations:** 1 and 3 met; 2, 4 and 5 not (DeepBraTumIA: 8.2 and 5.4 mm, 45.6%; fewer false lesions than expected).
+
+    **Limits.** One reader, one hospital, 2008 to 2017; the table does not say where a written lesion lies. Three visit names stand
+    twice in the table and are left out. Independent recount: 980 measurements, none different; all tables rebuilt. Claim C59.
+

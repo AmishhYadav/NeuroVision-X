@@ -1,0 +1,9 @@
+program,rule,kind,n_visits,n_patients,n_measurable,share_measurable,share_lo,share_hi
+hdglio,ends,complete_response,26,8,0,0.0,0.0,0.0
+hdglio,ends,cret,78,65,4,0.05128205128205128,0.012048192771084338,0.10666666666666667
+hdglio,inside,complete_response,26,8,0,0.0,0.0,0.0
+hdglio,inside,cret,78,65,2,0.02564102564102564,0.0,0.06578947368421052
+deepbratumia,ends,complete_response,26,8,1,0.038461538461538464,0.0,0.1875
+deepbratumia,ends,cret,78,65,53,0.6794871794871795,0.5595238095238095,0.7951807228915663
+deepbratumia,inside,complete_response,26,8,1,0.038461538461538464,0.0,0.1875
+deepbratumia,inside,cret,78,65,51,0.6538461538461539,0.5324675324675324,0.7714466546112113

@@ -1,0 +1,5 @@
+program,rule,n_pairs,n_patients,n_same_class,share_same_class,share_same_class_lo,share_same_class_hi,spearman,expert_growth_mask_growth,expert_growth_mask_shrinkage,expert_growth_mask_neither,expert_shrinkage_mask_growth,expert_shrinkage_mask_shrinkage,expert_shrinkage_mask_neither,expert_neither_mask_growth,expert_neither_mask_shrinkage,expert_neither_mask_neither
+hdglio,ends,79,36,58,0.7341772151898734,0.6710484676882078,0.8048780487804879,0.7828273178628198,40,0,11,1,4,3,3,3,14
+hdglio,inside,79,36,54,0.6835443037974683,0.5941915760869565,0.7678636128364389,0.6928124633727075,39,2,10,1,4,3,5,4,11
+deepbratumia,ends,79,36,56,0.7088607594936709,0.6129032258064516,0.7945205479452054,0.7916169750094063,37,1,13,0,5,3,3,3,14
+deepbratumia,inside,79,36,57,0.7215189873417721,0.625,0.8028169014084507,0.7791142355502036,38,1,12,0,5,3,3,3,14

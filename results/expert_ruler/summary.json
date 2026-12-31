@@ -1,0 +1,138 @@
+{
+  "protocol": "docs/research_docs/protocols/expert_ruler_protocol.md",
+  "label": "exploratory",
+  "code": "6af75e870cb5816ff8aab2135bd96b3f4ef02bdc",
+  "code_modified": false,
+  "inputs_sha256": {
+    "ratings": "2215db82453a3315d5b5f0e519849bd5079b25e6e4e555f3f7237cf77f7cd952",
+    "hdglio": "68c5ba9f379a0a47580fbb20189e4f7ce2f6b2652ecf040f325e4e2e71418672",
+    "deepbratumia": "00ff2750fa2ae1bdcecc1c3db4f14b7ed6f497fe70a2acb6a80414b3d3e7ceb8"
+  },
+  "choice": {
+    "chosen": "inside",
+    "confirmed": true,
+    "mean_abs": {
+      "choice": {
+        "ends": 8.497062692583661,
+        "inside": 6.821741032795513
+      },
+      "confirm": {
+        "ends": 5.392566966175821,
+        "inside": 4.689536096269505
+      }
+    }
+  },
+  "choice_programs": [
+    "hdglio",
+    "deepbratumia"
+  ],
+  "expectations": [
+    {
+      "number": 1,
+      "text": "Rule 2 (`inside`) is chosen and confirmed.",
+      "met": true,
+      "value": {
+        "chosen": "inside",
+        "confirmed": true,
+        "mean_abs": {
+          "choice": {
+            "ends": 8.497062692583661,
+            "inside": 6.821741032795513
+          },
+          "confirm": {
+            "ends": 5.392566966175821,
+            "inside": 4.689536096269505
+          }
+        }
+      }
+    },
+    {
+      "number": 2,
+      "text": "The median absolute error is at most 6 mm for the longer and at most 5 mm for the shorter diameter, for both programs.",
+      "met": false,
+      "value": {
+        "long": {
+          "hdglio": 5.209946349085598,
+          "deepbratumia": 8.238444484740022
+        },
+        "short": {
+          "hdglio": 3.7039046089999985,
+          "deepbratumia": 5.398244997999999
+        }
+      }
+    },
+    {
+      "number": 3,
+      "text": "The mask's longer diameter is on the whole larger than the expert's.",
+      "met": true,
+      "value": {
+        "hdglio": 3.2132179997120893,
+        "deepbratumia": 6.2937654087769985
+      }
+    },
+    {
+      "number": 4,
+      "text": "The median absolute difference of the sum of products lies between 25% and 45%.",
+      "met": false,
+      "value": {
+        "hdglio": 42.908898921077075,
+        "deepbratumia": 45.63205779720702
+      }
+    },
+    {
+      "number": 5,
+      "text": "In at least one complete response of five the programs draw a measurable lesion.",
+      "met": false,
+      "value": {
+        "hdglio": 0.0,
+        "deepbratumia": 0.038461538461538464
+      }
+    }
+  ],
+  "counts": {
+    "visits_with_pairs": 150,
+    "pairs": 197,
+    "complete_response": 27,
+    "cret": 81,
+    "patients": 91,
+    "choice_half_patients": 46,
+    "confirm_half_patients": 45
+  },
+  "visits_named_twice": [
+    "Patient-010/week-001",
+    "Patient-042/week-010",
+    "Patient-043/week-106"
+  ],
+  "visits_without_mask": {
+    "hdglio": [
+      "Patient-013/week-002",
+      "Patient-020/week-000",
+      "Patient-023/week-070",
+      "Patient-028/week-046",
+      "Patient-029/week-240",
+      "Patient-033/week-088",
+      "Patient-063/week-178",
+      "Patient-066/week-128",
+      "Patient-067/week-019-1",
+      "Patient-071/week-037",
+      "Patient-079/week-053",
+      "Patient-082/week-042",
+      "Patient-087/week-039"
+    ],
+    "deepbratumia": [
+      "Patient-013/week-002",
+      "Patient-020/week-000",
+      "Patient-023/week-070",
+      "Patient-028/week-046",
+      "Patient-029/week-240",
+      "Patient-033/week-088",
+      "Patient-063/week-178",
+      "Patient-066/week-128",
+      "Patient-067/week-019-1",
+      "Patient-071/week-037",
+      "Patient-079/week-053",
+      "Patient-082/week-042",
+      "Patient-087/week-039"
+    ]
+  }
+}

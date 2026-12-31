@@ -137,3 +137,10 @@ Written 2026-12-31, 16:20 IST, before the script of Part 1 had run on any patien
   voxels at one end change a diameter, but hardly a volume.
 - **In the tool:** if the pair is shown at all, the comparison of two visits shows the change of the product beside the
   change of the volume, and names every fault that alone moved either of them in more than 10% of patients.
+
+## Results of Part 1 (read once, 2026-12-31, 17:22 IST)
+
+All five expectations met. Tool rule met: median errors of 0.6 to 1.7 mm in the four adult cohorts, so the pair is shown; F2 is VIOLATED
+in none of them for `neurovision`, so its range (fit F3, scale mm) may be printed once the volume ranges are switched on. Product and
+volume: no difference that survives a correction for 15 tests. Note 94 and claim C58 in `../experiments.md` and `../claims_and_evidence.md`.
+Part 2 is open.
