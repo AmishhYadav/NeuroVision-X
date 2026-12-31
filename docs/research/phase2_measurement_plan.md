@@ -35,6 +35,7 @@ each one breaks, and puts the result in the paper as the same question asked of 
 | P5 | Tool: safety defects first, then the interval, the visit comparison and the after-treatment mode | | CPU | no |
 | P6 | Onboarding kit: never "install" a threshold that ruins the mask, medians, local volume interval | | CPU | no |
 | P8 | Can a hospital's **unlabelled** scans repair the miss-rate limit? (added 2026-12-31) `[x]` no, note 89, C53; a margin of two does more and is now question A5 of the Warsaw protocol | saved curves and image statistics | CPU | no |
+| P9 | What should a new hospital do with a few **outlined** cases: check, or refit? (added 2026-12-31) `[x]` check; 10 cases expose a changed label (note 90, C54) | saved curves | CPU | no |
 | P7 | Paper, supplement, ledger, model card in step with each item | | | author facts, submission |
 
 ### P5, safety defects found on 2026-12-30 by reading the code (to be confirmed one by one before fixing)

@@ -4482,3 +4482,36 @@ evidence about the setup, and forgetting it means repeating it.
     cells that had a threshold before (enhancing tumour at 0.10 for `neurovision` and nnU-Net, at 0.05 for the baseline;
     nnU-Net tumour core at 0.05). Claim C53.
 
+90. **TEN OUTLINED CASES ARE BETTER SPENT ON CHECKING THE LABEL THAN ON REFITTING THE THRESHOLD (EXPLORATORY)
+    (2026-12-31).** Protocol `protocols/margin_check_protocol.md` (`a19c008`, `c5abea9`, before the script), script
+    `scripts/margin_check.py` (`e048d92`, before its run), results `results/margin_check/`. Saved curves only.
+
+    **The question.** Note 89: the BraTS threshold fitted at half the promised level ("the margin") mostly keeps the promise
+    elsewhere, except where the label means something else. A new hospital outlines k cases. Should it use them to refit a
+    threshold (note 74), or to check the margin? 1,000 random choices of the k cases per hospital, read on all other cases.
+
+    **The check** is a bet: with stake 1, bet on each outlined case that more than alpha is missed. If the promise is true the
+    money does not grow on average, so reaching 10 has a chance of at most 10%. No assumption about the distribution.
+
+    | Outlined cases | 3 | 5 | 10 | 15 | 20 |
+    |---|---|---|---|---|---|
+    | Alarm in paediatric core (8 cells) | 48 to 82% | 80 to 96% | 99 to 100% | 100% | 100% |
+    | False alarm where the margin holds (56 cells), highest | 0.7% | 0.4% | 0.4% | 0.4% | 0.1% |
+    | Promise kept, of 60 other cells: margin with check | 56 | 56 | 56 | 56 | 56 |
+    | the same: refit by CRC | 0 | 13 | 23 | 32 | 39 |
+
+    **Reading.** Ten outlined cases expose the changed label practically always and hardly ever raise a false alarm. The same ten
+    cases, used to refit, give a working threshold in 23 of 60 cells. Even with 20, where both ways work, the margin's masks
+    have the higher median Dice in 29 of 38 cells. Reason: a threshold fitted on few cases must be very cautious, and at 5
+    percent no threshold can be fitted below 19 cases at all.
+
+    **What a few cases cannot do.** They cannot CONFIRM the promise. Even if nothing is missed, 90% confidence takes at least 45,
+    22 and 11 cases for 0.05, 0.10 and 0.20. And the four small failures of the margin (miss rate 1.05 to 1.24 times the promise)
+    raised the alarm in at most 1% of draws.
+
+    **Expectations.** Four of five met. The first failed: 5 cases gave 90% in 5 of 8 cells, so the advice says 10.
+
+    **Limits.** All cohorts were read before, and the margin was found on them, so "56 of 60" flatters it. PED is the only
+    changed label here. The sealed Warsaw cohort tests the margin (A5), not this check. Independent recount: 176 cells agree
+    within Monte Carlo error. Claim C54.
+

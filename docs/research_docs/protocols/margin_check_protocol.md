@@ -67,3 +67,19 @@ margin (question A5), not about this check.
 ## Outputs
 
 `outputs/margin_check/` mirrored to `results/margin_check/`: `alarms.csv`, `ways.csv`, `summary.json`.
+
+## Result (2026-12-31, note 90, claim C54)
+
+Script `e048d92`, committed before its run. The margin equals all 108 published cells; the refit agrees with note 74 in 49 comparable
+pairs (largest difference 3.2 standard errors). A second program written from this file, with its own random draws, agrees in 176 cells.
+
+| Outlined cases | 3 | 5 | 10 | 15 | 20 |
+|---|---|---|---|---|---|
+| Alarm where the label changed, lowest to highest of 8 cells | 48 to 82% | 80 to 96% | 99 to 100% | 100% | 100% |
+| False alarm where the margin holds, highest of 56 cells | 0.7% | 0.4% | 0.4% | 0.4% | 0.1% |
+| Alarm at a small failure, highest of 4 cells | 1.0% | 0.9% | 0.6% | 0.5% | 0.4% |
+| Works, of 60 cells: margin / check / refit | 56 / 56 / 0 | 56 / 56 / 13 | 56 / 56 / 23 | 56 / 56 / 32 | 56 / 56 / 39 |
+
+Expectation 1 **failed**: with 5 cases the alarm reached 90% in 5 of the 8 cells, not in all; 10 cases are needed. Expectations 2, 3, 4
+and 5 came true. The condition "1, 2 and 4" is therefore not met for 5 cases, and the advice says 10.
+
