@@ -20,6 +20,7 @@ PED \cite{kazerooni2023bratspeds} & 99 & External, paediatric & BraTS 2023 relea
 BraTS-Africa \cite{tcia_bratsafrica} & 34 & Held out, read once & Kaggle, from TCIA & --- & --- & --- & --- & --- \\
 UCSF-PDGM \cite{tcia_ucsfpdgm} & 235 & Held out, read once & Hugging Face, from TCIA & --- & --- & --- & --- & --- \\
 MU-Glioma-Post \cite{tcia_muglioma,mahmoud2025muglioma} & 80 & After treatment, 237 scans & Hugging Face, from TCIA & --- & --- & --- & --- & --- \\
+LUMIERE \cite{suter2022lumiere} & 62 & Expert's diameters, 141 visits & Figshare, masks only & --- & --- & --- & --- & --- \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -30,25 +31,7 @@ MU-Glioma-Post \cite{tcia_muglioma,mahmoud2025muglioma} & 80 & After treatment, 
 
 \section{Rules not given in the main text}
 \label{sec:s-rules}
-\emph{Severity ladder.} Table~\ref{tab:corruptions} gives the corruption levels. Each corruption acts on the preprocessed image in a positive magnitude domain inside the brain mask, followed by the pipeline's own normalisation; the random seed is a hash of case, kind and level. The secondary family tests, per kind and region, the paired difference between two models in the per-case slope of miss rate on level (16 tests after the cut, Holm).
-
-\begin{table}[!t]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\caption{Corruption kinds and registered levels. Level 1 was dropped before the main run; level 0 is the clean image.}
-\label{tab:corruptions}
-\begin{tabular}{@{}llcccc@{}}
-\toprule
-Kind & Parameter & 1 & 2 & 3 & 4 \\
-\midrule
-Thick slices & slice thickness (mm) & 2 & 3 & 5 & 7 \\
-Rician noise & $\sigma$ / brain SD & 0.05 & 0.10 & 0.20 & 0.30 \\
-Bias field & Legendre bound, degree 3 & 0.1 & 0.2 & 0.3 & 0.5 \\
-Gamma & $|\log\gamma|$ & 0.1 & 0.2 & 0.4 & 0.7 \\
-Motion & shift (mm), 40\% of lines & 1 & 2 & 4 & 8 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\emph{Severity ladder.} Levels 2, 3 and 4 were: slices of 3, 5 and 7\,mm; Rician noise of 0.10, 0.20 and 0.30 brain standard deviations; a bias field of degree-3 Legendre polynomials bounded by 0.2, 0.3 and 0.5; gamma with $|\log\gamma|$ of 0.2, 0.4 and 0.7; motion of 2, 4 and 8\,mm in 40\% of lines. Level 0 is the clean image; level 1 was dropped before the main run. Each corruption acts on the preprocessed image in a positive magnitude domain inside the brain mask, followed by the pipeline's own normalisation; the random seed is a hash of case, kind and level. The secondary family tests, per kind and region, the paired difference between two models in the per-case slope of miss rate on level (16 tests after the cut, Holm).
 
 \emph{Learn-then-Test gate.} A gate accepts a case if its signal is at most $\lambda$. Candidates $\lambda_c$ are the calibration quantiles at coverage $c\in\{0.50,0.55,\dots,1.00\}$. With $n_c$ accepted calibration cases and $k_c$ unusable among them, the null ``selective risk above $\beta$'' has the exact $p$-value $P(\mathrm{Bin}(n_c,\beta)\le k_c)$. Testing starts at $c=0.50$, moves up while $p\le\delta=0.1$ and stops at the first non-rejection. If $c=0.50$ is not rejected, the gate is infeasible.
 
@@ -95,6 +78,8 @@ Brain mask that keeps the tumour & 12-30 & none & E & Before any other mask was 
 Volume band width as a warning & 12-31 & none & E & With every other signal known on these cohorts \\
 Unlabelled scans of a site & 12-31 & none & E & With every cell known. The halved level was added after the result \\
 A few outlined cases: test or refit & 12-31 & none & E & With the halved level known on every cohort. One of five expectations failed \\
+Two diameters & 12-31 & none & E & Before any diameter was computed, with every volume known \\
+An expert's own diameters & 12-31 & none & E & After the written diameters had been seen, before any mask was opened. Three of five expectations failed \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -151,6 +136,14 @@ Release 1 of BraTS-PEDs on TCIA splits the merged non-enhancing component of our
 
 \input{tables/tab_volume_interval}
 
+\subsection{Two diameters (exploratory)}
+\label{sec:s-diameters}
+\emph{The rule.} A lesion is a connected part of the tumour core that holds enhancing tumour. On each axial slice we take its longest diameter and its widest extent at right angles, and keep the slice with the largest product. It counts as measurable from 10\,mm in both, as in RANO 2.0 \cite{wen2023rano2}. Taking such diameters from an automatic mask is not new \cite{chang2019autorano}.
+
+\emph{Against the reference mask.} On BraTS test, SSA, the held-out BraTS-Africa cases and UCSF-PDGM the dual encoder's pair was off by a median of 0.8, 1.6, 1.4 and 0.8\,mm in the longer and 0.6, 1.5, 1.7 and 0.8\,mm in the shorter diameter; on PED by 2.1 and 2.5\,mm. One adult in ten was off by more than 3 to 16\,mm in the longer one, depending on the cohort. A 90\% range fitted on BraTS validation was \textsc{violated} in 16 of 24 cells outside BraTS (three models, two diameters, four cohorts); fitted on the other hospitals, in 3 of 24, but then it was 16 to 24\,mm wide for the dual encoder's longer diameter instead of 9. On the same mask neither the product of the pair nor the volume was more often off by RANO's cut-offs once 15 tests were corrected for.
+
+\emph{Against an expert's ruler.} LUMIERE \cite{suter2022lumiere} holds the pairs one neuroradiologist wrote down after surgery, and masks of two published programs, HD-GLIO-AUTO and DeepBraTumIA. A line that must stay inside the tumour and so cannot cross the cavity came closer than one that may cross it; this was chosen on half of the patients and confirmed on the other half. The median absolute error was then 5.2 [3.8, 7.8] and 8.2 [4.8, 16.3]\,mm for the longer and 3.7 [3.0, 5.6] and 5.4 [3.7, 8.4]\,mm for the shorter diameter, and the class of change between visits agreed in 68\% and 72\% of 79 pairs. No model of ours is involved. Readers differ among themselves too: two raters reached an intraclass correlation of 0.70 \cite{chang2019autorano}.
+
 \subsection{After surgery and radiotherapy (exploratory)}
 \label{sec:s-after}
 Our models learned only from scans before treatment. We applied them, frozen, to 237 follow-up scans of 80 patients (MU-Glioma-Post); rates are averaged within a patient first. The reference masks were drafted by an nnU-Net and corrected by neuroradiologists. The models called 45\% to 48\% of the resection cavity tumour core and 60\% to 63\% of it whole tumour, and 61\% to 70\% of all voxels wrongly drawn as core lay in the cavity. Mean Dice was 0.79 to 0.83 for WT, 0.65 to 0.67 for TC and 0.73 to 0.76 for ET. The miss-rate bound was \textsc{violated} in 49 of 50 feasible cells (three $\alpha$, both guarantees); in no other adult cohort did whole tumour read \textsc{violated} for all three models. Split by size (post hoc; dual encoder, $\alpha=0.10$), the missed tumour is the small one: of cores above 20\,cm$^3$ it missed 0.073, as on BraTS test (0.076), but of cores of 1 to 5\,cm$^3$ 0.34 [0.26, 0.44] against 0.16. Of enhancing remnants under 1\,cm$^3$, the size up to which a resection counts as maximal \cite{karschnia2023resect}, it missed 0.63 [0.45, 0.80], and in 49\% of them it found nothing. Halving the level lowered the WT and TC miss rate from 1.54 to 3.10 times the promise to 0.98 to 2.12 times, which repaired 2 of 18 cells. Of the dual encoder's masks 47\% were unusable; the deployed gate refused 18\% [11\%, 25\%] of scans and let 33\% [25\%, 41\%] through with an unusable mask. The pipeline now asks whether a patient has been treated and refuses if so.
@@ -160,31 +153,11 @@ Every frozen cell uses one set of 187 calibration cases. We resampled those case
 
 \subsection{One threshold for both errors (exploratory)}
 \label{sec:s-twosided}
-Table~\ref{tab:s-twosided} applies the window of Section~\ref{sec:s-rules} at level 0.10. On BraTS validation a window existed under CRC for WT and TC in all three models. Under RCPS, the protocol's main guarantee, it existed only for WT of the dual encoder and nnU-Net, although the protocol expected all six cells. ET had none at 0.10, and no cell had one at 0.05. Over 1{,}000 halvings of validation and test the promise held in all 24 cells in which at least 90\% of halvings gave a window; in the other 30 windows were too rare to judge.
+This applies the window of Section~\ref{sec:s-rules} at level 0.10; the extended report has every cell. On BraTS validation a window existed under CRC for WT and TC in all three models. Under RCPS, the protocol's main guarantee, it existed only for WT of the dual encoder and nnU-Net, although the protocol expected all six cells. ET had none at 0.10, and no cell had one at 0.05. Over 1{,}000 halvings of validation and test the promise held in all 24 cells in which at least 90\% of halvings gave a window; in the other 30 windows were too rare to judge.
 
 On the four shifted cohorts 14 of the 24 WT and TC cells were \textsc{violated}, against 12 for the one-sided bound, and every TC cell was among them. At level 0.20 TC was still \textsc{violated} on PED for every model, by the miss rate, and on UCSF-PDGM for nnU-Net and the baseline U-Net, by the over-draw rate. The two-sided floor is the smallest value, over all thresholds, of the larger of the two mean rates. It is fitted on the cohort it describes, so it flatters the model. For TC its lower limit was above 0.10 on SSA, PED and UCSF-PDGM for every model, and above 0.20 on PED (every floor: extended report).
 
 The one-sided threshold in the main text hides this. At $\alpha=0.10$ its mean TC over-draw rate was 0.046 to 0.072 on BraTS test, but 0.166, 0.286 and 0.341 on UCSF-PDGM (dual encoder, nnU-Net, baseline U-Net). On the severity ladder, thick slices raised WT over-draw from 0.051, 0.038 and 0.060 to 0.162, 0.117 and 0.192 at level 4 (same order) while the miss rate fell; bias field raised both errors. If false masks under 100 voxels on patients without the region are ignored, 7 of 270 frozen cells change, all on UCSF-PDGM, and the dual encoder's TC at 0.10 becomes \textsc{inconclusive}. No validation patient lacks a tumour core, so the over-draw side never saw one.
-
-\begin{table*}[!t]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\caption{One threshold for both errors at level 0.10 (CRC, frozen window; exploratory): miss rate / over-draw rate and verdict. A cell is V if either rate is \textsc{violated}, H if both hold, otherwise I.}
-\label{tab:s-twosided}
-\begin{tabular}{@{}lllllll@{}}
-\toprule
-Model & Region & BraTS test & SSA & PED & BraTS-Africa, held out & UCSF-PDGM, held out \\
-\midrule
-Dual encoder & WT & 0.065 / 0.066 H & 0.088 / 0.095 I & 0.125 / 0.140 V & 0.121 / 0.048 I & 0.077 / 0.073 H \\
-Baseline U-Net & WT & 0.068 / 0.071 H & 0.083 / 0.096 I & 0.107 / 0.136 V & 0.082 / 0.059 H & 0.074 / 0.083 H \\
-nnU-Net & WT & 0.057 / 0.053 H & 0.097 / 0.044 I & 0.098 / 0.110 I & 0.097 / 0.032 I & 0.059 / 0.071 H \\
-\addlinespace
-Dual encoder & TC & 0.086 / 0.065 I & 0.162 / 0.183 V & 0.646 / 0.067 V & 0.184 / 0.078 V & 0.136 / 0.173 V \\
-Baseline U-Net & TC & 0.088 / 0.079 I & 0.169 / 0.185 V & 0.615 / 0.048 V & 0.163 / 0.099 V & 0.119 / 0.346 V \\
-nnU-Net & TC & 0.078 / 0.057 H & 0.153 / 0.150 V & 0.607 / 0.038 V & 0.168 / 0.067 V & 0.094 / 0.304 V \\
-\bottomrule
-\end{tabular}
-\end{table*}
 
 \subsection{Local cases needed, and what works without them}
 Table~\ref{tab:s-k} gives the counts behind the ranges in the main text, for whole tumour on SSA and PED and tumour core on SSA. PED TC could not be restored at any $k$, $\alpha$, model or guarantee.

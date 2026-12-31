@@ -7,8 +7,8 @@
 The paper's supplement describes the analyses that were planned and run after the confirmatory work was read. This appendix gives their full tables, generated from the project's result files by \texttt{scripts/paper\_tables.py}. All of them are exploratory. In every table, V stands for \textsc{violated}, H for \textsc{holds}, I for inconclusive and a dash for a bound that cannot be met at that level.
 % claims: none (record keeping)
 
-Table~\ref{tab:calibration-draw} gives the WT and TC cells of the bound when the calibration cases are resampled together with the cohort, and Table~\ref{tab:two-sided-full} the cells of the bound on both errors. Tables~\ref{tab:volume-band-full} and~\ref{tab:volume-ratio-full} give the coverage of the volume interval at three levels, for both ways of building it. Table~\ref{tab:band-width} gives the family that tested the width of the volume band as a warning of an unusable mask. Table~\ref{tab:after-treatment-bound} gives the miss rate of every frozen threshold on scans after surgery. Table~\ref{tab:unlabelled-weights} gives every cell of the bound with weighted calibration cases, Table~\ref{tab:half-level} those of the threshold fitted at half the level, and Table~\ref{tab:margin-ways} what ten outlined cases add to it.
-% claims: C45, C46, C48, C50, C51, C53, C54; files: results/unlabelled_site/{cells,posthoc_margin}.csv, results/margin_check/ways.csv, results/conformal_calibration_draw/cells.csv, results/conformal_two_sided/frozen.csv, results/volume_interval/coverage.csv, results/band_width_gate/family.csv, results/after_treatment/bound.csv
+Table~\ref{tab:calibration-draw} gives the WT and TC cells of the bound when the calibration cases are resampled together with the cohort, and Table~\ref{tab:two-sided-full} the cells of the bound on both errors. Tables~\ref{tab:volume-band-full} and~\ref{tab:volume-ratio-full} give the coverage of the volume interval at three levels, for both ways of building it. Table~\ref{tab:band-width} gives the family that tested the width of the volume band as a warning of an unusable mask. Table~\ref{tab:after-treatment-bound} gives the miss rate of every frozen threshold on scans after surgery. Table~\ref{tab:unlabelled-weights} gives every cell of the bound with weighted calibration cases, Table~\ref{tab:half-level} those of the threshold fitted at half the level, and Table~\ref{tab:margin-ways} what ten outlined cases add to it. Table~\ref{tab:diameter-agreement} compares the two diameters of the enhancing lesion on each model's mask with those on the reference mask, Table~\ref{tab:diameter-range} gives a 90\% range for them, and Table~\ref{tab:expert-ruler} compares diameters taken from two published programs' masks with those a neuroradiologist wrote down.
+% claims: C45, C46, C48, C50, C51, C53, C54, C58, C59; files: results/diameters/{agreement,coverage}.csv, results/expert_ruler/errors.csv, results/unlabelled_site/{cells,posthoc_margin}.csv, results/margin_check/ways.csv, results/conformal_calibration_draw/cells.csv, results/conformal_two_sided/frozen.csv, results/volume_interval/coverage.csv, results/band_width_gate/family.csv, results/after_treatment/bound.csv
 
 \input{tables/tab_calibration_draw}
 \input{tables/tab_two_sided_full}
@@ -19,4 +19,7 @@ Table~\ref{tab:calibration-draw} gives the WT and TC cells of the bound when the
 \input{tables/tab_unlabelled_weights}
 \input{tables/tab_half_level}
 \input{tables/tab_margin_ways}
+\input{tables/tab_diameter_agreement}
+\input{tables/tab_diameter_range}
+\input{tables/tab_expert_ruler}
 \clearpage

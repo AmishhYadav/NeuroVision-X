@@ -4651,11 +4651,11 @@ evidence about the setup, and forgetting it means repeating it.
         SSA 60                98.3%                      1.6    7.4                    1.5    5.8
         BraTS-Africa 34      100%                        1.4   15.9                    1.7    6.8
         UCSF-PDGM 235         96.2%                      0.8    3.3                    0.8    3.4
-        PED 99                85.9%                      2.1   16.1                    2.5   11.0
+        PED 99                85.9%                      2.1   16.1                    2.5   10.9
 
     **Rule for the tool: met.** The median error of both diameters is under 3 mm in all four adult cohorts, so the tool shows the pair.
 
-    **The 90% range.** Fitted on BraTS validation it is about 8 mm wide and breaks its promise in 16 of 24 cells outside BraTS (three
+    **The 90% range.** Fitted on BraTS validation it is 7 to 9 mm wide and breaks its promise in 16 of 24 cells outside BraTS (three
     models, two diameters, four cohorts), and already for the longer diameter on BraTS test (`neurovision`, 15.4% [10.4%, 21.6%] outside).
     Fitted on several hospitals with the target left out it breaks in 3 of 24, none of them `neurovision`'s. The price: the tool's range is
     -10 to +14 mm for the longer and -4 to +15 mm for the shorter diameter. It is switched on together with the volume ranges.
@@ -4694,7 +4694,7 @@ evidence about the setup, and forgetting it means repeating it.
     **141 visits, 62 patients, Rule 2** (absolute error in mm, 95% interval over patients):
 
         masks of            longer diameter        shorter diameter      sum of products       same class of change
-        HD-GLIO-AUTO         5.2 [3.9, 7.9]         3.7 [3.0, 5.6]          off by 43%            68% of 79
+        HD-GLIO-AUTO         5.2 [3.8, 7.8]         3.7 [3.0, 5.6]          off by 43%            68% of 79
         DeepBraTumIA         8.2 [4.8, 16.3]        5.4 [3.7, 8.4]          off by 46%            72% of 79
 
     The masks' pairs are the larger ones (median +3.2 and +6.3 mm). Where the expert saw a complete response, a measurable lesion was drawn

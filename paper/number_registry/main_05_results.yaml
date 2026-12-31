@@ -1049,3 +1049,43 @@ numbers:
   decimals: 3
   key: through_the_model.B1.against_benchmark.mean_change_WT
   scale: -1.0
+- id: d2_max
+  text: 1.7\,mm in every adult
+  claim: C58
+  file: results/diameters/agreement.csv
+  decimals: 1
+  where:
+    model: neurovision
+    region: ET
+    cohort: lockbox_ssa35
+  column: perpendicular_median_abs_error_mm
+- id: er_visits
+  text: at 141 visits
+  claim: C59
+  file: results/expert_ruler/errors.csv
+  decimals: 0
+  where:
+    program: hdglio
+    rule: inside
+    group: all
+  column: n_visits
+- id: er_hd
+  text: 5.2 and 8.2
+  claim: C59
+  file: results/expert_ruler/errors.csv
+  decimals: 1
+  where:
+    program: hdglio
+    rule: inside
+    group: all
+  column: long_median_abs_error_mm
+- id: er_db
+  text: 8.2\,mm in the longer
+  claim: C59
+  file: results/expert_ruler/errors.csv
+  decimals: 1
+  where:
+    program: deepbratumia
+    rule: inside
+    group: all
+  column: long_median_abs_error_mm

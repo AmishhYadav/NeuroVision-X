@@ -462,3 +462,42 @@ cell_tables:
     cell: '{delta:+.3f} [{lo:+.3f}, {hi:+.3f}]'
     verdict: verdict
     caption: 'Width of the volume band as a warning of an unusable mask (exploratory): difference in AUROC, 95\% interval and verdict after Holm correction (W: worse, B: better, I: inconclusive), for the two definitions of unusable.'
+  - stem: tab_diameter_agreement
+    label: tab:diameter-agreement
+    sources: [results/diameters/agreement.csv]
+    where: {region: ET}
+    rows:
+      model: ${model_labels}
+    columns:
+      cohort: {test: BraTS, ssa: SSA, lockbox_ssa35: 'Africa, h.o.', lockbox_ucsf: UCSF, ped: PED}
+    row_heads: [Model]
+    cell: '{agree_share:.2f}; {long_median_abs_error_mm:.1f} ({long_p90_abs_error_mm:.1f}); {perpendicular_median_abs_error_mm:.1f} ({perpendicular_p90_abs_error_mm:.1f})'
+    verdict: null
+    caption: 'Two diameters of the enhancing lesion, model against reference mask (exploratory): share of patients in whom both agree on whether a lesion is measurable; then the median absolute error in mm (90th percentile) of the longer diameter; then of the shorter.'
+  - stem: tab_diameter_range
+    label: tab:diameter-range
+    sources: [results/diameters/coverage.csv]
+    where: {region: ET, level: 0.9, scale: mm}
+    rows:
+      model: ${model_labels}
+      diameter: {long: longer, perpendicular: shorter}
+    columns:
+      cohort: {test: BraTS, ssa: SSA, lockbox_ssa35: 'Africa, h.o.', lockbox_ucsf: UCSF, ped: PED}
+      fit: {F1: F1, F2: F2}
+    row_heads: [Model, Diameter]
+    cell: '{miss_share:.2f}'
+    verdict: verdict
+    caption: 'A 90\% range for each diameter (exploratory): share of patients whose reference diameter lies outside, with verdict against 0.10. F1: fitted on BraTS validation. F2: fitted on the other adult sources, the target''s own left out.'
+  - stem: tab_expert_ruler
+    label: tab:expert-ruler
+    sources: [results/expert_ruler/errors.csv]
+    where: {}
+    rows:
+      program: {hdglio: HD-GLIO-AUTO, deepbratumia: DeepBraTumIA}
+      rule: {ends: may cross the cavity, inside: stays inside}
+    columns:
+      group: {choice: 'choosing half, 46 patients', confirm: 'other half, 45 patients', all: all}
+    row_heads: [Masks of, Line]
+    cell: '{long_median_abs_error_mm:.1f} [{long_median_abs_error_mm_lo:.1f}, {long_median_abs_error_mm_hi:.1f}]; {short_median_abs_error_mm:.1f} [{short_median_abs_error_mm_lo:.1f}, {short_median_abs_error_mm_hi:.1f}]'
+    verdict: null
+    caption: 'Two diameters taken from published masks against those a neuroradiologist wrote down (LUMIERE, 141 visits of 62 patients after surgery, exploratory): median absolute error in mm of the longer diameter, then of the shorter, with 95\% interval over patients.'
