@@ -52,6 +52,7 @@ from neurovision.data.brain_mask import (  # noqa: E402
     CANDIDATES,
     SEQUENCES,
     brain_masks,
+    own_outline,
     strip_and_normalise,
 )
 from neurovision.utils.io import ensure_dir, read_json, write_json  # noqa: E402
@@ -306,6 +307,22 @@ def stage_masks(args: argparse.Namespace) -> int:
     return 0
 
 
+def stage_outline(args: argparse.Namespace) -> int:
+    """The images' own outline as brain mask ("S0"), for studies that arrived without a skull."""
+    studies = sorted(p.parent for p in args.registered.glob(f"*/{_DONE}"))
+    ensure_dir(args.out)
+    for case_dir in studies:
+        path = args.out / f"{case_dir.name}.npz"
+        if not path.is_file():
+            volumes = {
+                s: np.asarray(nib.load(str(case_dir / f"{s}.nii.gz")).dataobj, dtype=np.float32)
+                for s in SEQUENCES
+            }
+            save_masks(path, {"S0": own_outline(volumes)})
+    print(f"NVX_OUTLINE {len(studies)} studies")
+    return 0
+
+
 def stage_bridge(args: argparse.Namespace) -> int:
     """Checks that today's mask (B1) is what HD-BET's own command writes, voxel for voxel.
 
@@ -416,6 +433,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     mask.add_argument("--shard", default="0/1", help="index/total, to run several in parallel")
 
+    outline = sub.add_parser("outline", help="CPU: the images' own outline as brain mask")
+    outline.add_argument("--registered", type=Path, default=default_out)
+    outline.add_argument("--out", type=Path, required=True)
+
     check = sub.add_parser("bridge", help="GPU: B1 must equal HD-BET's own output")
     check.add_argument("--registered", type=Path, default=default_out)
     check.add_argument("--masks", type=Path, default=REPO_ROOT / "outputs/skull_strip/masks")
@@ -439,6 +460,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     stages = {
         "register": stage_register,
         "masks": stage_masks,
+        "outline": stage_outline,
         "bridge": stage_bridge,
         "cases": stage_cases,
     }

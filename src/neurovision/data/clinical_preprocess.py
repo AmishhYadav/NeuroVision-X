@@ -76,7 +76,15 @@ from typing import Any
 import nibabel as nib
 import numpy as np
 
-from neurovision.data.brain_mask import METHOD_PASSES, brain_masks, strip_and_normalise
+from neurovision.data.brain_mask import (
+    METHOD_PASSES,
+    brain_masks,
+    inner_brain,
+    inner_brain_missing,
+    own_outline,
+    signal_outside_ml,
+    strip_and_normalise,
+)
 from neurovision.data.dicom_ingest import ROLES
 from neurovision.data.parallel_registration import (
     make_child_registrator,
@@ -84,7 +92,7 @@ from neurovision.data.parallel_registration import (
 )
 from neurovision.utils.ants_determinism import ants_seed, itk_threads
 from neurovision.utils.device import get_device
-from neurovision.utils.io import ensure_dir
+from neurovision.utils.io import ensure_dir, write_json
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +129,20 @@ _HD_BET_MODES: tuple[str, ...] = ("fast", "accurate")
 _BRAINLES_MASK_METHOD = "t1ce"
 # Where brainles leaves the registered, not yet normalised volumes inside its temp folder.
 _REGISTERED_STAGE = ("_brainles_tmp", "atlas-correction")
+# How the brain mask of a study was made, written next to it.
+BRAIN_MASK_RECORD = "brain_mask.json"
+# Atlas -> the same atlas without its skull, on the same grid. Needed to tell a head from a study
+# whose skull is already gone; an atlas that is not listed here cannot be used for that check.
+_STRIPPED_ATLAS = {"BRATS_SRI24": "BRATS_SRI24_SKULLSTRIPPED", "SRI24": "SRI24_SKULLSTRIPPED"}
+# A sequence counts as skull-stripped only if its outline also covers nearly the whole inner brain
+# (deeper than 10 mm). Otherwise it is a partial scan, whose outline is not a brain mask. The 90
+# stripped studies of note 88 leave out at most 4.1%.
+_MIN_INNER_COVERAGE = 0.9
+NO_SKULL_WARNING = (
+    "The skull had already been removed from these images, so the tool did not remove it again. "
+    "If tumour was cut away before the images were sent, the tool cannot see that."
+)
+_INNER_DEPTH_MM = 10.0
 
 # The atlas version every real-DICOM result in this project was measured with
 # (experiments.md notes 55 and 75). Pinned on purpose and never "latest": the
@@ -179,6 +201,8 @@ class PreprocessPlan:
             own run; any other method is built from separate HD-BET passes.
         brain_mask_to_template: Turn the head to the orientation of the MNI152 template for
             HD-BET, as its authors ask, and the mask back.
+        no_skull_max_ml: A registered sequence with less signal than this outside the atlas brain
+            arrived without a skull; HD-BET is then skipped. `None` switches the check off.
         run_defacing: Whether defacing runs.
         registration_seed: Seed set on `ants.config._random_seed` during the run, or `None`
             for unseeded (the old, non-reproducible behaviour).
@@ -221,6 +245,7 @@ class PreprocessPlan:
     log_file: Path
     brain_mask_method: str = _BRAINLES_MASK_METHOD
     brain_mask_to_template: bool = False
+    no_skull_max_ml: float | None = None
     registration_workers: int = 1
 
 
@@ -252,6 +277,8 @@ class PreprocessResult:
             `False`, since `_stage_flags` always requests this stage, but
             the type stays honest rather than assuming the config can never
             change.
+        skull_already_removed: Whether the study arrived without a skull, so that HD-BET was
+            skipped and the images' own outline became the brain mask.
     """
 
     plan: PreprocessPlan
@@ -264,6 +291,7 @@ class PreprocessResult:
     # tests, e.g. test_app_clinical_jobs.py's _fake_preprocess_clinical_study)
     # do not have to be touched just because this field was added.
     transformations_dir: Path | None = None
+    skull_already_removed: bool = False
 
 
 def resolve_atlas_name(name: str) -> str:
@@ -471,6 +499,7 @@ def build_plan(
     # Optional key: configs from before 2026-12-31 mean brainles' own mask.
     brain_mask_method = str(getattr(preprocess_cfg, "brain_mask_method", _BRAINLES_MASK_METHOD))
     brain_mask_to_template = bool(getattr(preprocess_cfg, "brain_mask_to_template", False))
+    no_skull_max_ml = getattr(preprocess_cfg, "no_skull_max_ml", None)
     if run_brain_extraction:
         _check_brain_mask_method(
             brain_mask_method, brain_mask_to_template, center_role, tuple(inputs), hd_bet_mode,
@@ -530,6 +559,7 @@ def build_plan(
         log_file=log_file,
         brain_mask_method=brain_mask_method,
         brain_mask_to_template=brain_mask_to_template,
+        no_skull_max_ml=None if no_skull_max_ml is None else float(no_skull_max_ml),
         registration_workers=registration_workers,
     )
 
@@ -601,15 +631,54 @@ def _uses_own_mask(plan: PreprocessPlan) -> bool:
     return standard or own
 
 
-def _apply_own_brain_mask(plan: PreprocessPlan) -> None:
-    """Builds the plan's brain mask from separate HD-BET passes and removes the skull with it.
+def _sequences_without_skull(
+    plan: PreprocessPlan, volumes: dict[str, np.ndarray]
+) -> tuple[list[str], dict[str, float]]:
+    """Which registered sequences arrived with their skull already removed.
 
-    brainles has registered the study by now, with the skull still on. The mask, the masked
-    volumes and their scaling are written to the paths brainles would have used, so nothing
-    downstream can tell the two routes apart.
+    HD-BET was made for whole heads. On a bare brain it cuts into the brain: in the 90 studies of
+    the RSNA-MICCAI challenge, whose skull had been removed before publication, it took part of
+    the tumour away in 24 (note 88). Research archives often hold such studies.
+
+    Returns:
+        The sequences without a skull (empty if the check is off or impossible), and the signal
+        outside the atlas brain of every sequence, in mL.
+    """
+    if plan.no_skull_max_ml is None:
+        return [], {}
+    if plan.atlas not in _STRIPPED_ATLAS:
+        logger.warning("No stripped version of atlas %s: skull check skipped.", plan.atlas)
+        return [], {}
+    from brainles_preprocessing.constants import Atlas
+
+    atlas = nib.load(str(resolve_atlas_image(Atlas[_STRIPPED_ATLAS[plan.atlas]])))
+    atlas_brain = np.squeeze(np.asarray(atlas.dataobj)) > 0
+    outside = {role: signal_outside_ml(v, atlas_brain) for role, v in volumes.items()}
+    inner = inner_brain(atlas_brain, _INNER_DEPTH_MM)
+    bare = [
+        role
+        for role, ml in outside.items()
+        if ml < plan.no_skull_max_ml
+        and inner_brain_missing(own_outline({role: volumes[role]}), inner)
+        <= 1 - _MIN_INNER_COVERAGE
+    ]
+    return bare, outside
+
+
+def _apply_own_brain_mask(plan: PreprocessPlan) -> bool:
+    """Makes the brain mask and removes the skull with it.
+
+    brainles has registered the study by now, with the skull still on. The mask comes from
+    separate HD-BET passes, or, if a sequence arrived without a skull, from the outline of the
+    stripped sequences. The mask, the masked volumes and their scaling are written to the paths
+    brainles would have used, so nothing downstream can tell the two routes apart;
+    `BRAIN_MASK_RECORD` says what was done.
 
     Args:
         plan: The executed plan, `brain_mask_method` other than brainles' own.
+
+    Returns:
+        Whether the study arrived without a skull.
 
     Raises:
         RuntimeError: If brainles left no registered volume for a sequence, or HD-BET found no
@@ -630,6 +699,35 @@ def _apply_own_brain_mask(plan: PreprocessPlan) -> None:
     if absent:
         raise RuntimeError(f"run_plan: brainles left no registered volume at {absent}.")
 
+    images = {role: nib.load(str(path)) for role, path in files.items()}
+    volumes = {role: np.asarray(i.dataobj, dtype=np.float32) for role, i in images.items()}
+    bare, outside = _sequences_without_skull(plan, volumes)
+    method = plan.brain_mask_method
+    turned = plan.brain_mask_to_template
+    record = {
+        "method": "own outline" if bare else method,
+        "to_template": turned and not bare,
+        "sequences_without_skull": bare,
+        "signal_outside_brain_ml": {role: round(ml, 1) for role, ml in outside.items()},
+    }
+    if bare:
+        logger.info("No skull in %s: HD-BET is skipped.", ", ".join(bare))
+        brain = own_outline({role: volumes[role] for role in bare})
+    else:
+        brain = _hd_bet_mask(plan, files)
+    if not brain.any():
+        raise RuntimeError(f"run_plan: brain mask method {record['method']!r} found no brain.")
+    for role, image in images.items():
+        stripped = strip_and_normalise(volumes[role], brain)
+        nib.save(nib.Nifti1Image(stripped, image.affine), str(plan.outputs[role]))
+    affine = images[center].affine
+    nib.save(nib.Nifti1Image(brain.astype(np.uint8), affine), str(plan.brain_mask_path))
+    write_json(record, plan.brain_mask_path.with_name(BRAIN_MASK_RECORD))
+    return bool(bare)
+
+
+def _hd_bet_mask(plan: PreprocessPlan, files: dict[str, Path]) -> np.ndarray:
+    """The plan's brain mask from HD-BET."""
     method = plan.brain_mask_method
     turned = plan.brain_mask_to_template
     logger.info(
@@ -637,15 +735,7 @@ def _apply_own_brain_mask(plan: PreprocessPlan) -> None:
         method, ", head turned to the template" if turned else "", len(METHOD_PASSES[method]),
     )  # fmt: skip
     device = "cuda" if plan.use_gpu else "cpu"
-    brain = brain_masks(files, [method], device, to_template=turned)[method]
-    if not brain.any():
-        raise RuntimeError(f"run_plan: brain mask method {method!r} found no brain.")
-    for role, path in files.items():
-        image = nib.load(str(path))
-        stripped = strip_and_normalise(np.asarray(image.dataobj, dtype=np.float32), brain)
-        nib.save(nib.Nifti1Image(stripped, image.affine), str(plan.outputs[role]))
-    affine = nib.load(str(files[center])).affine
-    nib.save(nib.Nifti1Image(brain.astype(np.uint8), affine), str(plan.brain_mask_path))
+    return brain_masks(files, [method], device, to_template=turned)[method]
 
 
 def _make_brain_extractor(plan: PreprocessPlan) -> Any:
@@ -924,8 +1014,12 @@ def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
         run_kwargs[_SAVE_DIR_KWARG_BY_STAGE[stage]] = save_dir
     with ants_seed(plan.registration_seed):
         preprocessor.run(**run_kwargs)
+    skull_already_removed = False
     if own_mask:
-        _apply_own_brain_mask(plan)
+        skull_already_removed = _apply_own_brain_mask(plan)
+    if skull_already_removed:
+        warnings = (*warnings, NO_SKULL_WARNING)
+        logger.warning(NO_SKULL_WARNING)
 
     expected_files = list(plan.outputs.values())
     if plan.run_brain_extraction:
@@ -953,6 +1047,7 @@ def _run_plan(plan: PreprocessPlan) -> PreprocessResult:
         stages_run=stages_run,
         warnings=warnings,
         transformations_dir=plan.intermediate_dirs.get("transformations"),
+        skull_already_removed=skull_already_removed,
     )
 
 

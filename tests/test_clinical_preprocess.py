@@ -16,6 +16,7 @@ wherever a file must exist on disk.
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 from types import SimpleNamespace
@@ -845,6 +846,92 @@ def test_own_brain_mask_is_applied_to_every_sequence(
     )
     with pytest.raises(RuntimeError, match="found no brain"):
         clinical_preprocess._apply_own_brain_mask(plan)
+
+
+def _registered_study(plan: Any, volumes: dict[str, np.ndarray]) -> None:
+    folder = plan.out_dir / "_brainles_tmp" / "atlas-correction"
+    folder.mkdir(parents=True)
+    for role, values in volumes.items():
+        name = "atlas_corrected__t1ce" + ("" if role == "t1ce" else f"__{role}")
+        nib.save(nib.Nifti1Image(values, np.eye(4)), str(folder / f"{name}.nii.gz"))
+
+
+@pytest.fixture
+def small_atlas(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> np.ndarray:
+    """A 40 mm cube of brain in a 60 mm box stands in for the stripped atlas."""
+    pytest.importorskip("brainles_preprocessing")
+    brain = np.zeros((60, 60, 60), dtype=np.float32)
+    brain[10:50, 10:50, 10:50] = 1.0
+    path = tmp_path / "atlas.nii"
+    nib.save(nib.Nifti1Image(brain[..., None], np.eye(4)), str(path))  # the real file is 4D too
+    monkeypatch.setattr(clinical_preprocess, "resolve_atlas_image", lambda member: path)
+    return brain > 0
+
+
+@pytest.mark.parametrize(
+    ("t1ce_has_skull", "others_have_skull", "bare"),
+    [(False, False, True), (False, True, True), (True, True, False)],
+)
+def test_a_study_without_a_skull_is_not_stripped_again(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    small_atlas: np.ndarray,
+    t1ce_has_skull: bool,
+    others_have_skull: bool,
+    bare: bool,
+) -> None:
+    brain = small_atlas
+    head = np.where(brain, 100.0, 60.0).astype(np.float32)
+    stripped = np.where(brain, 100.0, 0.0).astype(np.float32)
+    cfg = _make_cfg(tmp_path, no_skull_max_ml=20.0)
+    plan = build_plan(cfg, _four_inputs(tmp_path), out_dir=tmp_path / "out")
+    _registered_study(
+        plan,
+        {r: head if (t1ce_has_skull if r == "t1ce" else others_have_skull) else stripped
+         for r in plan.outputs},
+    )  # fmt: skip
+    cut = brain.copy()
+    cut[10:30] = False  # HD-BET on a bare brain: half of it gone
+    asked: list[Any] = []
+
+    def _fake_masks(files: Any, methods: Any, device: str, *, to_template: bool) -> dict:
+        asked.append(methods)
+        return {methods[0]: cut}
+
+    monkeypatch.setattr(clinical_preprocess, "brain_masks", _fake_masks)
+    assert clinical_preprocess._apply_own_brain_mask(plan) is bare
+    mask = np.asarray(nib.load(str(plan.brain_mask_path)).dataobj) > 0
+    np.testing.assert_array_equal(mask, brain if bare else cut)
+    assert bool(asked) is not bare
+    record = json.loads((plan.out_dir / clinical_preprocess.BRAIN_MASK_RECORD).read_text())
+    assert record["method"] == ("own outline" if bare else "t1ce")
+    assert ("t1ce" in record["sequences_without_skull"]) is bare
+    if others_have_skull:
+        assert record["signal_outside_brain_ml"]["flair"] > 20.0
+
+
+def test_a_partial_scan_is_not_taken_for_a_stripped_study(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, small_atlas: np.ndarray
+) -> None:
+    """Little signal outside the brain, but the outline covers only a slab of it."""
+    slab = np.where(small_atlas, 100.0, 0.0).astype(np.float32)
+    slab[:, :, :35] = 0.0
+    cfg = _make_cfg(tmp_path, no_skull_max_ml=20.0)
+    plan = build_plan(cfg, _four_inputs(tmp_path), out_dir=tmp_path / "out")
+    _registered_study(plan, {r: slab for r in plan.outputs})
+    monkeypatch.setattr(
+        clinical_preprocess, "brain_masks", lambda f, m, d, to_template: {m[0]: small_atlas}
+    )
+    assert clinical_preprocess._apply_own_brain_mask(plan) is False
+
+
+def test_the_skull_check_is_off_by_default_and_for_other_atlases(tmp_path: Path) -> None:
+    volumes = {"t1ce": np.zeros((3, 3, 3), dtype=np.float32)}
+    for overrides in ({}, {"no_skull_max_ml": 20.0, "atlas": "MNI152"}):
+        plan = build_plan(
+            _make_cfg(tmp_path, **overrides), _four_inputs(tmp_path), out_dir=tmp_path / "out"
+        )
+        assert clinical_preprocess._sequences_without_skull(plan, volumes) == ([], {})
 
 
 def test_own_brain_mask_names_missing_registered_volumes(tmp_path: Path) -> None:

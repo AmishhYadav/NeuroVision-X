@@ -3590,3 +3590,23 @@ def test_run_clinical_job_refused_writes_no_sr(
 
     assert result.state == "refused" and calls == []
     assert not (clinical_jobs.jobs.job_root(settings) / job.job_id / "dicom_sr").exists()
+
+
+@pytest.mark.parametrize(
+    ("record", "expected"),
+    [
+        ('{"sequences_without_skull": ["t1ce"]}', "not needed: the images arrived without a skull"),
+        ('{"sequences_without_skull": []}', "HD-BET, mode fast, test-time augmentation off"),
+        ("not json", "HD-BET, mode fast, test-time augmentation off"),
+        (None, "HD-BET, mode fast, test-time augmentation off"),  # jobs from before the record
+    ],
+)
+def test_the_report_says_when_the_skull_was_already_gone(
+    tmp_path: Path, record: str | None, expected: str
+) -> None:
+    if record is not None:
+        (tmp_path / clinical_jobs.BRAIN_MASK_RECORD).write_text(record)
+    settings = SimpleNamespace(brain_extraction=True, hd_bet_mode="fast", hd_bet_tta=False)
+    assert clinical_jobs._brain_step(settings, tmp_path) == expected
+    settings.brain_extraction = False
+    assert clinical_jobs._brain_step(settings, tmp_path) == "off"

@@ -202,3 +202,18 @@ def test_the_head_is_turned_for_the_network_and_the_mask_turned_back(
     assert passes.mirroring == [False, False]
     bm.brain_masks(files, ["t1ce"], mirroring=True)
     assert passes.mirroring[-1] is True
+
+
+def test_own_outline_takes_any_sequence_and_fills_holes() -> None:
+    t1 = np.zeros((12, 12, 12), dtype=np.float32)
+    t1[2:10, 2:10, 2:8] = 100.0
+    t1[5, 5, 5] = 0.0  # a dark voxel inside the brain
+    t1[2, 2, 2] = 3.0  # an edge voxel, below 5% of the median
+    flair = np.zeros_like(t1)
+    flair[2:10, 2:10, 4:10] = 7.0
+    flair[0, 0, 0] = 7.0  # a speck far away
+    outline = bm.own_outline({"t1": t1, "flair": flair})
+    expected = np.zeros((12, 12, 12), dtype=bool)
+    expected[2:10, 2:10, 2:10] = True
+    expected[2, 2, 2] = False
+    np.testing.assert_array_equal(outline, expected)

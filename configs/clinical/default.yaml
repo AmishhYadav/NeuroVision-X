@@ -86,10 +86,19 @@ preprocess:
   hd_bet_tta: false
 
   # How the brain mask is made; the names are in src/neurovision/data/brain_mask.py.
-  # t1ce = HD-BET on T1CE, one pass (8 seconds on the Mac's CPU). It removed part of
-  # the tumour with the skull in 24 of 90 real studies (note 85). Better masks are being compared
-  # under docs/research_docs/protocols/skull_strip_protocol.md.
+  # t1ce = HD-BET on T1CE, one pass (8 seconds on the Mac's CPU). The choice is being
+  # checked on whole heads under docs/research_docs/protocols/hospital_studies_protocol.md.
   brain_mask_method: t1ce
+  # true = turn the head to the orientation of the MNI152 template for HD-BET, as its
+  # authors ask, and the mask back.
+  brain_mask_to_template: false
+
+  # Studies from research archives often arrive with the skull already removed. HD-BET then cuts
+  # into the bare brain: it took part of the tumour away in 24 of 90 such studies (note 88). A
+  # registered sequence with less signal than this many mL outside the atlas brain counts as
+  # stripped; HD-BET is skipped and the image's own outline is the brain mask. null = check off,
+  # until the protocol above has set the limit.
+  no_skull_max_ml: null
 
   # Seed passed to ANTs as random_seed. Rigid + mutual information samples
   # voxels randomly, so unseeded, the same study registered differently on

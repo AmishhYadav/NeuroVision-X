@@ -180,7 +180,11 @@ from scipy.special import expit
 
 from neurovision.analysis.qc_inference import CaseArrays, entropy_from_logits, pack_sample
 from neurovision.data.brats import BratsCase
-from neurovision.data.clinical_preprocess import PreprocessResult, preprocess_clinical_study
+from neurovision.data.clinical_preprocess import (
+    BRAIN_MASK_RECORD,
+    PreprocessResult,
+    preprocess_clinical_study,
+)
 from neurovision.data.dicom_ingest import (
     ROLES,
     IngestResult,
@@ -1989,7 +1993,21 @@ def _compute_volume_intervals(
     )
 
 
-def _software_block(clinical_settings: Settings, cfg: Any) -> dict[str, object]:
+def _brain_step(preprocess: Any, prep_dir: Path) -> str:
+    """How the skull was removed, from the record of the run if there is one."""
+    if not preprocess.brain_extraction:
+        return "off"
+    try:
+        record = json.loads((prep_dir / BRAIN_MASK_RECORD).read_text(encoding="utf-8"))
+        if record["sequences_without_skull"]:
+            return "not needed: the images arrived without a skull"
+    except (OSError, ValueError, KeyError):
+        pass  # jobs from before 2026-12-31, or a run that left the mask to brainles
+    tta = "on" if preprocess.hd_bet_tta else "off"
+    return f"HD-BET, mode {preprocess.hd_bet_mode}, test-time augmentation {tta}"
+
+
+def _software_block(clinical_settings: Settings, cfg: Any, prep_dir: Path) -> dict[str, object]:
     """Which code, weights, settings and libraries produced this job."""
     revision, modified = _code_state()
     try:
@@ -1998,13 +2016,7 @@ def _software_block(clinical_settings: Settings, cfg: Any) -> dict[str, object]:
         logger.warning("The checkpoint could not be hashed for the report.", exc_info=True)
         checkpoint_sha256 = None
 
-    preprocess = cfg.clinical.preprocess
-    if preprocess.brain_extraction:
-        tta = "on" if preprocess.hd_bet_tta else "off"
-        brain_extraction = f"HD-BET, mode {preprocess.hd_bet_mode}, test-time augmentation {tta}"
-    else:
-        brain_extraction = "off"
-    seed = preprocess.registration_seed
+    seed = cfg.clinical.preprocess.registration_seed
 
     return software_part(
         code_revision=revision,
@@ -2013,7 +2025,7 @@ def _software_block(clinical_settings: Settings, cfg: Any) -> dict[str, object]:
         checkpoint_sha256=checkpoint_sha256,
         window_overlap=float(clinical_settings.demo_overlap),
         registration_seed=None if seed is None else int(seed),
-        brain_extraction=brain_extraction,
+        brain_extraction=_brain_step(cfg.clinical.preprocess, prep_dir),
         libraries=library_versions(
             _REPORTED_LIBRARIES
             if clinical_settings.experiment == _CLINICAL_EXPERIMENT
@@ -2103,7 +2115,7 @@ def _clinical_block(
             seg_export.reason,
             seg_export.native_volumes_mm3,
         ),
-        software=_software_block(clinical_settings, cfg),
+        software=_software_block(clinical_settings, cfg, job_dir / "clinical_prep"),
     )
 
 

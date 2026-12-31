@@ -286,8 +286,26 @@ def signal_outside_ml(volume: np.ndarray, atlas_brain: np.ndarray, margin_mm: fl
     if volume.shape != atlas_brain.shape:
         raise ValueError(f"volume is {volume.shape}, atlas brain is {atlas_brain.shape}")
     brain = np.asarray(atlas_brain, dtype=bool)
-    inside = volume[brain & (volume > 0)]
-    if inside.size == 0:
-        return 0.0
     outside = ndimage.distance_transform_edt(~brain) > margin_mm
-    return float((volume[outside] > 0.05 * np.median(inside)).sum() / 1000.0)
+    return float((outside & _has_signal(volume, brain)).sum() / 1000.0)
+
+
+def _has_signal(volume: np.ndarray, brain: np.ndarray | None = None) -> np.ndarray:
+    """Voxels brighter than 5% of the median non-zero voxel (of `brain`, if given)."""
+    positive = volume > 0
+    inside = volume[positive if brain is None else positive & brain]
+    if inside.size == 0:
+        return np.zeros(volume.shape, dtype=bool)
+    return volume > 0.05 * np.median(inside)
+
+
+def own_outline(volumes: Mapping[str, np.ndarray]) -> np.ndarray:
+    """Brain mask of a study whose skull is already gone: where any sequence has signal.
+
+    Args:
+        volumes: The registered sequences, all `(D, H, W)` on one grid, without a skull.
+
+    Returns:
+        Boolean `(D, H, W)`, holes filled, largest piece kept.
+    """
+    return clean_union([_has_signal(np.asarray(v)) for v in volumes.values()])
