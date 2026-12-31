@@ -853,3 +853,42 @@ def test_cavity_counts_by_hand() -> None:
     assert row["pred_voxels_cavity"] == 2.0 and row["dice_cavity"] == 0.5
     empty = ladder.cavity_counts(regions, np.zeros((2, 2, 2)), np.zeros((2, 2, 2), dtype=bool))
     assert empty["dice_cavity"] == 1.0
+
+
+def test_masks_are_kept_only_on_request_and_agree_with_the_table(
+    world: Path, tmp_path: Path
+) -> None:
+    for keep in (False, True):
+        out = tmp_path / str(keep)
+        cfg = _make_cfg(world, out_dir=str(out), clean_only=True)
+        cfg.analysis.severity_ladder.save_masks = keep
+        cfg.analysis.severity_ladder.models.m1.reference_metrics = None
+        ladder.run_severity_ladder(cfg, world)
+        shard = out / "m1" / "none" / "level0"
+        assert (shard / "masks").is_dir() is keep
+    table = pd.read_csv(shard / "per_case.csv").set_index("case_id")
+    assert sorted(p.stem for p in (shard / "masks").iterdir()) == sorted(table.index)
+    for case_id, row in table.iterrows():
+        shown = np.load(shard / "masks" / f"{case_id}.npz")["shown"]
+        assert shown.shape == SHAPE and shown.dtype == np.uint8
+        # Nested regions: enhancing is class 3, the core adds class 1, the whole tumour class 2.
+        assert (shown == 3).sum() == row["pred_voxels_ET"]
+        assert np.isin(shown, [1, 3]).sum() == row["pred_voxels_TC"]
+        assert (shown > 0).sum() == row["pred_voxels_WT"]
+
+
+def test_the_raw_mask_keeps_the_pieces_that_the_shown_one_drops(tmp_path: Path) -> None:
+    logits = np.full((1, 3, 6, 6, 6), -5.0, dtype=np.float32)
+    logits[0, :, 0:3, 0:3, 0:3] = 5.0  # 27 voxels of enhancing tumour
+    logits[0, :, 5, 5, 5] = 5.0  # one voxel far away
+    settings = {
+        "threshold": 0.5, "enforce_nesting": True, "min_component_size": 5, "connectivity": 1,
+        "keep_largest_only": False, "et_min_volume": 0,
+    }  # fmt: skip
+    cfg = OmegaConf.create({"inference": {"postprocess": settings}})
+    tensor = torch.from_numpy(logits)
+    path = tmp_path / "masks" / "a.npz"
+    ladder.save_masks(path, tensor, ladder.postprocess_logits(tensor, cfg), cfg)
+    kept = np.load(path)
+    assert (kept["shown"] == 3).sum() == 27 and (kept["raw"] == 3).sum() == 28
+    assert cfg.inference.postprocess.min_component_size == 5  # the caller's settings are untouched

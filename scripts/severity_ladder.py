@@ -17,6 +17,8 @@ writes, under `<out_dir>/<model>/<kind>/level<k>/`:
     curves_manifest.json exactly the format `conformal.load_curves_npz` reads
     ood_features.csv     the 46 input-statistics features of the (corrupted) image
     shard_meta.json      what was run (case ids, seed, severity, hash of the weights)
+    masks/<case>.npz     only with save_masks=true: the class map as shown, and before small
+                         pieces are removed (`shown`, `raw`; uint8, the prepared case's frame)
     DONE                 written last
 
 A shard is built in `<shard>.partial/` and renamed into place only when complete, so a session
@@ -79,7 +81,7 @@ from neurovision.analysis.qc_inference import CaseArrays, entropy_from_logits, p
 from neurovision.data.corruptions import KINDS, case_seed, corrupt_image
 from neurovision.data.dataset import load_splits
 from neurovision.data.transforms import REGION_NAMES
-from neurovision.inference.postprocess import postprocess_logits
+from neurovision.inference.postprocess import postprocess_logits, regions_to_classes
 from neurovision.inference.sliding_window import sliding_window_predict
 from neurovision.metrics.segmentation import classes_to_regions, compute_case_metrics
 from neurovision.models.qc import build_segqc, predicted_dice
@@ -639,6 +641,26 @@ def cavity_counts(
     return row
 
 
+def save_masks(path: Path, logits: torch.Tensor, regions: torch.Tensor, cfg: DictConfig) -> None:
+    """Keeps one case's class maps: as shown, and before small pieces are removed.
+
+    Args:
+        path: Target `.npz`.
+        logits: `(1, 3, D, H, W)` raw logits.
+        regions: The post-processed regions made from them.
+        cfg: Full config (`inference.postprocess` is read).
+    """
+    settings = OmegaConf.to_container(cfg.inference.postprocess, resolve=True)
+    settings["min_component_size"] = 0  # keep every piece, however small
+    raw = postprocess_logits(logits, OmegaConf.create({"inference": {"postprocess": settings}}))
+    ensure_dir(path.parent)
+    np.savez_compressed(
+        path,
+        shown=regions_to_classes(regions)[0].numpy().astype(np.uint8),
+        raw=regions_to_classes(raw)[0].numpy().astype(np.uint8),
+    )
+
+
 def score_case(
     case_id: str,
     logits: np.ndarray,
@@ -648,6 +670,7 @@ def score_case(
     cfg: DictConfig,
     gate: GateSignalComputer,
     cavity: np.ndarray | None = None,
+    mask_out: Path | None = None,
 ) -> tuple[dict[str, float], dict[str, Any]]:
     """Turns one case's logits into a metrics row and per-region conformal loss curves.
 
@@ -666,6 +689,7 @@ def score_case(
         cfg: Full config (`inference.postprocess` is read).
         gate: Gate-signal computer.
         cavity: Reference resection cavity `(D, H, W)`, 0/1, or None if the cohort has none.
+        mask_out: Where to keep the masks of this case (`.npz`), or None.
 
     Returns:
         `(row, curves)`: a flat dict of scalars and `{region: CaseLossCurve}`.
@@ -676,6 +700,8 @@ def score_case(
         logits = np.where(predicted_cavity, np.float32(_NO_TUMOUR_LOGIT), logits[:3])
     logits_t = torch.from_numpy(np.ascontiguousarray(logits, dtype=np.float32)).unsqueeze(0)
     regions = postprocess_logits(logits_t, cfg)  # (1, 3, D, H, W), CPU
+    if mask_out is not None:
+        save_masks(mask_out, logits_t, regions, cfg)
     target = classes_to_regions(torch.from_numpy(label))  # (1, 3, D, H, W)
     # Everything is on CPU: never hand CUDA tensors to MONAI's HD95 (it routes through CuPy).
     metrics = compute_case_metrics(regions, target, spacing=spacing)
@@ -765,6 +791,7 @@ def _score_chunk(
     prep_dir: Path,
     cfg: DictConfig,
     gate: GateSignalComputer,
+    masks_dir: Path | None = None,
 ) -> list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]]:
     """Scores one chunk's predictions (CPU only), in chunk order.
 
@@ -777,9 +804,11 @@ def _score_chunk(
         spacing = read_json(prep_dir / case_id / "meta.json")["spacing"]
         cavity_path = prep_dir / case_id / "cavity.npy"
         cavity = np.load(cavity_path) if cavity_path.is_file() else None
+        mask_out = None if masks_dir is None else masks_dir / f"{case_id}.npz"
         row, curves = score_case(
-            case_id, logits_by_case[case_id], images[case_id], label, spacing, cfg, gate, cavity
-        )
+            case_id, logits_by_case[case_id], images[case_id], label, spacing, cfg, gate, cavity,
+            mask_out,
+        )  # fmt: skip
         row = {
             "case_id": case_id,
             "model": shard.model,
@@ -858,6 +887,8 @@ def run_shard(
     chunk_size = max(1, int(backend.chunk_size))
     chunks = [list(case_ids[i : i + chunk_size]) for i in range(0, len(case_ids), chunk_size)]
     pipelined = bool(cfg.analysis.severity_ladder.get("pipeline_cpu", True))
+    keep_masks = bool(cfg.analysis.severity_ladder.get("save_masks", False))
+    masks_dir = partial_dir / "masks" if keep_masks else None
     shard_start = time.monotonic()
 
     def collect(scored: list[Any], per_case_s: float) -> None:
@@ -872,8 +903,9 @@ def run_shard(
 
     def score(chunk: list[str], logits: Any, images: Any, seeds: Any) -> list[Any]:
         return _score_chunk(
-            chunk, logits, images, seeds, shard=shard, prep_dir=prep_dir, cfg=cfg, gate=gate
-        )
+            chunk, logits, images, seeds, shard=shard, prep_dir=prep_dir, cfg=cfg, gate=gate,
+            masks_dir=masks_dir,
+        )  # fmt: skip
 
     pool: ThreadPoolExecutor | None = None
     try:

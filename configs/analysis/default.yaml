@@ -1363,6 +1363,7 @@ severity_ladder:
   window_overlap: null                   # in-house models, clean_only: another sliding-window overlap than the reference run's
   clean_only: false                      # true = score a cohort uncorrupted (level 0 only); a model may then have reference_metrics: null
   pipeline_cpu: true                     # hide scoring/corruption CPU work behind the GPU forward pass; false = serial. Outputs identical.
+  save_masks: false                      # true = also keep every case's class map (compressed, some 50 KB a case)
   # Severity per level, level_index 1..4 = list position. Severity meaning per kind:
   # thick_slice = slab mm, rician = sigma/SD, bias = Legendre coefficient bound, gamma = |log gamma|,
   # motion = shift mm.
