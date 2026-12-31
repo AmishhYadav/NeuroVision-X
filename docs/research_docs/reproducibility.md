@@ -830,9 +830,20 @@ refuses a non-empty output folder unless `overwrite=true`, and is mirrored with 
 | Paediatric core by tissue (note 84) | `.venv/bin/python scripts/ped_decomposition.py` | `data/raw/brats_ped_2024` (hashes in `docs/data_manifests/brats_ped_2024_seg_sha256.txt`), `data/preprocessed/brats_ped`, the saved PED logits of §11 |
 | Tumour volume with an interval (note 85) | `.venv/bin/python scripts/volume_interval.py` | the masks of the two RSNA-MICCAI DICOM runs (`outputs/real_dicom_validation*`) for the DICOM arm |
 | Width of the volume band as a warning (note 86) | `.venv/bin/python scripts/band_width_gate.py` | nothing |
+| Unlabelled scans in place of outlined ones, and the halved level (note 89) | `.venv/bin/python scripts/unlabelled_site.py` | nothing |
+| The halved level on scans made worse on purpose (note 89, addition) | `.venv/bin/python scripts/ladder_margin.py` | nothing |
+| A few outlined cases: check or refit (note 90) | `.venv/bin/python scripts/margin_check.py` | nothing |
+| Very small tumour cores (note 92) | `.venv/bin/python scripts/small_core.py` | nothing |
 | Onboarding kit v4 (`results/onboarding/*_v4`) | `scripts/onboard_site.py`, commands in `docs/research/capstone_onboarding_kit_spec.md` | the cohort's preprocessed cases |
 | Before/after treatment, Parts 1 to 3 | `.venv/bin/python scripts/after_treatment.py` | `outputs/after_treatment/scored/`, from the notebooks below |
-| Brain-mask study | `.venv/bin/python scripts/skull_strip_score.py` | `outputs/skull_strip/{registered,masks,scored}`, from the notebooks below |
+| Skull removed from scans that had none (note 88) | `.venv/bin/python scripts/skull_strip_score.py --masks outputs/skull_strip/masks outputs/skull_strip/masks_outline` | `outputs/skull_strip/{registered,masks,masks_outline,scored}`, from the notebooks below; `masks_outline` is each study's own non-zero region |
+
+**Brightness fields (uneven-brightness study).** Made on the Mac, about 1.7 h on three cores, so that one computer makes all of them.
+For each cohort: `.venv/bin/python scripts/shading_fields.py --prep data/preprocessed/<cohort> --splits configs/data/<splits>.yaml
+--split <val|test> --out outputs/shading/fields/<name> --workers 3 --conditions none:0` (BraTS validation adds `bias:4`, BraTS test
+`bias:2 bias:3 bias:4`). `<name>` is `val`, `test`, `ssa`, `ped`, `lockbox_ssa35` or `ucsf`. The six folders go to Kaggle as the private
+dataset `neurovision-shading-fields`, folder names kept. Repeating a run gives the same fields to the bit only with
+`ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=1`, which the script sets.
 
 **Kaggle notebooks are generated, never edited by hand.** From `scripts/kaggle_kernels/`:
 `../../.venv/bin/python build_<name>.py <full commit SHA> <kaggle user> ...` writes a private notebook under
@@ -848,5 +859,9 @@ commit it was built for and checks the hash of every checkpoint it loads.
 | `build_ss_register.py` | registers the 90 RSNA-MICCAI DICOM studies (no skull), from the competition's own copy | CPU |
 | `build_skull_strip.py` | seven brain masks, then the deployed model on each | T4 |
 | `build_warsaw_fetch.py` | downloads and checks the sealed cohort; no image intensity is read, no model runs | CPU |
+| `build_warsaw_prep.py`, `build_warsaw_score.py` | prepare and score the sealed cohort; both refuse to be built without the DOI of the deposited protocol | CPU, T4 |
+| `build_hospital.py` | whole-head examinations of UPenn-GBM through the tool's front end; `val` chooses, `test` is read once | CPU |
+| `build_mets_prep.py`, `build_mets_score.py` | prepares the 200 patients with brain metastases, then three models on them | CPU, T4 |
+| `build_shading.py` | uneven brightness: `val` (choice), then `test`; reads the dataset of brightness fields above | T4 |
 
 RSNA-MICCAI images are read inside Kaggle from the competition and never uploaded anywhere.

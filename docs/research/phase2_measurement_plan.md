@@ -89,14 +89,14 @@ the author can take) is in `path_to_practice.md`, written 2026-12-31 from the re
   with a long repetition time is no longer reported missing, a head is no longer warned about for having a skull before registration,
   and what the tool noticed while preparing the images (an age that differs, a missing skull) is shown on the page.
 
-## Where this stands, and how to continue (2026-12-31, 15:11 IST)
+## Where this stands, and how to continue (2026-12-31, 15:50 IST)
 
-Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 90 and claims C47 to C54 are in the
-ledger; all but note 88 are in the paper. Note 91 and claim C55 are kept for the whole heads.
+Everything done is committed on branch `measurement-phase`; no pull request is open yet. Notes 84 to 90 and 92, claims C47 to C54 and C56 are
+in the ledger and in the paper (note 88 only in the extended report so far). Note 91 and claim C55 are kept for the whole heads.
 
 **On Kaggle, each stops by itself:** `neurovision-prepost-eval` (GPU, the single scoring pass of the new model, from 14:49 IST),
-`neurovision-hospital-val-0` to `-4` (CPU, the 64 validation patients with their heads). Waiting for a CPU slot: `neurovision-mets-prep`, then
-`neurovision-shading-fields` (built in `outputs/kaggle_kernels/`). GPU quota at 14:45: 17.4 of 30 h used, new week 2027-01-02, 05:30 IST; own limit 28 h.
+`neurovision-hospital-val-0` to `-4` (CPU, the 64 validation patients with their heads). Waiting for a CPU slot: `neurovision-mets-prep` (built in
+`outputs/kaggle_kernels/`). On the Mac: the brightness fields (`outputs/shading/fields/`, commands in `reproducibility.md` §13). GPU quota at 14:45: 17.4 of 30 h used, new week 2027-01-02, 05:30 IST; own limit 28 h.
 
 Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is a pushed full commit:
 
@@ -113,8 +113,9 @@ Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is
    `scripts/after_treatment.py overwrite=true` for Parts 2 and 3. Only if it passes its rule: `clinical.after_treatment.enabled: true`.
 4. **Another disease (P12).** When `mets-prep` ends: read its summary (duplicates, left-out patients), pull `report/` to `outputs/other_disease/report`,
    build and push `build_mets_score.py SHA amishyadav123`, pull to `outputs/other_disease/scored/`, run `scripts/other_disease.py` once.
-5. **Uneven brightness (P13).** When `shading-fields` ends: `build_shading.py val SHA amishyadav123`, read step 1, commit its choice, and only then
-   `build_shading.py test …`. Analysis: `scripts/shading_effect.py` (specification `shading_analysis_spec.md`).
+5. **Uneven brightness (P13).** When the fields are ready: upload them as the private dataset `neurovision-shading-fields`, `build_shading.py val SHA
+   amishyadav123`, read step 1 (`scripts/shading_effect.py stage=val`), commit its choice, and only then `build_shading.py test …` and `stage=test`. The
+   gate already holds the check as its eighth signal, off (`clinical.gatekeeper.uneven_brightness`); the study's rule says whether it goes on.
 6. **Warsaw.** The one-pass analysis is written and rehearsed (`scripts/warsaw_apply.py`; 63 of 63 published numbers reproduced). Fill
    the two OPEN entries of `preregistrations/preregistration_warsaw.md`, set `prepost_passed_earlier_rule`, repeat the rehearsal with
    the new model, **the author deposits**, and only then `build_warsaw_prep.py` and `build_warsaw_score.py` with the DOI.
