@@ -10,6 +10,8 @@ IEEE Trans Med Imaging 2010). The tool has a switch for it. It is off, because t
 
 **Known from others.** Training and testing with N4 instead of without hardly changes tumour segmentation (Kondrateva et al., arXiv 2204.05278). We found nobody who asked whether N4 rescues a
 shaded scan for a model that is already trained, or what it does to scans that need no rescue.
+*(Added 2026-12-31, 15:25 IST, after reading further, still before any repaired image reached a model:* ROOD-MRI (Boone et al., NeuroImage 2023) and Shet et al. (arXiv 2608.13223, BraTS-GoAT)
+shade images as well and measure the loss; neither repairs them. In Kondrateva's table nnU-Net is 3 Dice points worse with N4 on glioblastoma, so "hardly changes" is the kind reading.*)*
 
 **Seen before writing:** the ladder's results without repair on the BraTS test split; N4's field on 19 validation scans, as they are and with the strongest made-up field, to choose the settings
 below. On 16 of them its strength was 0.14 to 0.28 for scans as they are and 0.33 to 0.54 with the made-up field. **Not seen:** any mask made from a repaired image.
