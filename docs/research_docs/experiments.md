@@ -4675,7 +4675,8 @@ evidence about the setup, and forgetting it means repeating it.
     **Expectations:** all five met.
 
     **Limits.** The reference pair comes from an outline by our own rule, not from a doctor's ruler (note 95). Exploratory, cohorts read
-    before. Median errors hide a tail: one patient in ten is off by 6 mm (BraTS) to 16 mm (BraTS-Africa) in the longer diameter.
+    before. Median errors hide a tail: one patient in ten is off by more than 3 mm (UCSF-PDGM) to 16 mm
+    (BraTS-Africa) in the longer diameter.
 
     **Checks.** Replayed masks gave the published Dice and volumes. A second program that tries every pair of voxels agrees on 240 of 240
     measurements, and one that rebuilds the reading stage on 750 of 750 numbers. Claim C58.
