@@ -777,7 +777,7 @@ def test_load_volume_infos_reads_real_niftis_and_splits_out_the_mask(tmp_path: P
 # ---------------------------------------------------------------------------
 
 
-def test_run_input_qc_pre_registration_downgrades_geometry_mismatch_to_warn() -> None:
+def test_run_input_qc_pre_registration_downgrades_geometry_mismatch_to_ok() -> None:
     # Two modalities on genuinely different grids -- exactly what a real
     # study looks like before E2 co-registers everything, per the bug report
     # this spec fixes.
@@ -794,9 +794,32 @@ def test_run_input_qc_pre_registration_downgrades_geometry_mismatch_to_warn() ->
 
     report_pre = run_input_qc(cfg, volumes, brain_mask=None, stage="pre_registration")
     geometry_pre = _finding_by_check(report_pre.findings, "geometry_consistency")
-    assert geometry_pre.severity is Severity.WARN
+    assert geometry_pre.severity is Severity.OK
     assert geometry_pre.detail["downgraded_from"] == "refuse"
+    assert "Expected before registration" in geometry_pre.message
     assert report_pre.verdict is not Severity.REFUSE
+
+
+@pytest.mark.parametrize("has_skull", [True, False])
+def test_an_ordinary_head_raises_no_warning_before_registration(has_skull: bool) -> None:
+    cfg = _make_cfg(expected_shape=[9, 9, 9])  # a raw scan never has the atlas's shape
+    values = np.full((8, 8, 8), 50.0, dtype=np.float32)
+    values[::2] += 7.0  # some contrast
+    if not has_skull:
+        values[:6] = 0.0  # 25% nonzero, like a stripped brain in its box
+    volumes = {r: _make_volume_info(r, shape=(8, 8, 8), data=values) for r in ROLES}
+
+    after = run_input_qc(cfg, volumes)
+    assert _finding_by_check(after.findings, "expected_shape").severity is Severity.WARN
+    expected = Severity.WARN if has_skull else Severity.OK
+    assert _finding_by_check(after.findings, "skull_present").severity is expected
+
+    before = run_input_qc(cfg, volumes, stage="pre_registration")
+    skull = _finding_by_check(before.findings, "skull_present")
+    assert skull.severity is Severity.OK
+    assert ("still there" in skull.message) is has_skull
+    assert ("removed already" in skull.message) is not has_skull
+    assert _finding_by_check(before.findings, "expected_shape").severity is Severity.OK
 
 
 def test_run_input_qc_pre_registration_leaves_consistent_geometry_ok() -> None:

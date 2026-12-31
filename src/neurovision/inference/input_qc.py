@@ -1123,6 +1123,28 @@ def check_brain_coverage(mask: np.ndarray | None, cfg: Any) -> tuple[Finding, ..
     )
 
 
+def _as_seen_before_registration(finding: Finding) -> Finding:
+    """Rewrites a finding that every ordinary hospital scan must show before registration.
+
+    A head has its skull and does not have the atlas's shape until the pipeline has run, so
+    neither is a warning at that stage. The opposite is worth a sentence: images without a skull
+    were prepared by somebody before they came here.
+    """
+    if finding.check == "expected_shape" and finding.severity is Severity.WARN:
+        message = f"{finding.message} Expected before registration."
+    elif finding.check == "skull_present" and finding.severity is Severity.WARN:
+        message = "The skull is still there, as expected before the pipeline removes it."
+    elif finding.check == "skull_present" and finding.detail.get("whole_volume_fractions"):
+        message = (
+            "Little signal around the brain: the skull may have been removed already. This is "
+            "checked again after registration."
+        )
+    else:
+        return finding
+    detail = {**finding.detail, "stage": "pre_registration"}
+    return Finding(finding.check, Severity.OK, message, detail)
+
+
 def run_input_qc(
     cfg: Any,
     volumes: Mapping[str, VolumeInfo],
@@ -1155,7 +1177,7 @@ def run_input_qc(
     for it. Run at the default `stage="post_registration"`, a geometry
     mismatch is a real bug (registration failed or was skipped) and must
     REFUSE. Run with `stage="pre_registration"`, that same mismatch is
-    EXPECTED, so it is downgraded to a WARN rather than blocking the study
+    EXPECTED, so it is downgraded to OK rather than blocking the study
     before E2 has had a chance to fix it; `check_geometry_consistency`
     itself does not know which call this is, so the downgrade happens here,
     after it returns. A brain mask shape disagreement folded into this same
@@ -1175,7 +1197,9 @@ def run_input_qc(
             callers that never pass `stage` are unaffected.
             `"pre_registration"` downgrades a REFUSE-severity
             `geometry_consistency` finding (caused by mismatched
-            modality grids, not by a mismatched brain mask) to WARN.
+            modality grids, not by a mismatched brain mask) to OK, like the
+            other two things every hospital scan must show at that stage: a
+            skull and a shape that is not the atlas's.
 
     Returns:
         The composed report. `verdict` is REFUSE if any finding refused,
@@ -1219,7 +1243,7 @@ def run_input_qc(
     # Pre-registration: a plain modality-vs-modality geometry mismatch (not
     # the brain-mask fold-in above, which stays REFUSE regardless of stage --
     # see this function's docstring) is EXPECTED before E2 co-registers
-    # everything onto one grid, so it is downgraded to WARN rather than
+    # everything onto one grid, so it is downgraded to OK rather than
     # blocking the study. "brain_mask_shape" in `detail` is exactly the
     # marker the fold-in above adds, so it is the one signal available here
     # to tell the two REFUSE causes apart.
@@ -1231,11 +1255,10 @@ def run_input_qc(
         if old.severity is Severity.REFUSE and "brain_mask_shape" not in old.detail:
             geometry_findings[index] = Finding(
                 check="geometry_consistency",
-                severity=Severity.WARN,
+                severity=Severity.OK,
                 message=(
-                    f"{old.message} Expected before co-registration: clinical "
-                    "preprocessing (E2) will co-register every modality to the centre "
-                    "modality; this check is re-run at REFUSE severity afterwards."
+                    f"{old.message} Expected before registration, which brings every sequence "
+                    "onto one grid; checked again, strictly, afterwards."
                 ),
                 detail={**old.detail, "downgraded_from": "refuse", "stage": "pre_registration"},
             )
@@ -1251,6 +1274,8 @@ def run_input_qc(
     reference_spacing = volumes[ref_role].spacing_mm if ref_role is not None else (1.0, 1.0, 1.0)
     findings.extend(check_brain_mask(brain_mask, reference_spacing, volumes, qc_cfg))
     findings.extend(check_brain_coverage(brain_mask, cfg))
+    if stage == "pre_registration":
+        findings = [_as_seen_before_registration(f) for f in findings]
 
     verdict = _worst_severity(f.severity for f in findings)
     if verdict is Severity.REFUSE:
