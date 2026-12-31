@@ -9,6 +9,7 @@ Outputs (all in `out_dir`):
     site_thresholds.json  thresholds and gate lambda to install, the volume-range advice, provenance
     frozen_bound.csv, recalibration.csv, gate.csv, ood_cases.csv   the four input tables
     volume_check.csv      the fifth table, only when the volume range was checked
+    label_check.csv       the sixth, only when the cautious BraTS threshold was tested
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from neurovision.onboarding.label_check import ALARM, BAD_MASK, NO_ALARM
 from neurovision.onboarding.recalibrate import UNRESTORABLE_MESSAGE
 from neurovision.onboarding.shift_check import OODCheck
 from neurovision.onboarding.site_cohort import SiteCohort
@@ -43,6 +45,12 @@ _VOLUME_NOTE = (
     "The shipped range was fitted on scans before treatment and only on preprocessed images, so "
     "it does not cover what a DICOM front end loses."
 )
+_LABEL_NOTE = (
+    "This is the BraTS threshold fitted at half the promised miss rate. It needs no local fit, so "
+    "a site can start with it. The alarm means the promise is broken here, most likely because the "
+    "outlines mean something else; it sounds falsely in at most 1 of 10 sites. No alarm is not a "
+    "proof: ten cases expose a changed label, not a small excess."
+)
 _LIMITATIONS = (
     "With k cases the intervals are wide; read them, not just the point estimates.",
     "Cross-fit estimates are retrospective, not prospective validation.",
@@ -59,6 +67,7 @@ _FILES = {
     "ood_cases": "ood_cases.csv",
 }
 _VOLUME_FILE = "volume_check.csv"
+_LABEL_FILE = "label_check.csv"
 
 
 # ----------------------------------------------------------------------------- formatting
@@ -319,6 +328,20 @@ def _q5_sentence(volume: pd.DataFrame) -> str:
     return "Q5 Can a printed volume be trusted here? " + " ".join(parts)
 
 
+def _q6_sentence(label: pd.DataFrame) -> str:
+    """Q6: can the cautious BraTS threshold be used without a local fit?"""
+
+    def cells(advice: str) -> str:
+        hit = label[label["advice"] == advice]
+        return ", ".join(f"{r.region} at {_num(r.alpha, 2)}" for r in hit.itertuples(index=False))
+
+    return (
+        "Q6 Can the cautious BraTS threshold be used without a local fit? "
+        f"Yes, as a start: {cells(NO_ALARM) or 'none'}. Alarm, the promise is broken here: "
+        f"{cells(ALARM) or 'none'}. Ruins the mask: {cells(BAD_MASK) or 'none'}."
+    )
+
+
 def _q4_sentence(gate: pd.DataFrame) -> str:
     """Q4: which refusal gate?"""
     parts = [f"β={_num(r.beta, 2)}: {r.recommendation}" for r in gate.itertuples(index=False)]
@@ -335,6 +358,7 @@ def _summary_lines(
     min_mask_dice: float,
     volume_ratio_range: tuple[float, float],
     volume: pd.DataFrame | None,
+    label: pd.DataFrame | None,
 ) -> list[str]:
     """The Summary bullets, plus the verbatim UNRESTORABLE message when any cell needs it."""
     lines = [f"- {f(x)}" for f, x in ((_q1_sentence, ood), (_q2_sentence, frozen))]
@@ -342,6 +366,8 @@ def _summary_lines(
     lines += [f"- {q3}", f"- {_q4_sentence(gate)}"]
     if volume is not None:
         lines.append(f"- {_q5_sentence(volume)}")
+    if label is not None:
+        lines.append(f"- {_q6_sentence(label)}")
     if (recal["verdict"] == "UNRESTORABLE").any():
         regions = sorted(set(recal.loc[recal["verdict"] == "UNRESTORABLE", "region"]))
         lines.append(f"- UNRESTORABLE ({', '.join(regions)}): {UNRESTORABLE_MESSAGE}")
@@ -522,6 +548,28 @@ def _volume_section(volume: pd.DataFrame) -> str:
     return _md_table(headers, rows) + f"\n\n{_VOLUME_NOTE}"
 
 
+def _label_section(label: pd.DataFrame) -> str:
+    headers = [
+        "Region", "α", "Cases", "Threshold", "Miss rate", "Evidence (alarm at 10)", "Dice",
+        "Volume ratio", "Advice",
+    ]  # fmt: skip
+    rows = [
+        [
+            _text(r.region),
+            _num(r.alpha, 2),
+            _count(r.k),
+            _num(r.threshold),
+            _num(r.mean_miss_rate),
+            _num(r.e_value, 2) if _is_missing(r.e_value) or r.e_value < 1000 else "over 1000",
+            _num(r.dice_median),
+            _num(r.volume_ratio_median),
+            _text(r.advice),
+        ]
+        for r in label.itertuples(index=False)
+    ]
+    return _md_table(headers, rows) + f"\n\n{_LABEL_NOTE}"
+
+
 def _frozen_hashes(
     cohort: SiteCohort, ood: OODCheck, provenance: Mapping[str, Any]
 ) -> dict[str, str]:
@@ -580,6 +628,7 @@ def _render_report(
     min_mask_dice: float,
     volume_ratio_range: tuple[float, float],
     volume: pd.DataFrame | None,
+    label: pd.DataFrame | None,
 ) -> str:
     """Assembles the Markdown page in its fixed section order."""
     delta = _delta_from(provenance)
@@ -593,6 +642,7 @@ def _render_report(
         min_mask_dice,
         volume_ratio_range,
         volume,
+        label,
     )
     sections = [
         f"# Site onboarding report: {site_name}",
@@ -603,6 +653,7 @@ def _render_report(
         + _recal_section(recal, install_guarantee, min_mask_dice, volume_ratio_range),
         "## 4. Refusal gate\n\n" + _gate_section(gate),
         *([] if volume is None else ["## 5. Volume range\n\n" + _volume_section(volume)]),
+        *([] if label is None else ["## 6. Cautious start\n\n" + _label_section(label)]),
         "## Limitations\n\n" + "\n".join(f"- {t}" for t in _limitations(install_guarantee)),
         "## Provenance\n\n" + _provenance_section(site_name, cohort, ood, provenance),
     ]
@@ -713,6 +764,7 @@ def write_site_report(
     min_mask_dice: float = 0.70,
     volume_ratio_range: tuple[float, float] = (0.75, 1.25),
     volume: pd.DataFrame | None = None,
+    label: pd.DataFrame | None = None,
 ) -> dict[str, Path]:
     """Writes the Markdown report, the JSON bundle and the four input tables as CSV.
 
@@ -734,10 +786,11 @@ def write_site_report(
         volume_ratio_range: ... and its median mask/reference volume ratio lies in this range
             (both ends included).
         volume: `volume_check` table, or None to leave section 5, Q5, the CSV and the JSON key out.
+        label: `label_check` table, or None to leave section 6, Q6 and its CSV out.
 
     Returns:
         Keys `report`, `thresholds`, `frozen_bound`, `recalibration`, `gate`, `ood_cases` (and
-        `volume_check` when `volume` is given) mapped to the written paths.
+        `volume_check`, `label_check` when those tables are given) mapped to the written paths.
 
     Raises:
         ValueError: `install_guarantee` is not "crc" or "rcps".
@@ -751,6 +804,8 @@ def write_site_report(
     paths = {key: out_dir / name for key, name in _FILES.items()}
     if volume is not None:
         paths["volume_check"] = out_dir / _VOLUME_FILE
+    if label is not None:
+        paths["label_check"] = out_dir / _LABEL_FILE
     existing = [p for p in paths.values() if p.exists()]
     if existing and not overwrite:
         raise FileExistsError(
@@ -760,7 +815,7 @@ def write_site_report(
 
     rule = (install_guarantee, min_mask_dice, volume_ratio_range, volume)
     paths["report"].write_text(
-        _render_report(site_name, cohort, ood, frozen, recal, gate, provenance, *rule),
+        _render_report(site_name, cohort, ood, frozen, recal, gate, provenance, *rule, label),
         encoding="utf-8",
     )
     # allow_nan=False makes any NaN that slipped past `_jsonable` an error instead of invalid JSON.
@@ -774,5 +829,9 @@ def write_site_report(
         volume.to_csv(paths["volume_check"], index=False)
     else:  # a table from an earlier run would no longer belong to this report
         (out_dir / _VOLUME_FILE).unlink(missing_ok=True)
+    if label is not None:
+        label.to_csv(paths["label_check"], index=False)
+    else:
+        (out_dir / _LABEL_FILE).unlink(missing_ok=True)
     logger.info("site report written to %s", out_dir)
     return paths

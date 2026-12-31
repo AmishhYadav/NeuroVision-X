@@ -78,6 +78,12 @@ volume_check: # does the range printed around a tumour volume hold on this site'
   fit: F3 # widest of the three adult sources, the fit the clinical tool's config names
   max_factor: 3.0 # a local range whose upper end is over 3x its lower end says too little to print
 
+label_check: # can a site start with the BraTS threshold fitted at half the promised miss rate? (note 90)
+  enabled: true
+  thresholds: results/margin_check/alarms.csv # frozen; its column margin_threshold, one per model, region, alpha
+  alarm_at: 10.0 # evidence from which the alarm sounds; a false alarm has a chance of at most 1/alarm_at
+  n_bets: 21
+
 gate_pipeline: # model -> risk-gate pipeline id in risk_gate_fits
   neurovision: NV-ENT
   nnunet_gatea: NN-ENT

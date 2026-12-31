@@ -98,7 +98,7 @@ def _cfg(tmp_path: Path, *extra: str) -> DictConfig:
 
 def test_full_run_writes_all_outputs(tmp_path: Path) -> None:
     paths = ob.run(_cfg(tmp_path))
-    assert set(paths) == OUTPUT_FILES | {"volume_check"}
+    assert set(paths) == OUTPUT_FILES | {"volume_check", "label_check"}
     assert all(p.is_file() for p in paths.values())
     bundle = json.loads(paths["thresholds"].read_text())
     prov = bundle["provenance"]
@@ -112,7 +112,10 @@ def test_full_run_writes_all_outputs(tmp_path: Path) -> None:
         "M3_recalibrate",
         "M4_site_gate",
         "volume_check",
+        "label_check",
     }
+    report = paths["report"].read_text()
+    assert "## 6. Cautious start" in report and "Q6 Can the cautious BraTS threshold" in report
     assert "volume_interval_fits" in prov["frozen_hashes"]
     assert set(bundle["volume_interval"]) == {"WT", "TC", "ET"}
     assert not (tmp_path / "out" / ".hydra").exists()
@@ -125,7 +128,7 @@ def test_refuses_nonempty_out_dir_then_overwrite_succeeds(tmp_path: Path) -> Non
         ob.run(_cfg(tmp_path))
     assert not (tmp_path / "cache").exists()  # refused before any computation
     paths = ob.run(_cfg(tmp_path, "overwrite=true"))
-    assert set(paths) == OUTPUT_FILES | {"volume_check"}
+    assert set(paths) == OUTPUT_FILES | {"volume_check", "label_check"}
 
 
 def test_dry_run_writes_nothing(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
@@ -183,6 +186,12 @@ def test_volume_check_is_skipped_with_a_reason(
         cfg = _cfg(tmp_path, extra)
     with caplog.at_level("INFO"):
         paths = ob.run(cfg)
-    assert set(paths) == OUTPUT_FILES
+    assert set(paths) == OUTPUT_FILES | {"label_check"}
     assert "volume check skipped" in caplog.text
     assert "## 5." not in paths["report"].read_text()
+
+
+def test_label_check_can_be_switched_off(tmp_path: Path) -> None:
+    paths = ob.run(_cfg(tmp_path, "label_check.enabled=false"))
+    assert set(paths) == OUTPUT_FILES | {"volume_check"}
+    assert "## 6." not in paths["report"].read_text()

@@ -7,6 +7,7 @@ Runs the onboarding library steps in order on one site's labelled cases and save
   M3 recalibrate_site     what threshold would the site's own cases give, and what would it cost;
   M4 site_gate            a refusal gate fitted on the site, against the shipped gate;
      volume_check         does the printed volume's range hold here, or a locally fitted one;
+     label_check          can the cautious BraTS threshold be used without any local fit;
   M5 write_site_report    the one-page Markdown report, site_thresholds.json and the CSVs.
 
 Inference is a separate earlier step (scripts/evaluate.py save_logits=true); this script only reads
@@ -31,6 +32,7 @@ from typing import Any
 import hydra
 from omegaconf import DictConfig, OmegaConf
 
+from neurovision.onboarding.label_check import label_check
 from neurovision.onboarding.recalibrate import recalibrate_site
 from neurovision.onboarding.shift_check import frozen_bound_check, ood_check
 from neurovision.onboarding.site_cohort import load_site_cohort
@@ -138,6 +140,9 @@ def _frozen_paths(cfg: DictConfig) -> dict[str, Path]:
     volume_fits = _volume_fits(cfg)
     if volume_fits is not None:
         paths["volume_interval_fits"] = volume_fits
+    block = cfg.get("label_check")
+    if block is not None and block.enabled:
+        paths["cautious_thresholds"] = _resolve(block.thresholds)
     return paths
 
 
@@ -284,6 +289,22 @@ def run(cfg: DictConfig) -> dict[str, Path]:
             ),
         )
 
+    label = None
+    if "cautious_thresholds" in frozen:
+        label = timed(
+            "label_check",
+            lambda: label_check(
+                cohort,
+                frozen["cautious_thresholds"],
+                alphas=alphas,
+                empty=empty,
+                alarm_at=float(cfg.label_check.alarm_at),
+                n_bets=int(cfg.label_check.n_bets),
+                min_mask_dice=float(cfg.min_mask_dice),
+                volume_ratio_range=tuple(float(v) for v in cfg.volume_ratio_range),
+            ),
+        )
+
     provenance = {
         "git_sha": _git_head(),
         "utc_time": dt.datetime.now(dt.UTC).isoformat(),
@@ -307,6 +328,7 @@ def run(cfg: DictConfig) -> dict[str, Path]:
             min_mask_dice=float(cfg.min_mask_dice),
             volume_ratio_range=tuple(float(v) for v in cfg.volume_ratio_range),
             volume=volume,
+            label=label,
         ),
     )
 
