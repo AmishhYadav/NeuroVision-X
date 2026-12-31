@@ -216,6 +216,34 @@ E4 was registered to run on this E2 verdict and is a post-hoc variant, not the r
 The front-end registration was unseeded in the reported run, so every figure in this subsection is one draw of it (Appendix~\ref{sec:app-dicom-detail}; Section~\ref{sec:limitations}).
 % claims: C40; files: results/real_dicom_v2/bridge.json, results/real_dicom_v2/diagnostics/determinism.json
 
+\emph{The skull was removed twice (exploratory, read after the registered study).} The challenge had stripped these files before it released them: outside the brain they hold a median of 7 to 8\,mL of signal per sequence, and at most 99\,mL. The front end ran HD-BET on them all the same. We made eight brain masks from the same registered volumes of all 90 studies and took each through the deployed model (Table~\ref{tab:strip-twice}). The front end's own mask, one HD-BET network on T1CE, left more than 10\% of the reference whole tumour outside in 41 of the 90 studies, and the whole tumour came out at least 30\% too small in 24. HD-BET's setting with five networks did worse. Leaving the second removal out cut into no tumour, and mean Dice then fell short of the same patients' benchmark images by 0.018, 0.018 and 0.042 (WT, TC, ET) instead of 0.112, 0.123 and 0.160. Most of this front end's cost on these files thus came from a step they did not need. The gate let 21 of the 24 unusable masks through. How far the front end's position in the atlas was from the challenge's (median 5.7\,mm, at most 24.7\,mm) made no measurable difference. HD-BET was made for whole heads, so none of this speaks against it; it speaks for looking for a skull before trusting files that are called clinical DICOM.
+% claims: C52 (exploratory); files: results/skull_strip/score/summary.json, results/skull_strip/signal_outside.csv; experiments.md note 88
+
+\begin{table}[t]
+	\centering
+	\caption{Eight brain masks on 90 studies whose skull had already been removed, each through the deployed model. HD-BET ran with one network unless stated. \emph{Cut}: more than 10\% of the reference whole tumour lies outside the mask. \emph{Small}: the measured whole tumour is at least 30\% smaller than on the benchmark images of the same patient. Dice: mean over 90 studies. Exploratory.}
+	\label{tab:strip-twice}
+	\small
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{@{}lrrrrr@{}}
+		\toprule
+		Brain mask & Cut & Small & WT & TC & ET \\
+		\midrule
+		T1CE (the front end) & 41 & 24 & 0.827 & 0.813 & 0.744 \\
+		T1 & 13 & 3 & 0.909 & 0.911 & 0.854 \\
+		FLAIR & 5 & 1 & 0.918 & 0.911 & 0.856 \\
+		T1CE or T1 & 12 & 2 & 0.912 & 0.912 & 0.856 \\
+		T1CE or FLAIR & 1 & 1 & 0.923 & 0.915 & 0.861 \\
+		Any of the four & 0 & 0 & 0.926 & 0.918 & 0.865 \\
+		T1CE, five networks & 51 & 29 & 0.807 & 0.758 & 0.688 \\
+		No second removal & 0 & 0 & 0.921 & 0.917 & 0.862 \\
+		\midrule
+		Benchmark images & & & 0.939 & 0.935 & 0.904 \\
+		\bottomrule
+	\end{tabular}
+	% source: results/skull_strip/score/summary.json (confirmation.all, through_the_model)
+\end{table}
+
 \begin{figure*}[t]
 	\centering
 	\includegraphics[width=0.9\textwidth]{figures/fig_real_dicom_three_column.pdf}

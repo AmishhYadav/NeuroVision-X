@@ -294,6 +294,7 @@ def against_benchmark(scored: pd.DataFrame, benchmark: pd.DataFrame) -> dict[str
         out[f"median_change_{r}"] = float(change.median())
         out[f"median_dice_{r}"] = float(pairs[f"dice_{r}"].median())
         out[f"median_dice_benchmark_{r}"] = float(pairs[f"dice_{r}_bench"].median())
+        out[f"mean_dice_benchmark_{r}"] = float(pairs[f"dice_{r}_bench"].mean())
     return out
 
 

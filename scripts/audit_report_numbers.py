@@ -19,7 +19,7 @@ Registry format::
         where: {cohort: test, metric: dice_ET}   # CSV: equality filters
         column: improvement                      # CSV: column to read
         # JSON or YAML (config) instead of where/column:  key: a.b.c  (integers index lists)
-        agg: null                   # optional: mean | median | sum | count
+        agg: null                   # optional: mean | median | sum | count | min | max
         scale: 1.0                  # multiplied in before formatting (100 for %)
         decimals: 4
         sign: true                  # explicit '+' for non-negative values
@@ -46,7 +46,7 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
-AGGS = ("mean", "median", "sum", "count")
+AGGS = ("mean", "median", "sum", "count", "min", "max")
 REQUIRED_KEYS = ("id", "text", "claim", "file", "decimals")
 
 

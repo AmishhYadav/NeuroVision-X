@@ -5044,3 +5044,366 @@ numbers:
   decimals: 0
   key: alarms.0.small_failure.max
   scale: 100.0
+- id: st_n
+  text: all 90 studies and took
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: n_studies
+- id: st_b1_cut
+  text: in 41 of the 90 studies
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B1.bitten.k
+- id: st_b1_small
+  text: too small in 24. HD
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B1.volumes.lost_over_30pct_WT.k
+- id: st_s0_WT
+  text: 0.018, 0.018 and
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: through_the_model.S0.against_benchmark.mean_change_WT
+  scale: -1.0
+- id: st_b1_WT
+  text: 0.112, 0.123
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: through_the_model.B1.against_benchmark.mean_change_WT
+  scale: -1.0
+- id: st_s0_TC
+  text: 0.018 and 0.042
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: through_the_model.S0.against_benchmark.mean_change_TC
+  scale: -1.0
+- id: st_b1_TC
+  text: 0.123 and
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: through_the_model.B1.against_benchmark.mean_change_TC
+  scale: -1.0
+- id: st_s0_ET
+  text: 0.042 (WT
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: through_the_model.S0.against_benchmark.mean_change_ET
+  scale: -1.0
+- id: st_b1_ET
+  text: 0.160. Most
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: through_the_model.B1.against_benchmark.mean_change_ET
+  scale: -1.0
+- id: st_silent
+  text: let 21 of the
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: through_the_model.B1.gate.silent
+- id: st_unusable
+  text: the 24 unusable masks through
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: through_the_model.B1.gate.unusable
+- id: st_shift_med
+  text: (median 5.7
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 1
+  key: through_the_model.B1.offset.shift_mm.median
+- id: st_shift_max
+  text: at most 24.7
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 1
+  key: through_the_model.B1.offset.shift_mm.max
+- id: st_B1_cut
+  text: 41 & 24 & 0.827 & 0.813 & 0.744 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B1.bitten.k
+- id: st_B1_small
+  text: 24 & 0.827 & 0.813 & 0.744 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B1.volumes.lost_over_30pct_WT.k
+- id: st_B1_dice_WT
+  text: 0.827 & 0.813 & 0.744 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B1.volumes.mean_dice_WT
+- id: st_B1_dice_TC
+  text: 0.813 & 0.744 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B1.volumes.mean_dice_TC
+- id: st_B1_dice_ET
+  text: 0.744 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B1.volumes.mean_dice_ET
+- id: st_B2_cut
+  text: 13 & 3 & 0.909 & 0.911 & 0.854 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B2.bitten.k
+- id: st_B2_small
+  text: 3 & 0.909 & 0.911 & 0.854 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B2.volumes.lost_over_30pct_WT.k
+- id: st_B2_dice_WT
+  text: 0.909 & 0.911 & 0.854 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B2.volumes.mean_dice_WT
+- id: st_B2_dice_TC
+  text: 0.911 & 0.854 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B2.volumes.mean_dice_TC
+- id: st_B2_dice_ET
+  text: 0.854 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B2.volumes.mean_dice_ET
+- id: st_B3_cut
+  text: 5 & 1 & 0.918 & 0.911 & 0.856 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B3.bitten.k
+- id: st_B3_small
+  text: 1 & 0.918 & 0.911 & 0.856 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B3.volumes.lost_over_30pct_WT.k
+- id: st_B3_dice_WT
+  text: 0.918 & 0.911 & 0.856 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B3.volumes.mean_dice_WT
+- id: st_B3_dice_TC
+  text: 0.911 & 0.856 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B3.volumes.mean_dice_TC
+- id: st_B3_dice_ET
+  text: 0.856 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B3.volumes.mean_dice_ET
+- id: st_B4_cut
+  text: 12 & 2 & 0.912 & 0.912 & 0.856 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B4.bitten.k
+- id: st_B4_small
+  text: 2 & 0.912 & 0.912 & 0.856 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B4.volumes.lost_over_30pct_WT.k
+- id: st_B4_dice_WT
+  text: 0.912 & 0.912 & 0.856 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B4.volumes.mean_dice_WT
+- id: st_B4_dice_TC
+  text: 0.912 & 0.856 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B4.volumes.mean_dice_TC
+- id: st_B4_dice_ET
+  text: 0.856 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B4.volumes.mean_dice_ET
+- id: st_B5_cut
+  text: 1 & 1 & 0.923 & 0.915 & 0.861 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B5.bitten.k
+- id: st_B5_small
+  text: 1 & 0.923 & 0.915 & 0.861 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B5.volumes.lost_over_30pct_WT.k
+- id: st_B5_dice_WT
+  text: 0.923 & 0.915 & 0.861 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B5.volumes.mean_dice_WT
+- id: st_B5_dice_TC
+  text: 0.915 & 0.861 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B5.volumes.mean_dice_TC
+- id: st_B5_dice_ET
+  text: 0.861 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B5.volumes.mean_dice_ET
+- id: st_B6_cut
+  text: 0 & 0 & 0.926 & 0.918 & 0.865 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B6.bitten.k
+- id: st_B6_small
+  text: 0 & 0.926 & 0.918 & 0.865 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B6.volumes.lost_over_30pct_WT.k
+- id: st_B6_dice_WT
+  text: 0.926 & 0.918 & 0.865 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B6.volumes.mean_dice_WT
+- id: st_B6_dice_TC
+  text: 0.918 & 0.865 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B6.volumes.mean_dice_TC
+- id: st_B6_dice_ET
+  text: 0.865 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B6.volumes.mean_dice_ET
+- id: st_B7_cut
+  text: 51 & 29 & 0.807 & 0.758 & 0.688 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B7.bitten.k
+- id: st_B7_small
+  text: 29 & 0.807 & 0.758 & 0.688 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.B7.volumes.lost_over_30pct_WT.k
+- id: st_B7_dice_WT
+  text: 0.807 & 0.758 & 0.688 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B7.volumes.mean_dice_WT
+- id: st_B7_dice_TC
+  text: 0.758 & 0.688 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B7.volumes.mean_dice_TC
+- id: st_B7_dice_ET
+  text: 0.688 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.B7.volumes.mean_dice_ET
+- id: st_S0_cut
+  text: 0 & 0 & 0.921 & 0.917 & 0.862 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.S0.bitten.k
+- id: st_S0_small
+  text: 0 & 0.921 & 0.917 & 0.862 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: confirmation.all.S0.volumes.lost_over_30pct_WT.k
+- id: st_S0_dice_WT
+  text: 0.921 & 0.917 & 0.862 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.S0.volumes.mean_dice_WT
+- id: st_S0_dice_TC
+  text: 0.917 & 0.862 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.S0.volumes.mean_dice_TC
+- id: st_S0_dice_ET
+  text: 0.862 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: confirmation.all.S0.volumes.mean_dice_ET
+- id: st_bench_WT
+  text: 0.939 & 0.935 & 0.904
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: through_the_model.S0.against_benchmark.mean_dice_benchmark_WT
+- id: st_bench_TC
+  text: 0.935 & 0.904
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: through_the_model.S0.against_benchmark.mean_dice_benchmark_TC
+- id: st_bench_ET
+  text: 0.904 \\
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 3
+  key: through_the_model.S0.against_benchmark.mean_dice_benchmark_ET
+- id: st_sig_lo
+  text: median of 7 to
+  claim: C52
+  file: results/skull_strip/signal_outside.csv
+  decimals: 0
+  column: flair
+  agg: median
+- id: st_sig_hi
+  text: 8\,mL of signal
+  claim: C52
+  file: results/skull_strip/signal_outside.csv
+  decimals: 0
+  column: t1
+  agg: median
+- id: st_sig_max
+  text: at most 99\,mL
+  claim: C52
+  file: results/skull_strip/signal_outside.csv
+  decimals: 0
+  column: t1ce
+  agg: max

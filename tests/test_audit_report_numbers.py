@@ -106,6 +106,8 @@ def test_selector_zero_two_rows_and_agg(tmp_path):
     assert kinds("+0.0300", [e], tmp_path) == []
     c = make_entry(agg="count", text="2", decimals=0, sign=False)
     assert kinds("n = 2", [c], tmp_path) == []
+    low, high = make_entry(agg="min", text="+0.0200"), make_entry(agg="max", text="+0.0400")
+    assert kinds("+0.0200 to +0.0400", [low, high], tmp_path) == []
 
 
 def test_numeric_where(tmp_path):

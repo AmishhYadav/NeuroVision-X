@@ -458,3 +458,15 @@ numbers:
     row: p_usable_given_accepted
     column: carried
   column: n
+- id: st_alarm_c
+  text: caught 3 of
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: alarm.B1.caught
+- id: st_alarm_n
+  text: of 18, not 80
+  claim: C52
+  file: results/skull_strip/score/summary.json
+  decimals: 0
+  key: alarm.B1.bitten

@@ -1452,14 +1452,17 @@
         "median_change_WT": -0.046349674463272095,
         "median_dice_WT": 0.8604941964149475,
         "median_dice_benchmark_WT": 0.9612776637077332,
+        "mean_dice_benchmark_WT": 0.939197783337699,
         "mean_change_TC": -0.12264515454492843,
         "median_change_TC": -0.03711172938346863,
         "median_dice_TC": 0.9066028594970703,
         "median_dice_benchmark_TC": 0.9711603820323944,
+        "mean_dice_benchmark_TC": 0.935488396551874,
         "mean_change_ET": -0.1604618986745158,
         "median_change_ET": -0.06342631578445435,
         "median_dice_ET": 0.8426061272621155,
-        "median_dice_benchmark_ET": 0.9400471150875092
+        "median_dice_benchmark_ET": 0.9400471150875092,
+        "mean_dice_benchmark_ET": 0.903981946905454
       },
       "offset": {
         "n": 90,
@@ -1523,14 +1526,17 @@
         "median_change_WT": -0.01822161674499506,
         "median_dice_WT": 0.9389280080795288,
         "median_dice_benchmark_WT": 0.9612776637077332,
+        "mean_dice_benchmark_WT": 0.939197783337699,
         "mean_change_TC": -0.024372609456380215,
         "median_change_TC": -0.02059441804885881,
         "median_dice_TC": 0.9469805657863617,
         "median_dice_benchmark_TC": 0.9711603820323944,
+        "mean_dice_benchmark_TC": 0.935488396551874,
         "mean_change_ET": -0.050018307897779675,
         "median_change_ET": -0.04229441285133362,
         "median_dice_ET": 0.8841909468173981,
-        "median_dice_benchmark_ET": 0.9400471150875092
+        "median_dice_benchmark_ET": 0.9400471150875092,
+        "mean_dice_benchmark_ET": 0.903981946905454
       },
       "offset": {
         "n": 90,
@@ -1594,14 +1600,17 @@
         "median_change_WT": -0.017921030521392933,
         "median_dice_WT": 0.9421287775039673,
         "median_dice_benchmark_WT": 0.9612776637077332,
+        "mean_dice_benchmark_WT": 0.939197783337699,
         "mean_change_TC": -0.024506858619861294,
         "median_change_TC": -0.019391506910324152,
         "median_dice_TC": 0.9508109092712402,
         "median_dice_benchmark_TC": 0.9711603820323944,
+        "mean_dice_benchmark_TC": 0.935488396551874,
         "mean_change_ET": -0.047840121388435373,
         "median_change_ET": -0.041223406791686956,
         "median_dice_ET": 0.8868707716464996,
-        "median_dice_benchmark_ET": 0.9400471150875092
+        "median_dice_benchmark_ET": 0.9400471150875092,
+        "mean_dice_benchmark_ET": 0.903981946905454
       },
       "offset": {
         "n": 90,
@@ -1665,14 +1674,17 @@
         "median_change_WT": -0.017475664615630992,
         "median_dice_WT": 0.9381011128425598,
         "median_dice_benchmark_WT": 0.9612776637077332,
+        "mean_dice_benchmark_WT": 0.939197783337699,
         "mean_change_TC": -0.023413946145835023,
         "median_change_TC": -0.019545197486877497,
         "median_dice_TC": 0.9488985240459442,
         "median_dice_benchmark_TC": 0.9711603820323944,
+        "mean_dice_benchmark_TC": 0.935488396551874,
         "mean_change_ET": -0.04767470145598054,
         "median_change_ET": -0.041350483894348256,
         "median_dice_ET": 0.8855108618736267,
-        "median_dice_benchmark_ET": 0.9400471150875092
+        "median_dice_benchmark_ET": 0.9400471150875092,
+        "mean_dice_benchmark_ET": 0.903981946905454
       },
       "offset": {
         "n": 90,
@@ -1736,14 +1748,17 @@
         "median_change_WT": -0.014233142137527466,
         "median_dice_WT": 0.945122480392456,
         "median_dice_benchmark_WT": 0.9612776637077332,
+        "mean_dice_benchmark_WT": 0.939197783337699,
         "mean_change_TC": -0.0202679992407664,
         "median_change_TC": -0.017891198396682684,
         "median_dice_TC": 0.95241379737854,
         "median_dice_benchmark_TC": 0.9711603820323944,
+        "mean_dice_benchmark_TC": 0.935488396551874,
         "mean_change_ET": -0.04305557905851553,
         "median_change_ET": -0.03961095213890081,
         "median_dice_ET": 0.8921971917152405,
-        "median_dice_benchmark_ET": 0.9400471150875092
+        "median_dice_benchmark_ET": 0.9400471150875092,
+        "mean_dice_benchmark_ET": 0.903981946905454
       },
       "offset": {
         "n": 90,
@@ -1807,14 +1822,17 @@
         "median_change_WT": -0.013065427541732899,
         "median_dice_WT": 0.9480636119842529,
         "median_dice_benchmark_WT": 0.9612776637077332,
+        "mean_dice_benchmark_WT": 0.939197783337699,
         "mean_change_TC": -0.017375136270291264,
         "median_change_TC": -0.016598045825958252,
         "median_dice_TC": 0.9537203907966614,
         "median_dice_benchmark_TC": 0.9711603820323944,
+        "mean_dice_benchmark_TC": 0.935488396551874,
         "mean_change_ET": -0.03917121191819509,
         "median_change_ET": -0.039509654045105036,
         "median_dice_ET": 0.893709659576416,
-        "median_dice_benchmark_ET": 0.9400471150875092
+        "median_dice_benchmark_ET": 0.9400471150875092,
+        "mean_dice_benchmark_ET": 0.903981946905454
       },
       "offset": {
         "n": 90,
@@ -1878,14 +1896,17 @@
         "median_change_WT": -0.0765706598758698,
         "median_dice_WT": 0.8492835462093353,
         "median_dice_benchmark_WT": 0.9612776637077332,
+        "mean_dice_benchmark_WT": 0.939197783337699,
         "mean_change_TC": -0.17758628123426914,
         "median_change_TC": -0.061319172382354736,
         "median_dice_TC": 0.88033527135849,
         "median_dice_benchmark_TC": 0.9711603820323944,
+        "mean_dice_benchmark_TC": 0.935488396551874,
         "mean_change_ET": -0.21585980181892714,
         "median_change_ET": -0.08305889368057257,
         "median_dice_ET": 0.8009931445121765,
-        "median_dice_benchmark_ET": 0.9400471150875092
+        "median_dice_benchmark_ET": 0.9400471150875092,
+        "mean_dice_benchmark_ET": 0.903981946905454
       },
       "offset": {
         "n": 90,
@@ -1949,14 +1970,17 @@
         "median_change_WT": -0.014045178890228383,
         "median_dice_WT": 0.9459593296051025,
         "median_dice_benchmark_WT": 0.9612776637077332,
+        "mean_dice_benchmark_WT": 0.939197783337699,
         "mean_change_TC": -0.018064411066006866,
         "median_change_TC": -0.015605598688125555,
         "median_dice_TC": 0.9530492126941681,
         "median_dice_benchmark_TC": 0.9711603820323944,
+        "mean_dice_benchmark_TC": 0.935488396551874,
         "mean_change_ET": -0.04184831778208416,
         "median_change_ET": -0.03974059224128723,
         "median_dice_ET": 0.8955528140068054,
-        "median_dice_benchmark_ET": 0.9400471150875092
+        "median_dice_benchmark_ET": 0.9400471150875092,
+        "mean_dice_benchmark_ET": 0.903981946905454
       },
       "offset": {
         "n": 90,

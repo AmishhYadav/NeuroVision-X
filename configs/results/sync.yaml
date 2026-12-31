@@ -20,6 +20,8 @@ exclude_globs: ["real_dicom_validation/cases/*", "real_dicom_validation/jobs/*",
                 # Brain masks and model inputs made from patient images: rebuilt, never mirrored.
                 "skull_strip/masks*", "skull_strip/cases*", "skull_strip/view/*",
                 "hospital_studies/*/masks/*", "hospital_studies/*cases*",
+                # Brightness fields estimated from patient images; their strength tables are mirrored.
+                "shading/fields/*.npz",
                 # Hydra run directories (outputs/<date>/<time>/): empty logs, not results.
                 "20??-??-??/*"]
 # Subtrees (relative to source_dir) mirrored even though an ancestor directory is in
