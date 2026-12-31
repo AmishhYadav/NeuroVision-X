@@ -59,8 +59,19 @@ readers against each other.
 only in 46 to 66%. If it truly misses one in four, 100 patients show it in 98%.
 
 **Fixed before the first scan:** the version of the program (code commit and hash of the weights), every threshold, this
-document, and the list of 20. They are deposited at `<OSF or Zenodo>`, so that nobody can move the goal afterwards. Program:
-`scripts/onboard_site.py` for the bound, the range and the refusals; it needs no change.
+document, and the list of 20. They are deposited at `<OSF or Zenodo>`, so that nobody can move the goal afterwards.
+
+## How it runs: two commands
+
+1. **Read.** Every examination is a folder or a zip named by its study number.
+   `scripts/audit_studies.py run --studies <folder> --out <audit> --prior-treatment none` puts each one through the program, once. It writes down which
+   version of the program is used and stops if that ever changes. Call it again and it reads only what is new.
+2. **Outline.** The radiologist opens `<audit>/for_reader/<number>/` in ITK-SNAP or 3D Slicer. It holds the four sequences lying exactly on each other, with the skull, and nothing
+   of the program's result. Labels: 1 necrosis, 2 oedema and non-enhancing tumour, 3 enhancing tumour. Saved as `<number>.nii.gz`.
+3. **Compare.** `scripts/audit_studies.py compare --out <audit> --references <outlines>` checks that every outline fits its images and writes a one-page report that starts with
+   the two answers, then the folder for `scripts/onboard_site.py` (the miss-rate bound for this hospital).
+
+The files it writes carry study numbers only. The folder `<audit>/jobs/` holds the patients' data and stays in the hospital.
 
 ## Data and privacy
 

@@ -7,8 +7,8 @@ page (list at the end). Where a line is my reading and not a ruling, it says so.
 
 Today NeuroVision-X is a research and teaching tool. Between it and use on patients stand four things that no further
 training run can replace: **a hospital partner, an ethics approval, an audit on that hospital's own studies, and a
-licence.** The first real step is small: one neuroradiologist, about 100 past studies, one approval. The tool for the
-audit exists already (`scripts/onboard_site.py`).
+licence.** The first real step is small: one neuroradiologist, about 100 past studies, one approval. The program for
+the audit exists already (`scripts/audit_studies.py`: a folder of examinations in, two answers out).
 
 ## What the rules in India say
 
@@ -20,7 +20,7 @@ The regulator (CDSCO) published its final guidance on medical device software in
 | Which class? | Table 2: how serious the condition is, against what the software's output is used for. Critical and "drives clinical management": C. Critical and "informs": B. Critical and "treatment or diagnosis": D (§7.1) | A brain tumour is a critical condition, so **most likely class C** (my reading; the regulator confirms the class on application) |
 | May a hospital try it? | A test licence (form MD-12, granted as MD-13) covers investigation, test, evaluation, demonstration and training. A clinical investigation of a new device needs its own permission (§12.1, §12.2) | Needed before the tool's output reaches anyone who treats the patient. Ask CDSCO whether a silent run needs it too |
 | What about data from abroad? | Models trained outside India need a justification for Indian use, evidence across Indian subgroups, and the make-up of every dataset (§12.4 G, H) | All our training data are from abroad. This gap is real and only Indian studies close it |
-| What must stay under control? | A quality system (ISO 13485), software life cycle (IEC 62304), risk file (ISO 14971), usability (IEC 62366-1), security (IEC 81001-5-1), a list of all software parts, monitoring after release, a procedure for model changes (§8, §9, §12.5) | None exists yet. Versioned code, tests, a fixed model and logged decisions are a start, not a quality system |
+| What must stay under control? | A quality system (ISO 13485), software life cycle (IEC 62304), risk file (ISO 14971), usability (IEC 62366-1), security (IEC 81001-5-1), a list of all software parts, monitoring after release, a procedure for model changes (§8, §9, §12.5) | No quality system exists. A first draft of the risk file does (`risk_file_draft.md`, 18 risks, most with a measured rate). Versioned code, tests, a fixed model and logged decisions are a start |
 
 The Indian Council of Medical Research adds [2]: an ethics committee must approve even past data; it may waive consent
 when the data are anonymised and the risk is minimal; validation must use data independent of training, preferably
@@ -43,7 +43,7 @@ prospective, and must include how usable the tool is.
 | Stage | What happens | Size | Go on when |
 |---|---|---|---|
 | **0. A reading on public scans** | Two radiologists judge the program's outlines against the reference, without knowing which is which. No hospital data. Draft: `reader_study_protocol_draft.md` | 52 cases, about two hours per reader | They accept the program's outlines about as often as the reference; where they do not, we know why |
-| **1. Audit on past studies** | One hospital, anonymised past studies, ethics approval with consent waiver. A neuroradiologist first confirms that their idea of "tumour core" matches ours, then corrects masks. Run the onboarding kit | 100 consecutive adults | The volume range holds for whole tumour, and fewer than 1 in 10 studies fails without a warning |
+| **1. Audit on past studies** | One hospital, anonymised past studies, ethics approval with consent waiver. A neuroradiologist first confirms that their idea of "tumour core" matches ours, then outlines or corrects masks. Two commands do the rest: `scripts/audit_studies.py run` reads the hospital's folder, `compare` answers the two questions | 100 consecutive adults | The volume range holds for whole tumour, and fewer than 1 in 10 studies fails without a warning |
 | **2. Silent run** | The tool processes every new study for about three months. Nobody treating the patient sees the result | 100 or more, consecutive | Same numbers as stage 1 on new patients; refusals and run time are acceptable |
 | **3. Use under supervision** | Radiologists read with and without the tool. Report by DECIDE-AI [3] | set by the study design | It saves time or finds change earlier, and errors are caught by the reader |
 | **4. Licence** | Quality system, risk file, clinical evidence, class C application | | Not before stage 3 |

@@ -173,6 +173,33 @@ fall on the outlines that a doctor would throw away?
 - Test: `.venv/bin/python -m pytest tests/test_reader_kit.py`
 - Your steps: read `docs/research/reader_study_protocol_draft.md`, fill in the `<...>`, deposit it, then give each reader the folder `kit/`. Never the file `key.csv`.
 
+## 11. From a hospital's folder to two answers
+
+A hospital that wants to know whether the tool works for them has a folder of old scans and a radiologist. Until now nothing connected the two with our
+code. Two commands do.
+
+1. `run` takes the folder. Every scan goes through the whole tool once. For each it notes: accepted, warned or refused, why, the volumes and their range. It writes four aligned
+   images for the radiologist, without our result on them.
+2. The radiologist outlines the tumours.
+3. `compare` puts the outlines beside ours and answers two questions fixed in advance: is the true volume inside our range, and how often do we hand over a bad outline
+   without a warning? Each answer is "yes", "no" or "not decided".
+
+**Two traps it avoids.** The version of the tool is written down at the start; if it changes half way, the command stops, because then the numbers would describe two different
+tools. And a tumour that our skull removal cut away counts as missed. Our image no longer shows it, so a careless comparison would not see the loss.
+
+**Why "not decided" is an answer.** With 4 bad outlines in 100 we can say "under 10%". With 5 to 16 the truth could lie on either side, and the honest reply is that 100 scans were too few.
+
+- Code: `src/neurovision/onboarding/audit.py`, `scripts/audit_studies.py`. Specification: `hospital_audit_commands_spec.md`.
+- Test: `.venv/bin/python -m pytest tests/test_audit_studies.py`
+- Your steps: none until a hospital says yes. Then `hospital_audit_protocol_draft.md`.
+
+## 12. What can go wrong
+
+`risk_file_draft.md` lists 18 ways in which the tool could harm somebody. For each: how often we saw it, what the tool does about it, and what is left. Regulators ask for such a
+file, and a doctor will ask for it in other words. Writing it showed a gap: nobody had measured what the tool does with **another disease**. A hospital sees
+more metastases (daughters of a cancer elsewhere) than gliomas, and on a scan the two can look alike. That is now being measured on 200 patients from Yale
+(`other_disease_protocol.md`).
+
 ## Words used above
 
 - **Conformal**: a method that turns any model's output into a range or a threshold with a guarantee, using patients with known
