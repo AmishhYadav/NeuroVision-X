@@ -40,6 +40,7 @@ each one breaks, and puts the result in the paper as the same question asked of 
 | P11 | **From a hospital's folder of examinations to the audit's answers, in two commands** (added 2026-12-31): runs the tool over the folder, a radiologist outlines on the aligned images, the second command answers the two questions of the audit draft and fills the onboarding kit. Specification: `hospital_audit_commands_spec.md`. `[x]` tried on one real head, DICOM to report: 193 s | public examinations as a rehearsal | CPU | a hospital, for the real audit |
 | P12 | **Another disease** (added 2026-12-31): what the tool does with brain metastases, which a hospital sees more often than gliomas; the fifth kind of change for the paper, and a question at upload. Protocol: `other_disease_protocol.md`; analysis `scripts/other_disease.py`, committed before any model saw a scan; the question at upload is in the tool | 200 untreated adults, Yale (CC BY 4.0), prepared like BraTS, same labels | about 1.5 GPU-h | no |
 | P13 | **Uneven brightness: notice it and remove it** (added 2026-12-31): the image fault that did the most harm (silent failures 4% to 38%) and has a textbook remedy, N4, which nobody seems to have tested on a model that is already trained. Protocol: `shading_protocol.md` | BraTS validation and test, the four outside cohorts | about 4 GPU-h | no |
+| P14 | **Two diameters a doctor can check with a ruler** (added 2026-12-31): the everyday measurement (RANO: the two largest diameters at right angles on one slice) beside the volume, with its slice and its lines. First measured on all saved masks: how far off, does a 90% range keep its promise, and is the product or the volume the steadier one. Protocol: `two_diameters_protocol.md` | Exploratory; no GPU for the first part |
 | P7 | Paper, supplement, ledger, model card in step with each item | | | author facts, submission |
 
 ### P5, safety defects found on 2026-12-30 by reading the code (to be confirmed one by one before fixing)
@@ -116,6 +117,10 @@ Next steps, in this order. Builders run from `scripts/kaggle_kernels/`, `SHA` is
 5. **Uneven brightness (P13).** When the fields are ready: upload them as the private dataset `neurovision-shading-fields`, `build_shading.py val SHA
    amishyadav123`, read step 1 (`scripts/shading_effect.py stage=val`), commit its choice, and only then `build_shading.py test …` and `stage=test`. The
    gate already holds the check as its eighth signal, off (`clinical.gatekeeper.uneven_brightness`); the study's rule says whether it goes on.
+   Amendment 1, a model trained with such faults: `neurovision-shading-trained` (GPU, pushed 15:56 IST) → `outputs/shading/scored/test_trained`; its own
+   thresholds (`results/conformal_v2_heavy_aug/fits.csv`) come from its saved validation outputs with `scripts/conformal_v2.py`. Question 5 is in `stage=test`.
+5a. **Two diameters (P14).** Module `anatomy/diameters.py`, then `scripts/two_diameters.py` (measure: about two hours on the Mac; read: seconds), recount, note 94
+   or the next free number, paper; then the pair and its lines in the report, measured on the scanner's own T1 with contrast.
 6. **Warsaw.** The one-pass analysis is written and rehearsed (`scripts/warsaw_apply.py`; 63 of 63 published numbers reproduced). Fill
    the two OPEN entries of `preregistrations/preregistration_warsaw.md`, set `prepost_passed_earlier_rule`, repeat the rehearsal with
    the new model, **the author deposits**, and only then `build_warsaw_prep.py` and `build_warsaw_score.py` with the DOI.
