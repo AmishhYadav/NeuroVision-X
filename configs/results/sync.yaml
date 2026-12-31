@@ -16,6 +16,9 @@ exclude_dir_names: [logits, predictions, probabilities, uncertainty, checkpoints
 exclude_globs: ["real_dicom_validation/cases/*", "real_dicom_validation/jobs/*",
                 "report_*/reports/*", "ambiguity_*/*", "qc/*", "qc_ssa/*",
                 "real_dicom_v2/cases/*", "real_dicom_v2/_extract/*", "real_dicom_v2/_jobs/*",
+                # Brain masks and model inputs made from patient images: rebuilt, never mirrored.
+                "skull_strip/masks*", "skull_strip/cases*", "skull_strip/view/*",
+                "hospital_studies/*/masks/*", "hospital_studies/*cases*",
                 # Hydra run directories (outputs/<date>/<time>/): empty logs, not results.
                 "20??-??-??/*"]
 # Subtrees (relative to source_dir) mirrored even though an ancestor directory is in

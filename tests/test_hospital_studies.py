@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from neurovision.data.brain_mask import signal_outside_ml
@@ -96,3 +97,57 @@ def test_signal_outside_the_brain_by_hand() -> None:
     assert signal_outside_ml(np.zeros_like(head), brain) == 0.0
     with pytest.raises(ValueError, match="atlas brain is"):
         signal_outside_ml(head[:5], brain)
+
+
+# --- scoring ---------------------------------------------------------------------------------
+
+score = load_script("hospital_studies_score")
+
+
+def _likeness(**swap: str) -> dict[str, dict[str, float]]:
+    """0.9 on the diagonal; `swap` says which benchmark image a tool series really looks like."""
+    names = hospital.CHANNELS
+    return {n: {m: 0.9 if m == swap.get(n, n) else 0.2 for m in names} for n in names}
+
+
+def _info(**kw: object) -> dict:
+    return {"case_id": "c", "n_series": 6, "missing": [], "likeness": _likeness(), **kw}
+
+
+def test_sequence_verdicts() -> None:
+    assert score.sequence_row(_info())["verdict"] == "right"
+    row = score.sequence_row(_info(likeness=_likeness(t2="flair")))
+    assert (row["verdict"], row["wrong"]) == ("wrong", "t2")
+    missing = _info(missing=["t1"], likeness={})
+    assert score.sequence_row(missing)["verdict"] == "missed"
+    assert score.sequence_row(missing, absent=["t1"])["verdict"] == "right"
+    unclear = _likeness()
+    unclear["t1"]["t1"] = float("nan")
+    assert score.sequence_row(_info(likeness=unclear))["verdict"] == "wrong"
+
+
+def test_the_mask_rule_on_made_up_numbers() -> None:
+    def rows(name: str, lost: list[float], dice: float) -> list[dict]:
+        return [{"candidate": name, "lost_WT": v, "brain_dice": dice} for v in lost]
+
+    fine, bad = [0.01] * 100, [0.5] * 3 + [0.01] * 97
+    table = pd.DataFrame(
+        rows("B1", fine, 0.960)
+        + rows("B2", bad, 0.990)  # 3 points above the lowest: out, however good the overlap
+        + rows("B4", fine, 0.964)
+        + rows("B6", fine, 0.950)
+        + rows("B8", fine, 0.999)  # needs a graphics card: never chosen
+    )
+    choice = score.choose_mask(table)
+    assert choice["near_lowest"] == ["B1", "B4", "B6"]
+    assert choice["level_with_best"] == ["B1", "B4"]  # 0.004 apart
+    assert choice["chosen"] == "B1"  # one pass instead of two
+    table.loc[table["candidate"] == "B4", "brain_dice"] = 0.970
+    assert score.choose_mask(table)["chosen"] == "B4"
+
+
+def test_skull_limit_is_halfway_on_a_log_scale() -> None:
+    limit = score.skull_limit([0.0, 100.0], [1600.0, 2500.0])
+    assert limit["limit_ml"] == pytest.approx(400.0)
+    with pytest.raises(ValueError, match="heads start at"):
+        score.skull_limit([100.0], [90.0])
