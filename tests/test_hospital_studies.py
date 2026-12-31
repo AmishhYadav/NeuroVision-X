@@ -151,3 +151,36 @@ def test_skull_limit_is_halfway_on_a_log_scale() -> None:
     assert limit["limit_ml"] == pytest.approx(400.0)
     with pytest.raises(ValueError, match="heads start at"):
         score.skull_limit([100.0], [90.0])
+
+
+def test_gate_reading_and_benchmark_change() -> None:
+    cuts = score.Thresholds.from_dict(
+        {
+            "predicted_dice": {"WT": [0.7, 0.8], "TC": [0.5, 0.6]},
+            "conformal_band": {},
+            "ood_score": [0, 0],
+            "calibration_n": 1,
+            "caution_quantile": 0.1,
+            "refuse_quantile": 0.02,
+        }
+    )
+    scored = pd.DataFrame(
+        {
+            "case_id": ["a", "b", "c", "d"],
+            "predicted_dice_WT": [0.9, 0.75, 0.6, 0.9],  # proceed, caution, refuse, proceed
+            "predicted_dice_TC": [0.9, 0.9, 0.9, 0.9],
+            "dice_WT": [0.9, 0.9, 0.5, 0.9],
+            "dice_TC": [0.7, 0.9, 0.9, 0.69],  # d is accepted and unusable
+            "dice_ET": [1.0, 1.0, 1.0, 1.0],
+        }
+    )
+    assert score.gate_reading(scored, cuts) == {
+        "n": 4, "refused": 1, "caution": 1, "unusable": 2, "silent": 1, "usable_accepted": 2,
+    }  # fmt: skip
+    bench = scored[["case_id", "dice_WT", "dice_TC", "dice_ET"]].copy()
+    bench["dice_WT"] = [1.0, 1.0, 1.0, 1.0]
+    change = score.against_benchmark(scored, bench)
+    assert change["mean_change_WT"] == pytest.approx(-0.2)
+    assert change["median_change_WT"] == pytest.approx(-0.1)
+    with pytest.raises(ValueError, match="every scored patient"):
+        score.against_benchmark(scored, bench.iloc[:2])
