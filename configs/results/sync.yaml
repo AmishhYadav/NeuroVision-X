@@ -10,7 +10,8 @@ allowed_extensions: [.csv, .tsv, .json, .yaml, .yml, .txt, .md, .npz, .log, .png
 # "eval_test" must not match "test", and "logits" must not match "logits_summary.csv").
 exclude_dir_names: [logits, predictions, probabilities, uncertainty, checkpoints, hydra, .hydra,
                     kaggle_kernels, clinical_jobs, demo_jobs, demo_cache, wandb, wandb_offline,
-                    cache, _extract, __pycache__, node_modules]
+                    cache, _extract, __pycache__, node_modules,
+                    masks, labels]  # outlines of patients: never in the public repository
 # Glob patterns (fnmatch, matched against the POSIX relative path from source_dir).
 # qc/ and qc_ssa/ hold raw patient-slice snapshots (BraTS-SSA data agreement): never mirrored.
 exclude_globs: ["real_dicom_validation/cases/*", "real_dicom_validation/jobs/*",
