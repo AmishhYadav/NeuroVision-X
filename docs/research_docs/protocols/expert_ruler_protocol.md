@@ -28,7 +28,10 @@ The masks of the two programs are measured with our module. This tests the rule 
 
 **Two rules.** Common to both: the lesion, the slice with the largest product, "measurable", ties and the sum of the up to
 three largest products, as in `two_diameters_protocol.md`. HD-GLIO-AUTO has no necrosis label, so there a lesion is a connected
-piece of enhancing tumour. Slices are taken along the image axis closest to head-foot.
+piece of enhancing tumour. Slices: an image with thick slices (longest voxel edge at least twice the shortest) is measured on
+the slices as they were acquired, because that is what a reader sees; every other image along the axis closest to head-foot.
+(Added 16:51 IST: the masks of two visits had been opened to read their label codes and headers, and one was a coronal scan with
+slices of 6 mm. No diameter had been computed.)
 
 - **Rule 1, ends only** (the rule of `two_diameters_protocol.md`): both ends of a line are enhancing voxels of the lesion.
   What lies between does not matter, so after surgery a line may cross the empty cavity.
