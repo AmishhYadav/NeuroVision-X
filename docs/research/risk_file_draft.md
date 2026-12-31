@@ -24,7 +24,7 @@ its core. A "silent failure" is an unusable outline that the tool hands over wit
 | # | What goes wrong | How often | What the tool does | What is left |
 |---|---|---|---|---|
 | B1 | **The true volume lies outside the printed range** | At a promise of 90%, three models and three adult cohorts from elsewhere: never clearly broken for the whole tumour, broken in 7 of 18 cases for the core and the enhancing part; on children always (note 85) | The range is built but switched off until the front end is measured on whole heads | Show it for the whole tumour only. Never for the core until a hospital has checked it |
-| B2 | **A change between two visits that is only a change of image** | 7 mm slices alone move the enhancing volume by more than 40% in 20% of patients (note 85) | Warns about thick slices, refuses very thick ones. Does not compare visits | Comparing two visits by hand from two reports is possible and wrong. The report should say so |
+| B2 | **A change between two visits that is only a change of image** | 7 mm slices alone move the enhancing volume by more than 40% in 20% of patients (note 85) | Warns about thick slices, refuses very thick ones. Compares two visits on one page and says there that no error range exists yet and that the images alone can change a volume | An error range for the change exists only for a model that is not switched on. Somebody can still compare two printed reports by hand |
 
 ## C. The images were prepared wrongly
 

@@ -51,6 +51,13 @@ _SCALE_NOTE = (
     "Percentages are taken on the volume plus half a millilitre, so that a speck cannot look "
     "like growth."
 )
+# Said whenever no error range can be given. Measured with the deployed model (note 85); a test
+# compares the share with results/volume_interval/two_images.csv.
+IMAGE_ALONE_CAUTION = (
+    "The images alone can change a volume. In a test with patient and tumour unchanged, slices of "
+    "7 mm raised the measured enhancing volume by at least 40% in 1 of 5 patients. Compare the "
+    "scans themselves, not only the numbers."
+)
 _SOFTWARE_KEYS = ("model", "checkpoint_sha256", "window_overlap", "brain_extraction")
 
 
@@ -360,6 +367,9 @@ def compare_visits(
         }
     elif reason is None:
         reason = "There were too few repeated scans to set both ends of an error range."
+    cautions = _cautions(earlier, later)
+    if error is None:
+        cautions.append(IMAGE_ALONE_CAUTION)
 
     return {
         "earlier": earlier.summary(),
@@ -369,5 +379,5 @@ def compare_visits(
         "error": error,
         "no_error_reason": reason,
         "scale_note": _SCALE_NOTE,
-        "cautions": _cautions(earlier, later),
+        "cautions": cautions,
     }

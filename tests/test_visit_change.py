@@ -5,7 +5,9 @@ from __future__ import annotations
 import copy
 import json
 import math
+from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from neurovision.reporting.clinical_block import (
@@ -16,7 +18,12 @@ from neurovision.reporting.clinical_block import (
     study_part,
     volumes_part,
 )
-from neurovision.reporting.visit_change import NotComparable, compare_visits, read_change_fits
+from neurovision.reporting.visit_change import (
+    IMAGE_ALONE_CAUTION,
+    NotComparable,
+    compare_visits,
+    read_change_fits,
+)
 
 _NO_FITS = "Not measured."
 _SHA = "a" * 64
@@ -84,6 +91,15 @@ def _compare(first: dict, second: dict, fits: dict | None = None) -> dict:
     return compare_visits(first, second, fits, _NO_FITS)
 
 
+def _own_cautions(out: dict) -> list[str]:
+    """The cautions about this pair; the standing one about images comes last without a range."""
+    cautions = list(out["cautions"])
+    if out["error"] is None:
+        assert cautions.pop() == IMAGE_ALONE_CAUTION
+    assert IMAGE_ALONE_CAUTION not in cautions
+    return cautions
+
+
 def _pair() -> tuple[dict, dict]:
     """WT 9.5 -> 19.5 cm3 (factor 2), TC 1.5 -> 0.5 (factor 0.5), ET 0 -> 1.5 (factor 4)."""
     return (
@@ -114,7 +130,7 @@ def test_volumes_change_and_dates_by_hand() -> None:
     assert (wt["range_percent"], wt["reading"]) == (None, None)
     assert (out["error"], out["no_error_reason"]) == (None, _NO_FITS)
     assert "half a millilitre" in out["scale_note"]
-    assert out["cautions"] == []
+    assert _own_cautions(out) == []
     json.dumps(out, allow_nan=False)
 
 
@@ -160,7 +176,7 @@ def test_same_day_keeps_the_given_order() -> None:
     a, b = _visit("a", "2026-01-01"), _visit("b", "2026-01-01")
     out = _compare(b, a)
     assert (out["earlier"]["job_id"], out["later"]["job_id"], out["days_between"]) == ("b", "a", 0)
-    assert out["cautions"] == [_SAME_DAY]
+    assert _own_cautions(out) == [_SAME_DAY]
 
 
 # --- Not comparable ----------------------------------------------------------
@@ -173,7 +189,7 @@ def test_one_examination_uploaded_twice_is_refused() -> None:
     with pytest.raises(NotComparable, match="uploaded twice"):
         compare_visits(first, second, None, _NO_FITS)
     second["clinical"]["study"]["study_uid"] = "1.2.4"
-    assert compare_visits(first, second, None, _NO_FITS)["cautions"] == [_SAME_DAY]
+    assert _own_cautions(compare_visits(first, second, None, _NO_FITS)) == [_SAME_DAY]
 
 
 @pytest.mark.parametrize(
@@ -259,8 +275,8 @@ def test_open_ends_everywhere_give_a_reason_not_an_error_block() -> None:
 )
 def test_different_software_is_cautioned(change: dict) -> None:
     out = _compare(_visit("a", "2026-01-01"), _visit("b", "2026-02-01", **change))
-    assert len(out["cautions"]) == 1
-    assert "different versions of the software" in out["cautions"][0]
+    assert len(_own_cautions(out)) == 1
+    assert "different versions of the software" in _own_cautions(out)[0]
 
 
 def test_every_caution_in_order_naming_both_scans() -> None:
@@ -268,7 +284,7 @@ def test_every_caution_in_order_naming_both_scans() -> None:
     second = _visit(
         "b", "2026-01-01", decision="proceed_with_caution", code_revision="def", treatment="yes"
     )
-    cautions = _compare(first, second)["cautions"]
+    cautions = _own_cautions(_compare(first, second))
     assert [c.split()[0] for c in cautions] == ["Both", "The", "The", "One"]
     assert cautions[0] == _SAME_DAY
     assert "both scans" in cautions[2]
@@ -280,7 +296,7 @@ def test_a_concern_names_the_scan(which: str, job: str) -> None:
         _visit(j, day, decision="proceed_with_caution" if j == job else "proceed")
         for j, day in (("a", "2026-01-01"), ("b", "2026-02-01"))
     ]
-    (caution,) = _compare(*visits)["cautions"]
+    (caution,) = _own_cautions(_compare(*visits))
     assert f"the {which} scan" in caution
 
 
@@ -292,22 +308,22 @@ def test_the_standing_notice_after_treatment_is_not_called_a_concern() -> None:
     ]
     for visit in visits:
         visit["clinical"]["gate"]["reasons"] = [dict(notice)]
-    cautions = compare_visits(*visits, None, _NO_FITS)["cautions"]
+    cautions = _own_cautions(compare_visits(*visits, None, _NO_FITS))
     assert len(cautions) == 1 and cautions[0].startswith("No automatic check of the mask exists")
 
     # A second reason, or an answer nobody was sure of, is a concern as before.
     visits[1]["clinical"]["gate"]["reasons"].append({**notice, "signal": "input_qc"})
-    cautions = compare_visits(*visits, None, _NO_FITS)["cautions"]
+    cautions = _own_cautions(compare_visits(*visits, None, _NO_FITS))
     assert "raised a concern about the later scan" in cautions[0] and len(cautions) == 2
     unsure = _visit("c", "2026-03-01", decision="proceed_with_caution", treatment="unknown")
     unsure["clinical"]["gate"]["reasons"] = [dict(notice)]
-    cautions = compare_visits(visits[0], unsure, None, _NO_FITS)["cautions"]
+    cautions = _own_cautions(compare_visits(visits[0], unsure, None, _NO_FITS))
     assert "raised a concern about the later scan" in cautions[0]
 
 
 def test_unknown_treatment_is_not_called_before_or_after() -> None:
     out = _compare(_visit("a", "2026-01-01", treatment="unknown"), _visit("b", "2026-02-01"))
-    assert out["cautions"] == []
+    assert _own_cautions(out) == []
 
 
 # --- The fits file -----------------------------------------------------------
@@ -361,3 +377,11 @@ def _broken(path: tuple[str, ...], value: object = "delete") -> dict:
 def test_a_malformed_fits_file_is_a_value_error(fits: object) -> None:
     with pytest.raises(ValueError, match="change fits"):
         _compare(*_pair(), fits)
+
+
+def test_the_caution_about_images_quotes_the_measured_share() -> None:
+    results = Path(__file__).resolve().parents[1] / "results/volume_interval/two_images.csv"
+    table = pd.read_csv(results).set_index(["model", "region", "kind", "level"])
+    share = table.loc[("neurovision", "ET", "thick_slice", 4.0), "share_ratio_ge_1_40"]
+    assert round(5 * share) == 1 and abs(share - 0.2) < 0.005
+    assert "7 mm" in IMAGE_ALONE_CAUTION and "1 of 5" in IMAGE_ALONE_CAUTION
