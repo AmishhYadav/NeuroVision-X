@@ -74,7 +74,7 @@ A prediction that fails is reported as failed.
 One hospital. Metastases only: no meningioma, no lymphoma, no abscess, no healthy brain. Skull-stripped research images, so the front end is not tested. The outlines
 of tiny lesions are uncertain by a voxel or two, which is a large part of them.
 
-## Amendment 1 (2026-12-31, 12:15 IST; before any patient was prepared and before any model saw a scan)
+## Amendment 1 (2026-12-31, 11:59 IST; before any patient was prepared and before any model saw a scan)
 
 Opened for it: the archive's table of patients, and the mask and the T1CE of one patient (BraTS-MET-00089-000).
 
