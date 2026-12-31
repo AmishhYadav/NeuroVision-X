@@ -119,3 +119,7 @@ and the two GPU sessions are still waiting in Kaggle's queue. The text above lef
    run. In two of the 237 visits a few reference voxels lie outside the skull-stripped image (5 of 8,051 in MU-0191-3, 1 of
    46,177 in MU-0198-3; also 20 of 25,370 cavity voxels in MU-0038-5) and are cropped away before scoring. Counted in the
    original masks: exactly these voxels. The check now allows 0.1% and names such visits in its log.
+10. **Added 2026-12-31, 10:15 IST, post hoc, before it is read:** the threshold fitted on BraTS at half the promised level
+    (note 89) on these scans, for the three models of today and CRC, at the levels 0.05, 0.10 and 0.20. Known at this point:
+    the published thresholds miss 1.54 to 3.10 times the promise in WT and TC here (below 2 in 8 of the 18 cells), and 1.48 to
+    2.03 times in ET. Expected: halving repairs a cell only where that ratio is below about 2, so fewer than half of the 18.

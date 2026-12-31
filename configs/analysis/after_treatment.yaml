@@ -53,6 +53,12 @@ by_size:
     baseline_unet3d: results/conformal_v2/curves/baseline_unet3d/eval_test_baseline_unet3d/curves.npz
     nnunet_gatea: results/conformal_v2_nnunet/curves/nnunet_gatea/eval_test/curves.npz
 
+# Post hoc, added 2026-12-31: does a threshold fitted at half the promised level (note 89) keep the
+# promise on these scans?
+margin:
+  published: results/unlabelled_site/posthoc_margin.csv
+  factor: 0.5
+
 # Cohorts from before treatment, for "no harm" and the descriptive rows. The old model's per-case
 # Dice comes from the tracked table of note 80 (candidate NN; NV is neurovision).
 before:

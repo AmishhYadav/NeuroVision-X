@@ -4506,7 +4506,7 @@ evidence about the setup, and forgetting it means repeating it.
     percent no threshold can be fitted below 19 cases at all.
 
     **What a few cases cannot do.** They cannot CONFIRM the promise. Even if nothing is missed, 90% confidence takes at least 45,
-    22 and 11 cases for 0.05, 0.10 and 0.20. And the four small failures of the margin (miss rate 1.05 to 1.24 times the promise)
+    22 and 11 cases for 0.05, 0.10 and 0.20. And the four small failures of the margin (miss rate 1.06 to 1.23 times the promise)
     raised the alarm in at most 1% of draws.
 
     **Expectations.** Four of five met. The first failed: 5 cases gave 90% in 5 of 8 cells, so the advice says 10.

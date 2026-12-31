@@ -112,6 +112,14 @@ def _config(tmp_path: Path) -> OmegaConf:
         for g in ("crc", "rcps")
     ]  # fmt: skip
     pd.DataFrame(fits).to_csv(tmp_path / "fits.csv", index=False)
+    half = [  # at half the level: nothing at 0.05, the strict threshold 0.1 at 0.10 and 0.20
+        {"model": m, "cohort": c, "region": r, "alpha": a, "factor": f,
+         "threshold_median": np.nan if a == 0.05 else 0.1}
+        for m in cfg.today for c in ("test", "ssa") for r in ("WT", "TC", "ET")
+        for a in (0.05, 0.1, 0.2) for f in (0.5, 0.75)
+    ]  # fmt: skip
+    pd.DataFrame(half).to_csv(tmp_path / "half.csv", index=False)
+    cfg.margin.published = str(tmp_path / "half.csv")
     (tmp_path / "gate.json").write_text(
         json.dumps({"predicted_dice": {"WT": [0.7, 0.8], "TC": [0.5, 0.7]}})
     )
@@ -151,6 +159,17 @@ def test_whole_run_on_a_tiny_cohort(tmp_path: Path) -> None:
     assert set(bound.loc[bound["alpha"] == 0.1, "verdict"]) == {"VIOLATED"}
     assert set(bound.loc[bound["alpha"] == 0.2, "verdict"]) == {"HOLDS"}
 
+    # Half the level: the strict threshold misses nothing here; at 0.05 there is none.
+    half = pd.read_csv(out / "margin.csv")
+    assert (
+        len(half) == 2 * 3 * 3
+        and set(half["factor"]) == {0.5}
+        and set(half["guarantee"]) == {"crc"}
+    )
+    assert (half.loc[half["alpha"] == 0.05, "verdict"] == "infeasible").all()
+    judged = half[half["alpha"] > 0.05]
+    assert set(judged["verdict"]) == {"HOLDS"} and set(judged["miss_mean"]) == {0.0}
+
     # ET is 2 cm3 in every scan: one size group is filled, 20% missed there, on both cohorts.
     size = pd.read_csv(out / "by_size.csv")
     size = size[(size["model"] == "neurovision") & (size["region"] == "ET")]
@@ -185,6 +204,22 @@ def test_whole_run_on_a_tiny_cohort(tmp_path: Path) -> None:
 
     with pytest.raises(FileExistsError):
         mod.run(cfg)
+
+
+def test_margin_fits_take_one_model_one_factor_and_keep_the_promised_level() -> None:
+    rows = [
+        {"model": m, "cohort": c, "region": "ET", "alpha": a, "factor": f, "threshold_median": t}
+        for m, c, a, f, t in (
+            ("a", "test", 0.1, 0.5, 0.2),
+            ("a", "test", 0.2, 0.5, np.nan),  # no threshold at half of this level
+            ("a", "test", 0.1, 0.75, 0.3),
+            ("a", "ped", 0.1, 0.5, 0.2),  # the same threshold again, for another cohort
+            ("b", "test", 0.1, 0.5, 0.4),
+        )
+    ]
+    fits = mod.margin_fits(pd.DataFrame(rows), "a", 0.5, {"ET": "zero"})
+    assert fits["alpha"].tolist() == [0.1, 0.2] and fits["feasible"].tolist() == [True, False]
+    assert fits["threshold"].tolist()[0] == 0.2 and set(fits["empty"]) == {"zero"}
 
 
 def test_size_rows_by_hand() -> None:

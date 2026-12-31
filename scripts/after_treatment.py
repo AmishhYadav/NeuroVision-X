@@ -238,6 +238,7 @@ def bound_rows(
     empty: Mapping[str, str],
     n_boot: int,
     seed: int,
+    guarantees: Sequence[str] = ("crc", "rcps"),
 ) -> list[dict]:
     """Realised miss rate at the frozen conformal thresholds.
 
@@ -248,13 +249,14 @@ def bound_rows(
         empty: Region -> how an empty reference counts.
         n_boot: Bootstrap draws.
         seed: Bootstrap seed.
+        guarantees: Which guarantees' thresholds to read.
     """
     rows = []
     for region, curves in data.curves.items():
         grid = np.asarray(curves[0].thresholds)
         losses = np.stack([c.miss_rate_with(empty[region]) for c in curves])
         for alpha in alphas:
-            for guarantee in ("crc", "rcps"):
+            for guarantee in guarantees:
                 fit = fits[
                     (fits["region"] == region)
                     & np.isclose(fits["alpha"], alpha)
@@ -281,6 +283,31 @@ def bound_rows(
                     }
                 )
     return rows
+
+
+def margin_fits(published: pd.DataFrame, model: str, factor: float, empty: Mapping[str, str]):
+    """Thresholds fitted on BraTS at `factor` times the promised level, shaped like `fits.csv`.
+
+    Args:
+        published: `posthoc_margin.csv` of the unlabelled-site analysis (note 89).
+        model: Model name.
+        factor: 0.5 for "half the level".
+        empty: Region -> how an empty reference counts.
+
+    Returns:
+        A table `bound_rows` can read; `alpha` is the PROMISED level the threshold is judged at.
+    """
+    rows = published[
+        (published["model"] == model)
+        & np.isclose(published["factor"], factor)
+        & (published["cohort"] == "test")  # the same threshold for every cohort; one row suffices
+    ]
+    return rows[["region", "alpha"]].assign(
+        guarantee="crc",
+        empty=rows["region"].map(dict(empty)),
+        threshold=rows["threshold_median"],
+        feasible=rows["threshold_median"].notna(),
+    )
 
 
 def size_rows(
@@ -660,7 +687,7 @@ def run(cfg: DictConfig) -> dict[str, Any]:
         "not_scored_yet": missing,
         "config": OmegaConf.to_container(cfg, resolve=True),
     }
-    names = ("accuracy", "cavity", "bound", "gate", "by_size")
+    names = ("accuracy", "cavity", "bound", "margin", "gate", "by_size")
     tables: dict[str, list[dict]] = {name: [] for name in names}
     gate = read_json(_resolve(cfg.gate_thresholds))["predicted_dice"]
     for model, parts in scored.items():
@@ -680,6 +707,18 @@ def run(cfg: DictConfig) -> dict[str, Any]:
             alphas = [float(a) for a in cfg.alphas]
             for row in bound_rows(both, fits, alphas, dict(cfg.empty), n_boot, seed):
                 tables["bound"].append({**base, **row})
+            half = cfg.get("margin")
+            if half is not None:
+                stricter = margin_fits(
+                    pd.read_csv(_resolve(half.published)),
+                    model,
+                    float(half.factor),
+                    dict(cfg.empty),
+                )
+                for row in bound_rows(
+                    both, stricter, alphas, dict(cfg.empty), n_boot, seed, ("crc",)
+                ):
+                    tables["margin"].append({**base, "factor": float(half.factor), **row})
             by_size = cfg.get("by_size")
             if by_size is not None:
                 brats = load_curves_npz(_resolve(by_size.brats_curves[model]), regions)
