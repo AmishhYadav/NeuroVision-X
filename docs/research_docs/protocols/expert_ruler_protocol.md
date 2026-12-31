@@ -1,0 +1,84 @@
+# An expert's own ruler: protocol (EXPLORATORY)
+
+**Written:** 2026-12-31, 16:47 IST, before any image or mask of the data below was opened and before the script exists. **Label:**
+exploratory, outside the confirmatory families (MasterPlan §B3 rule 4). Not deposited; the order rests on the public repository.
+
+**Why.** `two_diameters_protocol.md` compares the two diameters on the tool's mask with the two diameters that the same rule
+takes from a reference outline. A doctor does not follow our rule. They look for a slice, draw a line, and a second one
+across it. This study asks how far our pair is from the pair that a neuroradiologist wrote down.
+
+## Data
+
+- **LUMIERE** (Suter et al. 2022, doi:10.1038/s41597-022-01881-7; files doi:10.6084/m9.figshare.21249516.v1): 91 patients with
+  glioblastoma from Bern, 638 visits, skull-stripped images on the scanner's own grid. The readme allows non-commercial use, the
+  Figshare record says CC0; we keep to the stricter of the two.
+- **The ruler:** one neuroradiologist with 14 years of experience rated 616 visits by RANO and wrote down both diameters of the
+  lesions above RANO's limit. 151 visits of 64 patients carry at least one pair, 199 pairs in all. They are visits after surgery.
+- **Two sets of masks come with the data**, from published programs: HD-GLIO-AUTO (enhancing tumour, surrounding
+  abnormality) and DeepBraTumIA (necrosis, enhancing tumour, oedema). We use them on the grid of the scanner's T1 with contrast.
+
+**Seen when this was written:** the whole table of ratings with all written numbers, the list of files, the readme, the data
+paper, and the abstracts of two papers on the same data (Suter et al. 2023, doi:10.3389/fradi.2023.1211859; Siakallis and Bisdas
+2026, doi:10.3390/cancers18203383: median absolute difference of the sum of products 36.8%, concordance 0.680, 84 visits of 47
+patients). **Not seen:** any image, any mask, any diameter taken from a mask.
+
+## Part A: the way of drawing, without any model of ours
+
+The masks of the two programs are measured with our module. This tests the rule for the lines, not our segmentation.
+
+**Two rules.** Common to both: the lesion, the slice with the largest product, "measurable", ties and the sum of the up to
+three largest products, as in `two_diameters_protocol.md`. HD-GLIO-AUTO has no necrosis label, so there a lesion is a connected
+piece of enhancing tumour. Slices are taken along the image axis closest to head-foot.
+
+- **Rule 1, ends only** (the rule of `two_diameters_protocol.md`): both ends of a line are enhancing voxels of the lesion.
+  What lies between does not matter, so after surgery a line may cross the empty cavity.
+- **Rule 2, inside:** in addition, the whole line stays in the lesion (enhancing tumour or necrosis) on that slice. Gaps of one
+  voxel are filled first (one closing with a 3 x 3 square), and the line is tested every half voxel. RANO does not measure the
+  resection cavity, and this rule cannot cross it.
+
+**Compared, per visit with a written pair and a mask on file:**
+
+1. **The largest pair** by product, longer with longer, shorter with shorter. Error = mask minus expert, in mm. A mask without
+   enhancing tumour counts as 0 and 0. Reported: median error, median absolute error, share within 5 mm.
+2. **Sum of products** of the up to three largest pairs, on both sides: median absolute difference in per cent of the expert's
+   sum, and Lin's concordance. These are the two numbers the literature gives for this data.
+3. **Change:** two consecutive measured visits of a patient. Same class (growth of at least 25%, shrinkage of at least 50%,
+   neither) and Spearman's correlation of the change of the sum of products.
+4. **Nothing to measure:** visits rated complete response (27), and the first visit after a complete resection of the enhancing
+   tumour ("CRET"). Share in which the mask holds a measurable lesion.
+
+Medians and shares are over visits; 95% intervals resample patients (10,000, seed 42).
+
+**Choosing the rule.** The 91 patients are cut into two halves at random (seed 42 over the sorted names). On the first half the
+rule with the smaller mean of the two median absolute errors (longer and shorter diameter, averaged over the two programs) is
+chosen. It is **confirmed** if the same number is also not larger than that of the other rule on the second half.
+
+## Part B: the tool
+
+The model for scans before and after treatment, if it passes its own rule (`after_treatment_protocol.md`): our registration from
+the native images, the mask brought back to the scanner's T1 with contrast, the chosen rule. An amendment fixes the details
+before it runs.
+
+## What it changes
+
+- For treated patients the tool draws its lines by the confirmed rule; if none is confirmed, by Rule 1.
+- For untreated patients nothing changes: this data has no measurement from before surgery.
+- If the tool measures treated patients, the page states the median absolute error against this expert from Part B, never from
+  Part A.
+- The numbers go into the paper whatever they are.
+
+## Expected
+
+1. Rule 2 is chosen and confirmed.
+2. With the chosen rule the median absolute error is at most 6 mm for the longer and at most 5 mm for the shorter diameter, for
+   both programs.
+3. The pair from the mask is on the whole larger than the expert's, as Chang et al. 2019 (doi:10.1093/neuonc/noz106) found for
+   theirs.
+4. The median absolute difference of the sum of products lies between 25% and 45%.
+5. In at least one complete response of five the programs draw a measurable lesion.
+
+## Limits known in advance
+
+One reader, one hospital, images from 2008 to 2017. The table does not say where a written lesion lies, so "largest with largest"
+can pair two different lesions. The plane and the program the expert measured in are not stated. DeepBraTumIA comes from the same
+hospital and may have been trained on its patients. RANO in its 2010 form allowed five target lesions, RANO 2.0 allows three.
