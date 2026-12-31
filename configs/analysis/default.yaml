@@ -1436,6 +1436,14 @@ severity_ladder:
         expect_trainer: nnUNetTrainer_250epochs
         expect_epoch: 250
         allow_cavity: true
+    # The deployed model trained with made-up brightness faults (note 48). Not part of the severity
+    # ladder; for question 5 of protocols/shading_protocol.md (Amendment 1).
+    neurovision_heavy_aug:
+      backend: inhouse
+      eval_config: results/eval_test_neurovision_heavy_aug/eval_config.yaml
+      checkpoint: outputs/neurovision_heavy_aug/checkpoints/best.pt
+      reference_metrics: results/eval_test_neurovision_heavy_aug/per_case_metrics.csv
+      conformal_fit: null
 
 severity_ladder_analysis:
   # MasterPlan W3.2 analysis: scripts/severity_ladder_analysis.py over the main-run shard outputs.

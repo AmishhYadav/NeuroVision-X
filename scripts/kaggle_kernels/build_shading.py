@@ -1,4 +1,4 @@
-"""Builds the two Kaggle GPU notebooks of the uneven-brightness study.
+"""Builds the three Kaggle GPU notebooks of the uneven-brightness study.
 
 Protocol: docs/research_docs/protocols/shading_protocol.md.
 
@@ -8,11 +8,13 @@ Protocol: docs/research_docs/protocols/shading_protocol.md.
 - `test`: step 2, repaired images only; the numbers without repair are the published ones. Those of
   the four other cohorts were made on the Mac, so ten unrepaired scans of each are compared with
   them first. Build it only after step 1 has been read and its choice written down.
+- `trained`: Amendment 1, the model that was trained with such faults, on the shaded test scans as
+  they are. It uses no brightness field and does not depend on step 1.
 
 The brightness fields come from `scripts/shading_fields.py`, run on the Mac and uploaded as the
 private dataset `neurovision-shading-fields` (docs/research_docs/reproducibility.md, section 13).
 
-usage: python scripts/kaggle_kernels/build_shading.py {val,test} GIT_SHA OWNER
+usage: python scripts/kaggle_kernels/build_shading.py {val,test,trained} GIT_SHA OWNER
 """
 
 from __future__ import annotations
@@ -30,7 +32,7 @@ from notebook import (
 )
 
 stage, sha, owner = sys.argv[1], sys.argv[2], sys.argv[3]
-if stage not in ("val", "test"):
+if stage not in ("val", "test", "trained"):
     raise SystemExit(__doc__)
 
 LADDER = "analysis.severity_ladder."
@@ -48,12 +50,14 @@ PUBLISHED = {  # per-case Dice of the deployed model, without repair
     "lockbox_ssa35": "results/lockbox_ssa35/eval_neurovision/per_case_metrics.csv",
     "ucsf": "results/lockbox_ucsf/eval_neurovision/per_case_metrics.csv",
 }
-FIND = """
+FIND_BRATS = """
 def cohort(case): return only((p.parent.parent for p in near(case + "/label.npy", 9)), case)
-BRATS, SSA = cohort("BraTS2021_00724"), cohort("BraTS-SSA-00002-000")
-PED, LOCKBOX = cohort("BraTS-PED-00002-000"), cohort("BraTS-SSA-00125-000")
-UCSF = cohort("UCSF-PDGM-0005")
+BRATS = cohort("BraTS2021_00724"); print("BRATS", BRATS)
 SPLITS = REPO / "configs/data"
+"""
+FIND = FIND_BRATS + """
+SSA, PED = cohort("BraTS-SSA-00002-000"), cohort("BraTS-PED-00002-000")
+LOCKBOX, UCSF = cohort("BraTS-SSA-00125-000"), cohort("UCSF-PDGM-0005")
 for name in ("BRATS", "SSA", "PED", "LOCKBOX", "UCSF"): print(name, globals()[name])
 # A short, fixed path for the ladder's settings; outside the folder Kaggle keeps.
 FIELDS = only((p.parent.parent for p in near("val/strength.csv", 9)), "fields")
@@ -95,8 +99,23 @@ def reference(path: str) -> str:
     return f"{LADDER}models.neurovision.reference_metrics={path}"
 
 
-NV, NN = "neurovision", "nnunet_gatea"
-if stage == "val":
+NV, NN, TRAINED = "neurovision", "nnunet_gatea", "neurovision_heavy_aug"
+needs_fields = stage != "trained"
+if stage == "trained":
+    # Level 0 of all 189 scans runs first and must agree with the saved clean results.
+    jobs = [
+        job(
+            "test_trained",
+            "brats",
+            "test",
+            TRAINED,
+            None,
+            bridge=True,
+            extra=shaded(TRAINED, "[1]"),
+        )
+    ]
+    title, hours = "# Uneven brightness: a model trained with it (Amendment 1)", 2.0
+elif stage == "val":
     level4 = shaded(NV, "[1,2,3]")
     saved = reference("results/neurovision/eval_val/per_case_metrics.csv")
     jobs = [
@@ -126,21 +145,27 @@ out = write_kernel(
         INSTALL_CELL,
         HELPERS_CELL,
         checkpoints_cell(
-            ["outputs/neurovision/checkpoints/best.pt", "outputs/neurovision/qc/best.pt"]
+            [
+                f"outputs/{TRAINED if stage == 'trained' else NV}/checkpoints/best.pt",
+                "outputs/neurovision/qc/best.pt",
+            ]
         ),
-        FIND,
-        cohort_cell(jobs, hours=2.5),
+        FIND if needs_fields else FIND_BRATS,
+        cohort_cell(jobs, hours=min(2.5, hours - 0.2)),
         FINISH_CELL,
     ],
     gpu=True,
     dataset_sources=[
         f"{owner}/neurovision-brats-prep",
-        f"{owner}/neurovision-brats-ssa-prep",
-        f"{owner}/neurovision-brats-ped-prep",
-        f"{owner}/neurovision-lockbox-ssa34-prep",
         f"{owner}/neurovision-checkpoints",
-        f"{owner}/neurovision-shading-fields",
+        *(
+            f"{owner}/neurovision-{name}"
+            for name in ("brats-ssa-prep", "brats-ped-prep", "lockbox-ssa34-prep", "shading-fields")
+            if needs_fields
+        ),
     ],
-    kernel_sources=[f"{owner}/neurovision-w31b-ucsf-checks", f"{owner}/neurovision-gatea-s7"],
+    kernel_sources=[
+        f"{owner}/neurovision-{name}" for name in ("w31b-ucsf-checks", "gatea-s7") if needs_fields
+    ],
 )
 print("wrote", out)
