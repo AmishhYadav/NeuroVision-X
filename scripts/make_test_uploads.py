@@ -436,7 +436,7 @@ def build_readme(rows: list[dict[str, Any]]) -> str:
         "4. Leave the age box empty (the age is inside each file, except in file 3).",
         "5. Answer No to the question about earlier surgery or radiotherapy. With Not sure the",
         "   best possible verdict is an amber CAUTION; with Yes the study is refused.",
-        "6. Press Start pipeline and wait about 6-10 minutes for a full run. Refusals can come",
+        "6. Press Start pipeline and wait about 3 minutes for a full run. Refusals can come",
         "   much sooner.",
         "",
         "## What each file is",

@@ -6,7 +6,7 @@ where it is unsure.
 
 It does two jobs. `/app` browses **precomputed** test cases (the output of
 `scripts/evaluate.py`), instantly. `/clinical` takes a raw DICOM study as a
-`.zip`, runs the whole pipeline on it (about 5 to 8 minutes on the M4) and
+`.zip`, runs the whole pipeline on it (about 3 minutes on the M4) and
 either shows a result with a report or refuses with a reason. Nothing here is
 part of the training path.
 
@@ -108,7 +108,8 @@ pinned local copy.
 | `POST /api/clinical/upload` | 202, queues the job |
 | `GET /api/clinical/jobs` / `GET /api/clinical/jobs/{id}` | List / poll one job. `state` is one of `queued`/`running`/`done`/`refused`/`failed` — **`refused` is a normal, successful outcome** (the input QC gate or the refusal gate correctly said no, with a reason in `error` and full detail in `ingest_result`/`input_qc_pre`/`input_qc_post`/`gatekeeper_decision`), never conflated with `failed` (something actually broke) |
 | `DELETE /api/clinical/jobs/{id}` | Removes the job and everything it wrote to disk; 409 while it is running |
-| `POST /api/clinical/jobs/{id}/export` | One zip with the report (JSON and Markdown), the DICOM segmentation and a manifest. The verdict, its reasons and the software version are inside both, so they do not get lost when the files leave the tool |
+| `POST /api/clinical/jobs/{id}/export` | One zip with the report (JSON and Markdown), the DICOM segmentation, the volumes as a DICOM measurement report and a manifest. The verdict and the software version are inside each, so they do not get lost when the files leave the tool |
+| `GET /api/clinical/jobs/{id}/dicom-sr` | The volumes as a DICOM Structured Report (template TID 1500) for a hospital's image archive |
 | `GET /api/clinical/jobs/{id}/volume/{modality}` / `.../mask/prediction` | Only once `state=="done"` (409 otherwise, including a refused job) |
 
 ## What the display means
