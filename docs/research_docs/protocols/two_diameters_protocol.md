@@ -28,7 +28,8 @@ The same rule for the tool's mask (deployed post-processing, threshold 0.5) and 
 3. **Perpendicular diameter** on the same slice: the widest extent at right angles to it. Both ends are enhancing voxels
    of the lesion and lie in one strip, one voxel wide, across the long diameter; plus one voxel. What lies between the
    ends may be necrosis.
-4. The slice with the largest product counts for the lesion.
+4. The slice with the largest product counts for the lesion. Ties (several pairs equally far apart, several slices with the
+   same product) go to the first in reading order, for every mask alike.
 5. **Measurable** (RANO 2.0): both diameters at least 10 mm on that slice, and the lesion seen on two slices 4 mm apart
    (at least 5 slices of 1 mm).
 6. **The pair the tool prints** belongs to the measurable lesion with the largest product; if none is measurable, to the
