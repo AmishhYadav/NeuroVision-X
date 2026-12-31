@@ -119,3 +119,21 @@ measure, is outside this protocol.
 
 `outputs/diameters/`, mirrored to `results/diameters/` the same day: `per_case.csv`, `agreement.csv`, `coverage.csv`,
 `product_or_volume.csv`, `fits.json`, `summary.json`.
+
+## Amendment 1: Part 2, the same patient and another image
+
+Written 2026-12-31, 16:20 IST, before the script of Part 1 had run on any patient.
+
+- **Images:** three faults of the severity ladder at their strongest level on the 189 BraTS test scans: slices of 7 mm, noise,
+  bias field. Gamma and motion are left out for cost. Model: `neurovision`. The seeds are those of the published ladder,
+  so the masks must reproduce its Dice (mean difference per region at most 0.003, the ladder's own rule).
+- **Patients:** those with a measurable enhancing lesion in the model's mask of the unchanged scan.
+- **Product moved:** the SPD on the changed image is at least 1.25 times that on the unchanged one. **Volume moved:** the
+  enhancing volume is at least 1.40 times. Only growth counts, because growth is what RANO calls progression. Exact
+  McNemar test per fault, uncorrected. Described beside it: median and central 95% of both ratios, patients whose
+  measurable lesion disappears.
+- **Expected.** (6) With 7 mm slices the product moves in fewer patients than the volume: both diameters lie in the slice,
+  and thick slices blur across it. (7) Under the bias field the product moves in at least as many patients as the volume: a few
+  voxels at one end change a diameter, but hardly a volume.
+- **In the tool:** if the pair is shown at all, the comparison of two visits shows the change of the product beside the
+  change of the volume, and names every fault that alone moved either of them in more than 10% of patients.
